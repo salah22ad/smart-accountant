@@ -1,0 +1,67 @@
+package com.hpp.accountantpro.data.dao;
+
+import androidx.lifecycle.LiveData;
+import androidx.room.Dao;
+import androidx.room.Insert;
+import androidx.room.OnConflictStrategy;
+import androidx.room.Query;
+import androidx.room.Update;
+
+import com.hpp.accountantpro.data.entities.Partner;
+import com.hpp.accountantpro.data.entities.Product;
+import com.hpp.accountantpro.data.models.ProductWithStock;
+
+import java.util.List;
+
+@Dao
+public interface ProductDao {
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    void insert(Product product);
+    @Update
+    void update(Product product);
+    @Query("SELECT * FROM products WHERE barcode = :barcode LIMIT 1")
+    LiveData<Product> getProductByBarcode(String barcode);
+
+    // للتحقق السريع بدون LiveData (داخل Background Thread)
+    @Query("SELECT count(*) FROM products WHERE barcode = :barcode")
+    int checkBarcodeExists(String barcode);
+
+    @Query("SELECT * FROM products WHERE id = :id LIMIT 1")
+    LiveData<Product> getProductById(String id);
+
+    @Query("SELECT * FROM products ORDER BY name ASC")
+    LiveData<List<Product>> getAllProducts();
+
+    // --- دوال متزامنة (Sync) للـ Enhanced POS UI ---
+
+    // جلب جميع المنتجات بشكل متزامن
+    @Query("SELECT * FROM products ORDER BY name ASC")
+    List<Product> getAllProductsSync();
+
+    // جلب المنتجات حسب الفئة
+    @Query("SELECT * FROM products WHERE category_id = :categoryId ORDER BY name ASC")
+    List<Product> getProductsByCategorySync(String categoryId);
+
+    // البحث عن المنتجات بشكل متزامن
+    @Query("SELECT * FROM products WHERE name LIKE '%' || :query || '%' OR barcode LIKE '%' || :query || '%' ORDER BY name ASC")
+    List<Product> searchProductsSync(String query);
+
+    // البحث عن المنتجات حسب الفئة
+    @Query("SELECT * FROM products WHERE category_id = :categoryId AND (name LIKE '%' || :query || '%' OR barcode LIKE '%' || :query || '%') ORDER BY name ASC")
+    List<Product> searchProductsByCategorySync(String query, String categoryId);
+
+
+    // --- الدوال الجديدة للبحث والمبيعات ---
+
+    // جلب المنتجات مع رصيدها الحالي (Left Join)
+    // إذا لم يوجد رصيد يرجع 0
+    @Query("SELECT p.*, COALESCE(SUM(s.quantity), 0) as totalQuantity " +
+            "FROM products p " +
+            "LEFT JOIN stock_balances s ON p.id = s.product_id " +
+            "WHERE (p.name LIKE '%' || :query || '%' OR p.barcode LIKE '%' || :query || '%') " +
+            "GROUP BY p.id " +
+            "ORDER BY p.name ASC")
+    LiveData<List<ProductWithStock>> searchProductsWithStock(String query);
+
+}

@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <!-- زر إضافة فاتورة -->
+    <item
+        android:id="@+id/action_add_invoice"
+        android:title="@string/add_invoice"
+        android:visible="false"
+        android:icon="@drawable/ic_add"
+        app:showAsAction="ifRoom" />
+    <item
+        android:id="@+id/action_invoice_settings"
+        android:title="إعدادات الفاتورة"
+        android:icon="@drawable/ic_settings"
+        app:showAsAction="ifRoom" />
+    <!-- زر البحث -->
+    <item
+        android:id="@+id/action_search"
+        android:title="@string/search"
+        android:icon="@drawable/ic_search"
+        app:showAsAction="ifRoom" />
+
+    <!-- قائمة إضافية -->
+    <item
+        android:id="@+id/action_more"
+        android:title="@string/more_options"
+        app:showAsAction="never">
+
+        <menu>
+            <!-- تصفية حسب التاريخ -->
+            <item
+                android:id="@+id/action_filter_date"
+                android:title="@string/filter_by_date"
+                android:icon="@drawable/ic_filter_list" />
+
+            <!-- تصفية حسب العميل -->
+            <item
+                android:id="@+id/action_filter_customer"
+                android:title="@string/filter_by_customer"
+                android:icon="@drawable/ic_person" />
+
+            <!-- عرض الكل -->
+            <item
+                android:id="@+id/action_show_all"
+                android:title="@string/show_all"
+                android:icon="@drawable/ic_visibility" />
+
+            <!-- خط فاصل -->
+            <item
+                android:id="@+id/divider_1"
+                android:title=""
+                android:enabled="false" />
+
+            <!-- تصدير PDF -->
+            <item
+                android:id="@+id/action_export_pdf"
+                android:title="@string/export_pdf"
+                android:icon="@drawable/ic_picture_as_pdf" />
+
+            <!-- تصدير Excel -->
+            <item
+                android:id="@+id/action_export_excel"
+                android:title="@string/export_excel"
+                android:icon="@drawable/ic_table_chart" />
+
+        </menu>
+
+    </item>
+
+</menu>

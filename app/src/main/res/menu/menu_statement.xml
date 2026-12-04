@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <!-- زر تصدير كشف الحساب -->
+    <item
+        android:id="@+id/action_export_statement"
+        android:title="@string/export_statement"
+        android:icon="@drawable/ic_file_download"
+        app:showAsAction="ifRoom" />
+
+    <!-- زر طباعة كشف الحساب -->
+    <item
+        android:id="@+id/action_print_statement"
+        android:title="@string/print_statement"
+        android:icon="@drawable/ic_print"
+        app:showAsAction="ifRoom" />
+
+    <!-- المزيد -->
+    <item
+        android:id="@+id/action_more"
+        android:title="@string/more_options"
+        app:showAsAction="never">
+
+        <menu>
+            <!-- مشاركة كشف الحساب -->
+            <item
+                android:id="@+id/action_share_statement"
+                android:title="@string/share_statement"
+                android:icon="@drawable/ic_share" />
+
+            <!-- تصدير PDF -->
+            <item
+                android:id="@+id/action_export_pdf"
+                android:title="@string/export_pdf"
+                android:icon="@drawable/ic_picture_as_pdf" />
+
+            <!-- تصدير Excel -->
+            <item
+                android:id="@+id/action_export_excel"
+                android:title="@string/export_excel"
+                android:icon="@drawable/ic_table_chart" />
+
+            <!-- خط فاصل -->
+            <item
+                android:id="@+id/divider_1"
+                android:title=""
+                android:enabled="false" />
+
+            <!-- تفاصيل الحساب -->
+            <item
+                android:id="@+id/action_account_details"
+                android:title="@string/account_details"
+                android:icon="@drawable/ic_info" />
+
+            <!-- إعدادات العرض -->
+            <item
+                android:id="@+id/action_display_settings"
+                android:title="@string/display_settings"
+                android:icon="@drawable/ic_visibility" />
+
+        </menu>
+
+    </item>
+
+</menu>

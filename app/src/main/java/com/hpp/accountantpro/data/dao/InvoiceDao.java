@@ -1,0 +1,89 @@
+package com.hpp.accountantpro.data.dao;
+
+import androidx.lifecycle.LiveData;
+import androidx.room.Dao;
+import androidx.room.Insert;
+import androidx.room.Query;
+import androidx.room.Transaction;
+import androidx.room.Update;
+import com.hpp.accountantpro.data.entities.InvoiceDetail;
+import com.hpp.accountantpro.data.entities.InvoiceHeader;
+import com.hpp.accountantpro.data.relations.InvoiceDetailItem;
+import java.util.List;
+
+@Dao
+public interface InvoiceDao {
+
+    @Insert
+    void insertHeader(InvoiceHeader header); // لا نحتاج لإرجاع long لأن الـ ID موجود مسبقاً (UUID)
+
+    @Update
+    void updateHeader(InvoiceHeader header);
+
+    @Insert
+    void insertDetail(InvoiceDetail detail);
+
+    // حذف صنف من الفاتورة
+    @Query("DELETE FROM invoice_details WHERE id = :detailId")
+    void deleteDetailById(String detailId);
+
+    // تحديث إجمالي الفاتورة تلقائياً بناءً على التفاصيل
+    @Query("UPDATE invoice_headers SET " +
+            "total_amount = (SELECT COALESCE(SUM(total), 0) FROM invoice_details WHERE invoice_id = :invoiceId), " +
+            "net_amount = (SELECT COALESCE(SUM(total), 0) FROM invoice_details WHERE invoice_id = :invoiceId) - discount_amount " +
+            "WHERE id = :invoiceId")
+    void updateInvoiceTotal(String invoiceId);
+
+    // جلب فاتورة واحدة (الرأس)
+    @Query("SELECT * FROM invoice_headers WHERE id = :id LIMIT 1")
+    LiveData<InvoiceHeader> getInvoiceHeaderById(String id);
+
+    // جلب التفاصيل للعرض
+    @Query("SELECT d.id, d.invoice_id, p.name as product_name, d.quantity, d.price, d.total " +
+            "FROM invoice_details d JOIN products p ON d.product_id = p.id " +
+            "WHERE d.invoice_id = :invoiceId")
+    LiveData<List<InvoiceDetailItem>> getInvoiceDetails(String invoiceId);
+
+    // 1. الفواتير المسودة (الافتراضي)
+    @Query("SELECT * FROM invoice_headers WHERE type = :type AND status = 'DRAFT' ORDER BY created_at DESC")
+    LiveData<List<InvoiceHeader>> getDraftInvoicesByType(String type);
+
+    // 2. الفلترة المتقدمة (تاريخ + عميل)
+    @Query("SELECT * FROM invoice_headers WHERE type = 'SALES' " +
+            "AND (:partnerId IS NULL OR partner_id = :partnerId) " +
+            "AND date BETWEEN :fromDate AND :toDate " +
+            "ORDER BY date DESC")
+    LiveData<List<InvoiceHeader>> getFilteredInvoices(String partnerId, long fromDate, long toDate);
+    // جلب الفواتير المفتوحة فقط (المسودات) لعرضها في التابات (Multi-Tabs)
+    @Query("SELECT * FROM invoice_headers WHERE status = 'DRAFT' ORDER BY date DESC")
+    LiveData<List<InvoiceHeader>> getDraftInvoices();
+
+    @Query("SELECT * FROM invoice_headers WHERE id = :id LIMIT 1")
+    InvoiceHeader getInvoiceHeaderByIdSync(String id);
+    @Query("SELECT * FROM invoice_details WHERE invoice_id = :invId AND product_id = :pId LIMIT 1")
+    InvoiceDetail getDetailByProductSync(String invId, String pId);
+    @Query("SELECT COALESCE(SUM(total), 0) FROM invoice_details WHERE invoice_id = :invoiceId")
+    double calculateTotalSync(String invoiceId);
+
+
+    @Query("SELECT d.id, d.invoice_id, p.name as product_name, d.store_id, d.quantity, d.price, d.total, d.product_id " +
+            "FROM invoice_details d JOIN products p ON d.product_id = p.id WHERE d.invoice_id = :invoiceId")
+    List<InvoiceDetailItem> getInvoiceDetailsSync(String invoiceId);
+    @Update
+    void updateDetail(InvoiceDetail detail);
+
+    @Query("SELECT * FROM invoice_details WHERE id = :id LIMIT 1")
+    InvoiceDetail getDetailByIdSync(String id);
+
+    // نسخة مع callback للـ Enhanced POS UI
+    default void getInvoiceDetails(String invoiceId, OnInvoiceDetailsCallback callback) {
+        List<InvoiceDetailItem> details = getInvoiceDetailsSync(invoiceId);
+        callback.onDetailsLoaded(details);
+    }
+
+    // واجهة callback للـ details
+    public interface OnInvoiceDetailsCallback {
+        void onDetailsLoaded(List<InvoiceDetailItem> details);
+    }
+
+}

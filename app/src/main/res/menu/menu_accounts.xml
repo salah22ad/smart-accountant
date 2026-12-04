@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <!-- زر إضافة حساب -->
+    <item
+        android:id="@+id/action_add_account"
+        android:title="@string/add_account"
+        android:icon="@drawable/ic_add"
+        app:showAsAction="ifRoom" />
+
+    <!-- زر عرض شجري -->
+    <item
+        android:id="@+id/action_tree_view"
+        android:title="@string/tree_view"
+        android:icon="@drawable/ic_account_tree"
+        app:showAsAction="ifRoom" />
+
+    <!-- زر البحث -->
+    <item
+        android:id="@+id/action_search"
+        android:title="@string/search"
+        android:icon="@drawable/ic_search"
+        app:showAsAction="ifRoom" />
+
+    <!-- المزيد -->
+    <item
+        android:id="@+id/action_more"
+        android:title="@string/more_options"
+        app:showAsAction="never">
+
+        <menu>
+            <!-- عرض الأرصدة -->
+            <item
+                android:id="@+id/action_show_balances"
+                android:title="@string/show_balances"
+                android:icon="@drawable/ic_account_balance_wallet" />
+
+            <!-- تقرير ميزان المراجعة -->
+            <item
+                android:id="@+id/action_trial_balance"
+                android:title="@string/trial_balance"
+                android:icon="@drawable/ic_assessment" />
+
+            <!-- تصدير الحسابات -->
+            <item
+                android:id="@+id/action_export_accounts"
+                android:title="@string/export_accounts"
+                android:icon="@drawable/ic_file_download" />
+
+        </menu>
+
+    </item>
+
+</menu>

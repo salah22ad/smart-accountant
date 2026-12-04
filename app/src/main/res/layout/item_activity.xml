@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/cardActivity"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginVertical="@dimen/margin_tiny"
+    android:clickable="true"
+    android:focusable="true"
+    app:cardCornerRadius="@dimen/corner_radius_medium"
+    app:cardElevation="@dimen/elevation_tiny"
+    app:rippleColor="@color/rippleColor"
+    app:cardBackgroundColor="?attr/colorSurface">
+
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:padding="@dimen/padding_medium">
+
+        <!-- أيقونة نوع النشاط -->
+        <ImageView
+            android:id="@+id/ivActivityIcon"
+            android:layout_width="@dimen/icon_size_large"
+            android:layout_height="@dimen/icon_size_large"
+            android:src="@drawable/ic_receipt"
+            android:padding="@dimen/padding_small"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:tint="@color/primary_color"
+            android:contentDescription="@string/activity_icon"
+            tools:ignore="UseAppTint" />
+
+        <!-- عنوان النشاط -->
+        <TextView
+            android:id="@+id/tvActivityTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/margin_medium"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="فاتورة بيع #12345"
+            android:textAppearance="@style/TextAppearance.AccountantPro.Body"
+            android:textStyle="bold"
+            app:layout_constraintEnd_toStartOf="@id/tvAmount"
+            app:layout_constraintStart_toEndOf="@id/ivActivityIcon"
+            app:layout_constraintTop_toTopOf="@id/ivActivityIcon"
+            tools:text="فاتورة بيع #12345" />
+
+        <!-- وصف النشاط -->
+        <TextView
+            android:id="@+id/tvActivityDescription"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/margin_medium"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="عميل: أحمد محمد"
+            android:textAppearance="@style/TextAppearance.AccountantPro.Body.Secondary"
+            android:textSize="@dimen/text_size_caption"
+            app:layout_constraintEnd_toStartOf="@id/tvAmount"
+            app:layout_constraintStart_toEndOf="@id/ivActivityIcon"
+            app:layout_constraintTop_toBottomOf="@id/tvActivityTitle"
+            tools:text="عميل: أحمد محمد" />
+
+        <!-- وقت النشاط -->
+        <TextView
+            android:id="@+id/tvActivityTime"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/margin_medium"
+            android:text="منذ 5 دقائق"
+            android:textAppearance="@style/TextAppearance.AccountantPro.Caption"
+            android:textColor="@color/textDisabled"
+            app:layout_constraintEnd_toStartOf="@id/tvAmount"
+            app:layout_constraintStart_toEndOf="@id/ivActivityIcon"
+            app:layout_constraintTop_toBottomOf="@id/tvActivityDescription"
+            tools:text="منذ 5 دقائق" />
+
+        <!-- المبلغ -->
+        <TextView
+            android:id="@+id/tvAmount"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="1,250.00"
+            android:textAppearance="@style/TextAppearance.AccountantPro.Body"
+            android:textStyle="bold"
+            android:textColor="@color/credit_color"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            tools:text="1,250.00" />
+
+        <!-- مؤشر الحالة -->
+        <View
+            android:id="@+id/statusIndicator"
+            android:layout_width="4dp"
+            android:layout_height="0dp"
+            android:background="@color/success_color"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
+
+</com.google.android.material.card.MaterialCardView>

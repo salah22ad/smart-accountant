@@ -1,0 +1,283 @@
+package com.hpp.accountantpro.utils;
+
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.pdf.PdfDocument;
+import android.os.Environment;
+import android.widget.Toast;
+import com.hpp.accountantpro.data.dao.ReportsDao;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.util.Date;
+import java.util.List;
+import com.hpp.accountantpro.data.entities.InvoiceHeader;
+import com.hpp.accountantpro.data.relations.InvoiceDetailItem;
+import com.hpp.accountantpro.data.entities.User;
+public class PdfReportManager {
+
+    private final Context context;
+    private final PrefsManager prefs;
+    
+    // أبعاد A4 القياسية (72 DPI)
+    private static final int PAGE_WIDTH = 595;
+    private static final int PAGE_HEIGHT = 842;
+    private static final int MARGIN = 40;
+
+    public PdfReportManager(Context context) {
+        this.context = context;
+        this.prefs = new PrefsManager(context);
+    }
+
+    public void createReportPdf(String reportTitle, String[] headers, List<ReportsDao.ReportRow> data) {
+        PdfDocument document = new PdfDocument();
+        PdfDocument.PageInfo pageInfo = new PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, 1).create();
+        
+        // --- الصفحة الأولى ---
+        PdfDocument.Page page = document.startPage(pageInfo);
+        Canvas canvas = page.getCanvas();
+        Paint paint = new Paint();
+
+        int currentY = MARGIN;
+
+        // 1. رسم الترويسة
+        currentY = drawHeader(canvas, paint, currentY, reportTitle);
+
+        // 2. رسم الجدول
+        // ملاحظة: في التطبيق الفعلي يجب التعامل مع تعدد الصفحات (Pagination) هنا
+        drawTable(canvas, paint, currentY, headers, data);
+
+        // 3. رسم التذييل
+        drawFooter(canvas, paint);
+
+        document.finishPage(page);
+        savePdf(document, reportTitle);
+    }
+
+    private int drawHeader(Canvas canvas, Paint paint, int startY, String title) {
+        int y = startY;
+        boolean showName = prefs.getBoolean(PrefsManager.KEY_PRINT_HEADER_NAME, true);
+        boolean showPhone = prefs.getBoolean(PrefsManager.KEY_PRINT_HEADER_PHONE, true);
+
+        // الشعار (يسار الصفحة)
+        String logoPath = prefs.getString(PrefsManager.KEY_LOGO_PATH);
+        if (!logoPath.isEmpty()) {
+            Bitmap logo = BitmapFactory.decodeFile(logoPath);
+            if (logo != null) {
+                Bitmap scaled = Bitmap.createScaledBitmap(logo, 80, 80, false);
+                canvas.drawBitmap(scaled, MARGIN, y, paint);
+            }
+        }
+
+        // نصوص الترويسة (وسط الصفحة)
+        paint.setTextAlign(Paint.Align.CENTER);
+        paint.setColor(Color.BLACK);
+        
+        if (showName) {
+            paint.setTextSize(18);
+            paint.setFakeBoldText(true);
+            canvas.drawText(prefs.getString(PrefsManager.KEY_SHOP_NAME_AR), PAGE_WIDTH / 2, y + 30, paint);
+        }
+        
+        if (showPhone) {
+            paint.setTextSize(12);
+            paint.setFakeBoldText(false);
+            canvas.drawText(prefs.getString(PrefsManager.KEY_MOBILE), PAGE_WIDTH / 2, y + 50, paint);
+        }
+
+        // عنوان التقرير (تحت الترويسة)
+        y += 100;
+        paint.setColor(Color.parseColor("#006C50")); // لون مميز
+        paint.setTextSize(22);
+        paint.setFakeBoldText(true);
+        canvas.drawText(title, PAGE_WIDTH / 2, y, paint);
+        
+        paint.setColor(Color.GRAY);
+        paint.setTextSize(10);
+        paint.setFakeBoldText(false);
+        paint.setTextAlign(Paint.Align.LEFT);
+        canvas.drawText("التاريخ: " + new java.text.SimpleDateFormat("yyyy-MM-dd").format(new Date()), PAGE_WIDTH - MARGIN - 120, y, paint);
+
+        paint.setStrokeWidth(1);
+        canvas.drawLine(MARGIN, y + 20, PAGE_WIDTH - MARGIN, y + 20, paint);
+        
+        return y + 50;
+    }
+
+    private void drawTable(Canvas canvas, Paint paint, int startY, String[] headers, List<ReportsDao.ReportRow> data) {
+        int y = startY;
+        int rowHeight = 30;
+        
+        // إعداد الأعمدة (يمين - وسط - يسار)
+        int col1X = PAGE_WIDTH - MARGIN; // الاسم (يمين)
+        int col2X = PAGE_WIDTH / 2;      // العدد (وسط)
+        int col3X = MARGIN + 20;         // القيمة (يسار)
+
+        // رسم العناوين
+        paint.setColor(Color.DKGRAY);
+        paint.setTextSize(14);
+        paint.setFakeBoldText(true);
+        
+        paint.setTextAlign(Paint.Align.RIGHT);
+        canvas.drawText(headers[0], col1X, y, paint);
+        
+        paint.setTextAlign(Paint.Align.CENTER);
+        canvas.drawText(headers[1], col2X, y, paint);
+        
+        paint.setTextAlign(Paint.Align.LEFT);
+        canvas.drawText(headers[2], col3X, y, paint);
+
+        y += 15;
+        canvas.drawLine(MARGIN, y, PAGE_WIDTH - MARGIN, y, paint);
+        y += 25;
+
+        // رسم البيانات
+        paint.setColor(Color.BLACK);
+        paint.setTextSize(12);
+        paint.setFakeBoldText(false);
+
+        for (ReportsDao.ReportRow row : data) {
+            paint.setTextAlign(Paint.Align.RIGHT);
+            canvas.drawText(row.name != null ? row.name : "-", col1X, y, paint);
+            
+            paint.setTextAlign(Paint.Align.CENTER);
+            canvas.drawText(String.valueOf((int)row.count), col2X, y, paint);
+            
+            paint.setTextAlign(Paint.Align.LEFT);
+            canvas.drawText(String.format("%,.2f", row.total), col3X, y, paint);
+            
+            y += rowHeight;
+            if (y > PAGE_HEIGHT - 100) break; // توقف عند نهاية الصفحة
+        }
+    }
+
+    private void drawFooter(Canvas canvas, Paint paint) {
+        int y = PAGE_HEIGHT - 50;
+        
+        // العنوان في التذييل
+        if (prefs.getBoolean(PrefsManager.KEY_PRINT_HEADER_ADDRESS, true)) {
+            paint.setColor(Color.GRAY);
+            paint.setTextSize(10);
+            paint.setTextAlign(Paint.Align.CENTER);
+            canvas.drawText(prefs.getString(PrefsManager.KEY_ADDRESS), PAGE_WIDTH / 2, y, paint);
+        }
+
+        // الختم
+        if (prefs.getBoolean(PrefsManager.KEY_SHOW_STAMP_ON_STATEMENT, false)) {
+            String stampPath = prefs.getString(PrefsManager.KEY_STAMP_PATH);
+            if (!stampPath.isEmpty()) {
+                Bitmap stamp = BitmapFactory.decodeFile(stampPath);
+                if (stamp != null) {
+                    Bitmap scaled = Bitmap.createScaledBitmap(stamp, 100, 50, false);
+                    canvas.drawBitmap(scaled, MARGIN, y - 40, paint);
+                }
+            }
+        }
+    }
+
+    private void savePdf(PdfDocument document, String title) {
+        try {
+            File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS), "AccountantPro/Reports");
+            if (!dir.exists()) dir.mkdirs();
+            
+            File file = new File(dir, title + "_" + System.currentTimeMillis() + ".pdf");
+            document.writeTo(new FileOutputStream(file));
+            document.close();
+            
+            Toast.makeText(context, "تم حفظ التقرير: " + file.getName(), Toast.LENGTH_LONG).show();
+        } catch (Exception e) {
+            e.printStackTrace();
+            Toast.makeText(context, "فشل الحفظ: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+        }
+    }
+    public void printInvoice(InvoiceHeader header, List<InvoiceDetailItem> details, User user) {
+        PdfDocument document = new PdfDocument();
+        // صفحة A4
+        PdfDocument.PageInfo pageInfo = new PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, 1).create();
+        PdfDocument.Page page = document.startPage(pageInfo);
+        Canvas canvas = page.getCanvas();
+        Paint paint = new Paint();
+
+        int y = MARGIN;
+
+        // 1. الترويسة (اسم المؤسسة)
+        y = drawHeader(canvas, paint, y, "فاتورة مبيعات / ضريبية");
+
+        // 2. بيانات الفاتورة (رقم، تاريخ، عميل)
+        paint.setTextAlign(Paint.Align.RIGHT);
+        paint.setTextSize(12);
+        canvas.drawText("رقم الفاتورة: " + header.invoiceNumber, PAGE_WIDTH - MARGIN, y, paint);
+        canvas.drawText("التاريخ: " + new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm").format(new Date(header.date)), PAGE_WIDTH - MARGIN, y + 20, paint);
+
+        paint.setTextAlign(Paint.Align.LEFT);
+        String clientName = (header.partnerId != null) ? "عميل مسجل" : "عميل نقدي"; // يفضل جلب الاسم الحقيقي
+        canvas.drawText("العميل: " + clientName, MARGIN, y, paint);
+        canvas.drawText("المستخدم: " + (user != null ? user.fullName : "-"), MARGIN, y + 20, paint);
+
+        y += 50;
+
+        // 3. جدول الأصناف
+        int col1 = PAGE_WIDTH - MARGIN;       // الصنف
+        int col2 = PAGE_WIDTH / 2;            // الكمية
+        int col3 = PAGE_WIDTH / 2 - 80;       // السعر
+        int col4 = MARGIN + 20;               // الإجمالي
+
+        // العناوين
+        paint.setColor(Color.LTGRAY);
+        canvas.drawRect(MARGIN, y - 15, PAGE_WIDTH - MARGIN, y + 5, paint);
+        paint.setColor(Color.BLACK);
+        paint.setFakeBoldText(true);
+
+        paint.setTextAlign(Paint.Align.RIGHT);
+        canvas.drawText("الصنف", col1, y, paint);
+        paint.setTextAlign(Paint.Align.CENTER);
+        canvas.drawText("الكمية", col2, y, paint);
+        canvas.drawText("السعر", col3, y, paint);
+        paint.setTextAlign(Paint.Align.LEFT);
+        canvas.drawText("الإجمالي", col4, y, paint);
+
+        y += 25;
+        paint.setFakeBoldText(false);
+
+        // التكرار على الأصناف
+        for (InvoiceDetailItem item : details) {
+            paint.setTextAlign(Paint.Align.RIGHT);
+            canvas.drawText(item.productName, col1, y, paint);
+
+            paint.setTextAlign(Paint.Align.CENTER);
+            canvas.drawText(String.valueOf(item.quantity), col2, y, paint);
+            canvas.drawText(String.format("%,.2f", item.price), col3, y, paint);
+
+            paint.setTextAlign(Paint.Align.LEFT);
+            canvas.drawText(String.format("%,.2f", item.total), col4, y, paint);
+
+            y += 20;
+        }
+
+        y += 20;
+        canvas.drawLine(MARGIN, y, PAGE_WIDTH - MARGIN, y, paint);
+        y += 30;
+
+        // 4. الإجماليات
+        paint.setTextSize(14);
+        paint.setFakeBoldText(true);
+        paint.setTextAlign(Paint.Align.LEFT);
+
+        canvas.drawText("الإجمالي: " + String.format("%,.2f", header.totalAmount), MARGIN, y, paint);
+        y += 20;
+        canvas.drawText("الخصم: " + String.format("%,.2f", header.discountAmount), MARGIN, y, paint); // تأكد من الاسم في Header
+        y += 20;
+        paint.setTextSize(16);
+        paint.setColor(Color.RED);
+        canvas.drawText("الصافي: " + String.format("%,.2f", header.netAmount), MARGIN, y, paint);
+
+        // 5. التذييل
+        drawFooter(canvas, paint);
+
+        document.finishPage(page);
+        savePdf(document, "Invoice_" + header.invoiceNumber);
+    }
+}

@@ -1,0 +1,247 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- ========================================= -->
+    <!-- أنماط البطاقات -->
+    <!-- ========================================= -->
+
+    <!-- البطاقة الأساسية -->
+    <style name="Widget.AccountantPro.CardView" parent="Widget.Material3.CardView.Elevated">
+        <item name="cardCornerRadius">12dp</item>
+        <item name="cardElevation">4dp</item>
+        <item name="contentPadding">16dp</item>
+        <item name="cardBackgroundColor">?attr/colorSurface</item>
+    </style>
+
+    <!-- البطاقة المسطحة بدون ظل -->
+    <style name="Widget.AccountantPro.CardView.Flat" parent="Widget.Material3.CardView.Filled">
+        <item name="cardCornerRadius">12dp</item>
+        <item name="cardElevation">0dp</item>
+        <item name="contentPadding">16dp</item>
+        <item name="cardBackgroundColor">?attr/colorSurfaceVariant</item>
+    </style>
+
+    <!-- بطاقة الإحصائيات في الداشبورد -->
+    <style name="Widget.AccountantPro.CardView.Stats" parent="Widget.AccountantPro.CardView">
+        <item name="cardCornerRadius">16dp</item>
+        <item name="cardElevation">6dp</item>
+        <item name="contentPadding">20dp</item>
+    </style>
+
+    <!-- بطاقة المنتج في نقطة البيع -->
+    <style name="Widget.AccountantPro.CardView.Product" parent="Widget.AccountantPro.CardView">
+        <item name="cardCornerRadius">12dp</item>
+        <item name="cardElevation">2dp</item>
+        <item name="contentPadding">12dp</item>
+    </style>
+
+    <!-- بطاقة صنف في القائمة -->
+    <style name="Widget.AccountantPro.CardView.CartItem" parent="Widget.AccountantPro.CardView">
+        <item name="cardCornerRadius">8dp</item>
+        <item name="cardElevation">2dp</item>
+        <item name="contentPadding">12dp</item>
+    </style>
+
+    <!-- ========================================= -->
+    <!-- أنماط الأزرار -->
+    <!-- ========================================= -->
+
+    <!-- الزر الأساسي -->
+    <style name="Widget.AccountantPro.Button" parent="Widget.Material3.Button">
+        <item name="android:textAllCaps">false</item>
+        <item name="cornerRadius">8dp</item>
+        <item name="android:paddingTop">12dp</item>
+        <item name="android:paddingBottom">12dp</item>
+        <item name="android:paddingStart">24dp</item>
+        <item name="android:paddingEnd">24dp</item>
+    </style>
+
+    <!-- الزر بدون خلفية -->
+    <style name="Widget.AccountantPro.Button.Text" parent="Widget.Material3.Button.TextButton">
+        <item name="android:textAllCaps">false</item>
+        <item name="cornerRadius">8dp</item>
+    </style>
+
+    <!-- الزر بالحافة فقط -->
+    <style name="Widget.AccountantPro.Button.Outlined" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:textAllCaps">false</item>
+        <item name="cornerRadius">8dp</item>
+    </style>
+
+    <!-- الزر الكبير للحفظ -->
+    <style name="Widget.AccountantPro.Button.Primary" parent="Widget.AccountantPro.Button">
+        <item name="android:textSize">16sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <!-- الزر الصغير للأيقونات -->
+    <style name="Widget.AccountantPro.Button.Icon" parent="Widget.Material3.Button.IconButton">
+        <item name="iconSize">24dp</item>
+        <item name="iconPadding">0dp</item>
+    </style>
+
+    <!-- زر الإجراء العائم FAB -->
+    <style name="Widget.AccountantPro.FloatingActionButton" parent="Widget.Material3.FloatingActionButton.Primary">
+        <item name="fabSize">normal</item>
+        <item name="elevation">8dp</item>
+    </style>
+
+    <!-- ========================================= -->
+    <!-- أنماط حقول الإدخال -->
+    <!-- ========================================= -->
+
+    <!-- TextInputLayout الأساسي -->
+    <style name="Widget.AccountantPro.TextInputLayout" parent="Widget.Material3.TextInputLayout.OutlinedBox">
+        <item name="boxCornerRadiusTopStart">8dp</item>
+        <item name="boxCornerRadiusTopEnd">8dp</item>
+        <item name="boxCornerRadiusBottomStart">8dp</item>
+        <item name="boxCornerRadiusBottomEnd">8dp</item>
+        <item name="boxStrokeColor">@color/primary_color</item>
+        <item name="hintTextColor">@color/primary_color</item>
+        <item name="android:layout_marginTop">8dp</item>
+        <item name="android:layout_marginBottom">8dp</item>
+    </style>
+
+    <!-- TextInputLayout بدون حدود -->
+    <style name="Widget.AccountantPro.TextInputLayout.Filled" parent="Widget.Material3.TextInputLayout.FilledBox">
+        <item name="boxCornerRadiusTopStart">8dp</item>
+        <item name="boxCornerRadiusTopEnd">8dp</item>
+        <item name="boxCornerRadiusBottomStart">0dp</item>
+        <item name="boxCornerRadiusBottomEnd">0dp</item>
+        <item name="boxBackgroundColor">?attr/colorSurfaceVariant</item>
+    </style>
+
+    <!-- ========================================= -->
+    <!-- أنماط النصوص -->
+    <!-- ========================================= -->
+
+    <!-- النص الأساسي -->
+    <style name="TextAppearance.AccountantPro.Body" parent="TextAppearance.Material3.BodyLarge">
+        <item name="android:textSize">16sp</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+    </style>
+
+    <!-- النص الثانوية -->
+    <style name="TextAppearance.AccountantPro.Body.Secondary" parent="TextAppearance.Material3.BodyMedium">
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">@color/secondary_text_color</item>
+    </style>
+
+    <!-- النص التوضيحي -->
+    <style name="TextAppearance.AccountantPro.Caption" parent="TextAppearance.Material3.BodySmall">
+        <item name="android:textSize">12sp</item>
+        <item name="android:textColor">@color/secondary_text_color</item>
+    </style>
+
+    <!-- العنوان الرئيسي -->
+    <style name="TextAppearance.AccountantPro.Title" parent="TextAppearance.Material3.TitleLarge">
+        <item name="android:textSize">22sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+    </style>
+
+    <!-- العنوان الفرعي -->
+    <style name="TextAppearance.AccountantPro.Subtitle" parent="TextAppearance.Material3.TitleMedium">
+        <item name="android:textSize">18sp</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+    </style>
+
+    <!-- العنوان الصغير -->
+    <style name="TextAppearance.AccountantPro.Headline" parent="TextAppearance.Material3.HeadlineMedium">
+        <item name="android:textSize">24sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+    </style>
+
+    <!-- النص الكبير للأسعار -->
+    <style name="TextAppearance.AccountantPro.Price" parent="TextAppearance.Material3.DisplaySmall">
+        <item name="android:textSize">28sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/primary_color</item>
+    </style>
+
+    <!-- النص للبطاقات الإحصائية -->
+    <style name="TextAppearance.AccountantPro.Stats.Title" parent="TextAppearance.Material3.LabelMedium">
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">?attr/colorPrimary</item>
+        <item name="android:textAllCaps">false</item>
+    </style>
+
+    <style name="TextAppearance.AccountantPro.Stats.Value" parent="TextAppearance.Material3.HeadlineMedium">
+        <item name="android:textSize">24sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+    </style>
+
+    <!-- ========================================= -->
+    <!-- أنماط Bottom Navigation -->
+    <!-- ========================================= -->
+
+    <style name="Widget.AccountantPro.BottomNavigationView" parent="Widget.Material3.BottomNavigationView">
+        <item name="labelVisibilityMode">labeled</item>
+        <item name="itemIconTint">@color/bottom_nav_item_color</item>
+        <item name="itemTextColor">@color/bottom_nav_item_color</item>
+        <item name="android:background">?attr/colorSurface</item>
+        <item name="elevation">8dp</item>
+    </style>
+
+    <!-- ========================================= -->
+    <!-- أنماط Toolbar -->
+    <!-- ========================================= -->
+
+    <style name="Widget.AccountantPro.Toolbar" parent="Widget.Material3.Toolbar">
+        <item name="android:background">?attr/colorPrimary</item>
+        <item name="titleTextColor">@color/colorOnPrimary</item>
+        <item name="subtitleTextColor">@color/colorOnPrimary</item>
+    </style>
+
+    <style name="Widget.AccountantPro.Toolbar.Transparent" parent="Widget.Material3.Toolbar">
+        <item name="android:background">@android:color/transparent</item>
+        <item name="titleTextColor">?attr/colorOnSurface</item>
+    </style>
+
+    <!-- ========================================= -->
+    <!-- أنماط Dialog -->
+    <!-- ========================================= -->
+
+    <style name="Theme.AccountantPro.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.AccountantPro.LargeComponent</item>
+        <item name="colorSurface">?attr/colorSurface</item>
+    </style>
+
+    <style name="Theme.AccountantPro.BottomSheet" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/Widget.AccountantPro.BottomSheet</item>
+    </style>
+
+    <style name="Widget.AccountantPro.BottomSheet" parent="Widget.Material3.BottomSheet">
+        <item name="shapeAppearance">@style/ShapeAppearance.AccountantPro.LargeComponent</item>
+        <item name="backgroundTint">?attr/colorSurface</item>
+    </style>
+
+    <!-- ========================================= -->
+    <!-- أنماط Switch و Checkbox -->
+    <!-- ========================================= -->
+
+    <style name="Widget.AccountantPro.Switch" parent="Widget.Material3.CompoundButton.MaterialSwitch">
+        <item name="thumbTint">@color/switch_thumb_color</item>
+        <item name="trackTint">@color/switch_track_color</item>
+    </style>
+
+    <!-- ========================================= -->
+    <!-- أنماط Progress Indicator -->
+    <!-- ========================================= -->
+
+    <style name="Widget.AccountantPro.ProgressIndicator" parent="Widget.Material3.LinearProgressIndicator">
+        <item name="trackCornerRadius">4dp</item>
+        <item name="trackThickness">8dp</item>
+        <item name="indicatorColor">?attr/colorPrimary</item>
+        <item name="trackColor">?attr/colorSurfaceVariant</item>
+    </style>
+
+    <style name="Widget.AccountantPro.ProgressIndicator.Circular" parent="Widget.Material3.CircularProgressIndicator">
+        <item name="indicatorColor">?attr/colorPrimary</item>
+        <item name="trackColor">?attr/colorSurfaceVariant</item>
+        <item name="indicatorSize">48dp</item>
+    </style>
+
+</resources>

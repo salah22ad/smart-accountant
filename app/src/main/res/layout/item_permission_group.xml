@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="12dp"
+    app:cardCornerRadius="12dp"
+    app:cardElevation="2dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <!-- رأس المجموعة -->
+        <LinearLayout
+            android:id="@+id/layoutPermissionHeader"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:padding="16dp"
+            android:background="?android:attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true">
+
+            <!-- أيقونة المجموعة -->
+            <ImageView
+                android:id="@+id/ivPermissionIcon"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_gravity="center_vertical"
+                android:layout_marginEnd="12dp"
+                android:src="@drawable/ic_security"
+                android:contentDescription="@string/permission_group_icon"
+                app:tint="@color/primary_color" />
+
+            <!-- عنوان المجموعة -->
+            <TextView
+                android:id="@+id/tvPermissionGroupTitle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_gravity="center_vertical"
+                android:text="صلاحيات المبيعات"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <!-- عدد الصلاحيات المحددة -->
+            <TextView
+                android:id="@+id/tvSelectedCount"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_vertical"
+                android:text="3/5"
+                android:textSize="14sp"
+                android:textColor="@color/secondary_text_color"
+                android:layout_marginEnd="8dp" />
+
+            <!-- سهم التوسع -->
+            <ImageView
+                android:id="@+id/ivExpandIcon"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_gravity="center_vertical"
+                android:src="@drawable/ic_keyboard_arrow_down"
+                android:rotation="0"
+                android:contentDescription="@string/expand_permission_group" />
+
+        </LinearLayout>
+
+        <!-- قائمة الصلاحيات (قابلة للطي) -->
+        <LinearLayout
+            android:id="@+id/layoutPermissionsList"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="16dp"
+            android:paddingBottom="16dp"
+            android:visibility="gone">
+
+            <!-- سيتم ملؤها برمجياً -->
+
+        </LinearLayout>
+
+        <!-- شريط التقدم للتحديد الجماعي -->
+        <com.google.android.material.progressindicator.LinearProgressIndicator
+            android:id="@+id/progressSelection"
+            android:layout_width="match_parent"
+            android:layout_height="4dp"
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginBottom="8dp"
+            android:progress="60"
+            android:visibility="gone"
+            app:indicatorColor="@color/primary_color" />
+
+    </LinearLayout>
+
+</com.google.android.material.card.MaterialCardView>

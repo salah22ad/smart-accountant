@@ -1,0 +1,79 @@
+package com.hpp.accountantpro.ui.auth;
+
+import android.content.Intent;
+import android.os.Bundle;
+import android.view.View;
+import android.widget.Toast;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.lifecycle.ViewModelProvider;
+import com.hpp.accountantpro.databinding.ActivityLoginBinding;
+import com.hpp.accountantpro.data.entities.User;
+import com.hpp.accountantpro.ui.main.MainActivity;
+import com.hpp.accountantpro.utils.SecurityHelper;
+import com.hpp.accountantpro.utils.SessionManager;
+
+public class LoginActivity extends AppCompatActivity {
+
+    private ActivityLoginBinding binding;
+    private AuthViewModel viewModel;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        binding = ActivityLoginBinding.inflate(getLayoutInflater());
+        setContentView(binding.getRoot());
+
+        // التحقق: إذا كان المستخدم مسجل دخول مسبقاً، انتقل للرئيسية
+        if (SessionManager.getInstance(this).isLoggedIn()) {
+            goToMain();
+            return;
+        }
+
+        viewModel = new ViewModelProvider(this).get(AuthViewModel.class);
+
+        binding.btnLogin.setOnClickListener(v -> attemptLogin());
+    }
+
+    private void attemptLogin() {
+        String username = binding.etUsername.getText().toString().trim();
+        String password = binding.etPassword.getText().toString().trim();
+
+        if (username.isEmpty() || password.isEmpty()) {
+            binding.etUsername.setError("مطلوب");
+            return;
+        }
+
+        binding.progressBar.setVisibility(View.VISIBLE);
+        binding.btnLogin.setEnabled(false);
+
+        // 1. تشفير كلمة المرور للمقارنة
+        String passwordHash = SecurityHelper.hashPassword(password);
+
+        // 2. طلب الدخول من قاعدة البيانات
+        viewModel.login(username, passwordHash).observe(this, user -> {
+            binding.progressBar.setVisibility(View.GONE);
+            binding.btnLogin.setEnabled(true);
+
+            if (user != null) {
+                if (!user.isActive) {
+                    Toast.makeText(this, "عفواً، هذا الحساب موقوف إدارياً", Toast.LENGTH_LONG).show();
+                    return;
+                }
+
+                // 3. نجاح الدخول -> حفظ الجلسة
+                SessionManager.getInstance(this).loginUser(user);
+                
+                // 4. الانتقال للرئيسية
+                goToMain();
+            } else {
+                Toast.makeText(this, "اسم المستخدم أو كلمة المرور غير صحيحة", Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    private void goToMain() {
+        Intent intent = new Intent(this, MainActivity.class);
+        startActivity(intent);
+        finish(); // إغلاق شاشة الدخول حتى لا يعود لها بالزر الخلفي
+    }
+}

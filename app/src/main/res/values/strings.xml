@@ -1,0 +1,348 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- اسم التطبيق -->
+    <string name="app_name">المحاسب برو</string>
+    <string name="app_logo">شعار التطبيق</string>
+
+    <!-- أسماء الملفات والأيقونات -->
+    <string name="ic_app_logo">ic_app_logo</string>
+    <string name="ic_menu">ic_menu</string>
+    <string name="ic_arrow_back">ic_arrow_back</string>
+    <string name="ic_add">ic_add</string>
+    <string name="ic_search">ic_search</string>
+    <string name="ic_person">ic_person</string>
+    <string name="ic_lock">ic_lock</string>
+    <string name="ic_image_placeholder">ic_image_placeholder</string>
+    <string name="ic_camera_alt">ic_camera_alt</string>
+    <string name="ic_camera">camera</string>
+    <string name="ic_shopping_bag">ic_shopping_bag</string>
+    <string name="ic_shopping_cart">ic_shopping_cart</string>
+    <string name="ic_money">ic_money</string>
+    <string name="ic_settings">ic_settings</string>
+    <string name="ic_logout">ic_logout</string>
+
+    <!-- أسماء النصوص -->
+    <string name="login">تسجيل الدخول</string>
+    <string name="username">اسم المستخدم</string>
+    <string name="password">كلمة المرور</string>
+    <string name="confirm_password">تأكيد كلمة المرور</string>
+    <string name="version_info">الإصدار 1.0.0</string>
+
+    <!-- نصوص الداشبورد -->
+    <string name="sales">المبيعات</string>
+    <string name="cash_balance">الرصيد النقدي</string>
+    <string name="profit">الأرباح</string>
+    <string name="low_stock">مخزون منخفض</string>
+    <string name="financial_analysis">التحليل المالي</string>
+    <string name="quick_sale">بيع سريع</string>
+    <string name="quick_purchase">شراء سريع</string>
+    <string name="recent_operations">آخر العمليات</string>
+
+    <!-- نصوص المبيعات -->
+    <string name="add_sale">إضافة بيع</string>
+    <string name="sales_settings">إعدادات المبيعات</string>
+    <string name="show_current_balance">إظهار الرصيد الحالي</string>
+    <string name="prevent_sell_below_cost">منع البيع تحت التكلفة</string>
+    <string name="show_mobile_in_invoice">إظهار الهاتف في الفاتورة</string>
+    <string name="sales_permissions">صلاحيات المبيعات</string>
+    <string name="can_open_pos">فتح نقطة البيع</string>
+    <string name="can_apply_discount">تطبيق خصم</string>
+    <string name="can_change_price">تغيير السعر</string>
+    <string name="can_do_return">إجراء مرتجع</string>
+
+    <!-- نصوص المشتريات -->
+    <string name="purchases">المشتريات</string>
+    <string name="add_purchase">إضافة شراء</string>
+
+    <!-- نصوص المنتجات -->
+    <string name="product_image">صورة المنتج</string>
+    <string name="product_name">اسم المنتج</string>
+    <string name="barcode">الباركود</string>
+    <string name="product_type">نوع المنتج</string>
+    <string name="goods">سلع</string>
+    <string name="service">خدمة</string>
+    <string name="basic_info">البيانات الأساسية</string>
+    <string name="pricing">التسعير</string>
+    <string name="cost_price">سعر التكلفة</string>
+    <string name="sell_price">سعر البيع</string>
+    <string name="units_tax">الوحدات والضريبة</string>
+    <string name="unit">الوحدة</string>
+    <string name="tax_percent">نسبة الضريبة</string>
+    <string name="default_store">المخزن الافتراضي</string>
+    <string name="save_product">حفظ المنتج</string>
+
+    <!-- نصوص السندات -->
+    <string name="vouchers">السندات</string>
+    <string name="voucher_number">رقم السند</string>
+    <string name="voucher_type">نوع السند</string>
+    <string name="receipt_voucher">سند قبض</string>
+    <string name="payment_voucher">سند صرف</string>
+    <string name="date">التاريخ</string>
+    <string name="account">الحساب</string>
+    <string name="amount">المبلغ</string>
+    <string name="description">البيان</string>
+    <string name="cash_box">الصندوق</string>
+    <string name="save_voucher">حفظ السند</string>
+    <string name="cancel">إلغاء</string>
+
+    <!-- نصوص الحسابات -->
+    <string name="accounts_chart">دليل الحسابات</string>
+    <string name="search_accounts">البحث في الحسابات</string>
+    <string name="total_debit">إجمالي المدين</string>
+    <string name="total_credit">إجمالي الدائن</string>
+    <string name="add_account">إضافة حساب</string>
+    <string name="parent_account">الحساب الأب</string>
+    <string name="account_number">رقم الحساب</string>
+    <string name="account_name">اسم الحساب</string>
+    <string name="account_type">نوع الحساب</string>
+    <string name="account_nature">طبيعة الحساب</string>
+    <string name="opening_balance">الرصيد الافتتاحي</string>
+    <string name="tree_view">العرض الشجري</string>
+    <string name="show_balances">عرض الأرصدة</string>
+    <string name="trial_balance">ميزان المراجعة</string>
+    <string name="export_accounts">تصدير الحسابات</string>
+    <string name="account_details">تفاصيل الحساب</string>
+
+    <!-- نصوص التقارير -->
+    <string name="reports">التقارير</string>
+    <string name="date_filter">فلتر التاريخ</string>
+    <string name="today">اليوم</string>
+    <string name="week">الأسبوع</string>
+    <string name="month">الشهر</string>
+    <string name="year">السنة</string>
+    <string name="add_custom_report">إضافة تقرير مخصص</string>
+    <string name="share_report">مشاركة التقرير</string>
+    <string name="export_pdf">تصدير PDF</string>
+    <string name="export_excel">تصدير Excel</string>
+    <string name="print_report">طباعة التقرير</string>
+    <string name="report_settings">إعدادات التقرير</string>
+    <string name="search_reports">البحث في التقارير</string>
+    <string name="date_from">من تاريخ</string>
+    <string name="date_to">إلى تاريخ</string>
+    <string name="no_reports">لا توجد تقارير</string>
+    <string name="no_reports_found">لم يتم العثور على تقارير</string>
+    <string name="change_filter_to_see_reports">غير الفلاتر لرؤية التقارير</string>
+    <string name="total_reports">إجمالي التقارير</string>
+    <string name="total_amount">إجمالي المبلغ</string>
+
+    <!-- نصوص كشف الحساب -->
+    <string name="account_statement">كشف الحساب</string>
+    <string name="debit_balance">الرصيد المدين</string>
+    <string name="credit_balance">الرصيد الدائن</string>
+    <string name="from_date">من تاريخ</string>
+    <string name="to_date">إلى تاريخ</string>
+    <string name="net_balance">صافي الرصيد</string>
+    <string name="export_statement">تصدير كشف الحساب</string>
+    <string name="print_statement">طباعة كشف الحساب</string>
+    <string name="share_statement">مشاركة كشف الحساب</string>
+    <string name="display_settings">إعدادات العرض</string>
+
+    <!-- نصوص الإعدادات -->
+    <string name="settings">الإعدادات</string>
+    <string name="general_settings">الإعدادات العامة</string>
+    <string name="inventory_settings">إعدادات المخزون</string>
+    <string name="return_settings">إعدادات المرتجعات</string>
+    <string name="allow_return_no_invoice">السماح بالرجوع بدون فاتورة</string>
+    <string name="allow_negative_stock">السماح بالمخزون السالب</string>
+    <string name="check_box_balance">فحص رصيد الصندوق</string>
+    <string name="save_settings">حفظ الإعدادات</string>
+
+    <!-- نصوص الملف الشخصي -->
+    <string name="shop_info">معلومات المنشأة</string>
+    <string name="shop_name_arabic">اسم المنشأة بالعربية</string>
+    <string name="shop_name_english">اسم المنشأة بالإنجليزية</string>
+    <string name="address">العنوان</string>
+    <string name="mobile_number">رقم الهاتف</string>
+    <string name="tax_info">البيانات الضريبية</string>
+    <string name="tax_number">الرقم الضريبي</string>
+    <string name="digital_signature">التوقيع الرقمي</string>
+    <string name="signature">التوقيع</string>
+    <string name="tap_to_add_signature">اضغط لإضافة التوقيع</string>
+    <string name="save_profile">حفظ الملف</string>
+    <string name="shop_logo">شعار المنشأة</string>
+
+    <!-- نصوص إعدادات الطباعة -->
+    <string name="print_settings">إعدادات الطباعة</string>
+    <string name="header_settings">إعدادات الترويسة</string>
+    <string name="show_name_in_print">إظهار الاسم في الطباعة</string>
+    <string name="show_address_in_print">إظهار العنوان في الطباعة</string>
+    <string name="show_phone_in_print">إظهار الهاتف في الطباعة</string>
+    <string name="date_time_settings">إعدادات التاريخ والوقت</string>
+    <string name="show_date_in_print">إظهار التاريخ في الطباعة</string>
+    <string name="show_time_in_print">إظهار الوقت في الطباعة</string>
+    <string name="repeat_settings">إعدادات التكرار</string>
+    <string name="repeat_header_each_page">تكرار الترويسة في كل صفحة</string>
+    <string name="tafqeet_settings">إعدادات التكبير</string>
+    <string name="show_tafqeet_in_print">إظهار التكبير في الطباعة</string>
+    <string name="stamp_settings">إعدادات الختم</string>
+    <string name="show_stamp_on_invoice">إظهار الختم على الفواتير</string>
+    <string name="show_stamp_on_voucher">إظهار الختم على السندات</string>
+    <string name="show_stamp_on_statement">إظهار الختم على كشف الحساب</string>
+    <string name="paper_size">حجم الورق</string>
+    <string name="a4_paper">ورق A4</string>
+    <string name="p80mm_paper">ورق 80 مم</string>
+
+    <!-- نصوص المستخدمين -->
+    <string name="users_management">إدارة المستخدمين</string>
+    <string name="search_users">البحث في المستخدمين</string>
+    <string name="no_users">لا توجد مستخدمين</string>
+    <string name="no_users_found">لم يتم العثور على مستخدمين</string>
+    <string name="tap_add_to_create_user">اضغط على إضافة لإنشاء مستخدم جديد</string>
+    <string name="add_user">إضافة مستخدم</string>
+    <string name="personal_info">البيانات الشخصية</string>
+    <string name="full_name">الاسم الكامل</string>
+    <string name="permissions">الصلاحيات</string>
+    <string name="user_type">نوع المستخدم</string>
+    <string name="detailed_permissions">الصلاحيات التفصيلية</string>
+    <string name="inventory_permissions">صلاحيات المخزون</string>
+    <string name="can_access_inventory">الوصول للمخزون</string>
+    <string name="can_edit_stock">تعديل المخزون</string>
+    <string name="active_user">مستخدم نشط</string>
+    <string name="save_user">حفظ المستخدم</string>
+    <string name="export_users">تصدير المستخدمين</string>
+    <string name="bulk_permissions">الصلاحيات المجمعة</string>
+    <string name="backup_users">نسخ احتياطية</string>
+    <string name="user_settings">إعدادات المستخدمين</string>
+
+    <!-- نصوص الاشتراك -->
+    <string name="subscription_plans">خطط الاشتراك</string>
+    <string name="free_plan">خطة مجانية</string>
+    <string name="free">مجاني</string>
+    <string name="features_included">المميزات المتضمنة</string>
+    <string name="pos_sales_system">نظام نقاط البيع</string>
+    <string name="inventory_management">إدارة المخزون</string>
+    <string name="basic_reports">التقارير الأساسية</string>
+    <string name="single_device">جهاز واحد</string>
+    <string name="pro_plan">خطة احترافية</string>
+    <string name="recommended">موصى به</string>
+    <string name="per_month">شهرياً</string>
+    <string name="all_free_features_plus">جميع مميزات المجاني بالإضافة إلى</string>
+    <string name="unlimited_products">منتجات غير محدودة</string>
+    <string name="advanced_reports">تقارير متقدمة</string>
+    <string name="multi_device">أجهزة متعددة</string>
+    <string name="cloud_backup">نسخ احتياطية سحابية</string>
+    <string name="priority_support">دعم أولوية</string>
+    <string name="custom_branding">علامة تجارية مخصصة</string>
+    <string name="subscribe_now">اشترك الآن</string>
+    <string name="subscription_info">يمكنك إلغاء الاشتراك في أي وقت. البيانات آمنة ومحمية.</string>
+
+    <!-- نصوص إضافية -->
+    <string name="save">حفظ</string>
+    <string name="edit">تعديل</string>
+    <string name="print">طباعة</string>
+    <string name="go_to_setting">انتقال للإعداد</string>
+    <string name="group_icon">أيقونة المجموعة</string>
+    <string name="expand_arrow">سهم التوسع</string>
+    <string name="child_indicator">مؤشر العنصر الفرعي</string>
+    <string name="items">الأصناف</string>
+    <string name="records_count">عدد السجلات</string>
+    <string name="average_value">متوسط القيمة</string>
+    <string name="last_update">آخر تحديث</string>
+    <string name="now">الآن</string>
+    <string name="records">سجلات</string>
+    <string name="check">تحديد</string>
+    <string name="card_icon">أيقونة البطاقة</string>
+    <string name="trend_icon">أيقونة الاتجاه</string>
+    <string name="add_partner">إضافة شريك</string>
+    <string name="partner_type">نوع الشريك</string>
+    <string name="customer">عميل</string>
+    <string name="supplier">مورد</string>
+    <string name="personal_name">الاسم الشخصي</string>
+    <string name="business_name">اسم المنشأة</string>
+    <string name="phone_number">رقم الهاتف</string>
+    <string name="bank_account">الحساب البنكي</string>
+    <string name="credit_limit">حد الائتمان</string>
+    <string name="online">متصل</string>
+    <string name="verified_user">مستخدم معتمد</string>
+    <string name="more_options">المزيد من الخيارات</string>
+    <string name="filter_by_date">تصفية حسب التاريخ</string>
+    <string name="filter_by_customer">تصفية حسب العميل</string>
+    <string name="show_all">عرض الكل</string>
+    <string name="go_to_report">انتقال للتقرير</string>
+    <string name="go_to_account">انتقال للحساب</string>
+    <string name="expand_permission_group">توسيع مجموعة الصلاحيات</string>
+    <string name="permission_group_icon">أيقونة مجموعة الصلاحيات</string>
+    <string name="feature_icon">أيقونة الميزة</string>
+    <string name="plan_required">خطة مطلوبة</string>
+    <string name="subtotal">المجموع الفرعي</string>
+    <string name="total_discount">إجمالي الخصم</string>
+    <string name="tax">الضريبة</string>
+    <string name="net_total">الصافي النهائي</string>
+    <string name="piece">قطعة</string>
+    <string name="item_total">إجمالي الصنف</string>
+    <string name="balance_type">نوع الرصيد</string>
+    <string name="expand_collapse">توسيع/طي</string>
+    <string name="transaction_type">نوع العملية</string>
+    <string name="setting_icon">أيقونة الإعداد</string>
+    <string name="online_status">حالة الاتصال</string>
+    <string name="offline">غير متصل</string>
+    <string name="verified">معتمد</string>
+    <string name="pending">في الانتظار</string>
+    <string name="status">الحالة</string>
+    <string name="active">نشط</string>
+    <string name="inactive">غير نشط</string>
+    <string name="toggle">تبديل</string>
+    <string name="switch_on">تشغيل</string>
+    <string name="switch_off">إيقاف</string>
+    <string name="camera">الكاميرا</string>
+    <string name="search">بحث</string>
+    <string name="add_invoice">إضافة فاتورة</string>
+    <string name="quantity">الكمية</string>
+    <string name="price">السعر</string>
+    <string name="discount">الخصم</string>
+    <string name="account_icon">ايقونة الحساب</string>
+    <string name="payment_method">طريقة الدفع</string>
+    <string name="cash">نقداً</string>
+    <string name="user">المستخدم</string>
+
+    <!-- نصوص التنقل السفلي -->
+    <string name="nav_home">الرئيسية</string>
+    <string name="nav_sales">المبيعات</string>
+    <string name="nav_products">الأصناف</string>
+    <string name="nav_reports">التقارير</string>
+
+    <!-- نصوص البطاقات الإحصائية -->
+    <string name="total_sales">إجمالي المبيعات</string>
+    <string name="total_profit">صافي الأرباح</string>
+    <string name="today_orders">طلبات اليوم</string>
+    <string name="low_stock_count">أصناف منخفضة</string>
+    <string name="vs_last_period">مقارنة بالفترة السابقة</string>
+
+    <!-- نصوص واجهة نقطة البيع -->
+    <string name="add_to_cart">إضافة للسلة</string>
+    <string name="cart">السلة</string>
+    <string name="empty_cart">السلة فارغة</string>
+    <string name="delete_item">حذف الصنف</string>
+    <string name="change_quantity">تغيير الكمية</string>
+    <string name="checkout">الدفع</string>
+    <string name="total">الإجمالي</string>
+    <string name="search_product">بحث عن منتج</string>
+    <string name="scan_barcode">مسح الباركود</string>
+
+    <!-- نصوص إضافية -->
+    <string name="clear">مسح</string>
+    <string name="notifications">الإشعارات</string>
+    <string name="activity_icon">أيقونة النشاط</string>
+    <string name="no_products">لا توجد منتجات</string>
+    <string name="out_of_stock">غير متوفر</string>
+    <string name="no_products_found">لم يتم العثور على منتجات</string>
+
+    <!-- نصوص التحسينات -->
+    <string name="welcome_back">مرحباً بعودتك</string>
+    <string name="dashboard">لوحة التحكم</string>
+    <string name="quick_actions">إجراءات سريعة</string>
+    <string name="recent_activities">النشاطات الأخيرة</string>
+    <string name="see_all">عرض الكل</string>
+    <string name="no_activities">لا توجد نشاطات</string>
+
+    <!-- نصوص البطاقات والرسوم البيانية -->
+    <string name="sales_comparison">مقارنة المبيعات</string>
+    <string name="profit_trend">اتجاه الأرباح</string>
+    <string name="daily">يومي</string>
+    <string name="weekly">أسبوعي</string>
+    <string name="monthly">شهري</string>
+    <string name="icon_description">وصف الأيقونة</string>
+    <string name="change_indicator">مؤشر التغير</string>
+    <string name="add_product">إضافة منتج</string>
+
+</resources>

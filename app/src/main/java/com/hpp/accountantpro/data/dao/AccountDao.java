@@ -1,0 +1,38 @@
+package com.hpp.accountantpro.data.dao;
+
+import androidx.lifecycle.LiveData;
+import androidx.room.Dao;
+import androidx.room.Insert;
+import androidx.room.Query;
+import androidx.room.Update;
+import com.hpp.accountantpro.data.entities.Account;
+import java.util.List;
+
+@Dao
+public interface AccountDao {
+    @Insert
+    void insert(Account account);
+
+    @Update
+    void update(Account account);
+
+    @Query("SELECT * FROM accounts ORDER BY code ASC")
+    LiveData<List<Account>> getAllAccounts();
+
+    // تحديث الرصيد باستخدام UUID
+    @Query("UPDATE accounts SET current_balance = current_balance + :amount WHERE id = :accountId")
+    void updateAccountBalance(String accountId, double amount);
+
+    @Query("SELECT code FROM accounts WHERE parent_id = :parentId ORDER BY code DESC LIMIT 1")
+    String getMaxCodeInParent(String parentId);
+    @Query("SELECT * FROM accounts LIMIT 1")
+    List<Account> getAllAccountsSync();
+    // أو
+    @Query("SELECT COUNT(*) FROM accounts")
+    int getCount();
+    @Query("SELECT * FROM accounts WHERE code = :code LIMIT 1")
+    Account getAccountByCodeSync(String code);
+
+    @Query("SELECT * FROM accounts WHERE id = :id LIMIT 1")
+    Account getAccountByIdSync(String id);
+}

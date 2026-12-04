@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:padding="16dp"
+    android:background="?android:attr/selectableItemBackground"
+    android:clickable="true"
+    android:focusable="true">
+
+    <!-- أيقونة المجموعة -->
+    <ImageView
+        android:id="@+id/ivGroupIcon"
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:layout_gravity="center_vertical"
+        android:layout_marginEnd="16dp"
+        android:src="@drawable/ic_folder"
+        android:contentDescription="@string/group_icon" />
+
+    <!-- عنوان المجموعة -->
+    <TextView
+        android:id="@+id/tvGroupTitle"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:layout_gravity="center_vertical"
+        android:text="المبيعات"
+        android:textSize="16sp"
+        android:textStyle="bold"
+        android:textColor="@color/navigation_item_color" />
+
+    <!-- سهم التوسع -->
+    <ImageView
+        android:id="@+id/ivExpandArrow"
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:layout_gravity="center_vertical"
+        android:src="@drawable/ic_keyboard_arrow_right"
+        android:rotation="0"
+        android:contentDescription="@string/expand_arrow" />
+
+</LinearLayout>

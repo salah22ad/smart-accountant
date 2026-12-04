@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:orientation="horizontal"
+    android:padding="12dp"
+    android:background="?android:attr/selectableItemBackground"
+    android:clickable="true"
+    android:focusable="true">
+
+    <!-- علامة الاختيار -->
+    <CheckBox
+        android:id="@+id/cbFeatureCheck"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_vertical"
+        android:layout_marginEnd="16dp" />
+
+    <!-- أيقونة الميزة -->
+    <com.google.android.material.card.MaterialCardView
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:layout_gravity="center_vertical"
+        android:layout_marginEnd="12dp"
+        app:cardBackgroundColor="@color/primary_light_color"
+        app:cardCornerRadius="8dp"
+        app:cardElevation="1dp">
+
+        <ImageView
+            android:id="@+id/ivFeatureIcon"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:layout_gravity="center"
+            android:src="@drawable/ic_check"
+            android:contentDescription="@string/feature_icon"
+            app:tint="@color/primary_color" />
+
+    </com.google.android.material.card.MaterialCardView>
+
+    <!-- تفاصيل الميزة -->
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:layout_gravity="center_vertical">
+
+        <!-- اسم الميزة -->
+        <TextView
+            android:id="@+id/tvFeatureName"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="نظام نقاط البيع المتقدم"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="2dp" />
+
+        <!-- وصف الميزة -->
+        <TextView
+            android:id="@+id/tvFeatureDescription"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="نظام مبيعات متكامل مع إدارة المخزون"
+            android:textSize="12sp"
+            android:textColor="@color/secondary_text_color" />
+
+    </LinearLayout>
+
+    <!-- مؤشر الخطة المطلوبة -->
+    <TextView
+        android:id="@+id/tvPlanRequired"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_vertical"
+        android:background="@drawable/plan_required_background"
+        android:paddingHorizontal="8dp"
+        android:paddingVertical="4dp"
+        android:text="Pro"
+        android:textColor="@android:color/white"
+        android:textSize="10sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
+
+</LinearLayout>

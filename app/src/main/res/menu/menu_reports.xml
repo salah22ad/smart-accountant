@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <!-- زر إضافة تقرير مخصص -->
+    <item
+        android:id="@+id/action_add_custom_report"
+        android:title="@string/add_custom_report"
+        android:icon="@drawable/ic_add"
+        app:showAsAction="ifRoom" />
+
+    <!-- زر مشاركة التقرير -->
+    <item
+        android:id="@+id/action_share_report"
+        android:title="@string/share_report"
+        android:icon="@drawable/ic_share"
+        app:showAsAction="ifRoom" />
+
+    <!-- المزيد -->
+    <item
+        android:id="@+id/action_more"
+        android:title="@string/more_options"
+        app:showAsAction="never">
+
+        <menu>
+            <!-- تصدير PDF -->
+            <item
+                android:id="@+id/action_export_pdf"
+                android:title="@string/export_pdf"
+                android:icon="@drawable/ic_picture_as_pdf" />
+
+            <!-- تصدير Excel -->
+            <item
+                android:id="@+id/action_export_excel"
+                android:title="@string/export_excel"
+                android:icon="@drawable/ic_table_chart" />
+
+            <!-- طباعة التقرير -->
+            <item
+                android:id="@+id/action_print_report"
+                android:title="@string/print_report"
+                android:icon="@drawable/ic_print" />
+
+            <!-- خط فاصل -->
+            <item
+                android:id="@+id/divider_1"
+                android:title=""
+                android:enabled="false" />
+
+            <!-- إعدادات التقرير -->
+            <item
+                android:id="@+id/action_report_settings"
+                android:title="@string/report_settings"
+                android:icon="@drawable/ic_settings" />
+
+        </menu>
+
+    </item>
+
+</menu>

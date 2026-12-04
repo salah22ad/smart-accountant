@@ -1,0 +1,37 @@
+package com.hpp.accountantpro.data.dao;
+
+import androidx.lifecycle.LiveData;
+import androidx.room.Dao;
+import androidx.room.Insert;
+import androidx.room.OnConflictStrategy;
+import androidx.room.Query;
+import androidx.room.Update;
+
+import com.hpp.accountantpro.data.entities.Currency;
+
+import java.util.List;
+
+@Dao
+public interface CurrencyDao {
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    void insert(Currency currency);
+
+    @Update
+    void update(Currency currency);
+
+    // جلب كل العملات، مع وضع العملة الأساسية في البداية
+    @Query("SELECT * FROM currencies ORDER BY is_base_currency DESC, name ASC")
+    LiveData<List<Currency>> getAllCurrencies();
+
+    // جلب العملة الأساسية (للحسابات والتحويلات)
+    @Query("SELECT * FROM currencies WHERE is_base_currency = 1 LIMIT 1")
+    Currency getBaseCurrencySync();
+
+    @Query("SELECT * FROM currencies WHERE id = :id LIMIT 1")
+    LiveData<Currency> getCurrencyById(String id);
+
+    // جلب العملة بالكود (مثلاً عند قراءة Excel)
+    @Query("SELECT * FROM currencies WHERE code = :code LIMIT 1")
+    Currency getCurrencyByCode(String code);
+}

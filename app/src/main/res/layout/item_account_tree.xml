@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:background="?android:attr/selectableItemBackground"
+    android:clickable="true"
+    android:focusable="true">
+
+    <LinearLayout
+        android:id="@+id/layout_account_row"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingVertical="12dp"
+        android:paddingEnd="16dp"
+        android:gravity="center_vertical">
+
+        <View
+            android:id="@+id/spaceIndent"
+            android:layout_width="0dp"
+            android:layout_height="1dp" />
+
+        <ImageView
+            android:id="@+id/ivExpandCollapse"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:src="@drawable/ic_keyboard_arrow_down"
+            android:padding="4dp"
+            android:contentDescription="Expand"
+            android:visibility="invisible" />
+
+        <ImageView
+            android:id="@+id/ivAccountIcon"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_marginEnd="12dp"
+            android:src="@drawable/ic_folder" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvAccountName"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="اسم الحساب"
+                android:textSize="15sp"
+                android:textColor="#333" />
+
+            <TextView
+                android:id="@+id/tvAccountCode"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="1101"
+                android:textSize="12sp"
+                android:textColor="#757575" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvAccountBalance"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="0.00"
+            android:textStyle="bold"
+            android:textSize="14sp" />
+        <ImageView
+            android:id="@+id/ivBalanceType"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:layout_gravity="center_vertical"
+            android:layout_marginStart="8dp"
+            android:src="@drawable/ic_trending_up"
+            android:contentDescription="@string/balance_type" />
+
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="#F0F0F0"
+        android:layout_marginStart="48dp"/>
+
+</LinearLayout>

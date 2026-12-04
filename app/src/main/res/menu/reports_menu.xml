@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <item
+        android:id="@+id/action_export_pdf"
+        android:icon="@drawable/ic_picture_as_pdf"
+        android:title="تصدير PDF"
+        app:showAsAction="ifRoom" />
+
+    <item
+        android:id="@+id/action_export_excel"
+        android:icon="@drawable/ic_table_chart"
+        android:title="تصدير Excel"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_custom_date"
+        android:icon="@drawable/ic_calendar_today"
+        android:title="فترة مخصصة..."
+        app:showAsAction="never" />
+</menu>
