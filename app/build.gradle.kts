@@ -39,24 +39,29 @@ android {
         }
     }
 
-    buildTypes {
+  buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            isDebuggable = false
+            isJniDebuggable = false
+            isProfileable = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-        
-        @Suppress("UnstableApiUsage")
-        optimization {
-            keepRules {
-                ignoreFrom("com.google.firebase:firebase-auth")
+            // ✅ سطر واحد فقط للتوقيع — سيتم استبداله بواسطة sed في GitHub Actions
+            signingConfig = signingConfigs.getByName("release")
+            
+            @Suppress("UnstableApiUsage")
+            optimization {
+                keepRules {
+                    ignoreFrom("com.google.firebase:firebase-auth")
+                }
             }
-        }
-        ndk {
-            debugSymbolLevel = "FULL"
-        }
+            ndk {
+                debugSymbolLevel = "FULL"
+            }
         }
     }
 
