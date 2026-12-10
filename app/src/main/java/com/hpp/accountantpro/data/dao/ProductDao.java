@@ -40,7 +40,7 @@ public interface ProductDao {
     List<Product> getAllProductsSync();
 
     // جلب المنتجات حسب الفئة
-    @Query("SELECT * FROM products WHERE category_id = :categoryId ORDER BY name ASC")
+    @Query("SELECT * FROM products WHERE category_name = :categoryId ORDER BY name ASC")
     List<Product> getProductsByCategorySync(String categoryId);
 
     // البحث عن المنتجات بشكل متزامن
@@ -48,7 +48,7 @@ public interface ProductDao {
     List<Product> searchProductsSync(String query);
 
     // البحث عن المنتجات حسب الفئة
-    @Query("SELECT * FROM products WHERE category_id = :categoryId AND (name LIKE '%' || :query || '%' OR barcode LIKE '%' || :query || '%') ORDER BY name ASC")
+    @Query("SELECT * FROM products WHERE category_name = :categoryId AND (name LIKE '%' || :query || '%' OR barcode LIKE '%' || :query || '%') ORDER BY name ASC")
     List<Product> searchProductsByCategorySync(String query, String categoryId);
 
 
