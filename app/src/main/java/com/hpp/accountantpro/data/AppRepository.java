@@ -61,15 +61,17 @@ public class AppRepository {
     public LiveData<List<Box>> getAllBoxes() { return boxDao.getAllBoxes(); }
 
     public LiveData<List<InvoiceDetailItem>> getInvoiceDetails(String invoiceId) {
-    public void getInvoiceDetails(String invoiceId, java.util.function.Consumer<java.util.List<com.hpp.accountantpro.data.relations.InvoiceDetailItem>> callback) {
-        new Thread(() -> {
-            java.util.List<com.hpp.accountantpro.data.relations.InvoiceDetailItem> details = getInvoiceDetailsSync(invoiceId);
-            callback.accept(details);
-        }).start();
-    }
-
         return invoiceDao.getInvoiceDetails(invoiceId); // لاحظ: invoiceId أصبح String
     }
+
+    public void getInvoiceDetails(String invoiceId, java.util.function.Consumer<java.util.List<com.hpp.accountantpro.data.relations.InvoiceDetailItem>> callback) {
+        executor.execute(() -> {
+            java.util.List<com.hpp.accountantpro.data.relations.InvoiceDetailItem> details = 
+                invoiceDao.getInvoiceDetailsSync(invoiceId);
+            if (callback != null) callback.accept(details);
+        });
+    }
+
 
     public void insertInvoiceHeader(InvoiceHeader header, Runnable onSuccess) {
         executor.execute(() -> {
