@@ -659,7 +659,7 @@ jobs:
           fi
 
           cp -f build_logs/*.log build_logs/*.txt aab_diagnostics_package/logs/ 2>/dev/null || true
-          zip -r "build_logs/mikrotik-archive-aab-diagnostics-${APP_VERSION}-${{ github.run_number }}.zip" aab_diagnostics_package/ || true
+          zip -r "build_logs/smart-accountant-aab-diagnostics-${APP_VERSION}-${{ github.run_number }}.zip" aab_diagnostics_package/ || true
 
       # 9-ب. ملخص الأخطاء
       - name: Publish Clean Error & Warning Summary to Job Summary
@@ -742,11 +742,11 @@ jobs:
         if: ${{ env.BUILD_FAILED == 'true' || failure() }}
         uses: actions/upload-artifact@v4
         with:
-          name: mikrotik-archive-${{ env.SELECTED_TYPE }}-errors-${{ env.APP_VERSION }}-${{ github.run_number }}
+          name: smart-accountant-${{ env.SELECTED_TYPE }}-errors-${{ env.APP_VERSION }}-${{ github.run_number }}
           path: |
             build_logs/error_summary.log
             build_logs/build_full.log
-            build_logs/mikrotik-archive-aab-diagnostics-${{ env.APP_VERSION }}-${{ github.run_number }}.zip
+            build_logs/smart-accountant-aab-diagnostics-${{ env.APP_VERSION }}-${{ github.run_number }}.zip
             app/build/outputs/mapping/release/*
             app/build/reports/**
             build/reports/**
@@ -765,7 +765,7 @@ jobs:
         if: ${{ success() && (env.SELECTED_TYPE == 'apk' || env.SELECTED_TYPE == 'both') }}
         uses: actions/upload-artifact@v4
         with:
-          name: mikrotik-archive-apk-${{ env.APP_VERSION }}-${{ github.run_number }}
+          name: smart-accountant-apk-${{ env.APP_VERSION }}-${{ github.run_number }}
           path: |
             app/build/outputs/apk/release/*.apk
             build_logs/build_full.log
@@ -777,7 +777,7 @@ jobs:
         if: ${{ success() && (env.SELECTED_TYPE == 'aab' || env.SELECTED_TYPE == 'both') }}
         uses: actions/upload-artifact@v4
         with:
-          name: mikrotik-archive-aab-${{ env.APP_VERSION }}-${{ github.run_number }}
+          name: smart-accountant-aab-${{ env.APP_VERSION }}-${{ github.run_number }}
           path: |
             app/build/outputs/bundle/release/*.aab
             build_logs/native-debug-symbols-${{ env.APP_VERSION }}.zip
@@ -833,7 +833,7 @@ jobs:
           set -e
           mkdir -p /tmp/new_release_files
 
-          DIAG_ZIP="build_logs/mikrotik-archive-aab-diagnostics-${APP_VERSION}-${{ github.run_number }}.zip"
+          DIAG_ZIP="build_logs/smart-accountant-aab-diagnostics-${APP_VERSION}-${{ github.run_number }}.zip"
           if [ -f "$DIAG_ZIP" ]; then
             mkdir -p /tmp/diagnostics_extracted
             unzip -o "$DIAG_ZIP" -d /tmp/diagnostics_extracted > /dev/null 2>&1 || true

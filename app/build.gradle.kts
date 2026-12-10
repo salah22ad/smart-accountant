@@ -47,7 +47,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-        }
+        
         @Suppress("UnstableApiUsage")
         optimization {
             keepRules {
@@ -56,6 +56,7 @@ android {
         }
         ndk {
             debugSymbolLevel = "FULL"
+        }
         }
     }
 
