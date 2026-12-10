@@ -177,9 +177,6 @@
     <color name="rippleColor">#1F000000</color>
 
     <!-- ألوان عنصر التنقل السفلي -->
-    <color name="bottom_nav_item_color">@color/navigation_item_color</color>
 
     <!-- ألوان الـ Switch -->
-    <color name="switch_thumb_color">#FF9800</color>
-    <color name="switch_track_color">#FFE0B2</color>
 </resources>
