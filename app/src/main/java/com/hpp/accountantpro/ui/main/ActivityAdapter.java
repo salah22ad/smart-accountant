@@ -23,6 +23,13 @@ import java.util.Locale;
  * محول قائمة النشاطات الأخيرة للوحة التحكم
  */
 public class ActivityAdapter extends RecyclerView.Adapter<ActivityAdapter.ActivityViewHolder> {
+    public ActivityAdapter() {
+    }
+
+    public ActivityAdapter(OnActivityClickListener listener) {
+        this.listener = listener;
+    }
+
 
     private List<MainViewModel.ActivityItem> activities = new ArrayList<>();
     private OnActivityClickListener listener;

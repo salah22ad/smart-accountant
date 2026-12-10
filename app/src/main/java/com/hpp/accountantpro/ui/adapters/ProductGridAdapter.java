@@ -22,6 +22,10 @@ import java.util.Locale;
  * يعرض المنتجات في شكل شبكة مع صور وأسعار
  */
 public class ProductGridAdapter extends RecyclerView.Adapter<ProductGridAdapter.ProductViewHolder> {
+    public ProductGridAdapter(OnProductClickListener listener) {
+        this.listener = listener;
+    }
+
 
     // قائمة المنتجات
     private List<Product> products = new ArrayList<>();

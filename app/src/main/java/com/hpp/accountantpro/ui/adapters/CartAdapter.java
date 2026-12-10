@@ -19,6 +19,10 @@ import java.util.Locale;
  * يعرض عناصر الفاتورة في السلة مع إمكانية الحذف والتعديل
  */
 public class CartAdapter extends RecyclerView.Adapter<CartAdapter.CartViewHolder> {
+    public CartAdapter(CartItemListener listener) {
+        this.listener = listener;
+    }
+
 
     // قائمة عناصر السلة
     private List<InvoiceDetailItem> items = new ArrayList<>();

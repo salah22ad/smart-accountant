@@ -13,3 +13,6 @@
 .externalNativeBuild
 .cxx
 local.properties
+_backup/
+*.bak*
+*.pre_fix_*
