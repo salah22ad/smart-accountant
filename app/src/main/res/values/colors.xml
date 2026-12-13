@@ -206,4 +206,5 @@
     <color name="icon_danger">#C62828</color>
     <color name="icon_success">#2E7D32</color>
     <color name="icon_warning">#EF6C00</color>
+    <color name="icon_info">#0288D1</color>
 </resources>
