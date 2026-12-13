@@ -53,6 +53,16 @@
                 </LinearLayout>
 
                 <ImageView
+                    android:id="@+id/ivPrivacyToggle"
+                    android:layout_width="@dimen/icon_size_large"
+                    android:layout_height="@dimen/icon_size_large"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:padding="@dimen/padding_small"
+                    android:src="@drawable/ic_visibility"
+                    android:contentDescription="@string/toggle_privacy_mode"
+                    app:tint="@color/primary_color" />
+
+                <ImageView
                     android:id="@+id/ivNotifications"
                     android:layout_width="@dimen/icon_size_large"
                     android:layout_height="@dimen/icon_size_large"

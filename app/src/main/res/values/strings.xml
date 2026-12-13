@@ -677,4 +677,20 @@
     <string name="err_missing_system_account">Required system account is missing: %s</string>
     <string name="err_invalid_voucher_counterpart">Please select a customer, supplier, or account</string>
     <string name="err_entry_not_found">Journal entry not found</string>
+
+    <!-- Added in Step 3.1 (Real Dashboard & Privacy Mode) -->
+    <string name="toggle_privacy_mode">Toggle Privacy Mode</string>
+    <string name="privacy_mode_on">Financial amounts hidden</string>
+    <string name="privacy_mode_off">Financial amounts visible</string>
+    <string name="no_notifications">No notifications yet</string>
+    <string name="no_chart_data">No financial data for this period</string>
+    <string name="activity_sales_invoice">Sales Invoice #%s</string>
+    <string name="activity_purchase_invoice">Purchase Invoice #%s</string>
+    <string name="activity_sales_return">Sales Return #%s</string>
+    <string name="activity_purchase_return">Purchase Return #%s</string>
+    <string name="activity_receipt_voucher">Receipt Voucher #%s</string>
+    <string name="activity_payment_voucher">Payment Voucher #%s</string>
+    <string name="activity_partner_prefix">Partner: %s</string>
+    <string name="activity_account_prefix">Account: %s</string>
+    <string name="close">Close</string>
 </resources>

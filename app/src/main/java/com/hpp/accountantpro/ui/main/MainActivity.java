@@ -1,14 +1,11 @@
 package com.hpp.accountantpro.ui.main;
 
-import com.hpp.accountantpro.ui.base.BasicActivity;
 import android.content.Intent;
-import android.graphics.Color;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.core.view.GravityCompat;
 import androidx.lifecycle.ViewModelProvider;
@@ -26,11 +23,15 @@ import com.github.mikephil.charting.data.Entry;
 import com.github.mikephil.charting.data.LineData;
 import com.github.mikephil.charting.data.LineDataSet;
 import com.github.mikephil.charting.formatter.IndexAxisValueFormatter;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.hpp.accountantpro.R;
+import com.hpp.accountantpro.data.entities.AppNotification;
 import com.hpp.accountantpro.data.entities.User;
 import com.hpp.accountantpro.databinding.ActivityMainBinding;
 import com.hpp.accountantpro.ui.accounts.AccountsActivity;
+import com.hpp.accountantpro.ui.adapters.StatsCardAdapter;
 import com.hpp.accountantpro.ui.auth.LoginActivity;
+import com.hpp.accountantpro.ui.base.BasicActivity;
 import com.hpp.accountantpro.ui.inventory.AddProductActivity;
 import com.hpp.accountantpro.ui.inventory.ProductListActivity;
 import com.hpp.accountantpro.ui.main.nav.ExpandableDrawerAdapter;
@@ -42,7 +43,6 @@ import com.hpp.accountantpro.ui.sales.SalesActivity;
 import com.hpp.accountantpro.ui.settings.SettingsActivity;
 import com.hpp.accountantpro.ui.settings.UsersActivity;
 import com.hpp.accountantpro.ui.vouchers.VoucherActivity;
-import com.hpp.accountantpro.ui.adapters.StatsCardAdapter;
 import com.hpp.accountantpro.utils.PrefsManager;
 import com.hpp.accountantpro.utils.SessionManager;
 
@@ -57,9 +57,10 @@ public class MainActivity extends BasicActivity {
     private User currentUser;
     private PrefsManager prefsManager;
 
-    // Adapters for enhanced UI
     private StatsCardAdapter statsCardAdapter;
     private ActivityAdapter activityAdapter;
+    private boolean isPrivacyMode = false;
+    private List<AppNotification> latestNotifications = new ArrayList<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -67,7 +68,6 @@ public class MainActivity extends BasicActivity {
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        // 1. التحقق من الجلسة
         SessionManager session = SessionManager.getInstance(this);
         if (!session.isLoggedIn()) {
             startActivity(new Intent(this, LoginActivity.class));
@@ -75,52 +75,50 @@ public class MainActivity extends BasicActivity {
             return;
         }
         currentUser = session.getCurrentUser();
-        prefsManager = new PrefsManager(this);
+        prefsManager = PrefsManager.getInstance(this);
+        isPrivacyMode = prefsManager.getBoolean(PrefsManager.KEY_PRIVACY_MODE, false);
 
         viewModel = new ViewModelProvider(this).get(MainViewModel.class);
 
-        // 2. إعداد القائمة الجانبية (Drawer)
         setupCustomDrawer();
         initFloatingToolbar(binding.mainCoordinator, binding.topBar.getRoot(), binding.topBar.toolbar,
                 getString(R.string.app_name), R.drawable.ic_menu,
                 v -> binding.drawerLayout.openDrawer(GravityCompat.START));
 
-        // 3. إعداد الداشبورد (البطاقات والرسم البياني)
-        setupDashboard();
-
-        // 4. إعداد مكونات الواجهة المحسنة
         if (binding.content.tvUserName != null && currentUser != null) {
             binding.content.tvUserName.setText(currentUser.fullName);
         }
-        setupEnhancedDashboard();
 
-        // 5. الأزرار السريعة
+        setupDashboard();
+        setupEnhancedDashboard();
         setupQuickActions();
+        setupPrivacyAndNotifications();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (viewModel != null) {
+            viewModel.refreshCurrentFilter();
+        }
     }
 
     private void setupCustomDrawer() {
-        // بناء القائمة بناءً على صلاحيات المستخدم
         List<NavMenuItem> menuItems = buildMenuBasedOnPermissions();
-
         ExpandableDrawerAdapter adapter = new ExpandableDrawerAdapter(this, menuItems, item -> {
             handleNavigation(item.actionId);
             binding.drawerLayout.closeDrawer(GravityCompat.START);
         });
-        androidx.recyclerview.widget.RecyclerView rvDrawer = findViewById(R.id.rvDrawer);
+        RecyclerView rvDrawer = findViewById(R.id.rvDrawer);
         if (rvDrawer != null) {
             rvDrawer.setLayoutManager(new LinearLayoutManager(this));
             rvDrawer.setAdapter(adapter);
         }
 
         TextView tvUser = findViewById(R.id.tvHeaderName);
-        if (tvUser != null && currentUser != null) {
-            tvUser.setText(currentUser.fullName);
-        }
-
+        if (tvUser != null && currentUser != null) tvUser.setText(currentUser.fullName);
         TextView tvRole = findViewById(R.id.tvHeaderRole);
-        if (tvRole != null && currentUser != null) {
-            tvRole.setText(currentUser.roleTitle);
-        }
+        if (tvRole != null && currentUser != null) tvRole.setText(currentUser.roleTitle);
     }
 
     private List<NavMenuItem> buildMenuBasedOnPermissions() {
@@ -183,10 +181,11 @@ public class MainActivity extends BasicActivity {
         Intent intent = null;
         switch (actionId) {
             case "ACT_POS":
+            case "ACT_SALES_LIST":
                 intent = new Intent(this, SalesActivity.class);
                 break;
-
             case "ACT_PURCHASE_NEW":
+            case "ACT_PURCHASE_LIST":
                 intent = new Intent(this, PurchasesActivity.class);
                 break;
             case "ACT_VOUCHER":
@@ -228,36 +227,71 @@ public class MainActivity extends BasicActivity {
                 Toast.makeText(this, getString(R.string.msg_feature_under_dev, actionId), Toast.LENGTH_SHORT).show();
                 return;
         }
-
         if (intent != null) startActivity(intent);
     }
 
-    /**
-     * إعداد لوحة التحكم الأساسية
-     * تم تحديثه للعمل مع التخطيط المحسّن باستخدام RecyclerView
-     */
+    private void setupPrivacyAndNotifications() {
+        updatePrivacyIcon();
+        if (binding.content.ivPrivacyToggle != null) {
+            binding.content.ivPrivacyToggle.setOnClickListener(v -> {
+                isPrivacyMode = !isPrivacyMode;
+                prefsManager.saveBoolean(PrefsManager.KEY_PRIVACY_MODE, isPrivacyMode);
+                updatePrivacyIcon();
+                if (statsCardAdapter != null) statsCardAdapter.setPrivacyMode(isPrivacyMode);
+                if (activityAdapter != null) activityAdapter.setPrivacyMode(isPrivacyMode);
+                updateBarChartWithData(binding.content.chartSalesComparison, viewModel.getSalesChartData().getValue());
+                updateLineChartWithData(binding.content.chartProfitTrend, viewModel.getProfitChartData().getValue());
+                Toast.makeText(this, getString(isPrivacyMode ? R.string.privacy_mode_on : R.string.privacy_mode_off), Toast.LENGTH_SHORT).show();
+            });
+        }
+
+        viewModel.getNotifications().observe(this, list ->
+                latestNotifications = list != null ? list : new ArrayList<>());
+
+        if (binding.content.ivNotifications != null) {
+            binding.content.ivNotifications.setOnClickListener(v -> showNotificationsDialog());
+        }
+
+        if (binding.content.btnSeeAll != null) {
+            binding.content.btnSeeAll.setOnClickListener(v ->
+                    startActivity(new Intent(this, ReportsActivity.class)));
+        }
+    }
+
+    private void updatePrivacyIcon() {
+        if (binding.content.ivPrivacyToggle != null) {
+            binding.content.ivPrivacyToggle.setImageResource(
+                    isPrivacyMode ? R.drawable.ic_visibility_off : R.drawable.ic_visibility);
+        }
+    }
+
+    private void showNotificationsDialog() {
+        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.notifications)
+                .setIcon(R.drawable.ic_notifications)
+                .setPositiveButton(R.string.close, null);
+
+        if (latestNotifications == null || latestNotifications.isEmpty()) {
+            builder.setMessage(R.string.no_notifications);
+        } else {
+            int count = Math.min(latestNotifications.size(), 10);
+            String[] items = new String[count];
+            for (int i = 0; i < count; i++) {
+                AppNotification n = latestNotifications.get(i);
+                items[i] = n.title + "\n" + n.message;
+            }
+            builder.setItems(items, null);
+        }
+        builder.show();
+    }
+
     private void setupDashboard() {
-        // مراقبة بيانات الرسم البياني للمقارنة
-        viewModel.getSalesChartData().observe(this, dataPoints -> {
-            if (dataPoints != null && !dataPoints.isEmpty()) {
-                BarChart barChart = binding.content.chartSalesComparison;
-                if (barChart != null) {
-                    updateBarChartWithData(barChart, dataPoints);
-                }
-            }
-        });
+        viewModel.getSalesChartData().observe(this, dataPoints ->
+                updateBarChartWithData(binding.content.chartSalesComparison, dataPoints));
 
-        // مراقبة بيانات الرسم البياني للأرباح
-        viewModel.getProfitChartData().observe(this, dataPoints -> {
-            if (dataPoints != null && !dataPoints.isEmpty()) {
-                LineChart lineChart = binding.content.chartProfitTrend;
-                if (lineChart != null) {
-                    updateLineChartWithData(lineChart, dataPoints);
-                }
-            }
-        });
+        viewModel.getProfitChartData().observe(this, dataPoints ->
+                updateLineChartWithData(binding.content.chartProfitTrend, dataPoints));
 
-        // الفلتر الزمني - استخدام chip_group_filter بدلاً من chipGroupFilter
         binding.content.chipGroupFilter.setOnCheckedStateChangeListener((group, checkedIds) -> {
             if (checkedIds.isEmpty()) return;
             int id = checkedIds.get(0);
@@ -267,49 +301,47 @@ public class MainActivity extends BasicActivity {
         });
     }
 
-    /**
-     * إعداد لوحة التحكم المحسنة
-     */
     private void setupEnhancedDashboard() {
-        // 1. إعداد بطاقات الإحصائيات
         setupStatsCards();
-
-        // 2. إعداد قائمة النشاطات الأخيرة
         setupRecentActivities();
-
-        // 3. إعداد الرسم البياني
         setupChart();
-
-        // 4. إعداد أزرار تبديل الفترة للرسم البياني
         setupChartPeriodButtons();
     }
 
-    /**
-     * إعداد بطاقات الإحصائيات
-     */
     private void setupStatsCards() {
         RecyclerView rvStatsCards = binding.content.rvStatsCards;
         if (rvStatsCards == null) return;
 
         statsCardAdapter = new StatsCardAdapter();
         statsCardAdapter.setPrefsManager(prefsManager);
+        statsCardAdapter.setPrivacyMode(isPrivacyMode);
         statsCardAdapter.setOnStatsClickListener(card -> {
-            // معالجة النقر على البطاقة
-            Toast.makeText(this, getString(R.string.msg_item_clicked, card.title), Toast.LENGTH_SHORT).show();
+            switch (card.id) {
+                case "sales":
+                case "orders":
+                    startActivity(new Intent(this, SalesActivity.class));
+                    break;
+                case "profit":
+                    startActivity(new Intent(this, ReportsActivity.class));
+                    break;
+                case "inventory":
+                    startActivity(new Intent(this, ProductListActivity.class));
+                    break;
+                case "cash":
+                    startActivity(new Intent(this, VoucherActivity.class));
+                    break;
+            }
         });
 
-        rvStatsCards.setLayoutManager(new LinearLayoutManager(
-                this, LinearLayoutManager.HORIZONTAL, false));
+        rvStatsCards.setLayoutManager(new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
         rvStatsCards.setAdapter(statsCardAdapter);
 
-        // مراقبة بيانات البطاقات
         viewModel.getStatsCardsData().observe(this, cards -> {
             if (cards != null && !cards.isEmpty()) {
                 statsCardAdapter.setCards(cards);
             }
         });
 
-        // تحديث بيانات البطاقات من جميع مصادر البيانات الحقيقية
         viewModel.getTotalSales().observe(this, v -> updateStatsCardsData());
         viewModel.getProfitLossData().observe(this, v -> updateStatsCardsData());
         viewModel.getLowStockCount().observe(this, v -> updateStatsCardsData());
@@ -317,106 +349,104 @@ public class MainActivity extends BasicActivity {
         viewModel.getCurrentCashBalance().observe(this, v -> updateStatsCardsData());
     }
 
-    /**
-     * إعداد قائمة النشاطات الأخيرة
-     */
     private void setupRecentActivities() {
         RecyclerView rvRecentActivities = binding.content.rvRecentActivities;
         if (rvRecentActivities == null) return;
 
-        activityAdapter = new ActivityAdapter((MainViewModel.ActivityItem activityItem) -> {
-            // معالجة النقر على النشاط
-            Toast.makeText(this, getString(R.string.msg_item_clicked, activityItem.title), Toast.LENGTH_SHORT).show();
+        activityAdapter = new ActivityAdapter(activityItem -> {
+            if (activityItem.type == MainViewModel.ActivityItem.TYPE_INVOICE) {
+                startActivity(new Intent(this, SalesActivity.class));
+            } else if (activityItem.type == MainViewModel.ActivityItem.TYPE_PURCHASE) {
+                startActivity(new Intent(this, PurchasesActivity.class));
+            } else {
+                startActivity(new Intent(this, VoucherActivity.class));
+            }
         });
+        activityAdapter.setPrivacyMode(isPrivacyMode);
 
         rvRecentActivities.setLayoutManager(new LinearLayoutManager(this));
         rvRecentActivities.setAdapter(activityAdapter);
 
-        // مراقبة النشاطات
         viewModel.getRecentActivities().observe(this, activities -> {
-            if (activities != null) {
-                activityAdapter.setActivities(activities);
+            boolean empty = (activities == null || activities.isEmpty());
+            activityAdapter.setActivities(activities);
+            if (binding.content.tvNoActivities != null) {
+                binding.content.tvNoActivities.setVisibility(empty ? View.VISIBLE : View.GONE);
             }
+            rvRecentActivities.setVisibility(empty ? View.GONE : View.VISIBLE);
         });
     }
 
-    /**
-     * إعداد الرسم البياني
-     */
     private void setupChart() {
-        BarChart barChart = binding.content.chartSalesComparison;
-        LineChart lineChart = binding.content.chartProfitTrend;
-
-        // إعداد الرسم البياني للأعمدة
-        if (barChart != null) {
-            setupBarChart(barChart);
+        if (binding.content.chartSalesComparison != null) {
+            setupBarChart(binding.content.chartSalesComparison);
         }
-
-        // إعداد الرسم البياني للخطوط
-        if (lineChart != null) {
-            setupLineChart(lineChart);
+        if (binding.content.chartProfitTrend != null) {
+            setupLineChart(binding.content.chartProfitTrend);
         }
     }
 
-    /**
-     * إعداد الرسم البياني للأعمدة
-     */
     private void setupBarChart(BarChart chart) {
+        int textColor = ContextCompat.getColor(this, R.color.primary_text_color);
         chart.getDescription().setEnabled(false);
         chart.setDrawGridBackground(false);
         chart.setDrawBarShadow(false);
         chart.setDrawValueAboveBar(true);
         chart.setPinchZoom(false);
         chart.setScaleEnabled(false);
+        chart.setNoDataText(getString(R.string.no_chart_data));
+        chart.setNoDataTextColor(ContextCompat.getColor(this, R.color.secondary_text_color));
 
         XAxis xAxis = chart.getXAxis();
         xAxis.setPosition(XAxis.XAxisPosition.BOTTOM);
         xAxis.setGranularity(1f);
         xAxis.setDrawGridLines(false);
+        xAxis.setTextColor(textColor);
 
         YAxis leftAxis = chart.getAxisLeft();
         leftAxis.setDrawGridLines(true);
         leftAxis.setAxisMinimum(0f);
+        leftAxis.setTextColor(textColor);
 
-        YAxis rightAxis = chart.getAxisRight();
-        rightAxis.setEnabled(false);
-
+        chart.getAxisRight().setEnabled(false);
         chart.getLegend().setEnabled(true);
+        chart.getLegend().setTextColor(textColor);
     }
 
-    /**
-     * إعداد الرسم البياني للخطوط
-     */
     private void setupLineChart(LineChart chart) {
+        int textColor = ContextCompat.getColor(this, R.color.primary_text_color);
         chart.getDescription().setEnabled(false);
         chart.setDrawGridBackground(false);
         chart.setPinchZoom(false);
         chart.setScaleEnabled(false);
+        chart.setNoDataText(getString(R.string.no_chart_data));
+        chart.setNoDataTextColor(ContextCompat.getColor(this, R.color.secondary_text_color));
 
         XAxis xAxis = chart.getXAxis();
         xAxis.setPosition(XAxis.XAxisPosition.BOTTOM);
         xAxis.setGranularity(1f);
         xAxis.setDrawGridLines(false);
+        xAxis.setTextColor(textColor);
 
         YAxis leftAxis = chart.getAxisLeft();
         leftAxis.setDrawGridLines(true);
-        leftAxis.setAxisMinimum(0f);
+        leftAxis.setTextColor(textColor);
 
-        YAxis rightAxis = chart.getAxisRight();
-        rightAxis.setEnabled(false);
-
+        chart.getAxisRight().setEnabled(false);
         chart.getLegend().setEnabled(true);
+        chart.getLegend().setTextColor(textColor);
     }
 
-    /**
-     * تحديث الرسم البياني للأعمدة بالبيانات
-     */
     private void updateBarChartWithData(BarChart chart, List<MainViewModel.ChartDataPoint> dataPoints) {
-        if (chart == null || dataPoints == null || dataPoints.isEmpty()) return;
+        if (chart == null) return;
+        if (dataPoints == null || dataPoints.isEmpty()) {
+            chart.clear();
+            chart.invalidate();
+            return;
+        }
 
         List<BarEntry> entries = new ArrayList<>();
         List<String> labels = new ArrayList<>();
-
         for (int i = 0; i < dataPoints.size(); i++) {
             MainViewModel.ChartDataPoint point = dataPoints.get(i);
             entries.add(new BarEntry(i, (float) point.value));
@@ -424,30 +454,33 @@ public class MainActivity extends BasicActivity {
         }
 
         BarDataSet dataSet = new BarDataSet(entries, getString(R.string.sales));
-        // استخدام getColor بدلاً من getColorList للتوافق مع جميع إصدارات Android
         dataSet.setColors(Arrays.asList(
                 ContextCompat.getColor(this, R.color.colorPrimary),
-                ContextCompat.getColor(this, R.color.colorSecondary),
+                ContextCompat.getColor(this, R.color.icon_purchases),
                 ContextCompat.getColor(this, R.color.colorSuccess)
         ));
+        dataSet.setValueTextColor(ContextCompat.getColor(this, R.color.primary_text_color));
+        dataSet.setDrawValues(!isPrivacyMode);
 
         BarData barData = new BarData(dataSet);
         barData.setValueTextSize(10f);
 
+        chart.getAxisLeft().setDrawLabels(!isPrivacyMode);
         chart.getXAxis().setValueFormatter(new IndexAxisValueFormatter(labels));
         chart.setData(barData);
         chart.invalidate();
     }
 
-    /**
-     * تحديث الرسم البياني للخطوط بالبيانات
-     */
     private void updateLineChartWithData(LineChart chart, List<MainViewModel.ChartDataPoint> dataPoints) {
-        if (chart == null || dataPoints == null || dataPoints.isEmpty()) return;
+        if (chart == null) return;
+        if (dataPoints == null || dataPoints.isEmpty()) {
+            chart.clear();
+            chart.invalidate();
+            return;
+        }
 
         List<Entry> entries = new ArrayList<>();
         List<String> labels = new ArrayList<>();
-
         for (int i = 0; i < dataPoints.size(); i++) {
             MainViewModel.ChartDataPoint point = dataPoints.get(i);
             entries.add(new Entry(i, (float) point.value));
@@ -455,32 +488,30 @@ public class MainActivity extends BasicActivity {
         }
 
         LineDataSet dataSet = new LineDataSet(entries, getString(R.string.profit));
-        dataSet.setColor(ContextCompat.getColor(this, R.color.colorSuccess));
-        dataSet.setCircleColor(ContextCompat.getColor(this, R.color.colorSuccess));
+        int profitColor = ContextCompat.getColor(this, R.color.colorSuccess);
+        dataSet.setColor(profitColor);
+        dataSet.setCircleColor(profitColor);
         dataSet.setLineWidth(2f);
         dataSet.setCircleRadius(4f);
         dataSet.setDrawCircleHole(true);
         dataSet.setCircleHoleRadius(2f);
         dataSet.setValueTextSize(10f);
+        dataSet.setValueTextColor(ContextCompat.getColor(this, R.color.primary_text_color));
+        dataSet.setDrawValues(!isPrivacyMode);
         dataSet.setDrawFilled(true);
-        dataSet.setFillColor(ContextCompat.getColor(this, R.color.colorSuccess));
-        dataSet.setFillAlpha(50);
+        dataSet.setFillColor(profitColor);
+        dataSet.setFillAlpha(45);
 
         LineData lineData = new LineData(dataSet);
-
+        chart.getAxisLeft().setDrawLabels(!isPrivacyMode);
         chart.getXAxis().setValueFormatter(new IndexAxisValueFormatter(labels));
         chart.setData(lineData);
         chart.invalidate();
     }
 
-    /**
-     * إعداد أزرار تبديل الفترة للرسم البياني باستخدام الشرائح
-     */
     private void setupChartPeriodButtons() {
-        // استخدام ChipGroup بدلاً من أزرار منفصلة
         binding.content.chartPeriodGroup.setOnCheckedStateChangeListener((group, checkedIds) -> {
             if (checkedIds.isEmpty()) return;
-
             int checkedId = checkedIds.get(0);
             if (checkedId == R.id.chip_daily) {
                 viewModel.setChartPeriod(MainViewModel.CHART_PERIOD_DAILY);
@@ -492,32 +523,24 @@ public class MainActivity extends BasicActivity {
         });
     }
 
-    /**
-     * تحديث بيانات البطاقات الإحصائية
-     */
     private void updateStatsCardsData() {
-        // الحصول على القيم من مصادر البيانات
         Double sales = viewModel.getTotalSales().getValue();
-        Double profit = 0.0;
-        if (viewModel.getProfitLossData().getValue() != null) {
-            profit = viewModel.getProfitLossData().getValue().netProfit();
-        }
+        double profit = viewModel.getProfitLossData().getValue() != null
+                ? viewModel.getProfitLossData().getValue().netProfit() : 0.0;
         Integer lowStock = viewModel.getLowStockCount().getValue();
         Integer invoiceCount = viewModel.getInvoiceCount().getValue();
         Double cashBalance = viewModel.getCurrentCashBalance().getValue();
 
-        // تحديث البطاقات
         viewModel.updateStatsCardsValues(
-                sales != null ? sales : 0,
+                sales != null ? sales : 0.0,
                 profit,
                 lowStock != null ? lowStock : 0,
                 invoiceCount != null ? invoiceCount : 0,
-                cashBalance != null ? cashBalance : 0
+                cashBalance != null ? cashBalance : 0.0
         );
     }
 
     private void setupQuickActions() {
-        // استخدام cardQuickSale بدلاً من btnQuickSale
         if (binding.content.cardQuickSale != null) {
             if (!currentUser.canOpenPOS && !currentUser.isSuperAdmin) {
                 binding.content.cardQuickSale.setVisibility(View.GONE);
@@ -526,7 +549,6 @@ public class MainActivity extends BasicActivity {
             }
         }
 
-        // استخدام cardQuickPurchase بدلاً من btnQuickPurchase
         if (binding.content.cardQuickPurchase != null) {
             binding.content.cardQuickPurchase.setOnClickListener(v -> {
                 if (currentUser.canAddPurchaseInvoice || currentUser.isSuperAdmin) {

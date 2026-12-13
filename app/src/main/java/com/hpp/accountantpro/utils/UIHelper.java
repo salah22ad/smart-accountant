@@ -30,7 +30,7 @@ public class UIHelper {
      * إنشاء تنسيق العملة
      */
     private static DecimalFormat createCurrencyFormat() {
-        DecimalFormatSymbols symbols = new DecimalFormatSymbols(Locale.getDefault());
+        DecimalFormatSymbols symbols = new DecimalFormatSymbols(Locale.US);
         symbols.setGroupingSeparator(',');
         symbols.setDecimalSeparator('.');
         return new DecimalFormat("#,##0.00", symbols);
@@ -40,7 +40,7 @@ public class UIHelper {
      * إنشاء تنسيق الأرقام
      */
     private static DecimalFormat createNumberFormat() {
-        DecimalFormatSymbols symbols = new DecimalFormatSymbols(Locale.getDefault());
+        DecimalFormatSymbols symbols = new DecimalFormatSymbols(Locale.US);
         symbols.setGroupingSeparator(',');
         symbols.setDecimalSeparator('.');
         return new DecimalFormat("#,##0", symbols);
@@ -72,7 +72,7 @@ public class UIHelper {
      * تنسيق التاريخ
      */
     public static String formatDate(Date date) {
-        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault());
+        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
         return sdf.format(date);
     }
 
@@ -80,7 +80,7 @@ public class UIHelper {
      * تنسيق التاريخ والوقت
      */
     public static String formatDateTime(Date date) {
-        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault());
+        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US);
         return sdf.format(date);
     }
 

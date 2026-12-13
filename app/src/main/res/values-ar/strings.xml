@@ -677,4 +677,20 @@
     <string name="err_missing_system_account">حساب النظام المطلوب غير موجود: %s</string>
     <string name="err_invalid_voucher_counterpart">يرجى اختيار عميل أو مورد أو حساب مقابل</string>
     <string name="err_entry_not_found">لم يتم العثور على القيد المحاسبي</string>
+
+    <!-- Added in Step 3.1 (Real Dashboard & Privacy Mode) -->
+    <string name="toggle_privacy_mode">إخفاء / إظهار المبالغ</string>
+    <string name="privacy_mode_on">تم إخفاء المبالغ المالية</string>
+    <string name="privacy_mode_off">تم إظهار المبالغ المالية</string>
+    <string name="no_notifications">لا توجد إشعارات حالياً</string>
+    <string name="no_chart_data">لا توجد بيانات مالية لهذه الفترة</string>
+    <string name="activity_sales_invoice">فاتورة مبيعات #%s</string>
+    <string name="activity_purchase_invoice">فاتورة مشتريات #%s</string>
+    <string name="activity_sales_return">مرتجع مبيعات #%s</string>
+    <string name="activity_purchase_return">مرتجع مشتريات #%s</string>
+    <string name="activity_receipt_voucher">سند قبض #%s</string>
+    <string name="activity_payment_voucher">سند صرف #%s</string>
+    <string name="activity_partner_prefix">الطرف: %s</string>
+    <string name="activity_account_prefix">الحساب: %s</string>
+    <string name="close">إغلاق</string>
 </resources>

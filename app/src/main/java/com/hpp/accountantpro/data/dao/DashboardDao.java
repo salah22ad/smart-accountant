@@ -3,34 +3,78 @@ package com.hpp.accountantpro.data.dao;
 import androidx.lifecycle.LiveData;
 import androidx.room.Dao;
 import androidx.room.Query;
+import java.util.List;
 
 @Dao
 public interface DashboardDao {
 
-    @Query("SELECT COALESCE(SUM(net_amount), 0.0) FROM invoice_headers WHERE type = 'SALES' AND status = 'POSTED' AND date BETWEEN :start AND :end")
+    @Query("SELECT COALESCE(SUM(net_amount), 0.0) FROM invoice_headers WHERE type = 'SALES' AND status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :start AND :end")
     LiveData<Double> getSalesTotal(long start, long end);
 
-    @Query("SELECT COALESCE(SUM(amount), 0.0) FROM vouchers WHERE type = 'RECEIPT' AND date BETWEEN :start AND :end")
+    @Query("SELECT COALESCE(SUM(net_amount), 0.0) FROM invoice_headers WHERE type = 'SALES' AND status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :start AND :end")
+    double getSalesTotalSync(long start, long end);
+
+    @Query("SELECT COALESCE(SUM(amount), 0.0) FROM vouchers WHERE type = 'RECEIPT' AND is_deleted = 0 AND date BETWEEN :start AND :end")
     LiveData<Double> getCashInTotal(long start, long end);
 
-    @Query("SELECT (SELECT COALESCE(SUM(amount), 0.0) FROM vouchers WHERE type = 'RECEIPT') - " +
-            "(SELECT COALESCE(SUM(amount), 0.0) FROM vouchers WHERE type = 'PAYMENT')")
+    @Query("SELECT COALESCE(SUM(balance), 0.0) FROM boxes WHERE is_deleted = 0")
     LiveData<Double> getCurrentCashBalance();
 
-    @Query("SELECT COUNT(*) FROM stock_balances sb JOIN products p ON sb.product_id = p.id WHERE sb.quantity <= p.min_stock_alert")
+    @Query("SELECT COUNT(*) FROM stock_balances sb INNER JOIN products p ON sb.product_id = p.id WHERE p.is_deleted = 0 AND sb.quantity <= p.min_stock_alert")
     LiveData<Integer> getLowStockCount();
 
-    @Query("SELECT COUNT(*) FROM invoice_headers WHERE type = 'SALES' AND status = 'POSTED' AND date BETWEEN :start AND :end")
+    @Query("SELECT COUNT(*) FROM invoice_headers WHERE type = 'SALES' AND status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :start AND :end")
     LiveData<Integer> getInvoiceCount(long start, long end);
 
+    @Query("SELECT COUNT(*) FROM invoice_headers WHERE type = 'SALES' AND status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :start AND :end")
+    int getInvoiceCountSync(long start, long end);
+
     @Query("SELECT " +
-            "(SELECT COALESCE(SUM(net_amount), 0.0) FROM invoice_headers WHERE type = 'SALES' AND status = 'POSTED' AND date BETWEEN :start AND :end) as revenue, " +
-            "(SELECT COALESCE(SUM(d.quantity * p.cost_price), 0.0) " +
+            "(SELECT COALESCE(SUM(net_amount), 0.0) FROM invoice_headers WHERE type = 'SALES' AND status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :start AND :end) as revenue, " +
+            "(SELECT COALESCE(SUM(d.quantity * CASE WHEN d.cost_price > 0 THEN d.cost_price ELSE p.cost_price END), 0.0) " +
             "FROM invoice_details d " +
-            "JOIN invoice_headers h ON d.invoice_id = h.id " +
-            "JOIN products p ON d.product_id = p.id " +
-            "WHERE h.type = 'SALES' AND h.status = 'POSTED' AND h.date BETWEEN :start AND :end) as cost")
+            "INNER JOIN invoice_headers h ON d.invoice_id = h.id " +
+            "INNER JOIN products p ON d.product_id = p.id " +
+            "WHERE h.type = 'SALES' AND h.status = 'POSTED' AND h.is_deleted = 0 AND h.date BETWEEN :start AND :end) as cost")
     LiveData<ProfitLossData> getProfitLoss(long start, long end);
+
+    @Query("SELECT " +
+            "(SELECT COALESCE(SUM(net_amount), 0.0) FROM invoice_headers WHERE type = 'SALES' AND status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :start AND :end) as revenue, " +
+            "(SELECT COALESCE(SUM(d.quantity * CASE WHEN d.cost_price > 0 THEN d.cost_price ELSE p.cost_price END), 0.0) " +
+            "FROM invoice_details d " +
+            "INNER JOIN invoice_headers h ON d.invoice_id = h.id " +
+            "INNER JOIN products p ON d.product_id = p.id " +
+            "WHERE h.type = 'SALES' AND h.status = 'POSTED' AND h.is_deleted = 0 AND h.date BETWEEN :start AND :end) as cost")
+    ProfitLossData getProfitLossSync(long start, long end);
+
+    // استعلام حقيقي للرسوم البيانية (المبيعات والأرباح حسب التواريخ)
+    @Query("SELECT h.date AS date, h.net_amount AS revenue, " +
+            "COALESCE((SELECT SUM(d.quantity * CASE WHEN d.cost_price > 0 THEN d.cost_price ELSE p.cost_price END) " +
+            "FROM invoice_details d INNER JOIN products p ON d.product_id = p.id WHERE d.invoice_id = h.id), 0.0) AS cost " +
+            "FROM invoice_headers h " +
+            "WHERE h.type = 'SALES' AND h.status = 'POSTED' AND h.is_deleted = 0 AND h.date BETWEEN :start AND :end " +
+            "ORDER BY h.date ASC")
+    List<InvoiceChartRow> getChartInvoicesSync(long start, long end);
+
+    // أحدث الفواتير المرحّلة للنشاطات الأخيرة
+    @Query("SELECT h.id AS id, h.invoice_number AS invoiceNumber, h.type AS type, h.status AS status, " +
+            "COALESCE(h.date, h.created_at) AS date, h.net_amount AS netAmount, p.name AS partnerName " +
+            "FROM invoice_headers h " +
+            "LEFT JOIN partners p ON h.partner_id = p.id " +
+            "WHERE h.status = 'POSTED' AND h.is_deleted = 0 " +
+            "ORDER BY COALESCE(h.date, h.created_at) DESC LIMIT :limit")
+    List<RecentInvoiceRow> getRecentInvoicesSync(int limit);
+
+    // أحدث السندات للنشاطات الأخيرة
+    @Query("SELECT v.id AS id, v.voucher_number AS voucherNumber, v.type AS type, " +
+            "COALESCE(v.date, v.created_at) AS date, v.amount AS amount, v.description AS description, " +
+            "p.name AS partnerName, a.name AS accountName " +
+            "FROM vouchers v " +
+            "LEFT JOIN partners p ON v.partner_id = p.id " +
+            "LEFT JOIN accounts a ON v.account_id = a.id " +
+            "WHERE v.is_deleted = 0 " +
+            "ORDER BY COALESCE(v.date, v.created_at) DESC LIMIT :limit")
+    List<RecentVoucherRow> getRecentVouchersSync(int limit);
 
     class ProfitLossData {
         public double revenue;
@@ -39,5 +83,32 @@ public interface DashboardDao {
         public double netProfit() {
             return revenue - cost;
         }
+    }
+
+    class InvoiceChartRow {
+        public long date;
+        public double revenue;
+        public double cost;
+    }
+
+    class RecentInvoiceRow {
+        public String id;
+        public String invoiceNumber;
+        public String type;
+        public String status;
+        public long date;
+        public double netAmount;
+        public String partnerName;
+    }
+
+    class RecentVoucherRow {
+        public String id;
+        public String voucherNumber;
+        public String type;
+        public long date;
+        public double amount;
+        public String description;
+        public String partnerName;
+        public String accountName;
     }
 }
