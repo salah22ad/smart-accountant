@@ -237,6 +237,71 @@ public class ReportsViewModel extends AndroidViewModel {
         }
     }
 
+
+    private List<ReportsDao.ReportRow> buildTrialBalanceReportRows(long from, long to) {
+        List<TrialBalanceRow> rows = journalDao.getTrialBalanceSync(from, to);
+        List<ReportsDao.ReportRow> out = new ArrayList<>();
+        if (rows == null) return out;
+        for (TrialBalanceRow r : rows) {
+            if (Math.abs(r.totalDebit) < 0.005 && Math.abs(r.totalCredit) < 0.005) continue;
+            ReportsDao.ReportRow rr = new ReportsDao.ReportRow();
+            rr.name = r.accountCode + " - " + r.accountName;
+            rr.count = r.totalDebit;
+            rr.total = r.totalCredit;
+            out.add(rr);
+        }
+        return out;
+    }
+
+    private List<ReportsDao.ReportRow> buildIncomeStatementReportRows(long from, long to) {
+        Application app = getApplication();
+        List<TrialBalanceRow> rows = journalDao.getTrialBalanceSync(from, to);
+        List<ReportsDao.ReportRow> out = new ArrayList<>();
+        if (rows == null) return out;
+
+        double totalRev = 0.0;
+        double totalExp = 0.0;
+        for (TrialBalanceRow r : rows) {
+            double net = r.getNetBalance();
+            if (Math.abs(net) < 0.005) continue;
+            if ("REVENUE".equals(r.accountType)) {
+                totalRev += net;
+                ReportsDao.ReportRow rr = new ReportsDao.ReportRow();
+                rr.name = r.accountCode + " - " + r.accountName;
+                rr.count = 1;
+                rr.total = net;
+                out.add(rr);
+            } else if ("EXPENSE".equals(r.accountType)) {
+                totalExp += net;
+                ReportsDao.ReportRow rr = new ReportsDao.ReportRow();
+                rr.name = r.accountCode + " - " + r.accountName;
+                rr.count = 1;
+                rr.total = -net;
+                out.add(rr);
+            }
+        }
+        if (!out.isEmpty()) {
+            ReportsDao.ReportRow revSummary = new ReportsDao.ReportRow();
+            revSummary.name = app.getString(R.string.total_revenues_label);
+            revSummary.count = 0;
+            revSummary.total = totalRev;
+            out.add(revSummary);
+
+            ReportsDao.ReportRow expSummary = new ReportsDao.ReportRow();
+            expSummary.name = app.getString(R.string.total_expenses_label);
+            expSummary.count = 0;
+            expSummary.total = totalExp;
+            out.add(expSummary);
+
+            ReportsDao.ReportRow netRow = new ReportsDao.ReportRow();
+            netRow.name = app.getString(R.string.net_income_label);
+            netRow.count = 0;
+            netRow.total = totalRev - totalExp;
+            out.add(netRow);
+        }
+        return out;
+    }
+
     public static class StatementData {
         public String title = "";
         public String code = "-";
