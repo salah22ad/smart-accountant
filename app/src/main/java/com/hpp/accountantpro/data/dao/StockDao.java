@@ -33,4 +33,8 @@ public interface StockDao {
     default void increaseStock(String pId, String sId, double qty) {
         increaseStock(pId, sId, qty, System.currentTimeMillis());
     }
+
+    @Query("SELECT * FROM stock_balances WHERE product_id = :pId AND store_id = :sId LIMIT 1")
+    StockBalance getStockBalanceSync(String pId, String sId);
+
 }

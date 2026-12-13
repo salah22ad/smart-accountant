@@ -646,4 +646,26 @@
     <string name="theme_dark">Dark Mode</string>
     <string name="nav_back">Back</string>
     <string name="nav_menu">Menu</string>
+
+    <!-- Added in Step 2.1 (Core Accounting Engine) -->
+    <string name="seed_acc_vat_output">VAT Payable (Output)</string>
+    <string name="seed_acc_sales_returns">Sales Returns &amp; Allowances</string>
+    <string name="seed_acc_sales_discount">Sales Discounts Allowed</string>
+    <string name="seed_acc_inventory_adjustments">Inventory Adjustments</string>
+    <string name="err_unbalanced_journal">Unbalanced journal entry (Debit must equal Credit)</string>
+    <string name="err_empty_journal_lines">Journal entry must contain at least two lines</string>
+    <string name="err_already_reversed">This journal entry has already been reversed</string>
+    <string name="journal_desc_sales_invoice">Sales Invoice #%s</string>
+    <string name="journal_desc_cogs_invoice">COGS for Sales Invoice #%s</string>
+    <string name="journal_desc_purchase_invoice">Purchase Invoice #%s</string>
+    <string name="journal_desc_sales_return">Sales Return #%s</string>
+    <string name="journal_desc_purchase_return">Purchase Return #%s</string>
+    <string name="journal_desc_receipt_voucher">Receipt Voucher #%s</string>
+    <string name="journal_desc_payment_voucher">Payment Voucher #%s</string>
+    <string name="journal_desc_reversal">Reversal of Entry #%s</string>
+    <string name="stock_move_opening">Opening Stock</string>
+    <string name="stock_move_sale">Sales Invoice #%s</string>
+    <string name="stock_move_purchase">Purchase Invoice #%s</string>
+    <string name="stock_move_sales_return">Sales Return #%s</string>
+    <string name="stock_move_purchase_return">Purchase Return #%s</string>
 </resources>

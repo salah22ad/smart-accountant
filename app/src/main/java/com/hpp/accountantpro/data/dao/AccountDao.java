@@ -35,4 +35,8 @@ public interface AccountDao {
 
     @Query("SELECT * FROM accounts WHERE id = :id LIMIT 1")
     Account getAccountByIdSync(String id);
+
+    @Query("SELECT * FROM accounts WHERE is_deleted = 0 ORDER BY code ASC")
+    List<Account> getAllAccountsFullSync();
+
 }

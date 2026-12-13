@@ -64,4 +64,11 @@ public interface ProductDao {
             "ORDER BY p.name ASC")
     LiveData<List<ProductWithStock>> searchProductsWithStock(String query);
 
+
+    @Query("SELECT * FROM products WHERE id = :id LIMIT 1")
+    Product getProductByIdSync(String id);
+
+    @Query("UPDATE products SET cost_price = :newCost, updated_at = :updatedAt WHERE id = :productId")
+    void updateCostPrice(String productId, double newCost, long updatedAt);
+
 }

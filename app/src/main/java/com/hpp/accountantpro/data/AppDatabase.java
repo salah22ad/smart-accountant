@@ -1,17 +1,19 @@
 package com.hpp.accountantpro.data;
 
-import com.hpp.accountantpro.R;
 import android.content.Context;
 import androidx.annotation.NonNull;
 import androidx.room.Database;
 import androidx.room.Room;
 import androidx.room.RoomDatabase;
+import androidx.room.migration.Migration;
 import androidx.sqlite.db.SupportSQLiteDatabase;
 
+import com.hpp.accountantpro.R;
 import com.hpp.accountantpro.data.dao.*;
 import com.hpp.accountantpro.data.entities.*;
 import com.hpp.accountantpro.data.enums.AccountNature;
 import com.hpp.accountantpro.data.enums.AccountType;
+import com.hpp.accountantpro.utils.AccountConstants;
 import com.hpp.accountantpro.utils.SecurityHelper;
 
 import java.util.concurrent.ExecutorService;
@@ -30,11 +32,14 @@ import java.util.concurrent.Executors;
         Box.class,
         Currency.class,
         AppNotification.class,
-        AuditLog.class
-}, version = 1, exportSchema = true)
+        AuditLog.class,
+        JournalEntry.class,
+        JournalEntryLine.class,
+        StockMovement.class,
+        DocumentSequence.class
+}, version = 2, exportSchema = true)
 public abstract class AppDatabase extends RoomDatabase {
 
-    // --- تعريف DAOs ---
     public abstract UserDao userDao();
     public abstract AccountDao accountDao();
     public abstract ProductDao productDao();
@@ -49,9 +54,109 @@ public abstract class AppDatabase extends RoomDatabase {
     public abstract StoreDao storeDao();
     public abstract NotificationDao notificationDao();
     public abstract AuditLogDao auditLogDao();
+    public abstract JournalDao journalDao();
+    public abstract StockMovementDao stockMovementDao();
+    public abstract SequenceDao sequenceDao();
+
     private static volatile AppDatabase INSTANCE;
     private static final int NUMBER_OF_THREADS = 4;
     public static final ExecutorService databaseWriteExecutor = Executors.newFixedThreadPool(NUMBER_OF_THREADS);
+
+    /**
+     * ترقية آمنة من الإصدار 1 إلى الإصدار 2 دون فقدان بيانات المستخدم.
+     * تضيف جداول القيود المزدوجة وحركات المخزون والترقيم التسلسلي وتربط الصناديق غير المربوطة بحساب 1101.
+     */
+    public static final Migration MIGRATION_1_2 = new Migration(1, 2) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("CREATE TABLE IF NOT EXISTS `journal_entries` (" +
+                    "`entry_number` TEXT, " +
+                    "`entry_date` INTEGER NOT NULL, " +
+                    "`reference_type` TEXT, " +
+                    "`reference_id` TEXT, " +
+                    "`description` TEXT, " +
+                    "`total_debit` REAL NOT NULL, " +
+                    "`total_credit` REAL NOT NULL, " +
+                    "`status` TEXT, " +
+                    "`reversed_by_entry_id` TEXT, " +
+                    "`user_id` TEXT, " +
+                    "`fiscal_year` INTEGER NOT NULL, " +
+                    "`id` TEXT NOT NULL, " +
+                    "`created_at` INTEGER, " +
+                    "`updated_at` INTEGER, " +
+                    "`is_synced` INTEGER NOT NULL, " +
+                    "`is_deleted` INTEGER NOT NULL, " +
+                    "PRIMARY KEY(`id`))");
+            db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_journal_entries_entry_number` ON `journal_entries` (`entry_number`)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_journal_entries_entry_date` ON `journal_entries` (`entry_date`)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_journal_entries_reference_id` ON `journal_entries` (`reference_id`)");
+
+            db.execSQL("CREATE TABLE IF NOT EXISTS `journal_entry_lines` (" +
+                    "`journal_entry_id` TEXT NOT NULL, " +
+                    "`account_id` TEXT NOT NULL, " +
+                    "`partner_id` TEXT, " +
+                    "`description` TEXT, " +
+                    "`debit` REAL NOT NULL, " +
+                    "`credit` REAL NOT NULL, " +
+                    "`currency_id` TEXT, " +
+                    "`exchange_rate` REAL NOT NULL, " +
+                    "`foreign_amount` REAL NOT NULL, " +
+                    "`line_order` INTEGER NOT NULL, " +
+                    "`id` TEXT NOT NULL, " +
+                    "`created_at` INTEGER, " +
+                    "`updated_at` INTEGER, " +
+                    "`is_synced` INTEGER NOT NULL, " +
+                    "`is_deleted` INTEGER NOT NULL, " +
+                    "PRIMARY KEY(`id`), " +
+                    "FOREIGN KEY(`journal_entry_id`) REFERENCES `journal_entries`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE, " +
+                    "FOREIGN KEY(`account_id`) REFERENCES `accounts`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_journal_entry_lines_journal_entry_id` ON `journal_entry_lines` (`journal_entry_id`)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_journal_entry_lines_account_id` ON `journal_entry_lines` (`account_id`)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_journal_entry_lines_partner_id` ON `journal_entry_lines` (`partner_id`)");
+
+            db.execSQL("CREATE TABLE IF NOT EXISTS `stock_movements` (" +
+                    "`movement_date` INTEGER NOT NULL, " +
+                    "`product_id` TEXT NOT NULL, " +
+                    "`store_id` TEXT NOT NULL, " +
+                    "`movement_type` TEXT, " +
+                    "`quantity_in` REAL NOT NULL, " +
+                    "`quantity_out` REAL NOT NULL, " +
+                    "`unit_cost` REAL NOT NULL, " +
+                    "`balance_after` REAL NOT NULL, " +
+                    "`reference_type` TEXT, " +
+                    "`reference_id` TEXT, " +
+                    "`notes` TEXT, " +
+                    "`user_id` TEXT, " +
+                    "`id` TEXT NOT NULL, " +
+                    "`created_at` INTEGER, " +
+                    "`updated_at` INTEGER, " +
+                    "`is_synced` INTEGER NOT NULL, " +
+                    "`is_deleted` INTEGER NOT NULL, " +
+                    "PRIMARY KEY(`id`), " +
+                    "FOREIGN KEY(`product_id`) REFERENCES `products`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE, " +
+                    "FOREIGN KEY(`store_id`) REFERENCES `stores`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_stock_movements_product_id` ON `stock_movements` (`product_id`)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_stock_movements_store_id` ON `stock_movements` (`store_id`)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_stock_movements_movement_date` ON `stock_movements` (`movement_date`)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_stock_movements_reference_id` ON `stock_movements` (`reference_id`)");
+
+            db.execSQL("CREATE TABLE IF NOT EXISTS `document_sequences` (" +
+                    "`doc_type` TEXT NOT NULL, " +
+                    "`fiscal_year` INTEGER NOT NULL, " +
+                    "`prefix` TEXT, " +
+                    "`last_number` INTEGER NOT NULL, " +
+                    "`id` TEXT NOT NULL, " +
+                    "`created_at` INTEGER, " +
+                    "`updated_at` INTEGER, " +
+                    "`is_synced` INTEGER NOT NULL, " +
+                    "`is_deleted` INTEGER NOT NULL, " +
+                    "PRIMARY KEY(`id`))");
+            db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_document_sequences_doc_type_fiscal_year` ON `document_sequences` (`doc_type`, `fiscal_year`)");
+
+            // ربط أي صندوق قائم غير مربوط بحساب النقدية 1101
+            db.execSQL("UPDATE `boxes` SET `account_id` = (SELECT `id` FROM `accounts` WHERE `code` = '1101' LIMIT 1) WHERE `account_id` IS NULL");
+        }
+    };
 
     public static AppDatabase getDatabase(final Context context) {
         if (INSTANCE == null) {
@@ -59,8 +164,8 @@ public abstract class AppDatabase extends RoomDatabase {
                 if (INSTANCE == null) {
                     INSTANCE = Room.databaseBuilder(context.getApplicationContext(),
                                     AppDatabase.class, "accountant_pro_db")
-                            .addCallback(createCallback(context.getApplicationContext())) // تفعيل الزرع الأولي للبيانات
-                            .fallbackToDestructiveMigration()
+                            .addMigrations(MIGRATION_1_2)
+                            .addCallback(createCallback(context.getApplicationContext()))
                             .build();
                 }
             }
@@ -68,149 +173,172 @@ public abstract class AppDatabase extends RoomDatabase {
         return INSTANCE;
     }
 
-    /**
-     * هذا الكود يعمل مرة واحدة فقط عند إنشاء قاعدة البيانات لأول مرة
-     * لزرع (Seed) البيانات الافتراضية: المستخدم المدير + شجرة الحسابات
-     */
     private static RoomDatabase.Callback createCallback(final Context appContext) {
         return new RoomDatabase.Callback() {
-        @Override
-        public void onCreate(@NonNull SupportSQLiteDatabase db) {
-            super.onCreate(db);
-            databaseWriteExecutor.execute(() -> {
+            @Override
+            public void onCreate(@NonNull SupportSQLiteDatabase db) {
+                super.onCreate(db);
+                databaseWriteExecutor.execute(() -> seedInitialData(appContext));
+            }
 
-                // 1. إضافة المستخدم المدير (Admin)
-                UserDao userDao = INSTANCE.userDao();
-                if (userDao.getCount() == 0) {
-                    User admin = new User();
-                    admin.fullName = appContext.getString(R.string.seed_admin_full_name);
-                    admin.username = "admin";
-                    // تشفير كلمة المرور 123456
-                    admin.passwordHash = SecurityHelper.hashPassword("123456");
-                    admin.isSuperAdmin = true;
-                    admin.roleTitle = "System Admin";
+            @Override
+            public void onOpen(@NonNull SupportSQLiteDatabase db) {
+                super.onOpen(db);
+                databaseWriteExecutor.execute(() -> ensureSystemAccountsAndBoxLink(appContext));
+            }
+        };
+    }
 
-                    // منح كافة الصلاحيات
-                    admin.canAccessSettings = true;
-                    admin.canManageUsers = true;
-                    admin.canOpenPOS = true;
-                    admin.canViewCapital = true;
-                    admin.canAccessInventory = true;
-                    admin.canAccessPurchases = true;
-                    admin.canChangePrice = true;
-                    admin.canApplyDiscount = true;
-                    admin.canDeleteItem = true;
-                    admin.canDoReturn = true;
-                    admin.canViewMySales = true;
-                    admin.canViewCostPrice = true;
-                    admin.canEditStock = true;
-                    admin.canAddExpense = true;
-
-
-                    userDao.insert(admin);
-                }
-
-                CurrencyDao currencyDao = INSTANCE.currencyDao();
-                Currency currency = new Currency();
-                currency.name = appContext.getString(R.string.seed_currency_name);
-                currency.code = "YER";
-                currency.symbol = appContext.getString(R.string.default_currency_symbol);
-                currency.exchangeRate = 1.0;
-                currency.isBaseCurrency = true;
-                currencyDao.insert(currency); // سيتم توليد ID تلقائي
-
-                // 3. المخزن الافتراضي (هام لحل مشكلة إضافة الصنف)
-                StoreDao storeDao = INSTANCE.storeDao();
-                Store mainStore = new Store();
-                mainStore.name = appContext.getString(R.string.seed_main_store_name);
-                mainStore.location = appContext.getString(R.string.seed_main_store_location);
-                storeDao.insert(mainStore);
-
-                // 4. الصندوق الرئيسي (هام لحل مشكلة الفاتورة النقدية)
-                BoxDao boxDao = INSTANCE.boxDao();
-                Box mainBox = new Box();
-                mainBox.name = appContext.getString(R.string.seed_main_box_name);
-                mainBox.currencyId = currency.id; // ربط بالعملة التي أنشأناها
-                mainBox.balance = 0.0;
-                boxDao.insert(mainBox);
-
-                // 3. بناء شجرة الحسابات القياسية
-                AccountDao accountDao = INSTANCE.accountDao();
-
-                // لكي لا نكرر البيانات
-                if (accountDao.getAllAccountsSync().isEmpty()) { // تأكد من وجود دالة getAllAccountsSync أو استخدم getCount
-
-                    // -----------------------------------------------------------
-                    // 1. الأصول (Assets) - المستوى الأول
-                    // -----------------------------------------------------------
-                    Account assets = new Account(appContext.getString(R.string.seed_acc_assets), "1", AccountType.ASSET.name(), AccountNature.DEBIT.name(), 1, false, null);
-                    accountDao.insert(assets);
-
-                    // 1.1 الأصول المتداولة
-                    Account currentAssets = new Account(appContext.getString(R.string.seed_acc_current_assets), "11", AccountType.ASSET.name(), AccountNature.DEBIT.name(), 2, false, assets.id);
-                    accountDao.insert(currentAssets);
-
-                    // 1.1.1 النقدية
-                    accountDao.insert(new Account(appContext.getString(R.string.seed_acc_cash_boxes), "1101", AccountType.ASSET.name(), AccountNature.DEBIT.name(), 3, true, currentAssets.id)); // IsLeaf = true لأننا يمكن أن نربط الصناديق بها أو نجعلها أب لصناديق فرعية
-                    accountDao.insert(new Account(appContext.getString(R.string.seed_acc_banks), "1102", AccountType.ASSET.name(), AccountNature.DEBIT.name(), 3, true, currentAssets.id));
-
-                    // 1.1.3 العملاء (حساب رئيسي يندرج تحته العملاء)
-                    accountDao.insert(new Account(appContext.getString(R.string.seed_acc_customers), "1103", AccountType.ASSET.name(), AccountNature.DEBIT.name(), 3, false, currentAssets.id));
-
-                    // 1.1.4 المخزون
-                    accountDao.insert(new Account(appContext.getString(R.string.seed_acc_inventory), "1104", AccountType.ASSET.name(), AccountNature.DEBIT.name(), 3, true, currentAssets.id));
-
-                    // 1.2 الأصول الثابتة
-                    Account fixedAssets = new Account(appContext.getString(R.string.seed_acc_fixed_assets), "12", AccountType.ASSET.name(), AccountNature.DEBIT.name(), 2, false, assets.id);
-                    accountDao.insert(fixedAssets);
-                    accountDao.insert(new Account(appContext.getString(R.string.seed_acc_equipment), "1201", AccountType.ASSET.name(), AccountNature.DEBIT.name(), 3, true, fixedAssets.id));
-
-                    // -----------------------------------------------------------
-                    // 2. الخصوم (Liabilities) - المستوى الأول
-                    // -----------------------------------------------------------
-                    Account liabilities = new Account(appContext.getString(R.string.seed_acc_liabilities), "2", AccountType.LIABILITY.name(), AccountNature.CREDIT.name(), 1, false, null);
-                    accountDao.insert(liabilities);
-
-                    // 2.1 الخصوم المتداولة
-                    Account currentLiab = new Account(appContext.getString(R.string.seed_acc_current_liabilities), "21", AccountType.LIABILITY.name(), AccountNature.CREDIT.name(), 2, false, liabilities.id);
-                    accountDao.insert(currentLiab);
-
-                    // 2.1.1 الموردين (حساب رئيسي)
-                    accountDao.insert(new Account(appContext.getString(R.string.seed_acc_suppliers), "2101", AccountType.LIABILITY.name(), AccountNature.CREDIT.name(), 3, false, currentLiab.id));
-
-                    // -----------------------------------------------------------
-                    // 3. حقوق الملكية (Equity)
-                    // -----------------------------------------------------------
-                    Account equity = new Account(appContext.getString(R.string.seed_acc_equity), "3", AccountType.EQUITY.name(), AccountNature.CREDIT.name(), 1, false, null);
-                    accountDao.insert(equity);
-                    accountDao.insert(new Account(appContext.getString(R.string.seed_acc_capital), "3101", AccountType.EQUITY.name(), AccountNature.CREDIT.name(), 3, true, equity.id));
-
-                    // -----------------------------------------------------------
-                    // 4. الإيرادات (Revenues)
-                    // -----------------------------------------------------------
-                    Account revenue = new Account(appContext.getString(R.string.seed_acc_revenue), "4", AccountType.REVENUE.name(), AccountNature.CREDIT.name(), 1, false, null);
-                    accountDao.insert(revenue);
-                    accountDao.insert(new Account(appContext.getString(R.string.seed_acc_sales_revenue), "4101", AccountType.REVENUE.name(), AccountNature.CREDIT.name(), 3, true, revenue.id));
-                    accountDao.insert(new Account(appContext.getString(R.string.seed_acc_service_revenue), "4102", AccountType.REVENUE.name(), AccountNature.CREDIT.name(), 3, true, revenue.id));
-
-                    // -----------------------------------------------------------
-                    // 5. المصروفات (Expenses)
-                    // -----------------------------------------------------------
-                    Account expenses = new Account(appContext.getString(R.string.seed_acc_expenses), "5", AccountType.EXPENSE.name(), AccountNature.DEBIT.name(), 1, false, null);
-                    accountDao.insert(expenses);
-
-                    // 5.1 تكلفة المبيعات
-                    accountDao.insert(new Account(appContext.getString(R.string.seed_acc_cogs), "5101", AccountType.EXPENSE.name(), AccountNature.DEBIT.name(), 3, true, expenses.id));
-
-                    // 5.2 المصروفات الإدارية والعمومية
-                    Account adminExp = new Account(appContext.getString(R.string.seed_acc_admin_expenses), "52", AccountType.EXPENSE.name(), AccountNature.DEBIT.name(), 2, false, expenses.id);
-                    accountDao.insert(adminExp);
-                    accountDao.insert(new Account(appContext.getString(R.string.seed_acc_salaries), "5201", AccountType.EXPENSE.name(), AccountNature.DEBIT.name(), 3, true, adminExp.id));
-                    accountDao.insert(new Account(appContext.getString(R.string.seed_acc_rent), "5202", AccountType.EXPENSE.name(), AccountNature.DEBIT.name(), 3, true, adminExp.id));
-                    accountDao.insert(new Account(appContext.getString(R.string.seed_acc_utilities), "5203", AccountType.EXPENSE.name(), AccountNature.DEBIT.name(), 3, true, adminExp.id));
-                }
-            });
+    private static void seedInitialData(Context appContext) {
+        // 1. المستخدم المدير الافتراضي
+        UserDao userDao = INSTANCE.userDao();
+        if (userDao.getCount() == 0) {
+            User admin = new User();
+            admin.fullName = appContext.getString(R.string.seed_admin_full_name);
+            admin.username = "admin";
+            admin.passwordHash = SecurityHelper.hashPassword("123456");
+            admin.isSuperAdmin = true;
+            admin.roleTitle = appContext.getString(R.string.system_admin);
+            admin.canAccessSettings = true;
+            admin.canManageUsers = true;
+            admin.canOpenPOS = true;
+            admin.canViewCapital = true;
+            admin.canViewReports = true;
+            admin.canAccessInventory = true;
+            admin.canAccessPurchases = true;
+            admin.canAddPurchaseInvoice = true;
+            admin.canChangePrice = true;
+            admin.canApplyDiscount = true;
+            admin.canDeleteItem = true;
+            admin.canDoReturn = true;
+            admin.canViewMySales = true;
+            admin.canViewCostPrice = true;
+            admin.canEditStock = true;
+            admin.canAddExpense = true;
+            admin.canCreateReceipt = true;
+            admin.canCreatePayment = true;
+            userDao.insert(admin);
         }
-            };
+
+        // 2. شجرة الحسابات القياسية أولاً لربط الصناديق بها مباشرة
+        AccountDao accountDao = INSTANCE.accountDao();
+        Account cashBoxesAccount = null;
+        if (accountDao.getCount() == 0) {
+            // 1. الأصول
+            Account assets = new Account(appContext.getString(R.string.seed_acc_assets), AccountConstants.CODE_ASSETS, AccountType.ASSET.name(), AccountNature.DEBIT.name(), 1, false, null);
+            accountDao.insert(assets);
+
+            Account currentAssets = new Account(appContext.getString(R.string.seed_acc_current_assets), "11", AccountType.ASSET.name(), AccountNature.DEBIT.name(), 2, false, assets.id);
+            accountDao.insert(currentAssets);
+
+            cashBoxesAccount = new Account(appContext.getString(R.string.seed_acc_cash_boxes), AccountConstants.CODE_CASH_BOXES, AccountType.ASSET.name(), AccountNature.DEBIT.name(), 3, true, currentAssets.id);
+            accountDao.insert(cashBoxesAccount);
+            accountDao.insert(new Account(appContext.getString(R.string.seed_acc_banks), AccountConstants.CODE_BANKS, AccountType.ASSET.name(), AccountNature.DEBIT.name(), 3, true, currentAssets.id));
+            accountDao.insert(new Account(appContext.getString(R.string.seed_acc_customers), AccountConstants.CODE_CUSTOMERS, AccountType.ASSET.name(), AccountNature.DEBIT.name(), 3, false, currentAssets.id));
+            accountDao.insert(new Account(appContext.getString(R.string.seed_acc_inventory), AccountConstants.CODE_INVENTORY, AccountType.ASSET.name(), AccountNature.DEBIT.name(), 3, true, currentAssets.id));
+
+            Account fixedAssets = new Account(appContext.getString(R.string.seed_acc_fixed_assets), "12", AccountType.ASSET.name(), AccountNature.DEBIT.name(), 2, false, assets.id);
+            accountDao.insert(fixedAssets);
+            accountDao.insert(new Account(appContext.getString(R.string.seed_acc_equipment), "1201", AccountType.ASSET.name(), AccountNature.DEBIT.name(), 3, true, fixedAssets.id));
+
+            // 2. الخصوم
+            Account liabilities = new Account(appContext.getString(R.string.seed_acc_liabilities), AccountConstants.CODE_LIABILITIES, AccountType.LIABILITY.name(), AccountNature.CREDIT.name(), 1, false, null);
+            accountDao.insert(liabilities);
+
+            Account currentLiab = new Account(appContext.getString(R.string.seed_acc_current_liabilities), "21", AccountType.LIABILITY.name(), AccountNature.CREDIT.name(), 2, false, liabilities.id);
+            accountDao.insert(currentLiab);
+
+            accountDao.insert(new Account(appContext.getString(R.string.seed_acc_suppliers), AccountConstants.CODE_SUPPLIERS, AccountType.LIABILITY.name(), AccountNature.CREDIT.name(), 3, false, currentLiab.id));
+            accountDao.insert(new Account(appContext.getString(R.string.seed_acc_vat_output), AccountConstants.CODE_VAT_OUTPUT, AccountType.LIABILITY.name(), AccountNature.CREDIT.name(), 3, true, currentLiab.id));
+
+            // 3. حقوق الملكية
+            Account equity = new Account(appContext.getString(R.string.seed_acc_equity), AccountConstants.CODE_EQUITY, AccountType.EQUITY.name(), AccountNature.CREDIT.name(), 1, false, null);
+            accountDao.insert(equity);
+            accountDao.insert(new Account(appContext.getString(R.string.seed_acc_capital), AccountConstants.CODE_CAPITAL, AccountType.EQUITY.name(), AccountNature.CREDIT.name(), 3, true, equity.id));
+
+            // 4. الإيرادات
+            Account revenue = new Account(appContext.getString(R.string.seed_acc_revenue), AccountConstants.CODE_REVENUE, AccountType.REVENUE.name(), AccountNature.CREDIT.name(), 1, false, null);
+            accountDao.insert(revenue);
+            accountDao.insert(new Account(appContext.getString(R.string.seed_acc_sales_revenue), AccountConstants.CODE_SALES_REVENUE, AccountType.REVENUE.name(), AccountNature.CREDIT.name(), 3, true, revenue.id));
+            accountDao.insert(new Account(appContext.getString(R.string.seed_acc_service_revenue), AccountConstants.CODE_SERVICE_REVENUE, AccountType.REVENUE.name(), AccountNature.CREDIT.name(), 3, true, revenue.id));
+            accountDao.insert(new Account(appContext.getString(R.string.seed_acc_sales_returns), AccountConstants.CODE_SALES_RETURNS, AccountType.REVENUE.name(), AccountNature.DEBIT.name(), 3, true, revenue.id));
+            accountDao.insert(new Account(appContext.getString(R.string.seed_acc_sales_discount), AccountConstants.CODE_SALES_DISCOUNT, AccountType.REVENUE.name(), AccountNature.DEBIT.name(), 3, true, revenue.id));
+
+            // 5. المصروفات
+            Account expenses = new Account(appContext.getString(R.string.seed_acc_expenses), AccountConstants.CODE_EXPENSES, AccountType.EXPENSE.name(), AccountNature.DEBIT.name(), 1, false, null);
+            accountDao.insert(expenses);
+            accountDao.insert(new Account(appContext.getString(R.string.seed_acc_cogs), AccountConstants.CODE_COGS, AccountType.EXPENSE.name(), AccountNature.DEBIT.name(), 3, true, expenses.id));
+            accountDao.insert(new Account(appContext.getString(R.string.seed_acc_inventory_adjustments), AccountConstants.CODE_INVENTORY_ADJUSTMENTS, AccountType.EXPENSE.name(), AccountNature.DEBIT.name(), 3, true, expenses.id));
+
+            Account adminExp = new Account(appContext.getString(R.string.seed_acc_admin_expenses), "52", AccountType.EXPENSE.name(), AccountNature.DEBIT.name(), 2, false, expenses.id);
+            accountDao.insert(adminExp);
+            accountDao.insert(new Account(appContext.getString(R.string.seed_acc_salaries), "5201", AccountType.EXPENSE.name(), AccountNature.DEBIT.name(), 3, true, adminExp.id));
+            accountDao.insert(new Account(appContext.getString(R.string.seed_acc_rent), "5202", AccountType.EXPENSE.name(), AccountNature.DEBIT.name(), 3, true, adminExp.id));
+            accountDao.insert(new Account(appContext.getString(R.string.seed_acc_utilities), "5203", AccountType.EXPENSE.name(), AccountNature.DEBIT.name(), 3, true, adminExp.id));
+        } else {
+            cashBoxesAccount = accountDao.getAccountByCodeSync(AccountConstants.CODE_CASH_BOXES);
+        }
+
+        // 3. العملة الأساسية
+        CurrencyDao currencyDao = INSTANCE.currencyDao();
+        Currency currency = currencyDao.getBaseCurrencySync();
+        if (currency == null) {
+            currency = new Currency();
+            currency.name = appContext.getString(R.string.seed_currency_name);
+            currency.code = "YER";
+            currency.symbol = appContext.getString(R.string.default_currency_symbol);
+            currency.exchangeRate = 1.0;
+            currency.isBaseCurrency = true;
+            currencyDao.insert(currency);
+        }
+
+        // 4. المخزن الرئيسي
+        StoreDao storeDao = INSTANCE.storeDao();
+        if (storeDao.getAllStoresSync().isEmpty()) {
+            Store mainStore = new Store();
+            mainStore.name = appContext.getString(R.string.seed_main_store_name);
+            mainStore.location = appContext.getString(R.string.seed_main_store_location);
+            storeDao.insert(mainStore);
+        }
+
+        // 5. الصندوق الرئيسي مربوطاً بحساب النقدية 1101
+        BoxDao boxDao = INSTANCE.boxDao();
+        if (boxDao.getAllBoxesSync().isEmpty()) {
+            Box mainBox = new Box();
+            mainBox.name = appContext.getString(R.string.seed_main_box_name);
+            mainBox.currencyId = currency.id;
+            mainBox.accountId = cashBoxesAccount != null ? cashBoxesAccount.id : null;
+            mainBox.balance = 0.0;
+            boxDao.insert(mainBox);
+        }
+    }
+
+    /**
+     * يضمن وجود الحسابات القياسية المضافة في الإصدار 2 حتى لقواعد البيانات المُرقّاة من الإصدار 1.
+     */
+    private static void ensureSystemAccountsAndBoxLink(Context appContext) {
+        if (INSTANCE == null) return;
+        AccountDao accountDao = INSTANCE.accountDao();
+        if (accountDao.getCount() == 0) return;
+
+        Account currentLiab = accountDao.getAccountByCodeSync("21");
+        if (currentLiab != null && accountDao.getAccountByCodeSync(AccountConstants.CODE_VAT_OUTPUT) == null) {
+            accountDao.insert(new Account(appContext.getString(R.string.seed_acc_vat_output), AccountConstants.CODE_VAT_OUTPUT, AccountType.LIABILITY.name(), AccountNature.CREDIT.name(), 3, true, currentLiab.id));
+        }
+
+        Account revenue = accountDao.getAccountByCodeSync(AccountConstants.CODE_REVENUE);
+        if (revenue != null) {
+            if (accountDao.getAccountByCodeSync(AccountConstants.CODE_SALES_RETURNS) == null) {
+                accountDao.insert(new Account(appContext.getString(R.string.seed_acc_sales_returns), AccountConstants.CODE_SALES_RETURNS, AccountType.REVENUE.name(), AccountNature.DEBIT.name(), 3, true, revenue.id));
+            }
+            if (accountDao.getAccountByCodeSync(AccountConstants.CODE_SALES_DISCOUNT) == null) {
+                accountDao.insert(new Account(appContext.getString(R.string.seed_acc_sales_discount), AccountConstants.CODE_SALES_DISCOUNT, AccountType.REVENUE.name(), AccountNature.DEBIT.name(), 3, true, revenue.id));
+            }
+        }
+
+        Account expenses = accountDao.getAccountByCodeSync(AccountConstants.CODE_EXPENSES);
+        if (expenses != null && accountDao.getAccountByCodeSync(AccountConstants.CODE_INVENTORY_ADJUSTMENTS) == null) {
+            accountDao.insert(new Account(appContext.getString(R.string.seed_acc_inventory_adjustments), AccountConstants.CODE_INVENTORY_ADJUSTMENTS, AccountType.EXPENSE.name(), AccountNature.DEBIT.name(), 3, true, expenses.id));
+        }
     }
 }
