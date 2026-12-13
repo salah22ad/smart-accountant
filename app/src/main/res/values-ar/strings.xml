@@ -668,4 +668,13 @@
     <string name="stock_move_purchase">توريد مشتريات فاتورة #%s</string>
     <string name="stock_move_sales_return">مرتجع مبيعات #%s</string>
     <string name="stock_move_purchase_return">مرتجع مشتريات #%s</string>
+
+    <!-- Added in Step 2.2 (AccountingEngine) -->
+    <string name="voucher_desc_purchase_payment">سداد فاتورة مشتريات #%s</string>
+    <string name="err_invoice_not_found">لم يتم العثور على الفاتورة</string>
+    <string name="err_invoice_already_posted">تم ترحيل هذه الفاتورة مسبقاً</string>
+    <string name="err_empty_invoice_items">لا يمكن ترحيل فاتورة فارغة بدون أصناف</string>
+    <string name="err_missing_system_account">حساب النظام المطلوب غير موجود: %s</string>
+    <string name="err_invalid_voucher_counterpart">يرجى اختيار عميل أو مورد أو حساب مقابل</string>
+    <string name="err_entry_not_found">لم يتم العثور على القيد المحاسبي</string>
 </resources>

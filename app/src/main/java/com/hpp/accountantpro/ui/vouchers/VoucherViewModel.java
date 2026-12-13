@@ -46,18 +46,28 @@ public class VoucherViewModel extends AndroidViewModel {
             toastMessage.setValue(getApplication().getString(R.string.err_no_payment_permission));
             return;
         }
+        if ((partnerId == null || partnerId.trim().isEmpty()) && (accountId == null || accountId.trim().isEmpty())) {
+            toastMessage.setValue(getApplication().getString(R.string.err_invalid_voucher_counterpart));
+            return;
+        }
 
         Voucher v = new Voucher();
         v.type = type;
         v.amount = amount;
+        v.currencyAmount = amount;
+        v.exchangeRate = 1.0;
         v.boxId = boxId;
         v.partnerId = partnerId;
         v.accountId = accountId;
         v.userId = user != null ? user.id : null;
         v.description = desc;
-        v.voucherNumber = (type.equals("RECEIPT") ? "RV-" : "PV-") + System.currentTimeMillis();
+        // الترقيم التسلسلي الرسمي (RV-YYYY-0001 / PV-YYYY-0001) يُولَّد آلياً في AccountingEngine
+        v.voucherNumber = null;
 
-        repository.createVoucher(v);
-        toastMessage.setValue(getApplication().getString(R.string.msg_saved_successfully));
+        repository.createVoucher(
+                v,
+                () -> toastMessage.postValue(getApplication().getString(R.string.msg_saved_successfully)),
+                err -> toastMessage.postValue(getApplication().getString(R.string.err_generic, err))
+        );
     }
 }

@@ -668,4 +668,13 @@
     <string name="stock_move_purchase">Purchase Invoice #%s</string>
     <string name="stock_move_sales_return">Sales Return #%s</string>
     <string name="stock_move_purchase_return">Purchase Return #%s</string>
+
+    <!-- Added in Step 2.2 (AccountingEngine) -->
+    <string name="voucher_desc_purchase_payment">Purchase Invoice Payment #%s</string>
+    <string name="err_invoice_not_found">Invoice not found</string>
+    <string name="err_invoice_already_posted">Invoice is already posted</string>
+    <string name="err_empty_invoice_items">Cannot post an empty invoice</string>
+    <string name="err_missing_system_account">Required system account is missing: %s</string>
+    <string name="err_invalid_voucher_counterpart">Please select a customer, supplier, or account</string>
+    <string name="err_entry_not_found">Journal entry not found</string>
 </resources>

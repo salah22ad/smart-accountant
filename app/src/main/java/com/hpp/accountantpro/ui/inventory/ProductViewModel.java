@@ -133,6 +133,7 @@ public class ProductViewModel extends AndroidViewModel {
                         // الآن targetStoreId حقيقي 100%
                         StockBalance balance = new StockBalance(product.id, targetStoreId, openingStock);
                         stockDao.insert(balance);
+                        repository.getAccountingEngine().recordOpeningStockSync(product.id, targetStoreId, openingStock, product.costPrice, null);
                     }
                     statusMessage.postValue("ADDED");
                 } else {

@@ -130,7 +130,7 @@ public class SalesViewModel extends AndroidViewModel {
         InvoiceHeader header = new InvoiceHeader();
         header.type = InvoiceType.SALES.name();
         header.status = InvoiceStatus.DRAFT.name();
-        header.invoiceNumber = String.valueOf(System.currentTimeMillis() % 10000); // رقم مؤقت
+        header.invoiceNumber = String.format(java.util.Locale.US, "DRAFT-%04d", System.currentTimeMillis() % 10000);
         header.date = System.currentTimeMillis();
         header.userId = currentUser.id;
 
@@ -223,6 +223,7 @@ public class SalesViewModel extends AndroidViewModel {
             detail.storeId = product.defaultStoreId; // المخزن الافتراضي للصنف
             detail.quantity = quantity;
             detail.price = product.sellPriceRetail;
+            detail.costPrice = product.costPrice;
             detail.total = quantity * detail.price;
             detail.unitName = product.unitName;
 
@@ -266,6 +267,7 @@ public class SalesViewModel extends AndroidViewModel {
                 detail.storeId = product.defaultStoreId != null ? product.defaultStoreId : "DEFAULT"; // يجب التأكد من وجود مخزن
                 detail.quantity = qtyToAdd;
                 detail.price = product.sellPriceRetail;
+            detail.costPrice = product.costPrice;
                 detail.total = qtyToAdd * detail.price;
                 detail.unitName = product.unitName;
                 repository.addInvoiceItem(detail);
@@ -323,47 +325,53 @@ public class SalesViewModel extends AndroidViewModel {
 
         executor.execute(() -> {
             InvoiceHeader header = repository.getInvoiceHeaderByIdSync(invoiceId);
-            if (header != null) {
-                // تحديث الأرقام النهائية
-                header.totalAmount = repository.calculateInvoiceTotalSync(invoiceId); // دالة مساعدة لحساب الإجمالي
-                header.netAmount = header.totalAmount - header.discountAmount + header.taxAmount;
+            List<InvoiceDetailItem> items = repository.getInvoiceDetailsSync(invoiceId);
+            if (header == null) return;
 
-                header.paidAmount = paidAmount;
-                header.remainingAmount = header.netAmount - paidAmount;
+            String targetBoxId = header.boxId != null ? header.boxId : repository.getDefaultBoxIdSync();
+            boolean isCash = "CASH".equals(header.paymentType) || header.partnerId == null;
 
-                // حفظ التغييرات
-                repository.postInvoice(header);
-
-                // ترحيل المبلغ المدفوع للصندوق (إذا وجد)
-                if (paidAmount > 0 && header.boxId != null) {
-                    repository.addPaymentToBox(header.boxId, paidAmount, getApplication().getString(R.string.voucher_desc_sales_payment, header.invoiceNumber));
-                }
-
-                toastMessage.postValue(getApplication().getString(R.string.msg_invoice_posted));
-            }
+            repository.processInvoicePosting(
+                    header,
+                    items,
+                    isCash,
+                    paidAmount,
+                    targetBoxId,
+                    paidAmount,
+                    1.0,
+                    null,
+                    "",
+                    () -> toastMessage.postValue(getApplication().getString(R.string.msg_invoice_posted)),
+                    err -> toastMessage.postValue(getApplication().getString(R.string.err_generic, err))
+            );
         });
     }
+
     public void confirmPosting(String boxId, double foreignAmount, double exchangeRate, String symbol, String note) {
         String invId = activeInvoiceId.getValue();
         if (invId == null) return;
 
         executor.execute(() -> {
             InvoiceHeader header = repository.getInvoiceHeaderByIdSync(invId);
-            // جلب التفاصيل لخصم المخزون
-            List<InvoiceDetailItem> items = repository.getInvoiceDetailsSync(invId); // تحتاج إضافة Sync Method
+            List<InvoiceDetailItem> items = repository.getInvoiceDetailsSync(invId);
+            if (header == null) return;
 
-            if (header != null) {
-                // إعادة حساب الإجمالي لآخر مرة
-                header.totalAmount = repository.calculateInvoiceTotalSync(invId);
-                header.netAmount = header.totalAmount - header.discountAmount + header.taxAmount;
+            double rate = exchangeRate > 0 ? exchangeRate : 1.0;
+            double localPaid = foreignAmount * rate;
 
-                double localPaid = foreignAmount * exchangeRate;
-
-                // استدعاء الدالة الكبرى في Repository
-                repository.processInvoicePosting(header, items, true, localPaid, boxId, foreignAmount, exchangeRate, symbol, note);
-
-                toastMessage.postValue(getApplication().getString(R.string.msg_invoice_posted_with_voucher));
-            }
+            repository.processInvoicePosting(
+                    header,
+                    items,
+                    true,
+                    localPaid,
+                    boxId,
+                    foreignAmount,
+                    rate,
+                    symbol,
+                    note,
+                    () -> toastMessage.postValue(getApplication().getString(R.string.msg_invoice_posted_with_voucher)),
+                    err -> toastMessage.postValue(getApplication().getString(R.string.err_generic, err))
+            );
         });
     }
 
@@ -466,6 +474,7 @@ public class SalesViewModel extends AndroidViewModel {
                 detail.storeId = product.defaultStoreId != null ? product.defaultStoreId : "DEFAULT";
                 detail.quantity = qty;
                 detail.price = product.sellPriceRetail;
+            detail.costPrice = product.costPrice;
                 detail.total = qty * detail.price;
                 detail.unitName = product.unitName;
                 repository.addInvoiceItem(detail);
@@ -580,6 +589,7 @@ public class SalesViewModel extends AndroidViewModel {
                     detail.storeId = product.defaultStoreId != null ? product.defaultStoreId : "DEFAULT";
                     detail.quantity = quantity;
                     detail.price = product.sellPriceRetail;
+            detail.costPrice = product.costPrice;
                     detail.total = quantity * detail.price;
                     detail.unitName = product.unitName;
                     repository.addInvoiceItem(detail);

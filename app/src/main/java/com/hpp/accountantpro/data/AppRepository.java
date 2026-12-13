@@ -1,80 +1,102 @@
 package com.hpp.accountantpro.data;
 
-import com.hpp.accountantpro.R;
 import android.app.Application;
+import androidx.annotation.Nullable;
 import androidx.lifecycle.LiveData;
-import com.hpp.accountantpro.data.AppDatabase;
+
+import com.hpp.accountantpro.R;
+import com.hpp.accountantpro.accounting.AccountingEngine;
 import com.hpp.accountantpro.data.dao.*;
 import com.hpp.accountantpro.data.entities.*;
 import com.hpp.accountantpro.data.enums.AccountNature;
 import com.hpp.accountantpro.data.enums.AccountType;
-import com.hpp.accountantpro.data.enums.InvoiceStatus;
+import com.hpp.accountantpro.data.enums.InvoiceType;
+import com.hpp.accountantpro.data.models.LedgerLineItem;
+import com.hpp.accountantpro.data.models.ProductWithStock;
+import com.hpp.accountantpro.data.models.TrialBalanceRow;
 import com.hpp.accountantpro.data.relations.InvoiceDetailItem;
 import com.hpp.accountantpro.utils.AccountConstants;
+import com.hpp.accountantpro.utils.SessionManager;
 
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import com.hpp.accountantpro.data.dao.*; // استيراد كل الـ DAOs
-import com.hpp.accountantpro.data.entities.*; // استيراد كل الكيانات
-import com.hpp.accountantpro.data.models.ProductWithStock;
+import java.util.function.Consumer;
+
 public class AppRepository {
 
-    /*
-     */
     private final Application app;
     private final AppDatabase db;
+    private final AccountingEngine accountingEngine;
     private final InvoiceDao invoiceDao;
     private final StockDao stockDao;
     private final VoucherDao voucherDao;
     private final ProductDao productDao;
     private final AccountDao accountDao;
     private final BoxDao boxDao;
-    private  final CurrencyDao currencyDao;
+    private final CurrencyDao currencyDao;
     private final StoreDao storeDao;
     private final UserDao userDao;
     private final PartnerDao partnerDao;
+    private final JournalDao journalDao;
+    private final StockMovementDao stockMovementDao;
     private final ExecutorService executor;
     private final LiveData<List<Account>> allAccounts;
     private final LiveData<List<InvoiceHeader>> draftInvoices;
-    public AppRepository(Application app) {
-//        this.boxDao = boxDao;
-//        this.currencyDao = currencyDao;
-         this.app = app;
-        db = AppDatabase.getDatabase(app);
-        invoiceDao = db.invoiceDao();
-        stockDao = db.stockDao();
-        voucherDao = db.voucherDao();
-        productDao = db.productDao();
-        accountDao = db.accountDao();
-        userDao = db.userDao();
-        partnerDao = db.partnerDao();
-        executor = Executors.newFixedThreadPool(4);
-        currencyDao = db.currencyDao();
-        boxDao = db.boxDao();
-        storeDao = db.storeDao();
 
-        // تهيئة البيانات المراقبة
-        allAccounts = accountDao.getAllAccounts();
-        draftInvoices = invoiceDao.getDraftInvoices();
+    public AppRepository(Application app) {
+        this.app = app;
+        this.db = AppDatabase.getDatabase(app);
+        this.accountingEngine = new AccountingEngine(app, db);
+        this.invoiceDao = db.invoiceDao();
+        this.stockDao = db.stockDao();
+        this.voucherDao = db.voucherDao();
+        this.productDao = db.productDao();
+        this.accountDao = db.accountDao();
+        this.userDao = db.userDao();
+        this.partnerDao = db.partnerDao();
+        this.currencyDao = db.currencyDao();
+        this.boxDao = db.boxDao();
+        this.storeDao = db.storeDao();
+        this.journalDao = db.journalDao();
+        this.stockMovementDao = db.stockMovementDao();
+        this.executor = Executors.newFixedThreadPool(4);
+
+        this.allAccounts = accountDao.getAllAccounts();
+        this.draftInvoices = invoiceDao.getDraftInvoices();
+    }
+
+    public AccountingEngine getAccountingEngine() {
+        return accountingEngine;
+    }
+
+    private String getCurrentUserName() {
+        User u = SessionManager.getInstance(app).getCurrentUser();
+        return u != null ? u.fullName : "System";
+    }
+
+    // --- Currencies & Boxes ---
+    public LiveData<List<Currency>> getAllCurrencies() { return currencyDao.getAllCurrencies(); }
+    public LiveData<List<Box>> getAllBoxes() { return boxDao.getAllBoxes(); }
+    public LiveData<List<Box>> getBoxesByCurrency(String currencyId) { return boxDao.getBoxesByCurrency(currencyId); }
+
+    @Nullable
+    public String getDefaultBoxIdSync() {
+        List<Box> boxes = boxDao.getAllBoxesSync();
+        return (boxes != null && !boxes.isEmpty()) ? boxes.get(0).id : null;
     }
 
     // --- Invoices ---
-    public LiveData<List<Currency>> getAllCurrencies() { return currencyDao.getAllCurrencies(); }
-    public LiveData<List<Box>> getAllBoxes() { return boxDao.getAllBoxes(); }
-
     public LiveData<List<InvoiceDetailItem>> getInvoiceDetails(String invoiceId) {
-        return invoiceDao.getInvoiceDetails(invoiceId); // لاحظ: invoiceId أصبح String
+        return invoiceDao.getInvoiceDetails(invoiceId);
     }
 
-    public void getInvoiceDetails(String invoiceId, java.util.function.Consumer<java.util.List<com.hpp.accountantpro.data.relations.InvoiceDetailItem>> callback) {
+    public void getInvoiceDetails(String invoiceId, Consumer<List<InvoiceDetailItem>> callback) {
         executor.execute(() -> {
-            java.util.List<com.hpp.accountantpro.data.relations.InvoiceDetailItem> details = 
-                invoiceDao.getInvoiceDetailsSync(invoiceId);
+            List<InvoiceDetailItem> details = invoiceDao.getInvoiceDetailsSync(invoiceId);
             if (callback != null) callback.accept(details);
         });
     }
-
 
     public void insertInvoiceHeader(InvoiceHeader header, Runnable onSuccess) {
         executor.execute(() -> {
@@ -90,13 +112,6 @@ public class AppRepository {
         });
     }
 
-    // --- Inventory ---
-
-
-    // --- Users & Auth ---
-    public LiveData<User> login(String username, String passwordHash) {
-        return userDao.login(username, passwordHash);
-    }
     public LiveData<List<InvoiceHeader>> getDraftInvoicesByType(String type) {
         return invoiceDao.getDraftInvoicesByType(type);
     }
@@ -112,270 +127,22 @@ public class AppRepository {
     public void deleteInvoiceDetail(String detailId, String invoiceId) {
         executor.execute(() -> {
             invoiceDao.deleteDetailById(detailId);
-            invoiceDao.updateInvoiceTotal(invoiceId); // إعادة حساب الإجمالي
+            invoiceDao.updateInvoiceTotal(invoiceId);
         });
-    }
-
-    // ترحيل الفاتورة (تحويلها من DRAFT لـ POSTED)
-    public void postInvoice(InvoiceHeader header) {
-        executor.execute(() -> {
-            header.status = "POSTED";
-            invoiceDao.updateHeader(header);
-            // هنا يمكن إضافة منطق خصم الكميات من المخزون وتوليد قيد محاسبي
-        });
-    }
-
-
-    public LiveData<List<Product>> getAllProducts() {
-        return productDao.getAllProducts();
-    }
-    public LiveData<List<Account>> getAllAccounts() {
-        return accountDao.getAllAccounts();
-    }
-    public String getMaxCodeInParent(String id) {
-        return accountDao.getMaxCodeInParent(id);
-    }
-
-
-//    public void insertAccount(Account account) {
-//        executor.execute(() -> accountDao.insert(account));
-//    }
-
-    public void updateAccountBalance(String accountId, double amount) {
-        executor.execute(() -> accountDao.updateAccountBalance(accountId, amount));
-    }
-    // 1. جلب الفواتير المفتوحة (لعمل التابات)
-    public LiveData<List<InvoiceHeader>> getDraftInvoices() {
-        return draftInvoices;
-    }
-
-
-
-
-
-
-
-    // ==========================================
-    // قسم المخزون (Inventory)
-    // ==========================================
-
-    // التحقق من توفر الكمية (هذه الدالة blocking يجب استدعاؤها بحذر داخل Thread)
-    public double checkStockQuantity(String productId, String storeId) {
-        // تنبيه: في الـ ViewModel سنقوم بتشغيل هذه الدالة داخل Thread
-//        return stockDao.getQuantity(productId, storeId);
-        return stockDao.getQuantity(productId);
-    }
-    public LiveData<List<Store>> getAllStores() {
-        return storeDao.getAllStores();
     }
 
     public void updateInvoiceHeader(InvoiceHeader header) {
         executor.execute(() -> invoiceDao.updateHeader(header));
     }
-    public LiveData<List<Partner>> getAllPartners() {
-        return partnerDao.getAllPartners();
+
+    public LiveData<List<InvoiceHeader>> getDraftInvoices() {
+        return draftInvoices;
     }
 
-    // هذه الدالة تم تصحيحها لتجلب SUPPLIER أو BOTH
-    public LiveData<List<Partner>> getAllSuppliers() {
-        return partnerDao.getAllSuppliers();
-    }
-    public void insertPartner(Partner partner) {
-        executor.execute(() -> partnerDao.insert(partner));
-    }
-
-    public LiveData<Partner> getPartnerById(String partnerId) {
-        return partnerDao.getPartnerById(partnerId);
-    }
-
-    // ==========================================
-    // واجهات مساعدة (Interfaces)
-    // ==========================================
-    public interface OnInsertListener {
-        void onInsert(long id);
-    }
-    public void createCustomerWithAccount(String name, String phone) {
-        executor.execute(() -> {
-            db.runInTransaction(() -> {
-                // 1. البحث عن الحساب الرئيسي للعملاء (كوده 1103)
-                // نفترض أن 1103 هو كود "العملاء" في الدليل
-                Account rootCustomers = accountDao.getAccountByCodeSync("1103");
-
-                if (rootCustomers == null) return; // فشل (يجب أن يكون الدليل مزروعاً)
-
-                // 2. توليد كود جديد (مثلاً 1103001)
-                String maxCode = accountDao.getMaxCodeInParent(rootCustomers.id);
-                String nextCode;
-                if (maxCode == null) {
-                    nextCode = rootCustomers.code + "001";
-                } else {
-                    long current = Long.parseLong(maxCode);
-                    nextCode = String.valueOf(current + 1);
-                }
-
-                // 3. إنشاء الحساب
-                Account newAccount = new Account();
-                newAccount.name = name;
-                newAccount.code = nextCode;
-                newAccount.parentId = rootCustomers.id;
-                newAccount.type = AccountType.ASSET.name();
-                newAccount.nature = AccountNature.DEBIT.name();
-                newAccount.level = rootCustomers.level + 1;
-                newAccount.isLeaf = true;
-                newAccount.isActive = true;
-                newAccount.currentBalance = 0.0;
-
-                // الحفظ والحصول على الـ ID (يتم توليد UUID في الكونستركتور، لذا نحفظه)
-                accountDao.insert(newAccount);
-
-                // 4. إنشاء الشريك وربطه بالحساب
-                Partner partner = new Partner();
-                partner.name = name;
-                partner.phone = phone;
-                partner.type = "CUSTOMER";
-                partner.accountId = newAccount.id; // الربط هنا!
-
-                partnerDao.insert(partner);
-            });
-        });
-    }
-
-    // دالة إنشاء حساب عادي (من دليل الحسابات)
-    public void insertAccount(Account account) {
-        executor.execute(() -> {
-            db.runInTransaction(() -> {
-                accountDao.insert(account);
-
-                // فحص: هل الحساب الجديد يندرج تحت "العملاء" (1103) أو "الموردين" (2101)؟
-                // نحتاج لجلب الأب للتأكد
-                Account parent = accountDao.getAccountByIdSync(account.parentId);
-                if (parent != null) {
-                    if ("1103".equals(parent.code)) {
-                        // هذا عميل جديد -> ننشئ له Partner
-                        Partner p = new Partner();
-                        p.name = account.name;
-                        p.type = "CUSTOMER";
-                        p.accountId = account.id;
-                        partnerDao.insert(p);
-                    } else if ("2101".equals(parent.code)) {
-                        // هذا مورد جديد -> ننشئ له Partner
-                        Partner p = new Partner();
-                        p.name = account.name;
-                        p.type = "SUPPLIER";
-                        p.accountId = account.id;
-                        partnerDao.insert(p);
-                    }
-                }
-            });
-        });
-    }
-    public void createPartnerWithAccount(String name, String phone, String type) {
-        executor.execute(() -> {
-            db.runInTransaction(() -> {
-                // 1. تحديد الحساب الأب بناءً على النوع
-                String parentCode = "CUSTOMER".equals(type) ? "1103" : "2101"; // 1103 عملاء، 2101 موردين
-                Account parentAccount = accountDao.getAccountByCodeSync(parentCode);
-
-                if (parentAccount != null) {
-                    // 2. توليد كود جديد
-                    String maxCode = accountDao.getMaxCodeInParent(parentAccount.id);
-                    String nextCode = (maxCode == null) ? parentAccount.code + "001" : String.valueOf(Long.parseLong(maxCode) + 1);
-
-                    // 3. إنشاء الحساب
-                    Account newAccount = new Account();
-                    newAccount.name = name;
-                    newAccount.code = nextCode;
-                    newAccount.parentId = parentAccount.id;
-                    newAccount.type = parentAccount.type;
-                    newAccount.nature = parentAccount.nature;
-                    newAccount.level = parentAccount.level + 1;
-                    newAccount.isLeaf = true;
-                    newAccount.isActive = true;
-                    accountDao.insert(newAccount); // سيتم توليد UUID هنا
-
-                    // 4. إنشاء الشريك وربطه بالحساب
-                    Partner partner = new Partner();
-                    partner.name = name;
-                    partner.phone = phone;
-                    partner.type = type;
-                    partner.accountId = newAccount.id; // الربط الحاسم
-                    partnerDao.insert(partner);
-                } else {
-                    // في حال عدم وجود شجرة حسابات، ننشئ الشريك بدون حساب (أقل ضرراً من الانهيار)
-                    Partner partner = new Partner();
-                    partner.name = name;
-                    partner.phone = phone;
-                    partner.type = type;
-                    partnerDao.insert(partner);
-                }
-            });
-        });
-    }
-    public void processInvoicePayment(String invoiceId, String boxId, double foreignAmount, double exchangeRate, String currencySymbol, String note) {
-        executor.execute(() -> {
-            db.runInTransaction(() -> {
-                // 1. حساب المعادل المحلي
-                double localEquivalent = foreignAmount * exchangeRate;
-
-                // 2. تحديث الفاتورة (بالمحلي)
-                InvoiceHeader header = invoiceDao.getInvoiceHeaderByIdSync(invoiceId);
-                if (header != null) {
-                    header.paidAmount += localEquivalent;
-                    header.remainingAmount = header.netAmount - header.paidAmount;
-
-                    // إذا تم سداد كامل المبلغ، نغير الحالة
-                    if (header.remainingAmount <= 0.1) {
-                        header.status = "POSTED";
-                    }
-                    invoiceDao.updateHeader(header);
-                }
-
-                // 3. تحديث الصندوق (بالعملة الأجنبية/المستلمة فعلياً)
-                // ملاحظة: يجب أن يدعم جدول Box العملة، أو نقوم بالتحويل إذا كان الصندوق محلياً
-                // سنفترض هنا أن الصندوق يقبل العملة المحددة أو يتم التحويل داخلياً
-                boxDao.updateBoxBalance(boxId, foreignAmount);
-
-                // 4. تحديث حساب العميل (إذا كان آجلاً أو عميل مسجل)
-                if (header != null && header.partnerId != null) {
-                    Partner partner = partnerDao.getPartnerByIdSync(header.partnerId);
-                    if (partner != null) {
-                        // العميل ينقص دينه (دائن) بالمبلغ المحلي
-                        partner.currentBalance -= localEquivalent;
-                        partnerDao.update(partner);
-                    }
-                }
-
-                // 5. إنشاء سند قبض (Voucher) للتوثيق في كشف الحساب
-                Voucher voucher = new Voucher();
-                voucher.date = System.currentTimeMillis();
-                voucher.type = "RECEIPT"; // سند قبض
-                voucher.amount = localEquivalent; // المبلغ في النظام (المحلي)
-                voucher.currencyAmount = foreignAmount; // المبلغ الأصلي (للمرجعية)
-                voucher.currencySymbol = currencySymbol;
-                voucher.exchangeRate = exchangeRate;
-                voucher.description = app.getString(R.string.voucher_desc_invoice_payment, (header != null ? header.invoiceNumber : ""), note);
-                voucher.partnerId = (header != null) ? header.partnerId : null;
-                voucher.boxId = boxId;
-                voucher.invoiceId = invoiceId;
-
-                voucherDao.insert(voucher);
-            });
-        });
-    }
-    public void addPaymentToBox(String boxId, double amount, String desc) {
-        executor.execute(() -> {
-            db.runInTransaction(() -> {
-                boxDao.updateBoxBalance(boxId, amount);
-                // يمكن إضافة voucher هنا أيضاً لتوثيق الدفعة البسيطة
-            });
-        });
-    }
-      public LiveData<List<Box>> getBoxesByCurrency(String currencyId) { return boxDao.getBoxesByCurrency(currencyId); } // تحتاج إضافة في BoxDao
     public InvoiceDetail getInvoiceDetailByProductSync(String invoiceId, String productId) {
         return invoiceDao.getDetailByProductSync(invoiceId, productId);
     }
 
-    // تحديث تفصيل كامل (لزيادة الكمية)
     public void updateInvoiceDetail(InvoiceDetail detail) {
         executor.execute(() -> {
             invoiceDao.updateDetail(detail);
@@ -383,13 +150,10 @@ public class AppRepository {
         });
     }
 
-    // تحديث الكمية فقط (للأزرار السريعة)
     public void updateDetailQuantity(String detailId, double newQty) {
         executor.execute(() -> {
-            // نحتاج أولاً لجلب السعر لحساب الإجمالي الجديد
-            // (اختصاراً: سنفترض وجود استعلام مباشر أو نجلب الكائن)
             InvoiceDetail d = invoiceDao.getDetailByIdSync(detailId);
-            if(d != null) {
+            if (d != null) {
                 d.quantity = newQty;
                 d.total = d.quantity * d.price;
                 invoiceDao.updateDetail(d);
@@ -397,91 +161,7 @@ public class AppRepository {
             }
         });
     }
-    public LiveData<List<ProductWithStock>> searchProductsWithStock(String query) {
-        return productDao.searchProductsWithStock(query);
-    }
 
-    // ==========================================
-    // دوال متزامنة (Sync) للـ Enhanced POS UI
-    // ==========================================
-
-    // جلب جميع المنتجات بشكل متزامن
-    public List<Product> getAllProductsSync() {
-        return productDao.getAllProductsSync();
-    }
-
-    // جلب المنتجات حسب الفئة
-    public List<Product> getProductsByCategorySync(String categoryId) {
-        return productDao.getProductsByCategorySync(categoryId);
-    }
-
-    // البحث عن المنتجات بشكل متزامن
-    public List<Product> searchProductsSync(String query) {
-        return productDao.searchProductsSync(query);
-    }
-
-    // البحث عن المنتجات حسب الفئة
-    public List<Product> searchProductsByCategorySync(String query, String categoryId) {
-        return productDao.searchProductsByCategorySync(query, categoryId);
-    }
-
-    public void processInvoicePosting(InvoiceHeader header, List<InvoiceDetailItem> items,
-                                      boolean isCash, double paidAmountLocal,
-                                      String boxId, double foreignAmount,
-                                      double exchangeRate, String currencySymbol, String note) {
-        executor.execute(() -> {
-            db.runInTransaction(() -> {
-                // 1. تحديث حالة الفاتورة وأرقامها
-                header.status = InvoiceStatus.POSTED.name();
-                header.paidAmount = paidAmountLocal;
-                header.remainingAmount = header.netAmount - paidAmountLocal;
-                invoiceDao.updateHeader(header);
-
-                // 2. خصم المخزون (تحديث أرصدة الأصناف)
-                for (InvoiceDetailItem item : items) {
-                    // نقص الكمية من المخزن المحدد في السطر
-//                    stockDao.decreaseStock(item.productId, item.storeId, item.quantity);
-                    stockDao.decreaseStock(item.productId, item.quantity);
-                }
-
-                // 3. التعامل المالي (إذا وجد مبلغ مدفوع)
-                if (paidAmountLocal > 0) {
-                    // أ. إنشاء سند قبض (Voucher)
-                    Voucher voucher = new Voucher();
-                    voucher.date = System.currentTimeMillis();
-                    voucher.type = "RECEIPT"; // سند قبض
-                    voucher.amount = paidAmountLocal; // بالمحلي (للميزانية)
-                    voucher.currencyAmount = foreignAmount; // بالأجنبي (للصندوق)
-                    voucher.currencySymbol = currencySymbol;
-                    voucher.exchangeRate = exchangeRate;
-                    voucher.boxId = boxId;
-                    voucher.partnerId = header.partnerId;
-                    voucher.invoiceId = header.id;
-                    voucher.description = app.getString(R.string.voucher_desc_sales_payment, header.invoiceNumber) + (note.isEmpty() ? "" : " - " + note);
-                    voucherDao.insert(voucher);
-
-                    // ب. تحديث رصيد الصندوق (بالمبلغ الفعلي المستلم - الأجنبي)
-                    if (boxId != null) {
-                        boxDao.updateBoxBalance(boxId, foreignAmount);
-                    }
-
-                    // ج. تحديث رصيد العميل (بالمبلغ المحلي)
-                    if (header.partnerId != null) {
-                        // العميل سدد، يعني دينه نقص (Credit Logic)
-                        partnerDao.decreaseBalance(header.partnerId, paidAmountLocal); // دالة جديدة في Dao
-                        // وأيضاً نزيد دينه بقيمة الفاتورة كاملة (صافي الفاتورة)
-                        partnerDao.increaseBalance(header.partnerId, header.netAmount);
-                    }
-                } else {
-                    // فاتورة آجلة بالكامل (بدون دفعة أولى)
-                    if (header.partnerId != null) {
-                        partnerDao.increaseBalance(header.partnerId, header.netAmount);
-                    }
-                }
-            });
-        });
-    }
-    // --- Invoices Methods (الدوال المفقودة) ---
     public InvoiceHeader getInvoiceHeaderByIdSync(String id) {
         return invoiceDao.getInvoiceHeaderByIdSync(id);
     }
@@ -494,73 +174,305 @@ public class AppRepository {
         return invoiceDao.calculateTotalSync(invoiceId);
     }
 
+    // --- Accounting Engine Posting Methods ---
 
-    public void updatePartner(Partner partner) {
-        if (partner == null) return;
-        executor.execute(() -> partnerDao.update(partner));
+    public void postInvoice(InvoiceHeader header) {
+        if (header == null) return;
+        executor.execute(() -> {
+            try {
+                db.runInTransaction(() -> {
+                    List<InvoiceDetailItem> items = invoiceDao.getInvoiceDetailsSync(header.id);
+                    if (InvoiceType.PURCHASE.name().equals(header.type)) {
+                        accountingEngine.postPurchaseInvoiceSync(
+                                header, items, header.paidAmount, header.boxId,
+                                header.receivedAmount, header.exchangeRate, null, header.notes, getCurrentUserName());
+                    } else {
+                        accountingEngine.postSalesInvoiceSync(
+                                header, items, header.paidAmount, header.boxId,
+                                header.receivedAmount, header.exchangeRate, null, header.notes, getCurrentUserName());
+                    }
+                });
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        });
     }
 
-    public void createPartnerWithAccount(Partner partner) {
-        if (partner == null) return;
+    public void processInvoicePosting(InvoiceHeader header, List<InvoiceDetailItem> items,
+                                      boolean isCash, double paidAmountLocal,
+                                      String boxId, double foreignAmount,
+                                      double exchangeRate, String currencySymbol, String note) {
+        processInvoicePosting(header, items, isCash, paidAmountLocal, boxId, foreignAmount, exchangeRate, currencySymbol, note, null, null);
+    }
+
+    public void processInvoicePosting(InvoiceHeader header, List<InvoiceDetailItem> items,
+                                      boolean isCash, double paidAmountLocal,
+                                      String boxId, double foreignAmount,
+                                      double exchangeRate, String currencySymbol, String note,
+                                      @Nullable Runnable onSuccess, @Nullable Consumer<String> onError) {
         executor.execute(() -> {
-            db.runInTransaction(() -> {
-                String parentCode = "SUPPLIER".equals(partner.type)
-                        ? AccountConstants.CODE_SUPPLIERS
-                        : AccountConstants.CODE_CUSTOMERS;
-                Account parentAccount = accountDao.getAccountByCodeSync(parentCode);
-                if (parentAccount != null) {
-                    String maxCode = accountDao.getMaxCodeInParent(parentAccount.id);
-                    String nextCode = (maxCode == null)
-                            ? parentAccount.code + "001"
-                            : String.valueOf(Long.parseLong(maxCode) + 1);
-                    Account newAccount = new Account();
-                    newAccount.name = partner.name;
-                    newAccount.code = nextCode;
-                    newAccount.parentId = parentAccount.id;
-                    newAccount.type = parentAccount.type;
-                    newAccount.nature = parentAccount.nature;
-                    newAccount.level = parentAccount.level + 1;
-                    newAccount.isLeaf = true;
-                    newAccount.isActive = true;
-                    accountDao.insert(newAccount);
-                    partner.accountId = newAccount.id;
-                }
-                partnerDao.insert(partner);
-            });
+            try {
+                db.runInTransaction(() -> accountingEngine.postSalesInvoiceSync(
+                        header, items, paidAmountLocal, boxId, foreignAmount,
+                        exchangeRate, currencySymbol, note, getCurrentUserName()));
+                if (onSuccess != null) onSuccess.run();
+            } catch (Exception e) {
+                e.printStackTrace();
+                if (onError != null) onError.accept(e.getMessage() != null ? e.getMessage() : "Error");
+            }
+        });
+    }
+
+    public void processPurchasePosting(String invoiceId, String boxId, boolean isCash,
+                                       double paidAmountLocal, double foreignAmount,
+                                       double exchangeRate, String currencySymbol, String note,
+                                       @Nullable Runnable onSuccess, @Nullable Consumer<String> onError) {
+        executor.execute(() -> {
+            try {
+                db.runInTransaction(() -> {
+                    InvoiceHeader header = invoiceDao.getInvoiceHeaderByIdSync(invoiceId);
+                    if (header == null) {
+                        throw new IllegalStateException(app.getString(R.string.err_invoice_not_found));
+                    }
+                    List<InvoiceDetailItem> items = invoiceDao.getInvoiceDetailsSync(invoiceId);
+                    double effectivePaid = paidAmountLocal;
+                    if (isCash && effectivePaid <= 0.0) {
+                        double total = invoiceDao.calculateTotalSync(invoiceId);
+                        effectivePaid = total - header.discountAmount + header.taxAmount;
+                    }
+                    accountingEngine.postPurchaseInvoiceSync(
+                            header, items, effectivePaid, boxId, foreignAmount,
+                            exchangeRate, currencySymbol, note, getCurrentUserName());
+                });
+                if (onSuccess != null) onSuccess.run();
+            } catch (Exception e) {
+                e.printStackTrace();
+                if (onError != null) onError.accept(e.getMessage() != null ? e.getMessage() : "Error");
+            }
+        });
+    }
+
+    public void processSalesReturn(InvoiceHeader header, List<InvoiceDetailItem> items,
+                                   boolean isCashRefund, String boxId,
+                                   @Nullable Runnable onSuccess, @Nullable Consumer<String> onError) {
+        executor.execute(() -> {
+            try {
+                db.runInTransaction(() -> accountingEngine.postSalesReturnSync(
+                        header, items, isCashRefund, boxId, getCurrentUserName()));
+                if (onSuccess != null) onSuccess.run();
+            } catch (Exception e) {
+                e.printStackTrace();
+                if (onError != null) onError.accept(e.getMessage() != null ? e.getMessage() : "Error");
+            }
+        });
+    }
+
+    public void processPurchaseReturn(InvoiceHeader header, List<InvoiceDetailItem> items,
+                                      boolean isCashRefund, String boxId,
+                                      @Nullable Runnable onSuccess, @Nullable Consumer<String> onError) {
+        executor.execute(() -> {
+            try {
+                db.runInTransaction(() -> accountingEngine.postPurchaseReturnSync(
+                        header, items, isCashRefund, boxId, getCurrentUserName()));
+                if (onSuccess != null) onSuccess.run();
+            } catch (Exception e) {
+                e.printStackTrace();
+                if (onError != null) onError.accept(e.getMessage() != null ? e.getMessage() : "Error");
+            }
+        });
+    }
+
+    public void processInvoicePayment(String invoiceId, String boxId, double foreignAmount,
+                                      double exchangeRate, String currencySymbol, String note) {
+        executor.execute(() -> {
+            try {
+                db.runInTransaction(() -> {
+                    double rate = exchangeRate > 0 ? exchangeRate : 1.0;
+                    double localEquivalent = Math.round(foreignAmount * rate * 100.0) / 100.0;
+
+                    InvoiceHeader header = invoiceDao.getInvoiceHeaderByIdSync(invoiceId);
+                    if (header != null) {
+                        header.paidAmount += localEquivalent;
+                        header.remainingAmount = header.netAmount - header.paidAmount;
+                        invoiceDao.updateHeader(header);
+                    }
+
+                    Voucher voucher = new Voucher();
+                    voucher.date = System.currentTimeMillis();
+                    voucher.type = (header != null && InvoiceType.PURCHASE.name().equals(header.type)) ? "PAYMENT" : "RECEIPT";
+                    voucher.amount = localEquivalent;
+                    voucher.currencyAmount = foreignAmount;
+                    voucher.currencySymbol = currencySymbol;
+                    voucher.exchangeRate = rate;
+                    voucher.description = app.getString(R.string.voucher_desc_invoice_payment,
+                            (header != null ? header.invoiceNumber : ""), note != null ? note : "");
+                    voucher.partnerId = header != null ? header.partnerId : null;
+                    voucher.boxId = boxId;
+                    voucher.invoiceId = invoiceId;
+                    voucher.userId = header != null ? header.userId : null;
+
+                    accountingEngine.postVoucherSync(voucher, getCurrentUserName());
+                });
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
         });
     }
 
     public void createVoucher(Voucher voucher) {
+        createVoucher(voucher, null, null);
+    }
+
+    public void createVoucher(Voucher voucher, @Nullable Runnable onSuccess, @Nullable Consumer<String> onError) {
         if (voucher == null) return;
         executor.execute(() -> {
-            db.runInTransaction(() -> {
-                voucherDao.insert(voucher);
-
-                double boxFactor = "RECEIPT".equals(voucher.type) ? 1.0 : -1.0;
-                double otherSideFactor = -boxFactor;
-
-                if (voucher.boxId != null && !voucher.boxId.isEmpty()) {
-                    boxDao.updateBoxBalance(voucher.boxId, voucher.amount * boxFactor);
-                    String boxAccountId = boxDao.getAccountIdByBoxId(voucher.boxId);
-                    if (boxAccountId != null && !boxAccountId.isEmpty()) {
-                        accountDao.updateAccountBalance(boxAccountId, voucher.amount * boxFactor);
-                    }
-                }
-
-                if (voucher.partnerId != null && !voucher.partnerId.isEmpty()) {
-                    if (otherSideFactor < 0) {
-                        partnerDao.decreaseBalance(voucher.partnerId, voucher.amount);
-                    } else {
-                        partnerDao.increaseBalance(voucher.partnerId, voucher.amount);
-                    }
-                    String partnerAccountId = partnerDao.getAccountId(voucher.partnerId);
-                    if (partnerAccountId != null && !partnerAccountId.isEmpty()) {
-                        accountDao.updateAccountBalance(partnerAccountId, voucher.amount * otherSideFactor);
-                    }
-                } else if (voucher.accountId != null && !voucher.accountId.isEmpty()) {
-                    accountDao.updateAccountBalance(voucher.accountId, voucher.amount * otherSideFactor);
-                }
-            });
+            try {
+                db.runInTransaction(() -> accountingEngine.postVoucherSync(voucher, getCurrentUserName()));
+                if (onSuccess != null) onSuccess.run();
+            } catch (Exception e) {
+                e.printStackTrace();
+                if (onError != null) onError.accept(e.getMessage() != null ? e.getMessage() : "Error");
+            }
         });
+    }
+
+    public void reverseJournalEntry(String entryId, String userId, String userName, String reason,
+                                    @Nullable Runnable onSuccess, @Nullable Consumer<String> onError) {
+        executor.execute(() -> {
+            try {
+                db.runInTransaction(() -> accountingEngine.reverseJournalEntrySync(entryId, userId, userName, reason));
+                if (onSuccess != null) onSuccess.run();
+            } catch (Exception e) {
+                e.printStackTrace();
+                if (onError != null) onError.accept(e.getMessage() != null ? e.getMessage() : "Error");
+            }
+        });
+    }
+
+    public void addPaymentToBox(String boxId, double amount, String desc) {
+        executor.execute(() -> db.runInTransaction(() -> boxDao.updateBoxBalance(boxId, amount)));
+    }
+
+    // --- Journals, Ledger, Trial Balance & Stock Card ---
+    public LiveData<List<JournalEntry>> getAllJournalEntries() { return journalDao.getAllEntries(); }
+    public LiveData<List<JournalEntryLine>> getJournalLines(String entryId) { return journalDao.getLinesByEntryId(entryId); }
+    public LiveData<List<StockMovement>> getProductStockMovements(String productId) { return stockMovementDao.getMovementsByProduct(productId); }
+
+    public void getTrialBalanceAsync(long fromDate, long toDate, Consumer<List<TrialBalanceRow>> callback) {
+        executor.execute(() -> {
+            List<TrialBalanceRow> rows = journalDao.getTrialBalanceSync(fromDate, toDate);
+            if (callback != null) callback.accept(rows);
+        });
+    }
+
+    public void getAccountLedgerAsync(String accountId, long fromDate, long toDate, Consumer<List<LedgerLineItem>> callback) {
+        executor.execute(() -> {
+            List<LedgerLineItem> rows = journalDao.getAccountLedgerSync(accountId, fromDate, toDate);
+            if (callback != null) callback.accept(rows);
+        });
+    }
+
+    // --- Users & Auth ---
+    public LiveData<User> login(String username, String passwordHash) {
+        return userDao.login(username, passwordHash);
+    }
+
+    // --- Products & Inventory ---
+    public LiveData<List<Product>> getAllProducts() { return productDao.getAllProducts(); }
+    public LiveData<List<ProductWithStock>> searchProductsWithStock(String query) { return productDao.searchProductsWithStock(query); }
+    public List<Product> getAllProductsSync() { return productDao.getAllProductsSync(); }
+    public List<Product> getProductsByCategorySync(String categoryId) { return productDao.getProductsByCategorySync(categoryId); }
+    public List<Product> searchProductsSync(String query) { return productDao.searchProductsSync(query); }
+    public List<Product> searchProductsByCategorySync(String query, String categoryId) { return productDao.searchProductsByCategorySync(query, categoryId); }
+    public LiveData<List<Store>> getAllStores() { return storeDao.getAllStores(); }
+
+    public double checkStockQuantity(String productId, String storeId) {
+        if (storeId != null && !storeId.isEmpty() && !"DEFAULT".equals(storeId)) {
+            double storeQty = stockDao.getQuantityInStore(productId, storeId);
+            if (storeQty != 0.0) return storeQty;
+        }
+        return stockDao.getQuantity(productId);
+    }
+
+    // --- Accounts & Partners ---
+    public LiveData<List<Account>> getAllAccounts() { return allAccounts; }
+    public String getMaxCodeInParent(String id) { return accountDao.getMaxCodeInParent(id); }
+
+    public void updateAccountBalance(String accountId, double amount) {
+        executor.execute(() -> accountDao.updateAccountBalance(accountId, amount));
+    }
+
+    public LiveData<List<Partner>> getAllPartners() { return partnerDao.getAllPartners(); }
+    public LiveData<List<Partner>> getAllSuppliers() { return partnerDao.getAllSuppliers(); }
+    public LiveData<Partner> getPartnerById(String partnerId) { return partnerDao.getPartnerById(partnerId); }
+    public void insertPartner(Partner partner) { executor.execute(() -> partnerDao.insert(partner)); }
+    public void updatePartner(Partner partner) { if (partner != null) executor.execute(() -> partnerDao.update(partner)); }
+
+    public interface OnInsertListener {
+        void onInsert(long id);
+    }
+
+    public void createCustomerWithAccount(String name, String phone) {
+        createPartnerWithAccount(name, phone, "CUSTOMER");
+    }
+
+    public void insertAccount(Account account) {
+        executor.execute(() -> db.runInTransaction(() -> {
+            accountDao.insert(account);
+            Account parent = accountDao.getAccountByIdSync(account.parentId);
+            if (parent != null) {
+                if (AccountConstants.CODE_CUSTOMERS.equals(parent.code)) {
+                    Partner p = new Partner();
+                    p.name = account.name;
+                    p.type = "CUSTOMER";
+                    p.accountId = account.id;
+                    partnerDao.insert(p);
+                } else if (AccountConstants.CODE_SUPPLIERS.equals(parent.code)) {
+                    Partner p = new Partner();
+                    p.name = account.name;
+                    p.type = "SUPPLIER";
+                    p.accountId = account.id;
+                    partnerDao.insert(p);
+                }
+            }
+        }));
+    }
+
+    public void createPartnerWithAccount(String name, String phone, String type) {
+        Partner partner = new Partner();
+        partner.name = name;
+        partner.phone = phone;
+        partner.type = type;
+        createPartnerWithAccount(partner);
+    }
+
+    public void createPartnerWithAccount(Partner partner) {
+        if (partner == null) return;
+        executor.execute(() -> db.runInTransaction(() -> {
+            String parentCode = "SUPPLIER".equals(partner.type)
+                    ? AccountConstants.CODE_SUPPLIERS
+                    : AccountConstants.CODE_CUSTOMERS;
+            Account parentAccount = accountDao.getAccountByCodeSync(parentCode);
+            if (parentAccount != null) {
+                String maxCode = accountDao.getMaxCodeInParent(parentAccount.id);
+                String nextCode = (maxCode == null)
+                        ? parentAccount.code + "001"
+                        : String.valueOf(Long.parseLong(maxCode) + 1);
+
+                Account newAccount = new Account();
+                newAccount.name = partner.name;
+                newAccount.code = nextCode;
+                newAccount.parentId = parentAccount.id;
+                newAccount.type = parentAccount.type;
+                newAccount.nature = parentAccount.nature;
+                newAccount.level = parentAccount.level + 1;
+                newAccount.isLeaf = true;
+                newAccount.isActive = true;
+                newAccount.currentBalance = 0.0;
+                accountDao.insert(newAccount);
+                partner.accountId = newAccount.id;
+            }
+            partnerDao.insert(partner);
+        }));
     }
 }
