@@ -495,46 +495,72 @@ public class AppRepository {
     }
 
 
-//    public void createVoucher(Voucher voucher) {
-//        executor.execute(() -> {
-//            AppDatabase db = AppDatabase.getDatabase(null);
-//            db.runInTransaction(() -> {
-//                // 1. حفظ السند
-//                db.voucherDao().insert(voucher);
-//
-//                // 2. تحديد الإشارة (موجب/سالب) بناءً على النوع
-//                // قبض: الصندوق (+) والطرف الآخر (-)
-//                // صرف: الصندوق (-) والطرف الآخر (+)
-//                double boxFactor = voucher.type.equals("RECEIPT") ? 1.0 : -1.0;
-//                double otherSideFactor = -boxFactor;
-//
-//                // 3. تحديث رصيد الصندوق (Account الخاص بالصندوق)
-//                // ملاحظة: نحتاج لمعرفة account_id المرتبط بالـ box_id
-//                // للتسهيل هنا سنفترض أننا نحدث جدول Box مباشرة أو نستخدم AccountDao
-//                // الطريقة الأصح محاسبياً: تحديث الـ Account المرتبط بالصندوق
-//                // سنستخدم AccountDao لتحديث الحسابين
-//
-//                // أ. تحديث حساب الصندوق
-//                // نحتاج لجلب account_id من جدول Boxes
-//                long boxAccountId = db.boxDao().getAccountIdByBoxId(voucher.boxId); // (تحتاج لإضافة هذه الدالة في BoxDao)
-//                db.accountDao().updateAccountBalance(boxAccountId, voucher.amount * boxFactor);
-//
-//                // ب. تحديث الطرف الآخر (عميل/مورد أو حساب مصروف)
-//                if (voucher.partnerId != null) {
-//                    // إذا كان شريكاً، نحدث رصيده في جدول Partners وجدول Accounts
-//                    db.partnerDao().updateBalance(voucher.partnerId, voucher.amount * otherSideFactor); // (تحتاج إضافة الدالة)
-//
-//                    // ونجلب حساب الشريك لنحدثه في الشجرة أيضاً
-//                    long partnerAccountId = db.partnerDao().getAccountId(voucher.partnerId);
-//                    db.accountDao().updateAccountBalance(partnerAccountId, voucher.amount * otherSideFactor);
-//
-//                } else if (voucher.accountId != null) {
-//                    // إذا كان حساباً مباشراً (مصروف كهرباء مثلاً)
-//                    db.accountDao().updateAccountBalance(voucher.accountId, voucher.amount * otherSideFactor);
-//                }
-//            });
-//        });
-//    }
+    public void updatePartner(Partner partner) {
+        if (partner == null) return;
+        executor.execute(() -> partnerDao.update(partner));
+    }
 
+    public void createPartnerWithAccount(Partner partner) {
+        if (partner == null) return;
+        executor.execute(() -> {
+            db.runInTransaction(() -> {
+                String parentCode = "SUPPLIER".equals(partner.type)
+                        ? AccountConstants.CODE_SUPPLIERS
+                        : AccountConstants.CODE_CUSTOMERS;
+                Account parentAccount = accountDao.getAccountByCodeSync(parentCode);
+                if (parentAccount != null) {
+                    String maxCode = accountDao.getMaxCodeInParent(parentAccount.id);
+                    String nextCode = (maxCode == null)
+                            ? parentAccount.code + "001"
+                            : String.valueOf(Long.parseLong(maxCode) + 1);
+                    Account newAccount = new Account();
+                    newAccount.name = partner.name;
+                    newAccount.code = nextCode;
+                    newAccount.parentId = parentAccount.id;
+                    newAccount.type = parentAccount.type;
+                    newAccount.nature = parentAccount.nature;
+                    newAccount.level = parentAccount.level + 1;
+                    newAccount.isLeaf = true;
+                    newAccount.isActive = true;
+                    accountDao.insert(newAccount);
+                    partner.accountId = newAccount.id;
+                }
+                partnerDao.insert(partner);
+            });
+        });
+    }
 
+    public void createVoucher(Voucher voucher) {
+        if (voucher == null) return;
+        executor.execute(() -> {
+            db.runInTransaction(() -> {
+                voucherDao.insert(voucher);
+
+                double boxFactor = "RECEIPT".equals(voucher.type) ? 1.0 : -1.0;
+                double otherSideFactor = -boxFactor;
+
+                if (voucher.boxId != null && !voucher.boxId.isEmpty()) {
+                    boxDao.updateBoxBalance(voucher.boxId, voucher.amount * boxFactor);
+                    String boxAccountId = boxDao.getAccountIdByBoxId(voucher.boxId);
+                    if (boxAccountId != null && !boxAccountId.isEmpty()) {
+                        accountDao.updateAccountBalance(boxAccountId, voucher.amount * boxFactor);
+                    }
+                }
+
+                if (voucher.partnerId != null && !voucher.partnerId.isEmpty()) {
+                    if (otherSideFactor < 0) {
+                        partnerDao.decreaseBalance(voucher.partnerId, voucher.amount);
+                    } else {
+                        partnerDao.increaseBalance(voucher.partnerId, voucher.amount);
+                    }
+                    String partnerAccountId = partnerDao.getAccountId(voucher.partnerId);
+                    if (partnerAccountId != null && !partnerAccountId.isEmpty()) {
+                        accountDao.updateAccountBalance(partnerAccountId, voucher.amount * otherSideFactor);
+                    }
+                } else if (voucher.accountId != null && !voucher.accountId.isEmpty()) {
+                    accountDao.updateAccountBalance(voucher.accountId, voucher.amount * otherSideFactor);
+                }
+            });
+        });
+    }
 }

@@ -3,6 +3,7 @@ package com.hpp.accountantpro.data.entities;
 import androidx.annotation.NonNull;
 import androidx.room.ColumnInfo;
 import androidx.room.Entity;
+import androidx.room.Ignore;
 import androidx.room.ForeignKey;
 import androidx.room.Index;
 import com.google.firebase.database.PropertyName;
@@ -45,6 +46,7 @@ public class StockBalance {
         this.lastUpdated = System.currentTimeMillis();
     }
 
+    @Ignore
     public StockBalance(@NonNull String productId, @NonNull String storeId, double quantity) {
         this.productId = productId;
         this.storeId = storeId;

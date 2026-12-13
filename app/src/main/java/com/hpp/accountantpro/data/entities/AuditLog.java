@@ -2,6 +2,7 @@ package com.hpp.accountantpro.data.entities;
 
 import androidx.room.ColumnInfo;
 import androidx.room.Entity;
+import androidx.room.Ignore;
 import com.google.firebase.database.PropertyName;
 import com.google.gson.annotations.SerializedName;
 
@@ -38,6 +39,7 @@ public class AuditLog extends BaseEntity {
         this.timestamp = System.currentTimeMillis();
     }
 
+    @Ignore
     public AuditLog(String userId, String userName, String actionType, String details) {
         super();
         this.userId = userId;

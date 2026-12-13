@@ -2,6 +2,7 @@ package com.hpp.accountantpro.data.entities;
 
 import androidx.room.ColumnInfo;
 import androidx.room.Entity;
+import androidx.room.Ignore;
 import androidx.room.ForeignKey;
 import androidx.room.Index;
 import com.google.firebase.database.PropertyName;
@@ -66,6 +67,7 @@ public class Account extends BaseEntity {
 
     public Account() { super(); }
 
+    @Ignore
     public Account(String name, String code, String type, String nature, int level, boolean isLeaf, String parentId) {
         super();
         this.name = name;

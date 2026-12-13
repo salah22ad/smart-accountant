@@ -2,6 +2,7 @@ package com.hpp.accountantpro.data.entities;
 
 import androidx.room.ColumnInfo;
 import androidx.room.Entity;
+import androidx.room.Ignore;
 import com.google.firebase.database.PropertyName;
 import com.google.gson.annotations.SerializedName;
 
@@ -35,6 +36,7 @@ public class AppNotification extends BaseEntity {
 
     public AppNotification() { super(); }
 
+    @Ignore
     public AppNotification(String title, String message, String targetUserId, String type) {
         super();
         this.title = title;
