@@ -693,4 +693,34 @@
     <string name="activity_partner_prefix">Partner: %s</string>
     <string name="activity_account_prefix">Account: %s</string>
     <string name="close">Close</string>
+
+    <!-- Added in Step 3.2 (Partners List & Account Statement) -->
+    <string name="partners_list_title">Customers &amp; Suppliers</string>
+    <string name="filter_all">All</string>
+    <string name="filter_customers">Customers</string>
+    <string name="filter_suppliers">Suppliers</string>
+    <string name="search_partner_hint">Search by name or phone...</string>
+    <string name="no_partners_found">No customers or suppliers yet</string>
+    <string name="total_receivables">Receivables (Customers)</string>
+    <string name="total_payables">Payables (Suppliers)</string>
+    <string name="title_edit_partner">Edit Partner Details</string>
+    <string name="action_statement">Statement</string>
+    <string name="opening_balance_row">Opening Balance</string>
+    <string name="no_transactions_in_period">No transactions in this period</string>
+    <string name="debit_short">Debit</string>
+    <string name="credit_short_label">Credit</string>
+    <string name="statement_period_label">Period: %1$s to %2$s</string>
+    <string name="statement_opening_label">Opening Balance: %s</string>
+    <string name="statement_totals_label">Total Debit: %1$s | Total Credit: %2$s</string>
+    <string name="statement_net_label">Closing Balance: %s</string>
+    <string name="csv_header_statement">Date,Reference,Description,Debit,Credit,Balance</string>
+    <string name="col_date">Date</string>
+    <string name="col_ref">Ref</string>
+    <string name="col_balance">Balance</string>
+    <string name="msg_statement_exported">Statement exported: %s</string>
+    <string name="msg_no_account_selected">Tap header to select a customer or supplier</string>
+    <string name="select_partner_title">Select Customer or Supplier</string>
+    <string name="label_phone_colon">Phone:</string>
+    <string name="label_code_colon">Account Code:</string>
+    <string name="page_number_label">Page %d</string>
 </resources>

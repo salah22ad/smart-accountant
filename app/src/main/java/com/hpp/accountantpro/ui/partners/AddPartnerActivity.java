@@ -1,20 +1,22 @@
 package com.hpp.accountantpro.ui.partners;
 
-import com.hpp.accountantpro.ui.base.BasicActivity;
 import android.os.Bundle;
 import android.widget.ArrayAdapter;
 import android.widget.Toast;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
 import com.hpp.accountantpro.R;
 import com.hpp.accountantpro.data.entities.Partner;
 import com.hpp.accountantpro.databinding.ActivityAddPartnerBinding;
+import com.hpp.accountantpro.ui.base.BasicActivity;
 
 public class AddPartnerActivity extends BasicActivity {
+
+    public static final String EXTRA_PARTNER_ID = "PARTNER_ID";
 
     private ActivityAddPartnerBinding binding;
     private PartnersViewModel viewModel;
     private boolean isEditMode = false;
+    private Partner editingPartner = null;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -24,45 +26,72 @@ public class AddPartnerActivity extends BasicActivity {
 
         viewModel = new ViewModelProvider(this).get(PartnersViewModel.class);
 
+        String partnerId = getIntent().getStringExtra(EXTRA_PARTNER_ID);
+        isEditMode = partnerId != null && !partnerId.trim().isEmpty();
+
         initFloatingToolbar(binding.getRoot(), binding.topBar.getRoot(), binding.topBar.toolbar,
-                getString(R.string.title_add_partner), R.drawable.ic_back_arrow, null);
+                getString(isEditMode ? R.string.title_edit_partner : R.string.title_add_partner),
+                R.drawable.ic_back_arrow, null);
 
         setupTypeSpinner();
+
+        if (isEditMode) {
+            loadPartnerForEdit(partnerId);
+        }
 
         binding.btnSave.setOnClickListener(v -> savePartner());
     }
 
     private void setupTypeSpinner() {
-        String[] types = {getString(R.string.partner_option_customer), getString(R.string.partner_option_supplier)};
+        String[] types = {
+                getString(R.string.partner_option_customer),
+                getString(R.string.partner_option_supplier)
+        };
         ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line, types);
         binding.actType.setAdapter(adapter);
-        binding.actType.setText(types[0], false); // الافتراضي عميل
+        binding.actType.setText(types[0], false);
+    }
+
+    private void loadPartnerForEdit(String partnerId) {
+        viewModel.getPartnerById(partnerId).observe(this, partner -> {
+            if (partner != null) {
+                editingPartner = partner;
+                binding.etName.setText(partner.name);
+                binding.etPhone.setText(partner.phone);
+                binding.etAddress.setText(partner.address);
+                binding.etTaxNumber.setText(partner.taxNumber);
+                String typeLabel = "SUPPLIER".equals(partner.type)
+                        ? getString(R.string.partner_option_supplier)
+                        : getString(R.string.partner_option_customer);
+                binding.actType.setText(typeLabel, false);
+                binding.actType.setEnabled(false);
+            }
+        });
     }
 
     private void savePartner() {
-        String name = binding.etName.getText().toString().trim();
-        String phone = binding.etPhone.getText().toString().trim();
-        String address = binding.etAddress.getText().toString().trim();
-        String tax = binding.etTaxNumber.getText().toString().trim();
-
-        String typeSelection = binding.actType.getText().toString();
-        String type = typeSelection.equals(getString(R.string.partner_option_customer)) ? "CUSTOMER" : "SUPPLIER";
+        String name = binding.etName.getText() != null ? binding.etName.getText().toString().trim() : "";
+        String phone = binding.etPhone.getText() != null ? binding.etPhone.getText().toString().trim() : "";
+        String address = binding.etAddress.getText() != null ? binding.etAddress.getText().toString().trim() : "";
+        String tax = binding.etTaxNumber.getText() != null ? binding.etTaxNumber.getText().toString().trim() : "";
 
         if (name.isEmpty()) {
             binding.etName.setError(getString(R.string.err_required));
             return;
         }
 
-        Partner partner = new Partner();
+        Partner partner = (isEditMode && editingPartner != null) ? editingPartner : new Partner();
         partner.name = name;
         partner.phone = phone;
         partner.address = address;
         partner.taxNumber = tax;
-        partner.type = type;
+        if (!isEditMode) {
+            String typeSelection = binding.actType.getText().toString();
+            partner.type = typeSelection.equals(getString(R.string.partner_option_supplier)) ? "SUPPLIER" : "CUSTOMER";
+        }
+        partner.updatedAt = System.currentTimeMillis();
 
-        // استدعاء الدالة في ViewModel التي تستدعي Repository لإنشاء الحساب والشريك معاً
         viewModel.savePartner(partner, isEditMode);
-
         Toast.makeText(this, getString(R.string.msg_saved_successfully), Toast.LENGTH_SHORT).show();
         finish();
     }

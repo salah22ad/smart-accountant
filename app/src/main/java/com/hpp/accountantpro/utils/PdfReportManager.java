@@ -18,6 +18,9 @@ import java.util.List;
 import com.hpp.accountantpro.data.entities.InvoiceHeader;
 import com.hpp.accountantpro.data.relations.InvoiceDetailItem;
 import com.hpp.accountantpro.data.entities.User;
+import com.hpp.accountantpro.data.models.TransactionRow;
+import java.text.SimpleDateFormat;
+import java.util.Locale;
 public class PdfReportManager {
 
     private final Context context;
@@ -281,4 +284,140 @@ public class PdfReportManager {
         document.finishPage(page);
         savePdf(document, "Invoice_" + header.invoiceNumber);
     }
+
+    public File createStatementPdf(String accountTitle, String accountCode, String periodLabel,
+                                   List<TransactionRow> rows, double totalDebit, double totalCredit, double netBalance) {
+        PdfDocument document = new PdfDocument();
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+
+        int pageNumber = 1;
+        PdfDocument.Page page = document.startPage(new PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, pageNumber).create());
+        Canvas canvas = page.getCanvas();
+        int y = drawHeader(canvas, paint, MARGIN, context.getString(R.string.account_statement) + " - " + accountTitle);
+
+        paint.setColor(Color.DKGRAY);
+        paint.setTextSize(11);
+        paint.setFakeBoldText(false);
+        paint.setTextAlign(Paint.Align.RIGHT);
+        canvas.drawText(context.getString(R.string.label_code_colon) + " " + accountCode, PAGE_WIDTH - MARGIN, y, paint);
+        paint.setTextAlign(Paint.Align.LEFT);
+        canvas.drawText(periodLabel, MARGIN, y, paint);
+        y += 22;
+
+        // عناوين الجدول
+        y = drawStatementTableHeader(canvas, paint, y);
+
+        paint.setColor(Color.BLACK);
+        paint.setTextSize(10);
+        paint.setFakeBoldText(false);
+
+        for (TransactionRow row : rows) {
+            if (y > PAGE_HEIGHT - 95) {
+                drawStatementPageFooter(canvas, paint, pageNumber);
+                document.finishPage(page);
+                pageNumber++;
+                page = document.startPage(new PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, pageNumber).create());
+                canvas = page.getCanvas();
+                y = MARGIN + 20;
+                y = drawStatementTableHeader(canvas, paint, y);
+                paint.setColor(Color.BLACK);
+                paint.setTextSize(10);
+                paint.setFakeBoldText(false);
+            }
+
+            paint.setTextAlign(Paint.Align.RIGHT);
+            canvas.drawText(row.date > 0 ? sdf.format(new Date(row.date)) : "-", PAGE_WIDTH - MARGIN, y, paint);
+
+            String desc = row.description != null ? row.description : "-";
+            if (desc.length() > 30) desc = desc.substring(0, 27) + "...";
+            canvas.drawText(desc, PAGE_WIDTH - MARGIN - 75, y, paint);
+
+            paint.setTextAlign(Paint.Align.CENTER);
+            canvas.drawText(String.format(Locale.US, "%,.2f", row.debit), 215, y, paint);
+            canvas.drawText(String.format(Locale.US, "%,.2f", row.credit), 140, y, paint);
+
+            paint.setTextAlign(Paint.Align.LEFT);
+            canvas.drawText(String.format(Locale.US, "%,.2f", row.balance), MARGIN, y, paint);
+
+            y += 22;
+        }
+
+        // سطر الإجماليات النهائي
+        if (y > PAGE_HEIGHT - 120) {
+            drawStatementPageFooter(canvas, paint, pageNumber);
+            document.finishPage(page);
+            pageNumber++;
+            page = document.startPage(new PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, pageNumber).create());
+            canvas = page.getCanvas();
+            y = MARGIN + 30;
+        }
+
+        paint.setColor(Color.GRAY);
+        canvas.drawLine(MARGIN, y, PAGE_WIDTH - MARGIN, y, paint);
+        y += 22;
+        paint.setColor(Color.BLACK);
+        paint.setTextSize(12);
+        paint.setFakeBoldText(true);
+        paint.setTextAlign(Paint.Align.LEFT);
+        canvas.drawText(context.getString(R.string.total_debit) + ": " + String.format(Locale.US, "%,.2f", totalDebit), MARGIN, y, paint);
+        y += 18;
+        canvas.drawText(context.getString(R.string.total_credit) + ": " + String.format(Locale.US, "%,.2f", totalCredit), MARGIN, y, paint);
+        y += 20;
+        paint.setColor(Color.parseColor("#006C50"));
+        paint.setTextSize(14);
+        canvas.drawText(context.getString(R.string.net_balance) + ": " + String.format(Locale.US, "%,.2f", netBalance), MARGIN, y, paint);
+
+        drawStatementPageFooter(canvas, paint, pageNumber);
+        document.finishPage(page);
+
+        try {
+            File baseDir = context.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS);
+            if (baseDir == null) baseDir = context.getCacheDir();
+            File dir = new File(baseDir, "Reports");
+            if (!dir.exists()) dir.mkdirs();
+            File file = new File(dir, "Statement_" + System.currentTimeMillis() + ".pdf");
+            FileOutputStream fos = new FileOutputStream(file);
+            document.writeTo(fos);
+            fos.close();
+            document.close();
+            Toast.makeText(context, context.getString(R.string.msg_statement_exported, file.getName()), Toast.LENGTH_LONG).show();
+            return file;
+        } catch (Exception e) {
+            document.close();
+            e.printStackTrace();
+            Toast.makeText(context, context.getString(R.string.err_save_failed, e.getMessage()), Toast.LENGTH_SHORT).show();
+            return null;
+        }
+    }
+
+    private int drawStatementTableHeader(Canvas canvas, Paint paint, int y) {
+        paint.setColor(Color.parseColor("#EEF3F1"));
+        canvas.drawRect(MARGIN, y - 14, PAGE_WIDTH - MARGIN, y + 8, paint);
+        paint.setColor(Color.BLACK);
+        paint.setTextSize(11);
+        paint.setFakeBoldText(true);
+
+        paint.setTextAlign(Paint.Align.RIGHT);
+        canvas.drawText(context.getString(R.string.col_date), PAGE_WIDTH - MARGIN, y, paint);
+        canvas.drawText(context.getString(R.string.description), PAGE_WIDTH - MARGIN - 75, y, paint);
+
+        paint.setTextAlign(Paint.Align.CENTER);
+        canvas.drawText(context.getString(R.string.debit_short), 215, y, paint);
+        canvas.drawText(context.getString(R.string.credit_short_label), 140, y, paint);
+
+        paint.setTextAlign(Paint.Align.LEFT);
+        canvas.drawText(context.getString(R.string.col_balance), MARGIN, y, paint);
+        return y + 26;
+    }
+
+    private void drawStatementPageFooter(Canvas canvas, Paint paint, int pageNumber) {
+        drawFooter(canvas, paint);
+        paint.setColor(Color.GRAY);
+        paint.setTextSize(9);
+        paint.setFakeBoldText(false);
+        paint.setTextAlign(Paint.Align.RIGHT);
+        canvas.drawText(context.getString(R.string.page_number_label, pageNumber), PAGE_WIDTH - MARGIN, PAGE_HEIGHT - 25, paint);
+    }
+
 }

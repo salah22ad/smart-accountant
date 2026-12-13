@@ -20,6 +20,10 @@ public class PartnersViewModel extends AndroidViewModel {
         return repository.getAllPartners();
     }
 
+    public LiveData<Partner> getPartnerById(String id) {
+        return repository.getPartnerById(id);
+    }
+
     public void savePartner(Partner partner, boolean isEditMode) {
         if (isEditMode) {
             repository.updatePartner(partner);

@@ -5,6 +5,7 @@ import android.content.Context;
 import android.os.Environment;
 import android.widget.Toast;
 import com.hpp.accountantpro.data.entities.InvoiceHeader;
+import com.hpp.accountantpro.data.models.TransactionRow;
 import com.hpp.accountantpro.data.relations.InvoiceDetailItem;
 
 import java.io.File;
@@ -88,4 +89,41 @@ public class ExportHelper {
             Toast.makeText(context, context.getString(R.string.err_export_error, e.getMessage()), Toast.LENGTH_SHORT).show();
         }
     }
+
+    public static File exportStatementToCSV(Context context, String accountName, List<TransactionRow> rows) {
+        try {
+            File baseDir = context.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS);
+            if (baseDir == null) baseDir = context.getCacheDir();
+            File dir = new File(baseDir, "Exports");
+            if (!dir.exists()) dir.mkdirs();
+
+            String safeName = (accountName != null ? accountName.replaceAll("[^A-Za-z0-9\\u0600-\\u06FF_-]", "_") : "Statement");
+            File file = new File(dir, "Statement_" + safeName + "_" + System.currentTimeMillis() + ".csv");
+
+            FileWriter writer = new FileWriter(file);
+            writer.write("\ufeff");
+            writer.append(context.getString(R.string.csv_header_statement)).append("\n");
+
+            SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+            for (TransactionRow r : rows) {
+                String desc = r.description != null ? r.description.replace(",", " ") : "";
+                writer.append(r.date > 0 ? sdf.format(new Date(r.date)) : "-").append(",");
+                writer.append(r.refNumber != null ? r.refNumber : "-").append(",");
+                writer.append(desc).append(",");
+                writer.append(String.format(Locale.US, "%.2f", r.debit)).append(",");
+                writer.append(String.format(Locale.US, "%.2f", r.credit)).append(",");
+                writer.append(String.format(Locale.US, "%.2f", r.balance)).append("\n");
+            }
+
+            writer.flush();
+            writer.close();
+            Toast.makeText(context, context.getString(R.string.msg_statement_exported, file.getName()), Toast.LENGTH_LONG).show();
+            return file;
+        } catch (Exception e) {
+            e.printStackTrace();
+            Toast.makeText(context, context.getString(R.string.err_export_failed, e.getMessage()), Toast.LENGTH_SHORT).show();
+            return null;
+        }
+    }
+
 }

@@ -4,8 +4,22 @@ import android.app.Application;
 import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
+
+import com.hpp.accountantpro.R;
 import com.hpp.accountantpro.data.AppDatabase;
+import com.hpp.accountantpro.data.dao.AccountDao;
+import com.hpp.accountantpro.data.dao.JournalDao;
+import com.hpp.accountantpro.data.dao.PartnerDao;
 import com.hpp.accountantpro.data.dao.ReportsDao;
+import com.hpp.accountantpro.data.entities.Account;
+import com.hpp.accountantpro.data.entities.InvoiceHeader;
+import com.hpp.accountantpro.data.entities.Partner;
+import com.hpp.accountantpro.data.entities.Voucher;
+import com.hpp.accountantpro.data.models.LedgerLineItem;
+import com.hpp.accountantpro.data.models.TransactionRow;
+
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -13,57 +27,186 @@ import java.util.concurrent.Executors;
 public class ReportsViewModel extends AndroidViewModel {
 
     private final ReportsDao dao;
+    private final JournalDao journalDao;
+    private final AccountDao accountDao;
+    private final PartnerDao partnerDao;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
 
-    // للملخص أسفل الشاشة
     private final MutableLiveData<Double> categoryTotalAmount = new MutableLiveData<>();
     private final MutableLiveData<Integer> categoryTotalCount = new MutableLiveData<>();
+    private final MutableLiveData<StatementData> statementData = new MutableLiveData<>();
 
     public ReportsViewModel(Application app) {
         super(app);
-        dao = AppDatabase.getDatabase(app).reportsDao();
+        AppDatabase db = AppDatabase.getDatabase(app);
+        dao = db.reportsDao();
+        journalDao = db.journalDao();
+        accountDao = db.accountDao();
+        partnerDao = db.partnerDao();
     }
 
     public LiveData<Double> getCategoryTotalAmount() { return categoryTotalAmount; }
     public LiveData<Integer> getCategoryTotalCount() { return categoryTotalCount; }
+    public LiveData<StatementData> getStatementData() { return statementData; }
+    public LiveData<List<Partner>> getAllPartners() { return partnerDao.getAllPartners(); }
 
-    // 1. دالة جلب بيانات التقرير للطباعة (كما هي سابقاً)
     public LiveData<List<ReportsDao.ReportRow>> getReportData(String type, long from, long to) {
         MutableLiveData<List<ReportsDao.ReportRow>> data = new MutableLiveData<>();
-        executor.execute(() -> {
-            List<ReportsDao.ReportRow> result = fetchReportDataInternal(type, from, to);
-            data.postValue(result);
-        });
+        executor.execute(() -> data.postValue(fetchReportDataInternal(type, from, to)));
         return data;
     }
 
-    // 2. دالة حساب الملخص العام للقسم (تحديث الكارد السفلي)
     public void calculateCategorySummary(int categoryIndex, long from, long to) {
         executor.execute(() -> {
             double total = 0;
             int count = 0;
-
-            // نستخدم ReportRow مؤقتاً لجلب الإجماليات
             ReportsDao.ReportRow summaryRow = null;
-
-            if (categoryIndex == 1) { // مبيعات
+            if (categoryIndex == 1) {
                 summaryRow = dao.getDailySalesSummary(from, to);
-            } else if (categoryIndex == 2) { // مشتريات
+            } else if (categoryIndex == 2) {
                 summaryRow = dao.getDailyPurchasesSummary(from, to);
             }
-            // يمكن إضافة منطق للمخازن والمالية
-
             if (summaryRow != null) {
                 total = summaryRow.total;
                 count = (int) summaryRow.count;
             }
-
             categoryTotalAmount.postValue(total);
             categoryTotalCount.postValue(count);
         });
     }
 
-    // منطق داخلي لفصل الكود
+    public void loadStatement(String partnerId, String accountId, long fromDate, long toDate) {
+        executor.execute(() -> {
+            Application app = getApplication();
+            StatementData result = new StatementData();
+            Partner partner = (partnerId != null && !partnerId.isEmpty())
+                    ? partnerDao.getPartnerByIdSync(partnerId) : null;
+
+            String resolvedAccountId = accountId;
+            if ((resolvedAccountId == null || resolvedAccountId.isEmpty()) && partner != null) {
+                resolvedAccountId = partner.accountId;
+            }
+
+            Account account = (resolvedAccountId != null && !resolvedAccountId.isEmpty())
+                    ? accountDao.getAccountByIdSync(resolvedAccountId) : null;
+
+            boolean isCreditNature = (account != null && "CREDIT".equals(account.nature))
+                    || (partner != null && "SUPPLIER".equals(partner.type));
+
+            result.title = partner != null ? partner.name : (account != null ? account.name : app.getString(R.string.account_statement));
+            result.code = account != null ? account.code : "-";
+            result.phone = partner != null && partner.phone != null ? partner.phone : "";
+            result.isCreditNature = isCreditNature;
+
+            List<TransactionRow> rows = new ArrayList<>();
+            double totalDebit = 0.0;
+            double totalCredit = 0.0;
+            double runningBalance = 0.0;
+
+            if (account != null) {
+                double openNetDebit = journalDao.getOpeningNetDebitBeforeSync(account.id, fromDate);
+                double openingBal = isCreditNature ? -openNetDebit : openNetDebit;
+                result.openingBalance = openingBal;
+
+                if (Math.abs(openingBal) > 0.005) {
+                    TransactionRow openRow = new TransactionRow();
+                    openRow.id = "OPENING";
+                    openRow.date = fromDate;
+                    openRow.refNumber = "-";
+                    openRow.description = app.getString(R.string.opening_balance_row);
+                    if (openNetDebit >= 0) {
+                        openRow.debit = openNetDebit;
+                        openRow.credit = 0.0;
+                    } else {
+                        openRow.debit = 0.0;
+                        openRow.credit = Math.abs(openNetDebit);
+                    }
+                    runningBalance = openingBal;
+                    openRow.balance = runningBalance;
+                    rows.add(openRow);
+                }
+
+                List<LedgerLineItem> ledger = journalDao.getAccountLedgerSync(account.id, fromDate, toDate);
+                if (ledger != null) {
+                    for (LedgerLineItem item : ledger) {
+                        TransactionRow r = new TransactionRow();
+                        r.id = item.entryId;
+                        r.date = item.entryDate;
+                        r.type = item.referenceType;
+                        r.refNumber = item.entryNumber;
+                        r.description = (item.lineDescription != null && !item.lineDescription.isEmpty())
+                                ? item.lineDescription : item.entryDescription;
+                        r.debit = item.debit;
+                        r.credit = item.credit;
+                        totalDebit += item.debit;
+                        totalCredit += item.credit;
+                        runningBalance += isCreditNature ? (item.credit - item.debit) : (item.debit - item.credit);
+                        r.balance = runningBalance;
+                        rows.add(r);
+                    }
+                }
+            }
+
+            // بديل متوافق للبيانات القديمة التي قد لا تملك قيوداً في journal_entries
+            if (rows.isEmpty() && partner != null) {
+                List<InvoiceHeader> invs = dao.getPartnerInvoices(partner.id, fromDate, toDate);
+                List<Voucher> vouchers = dao.getPartnerVouchers(partner.id, fromDate, toDate);
+                List<TransactionRow> legacy = new ArrayList<>();
+
+                if (invs != null) {
+                    for (InvoiceHeader h : invs) {
+                        TransactionRow r = new TransactionRow();
+                        r.id = h.id;
+                        r.date = h.date != null ? h.date : 0L;
+                        r.refNumber = h.invoiceNumber;
+                        boolean isPurchase = "PURCHASE".equals(h.type);
+                        r.description = app.getString(isPurchase ? R.string.activity_purchase_invoice : R.string.activity_sales_invoice,
+                                h.invoiceNumber != null ? h.invoiceNumber : "");
+                        if (isPurchase) {
+                            r.credit = h.netAmount;
+                        } else {
+                            r.debit = h.netAmount;
+                        }
+                        legacy.add(r);
+                    }
+                }
+                if (vouchers != null) {
+                    for (Voucher v : vouchers) {
+                        TransactionRow r = new TransactionRow();
+                        r.id = v.id;
+                        r.date = v.date != null ? v.date : 0L;
+                        r.refNumber = v.voucherNumber;
+                        boolean isReceipt = "RECEIPT".equals(v.type);
+                        r.description = (v.description != null && !v.description.isEmpty())
+                                ? v.description
+                                : app.getString(isReceipt ? R.string.activity_receipt_voucher : R.string.activity_payment_voucher,
+                                v.voucherNumber != null ? v.voucherNumber : "");
+                        if (isReceipt) {
+                            r.credit = v.amount;
+                        } else {
+                            r.debit = v.amount;
+                        }
+                        legacy.add(r);
+                    }
+                }
+                Collections.sort(legacy);
+                for (TransactionRow r : legacy) {
+                    totalDebit += r.debit;
+                    totalCredit += r.credit;
+                    runningBalance += isCreditNature ? (r.credit - r.debit) : (r.debit - r.credit);
+                    r.balance = runningBalance;
+                    rows.add(r);
+                }
+            }
+
+            result.totalDebit = totalDebit;
+            result.totalCredit = totalCredit;
+            result.netBalance = runningBalance;
+            result.rows = rows;
+            statementData.postValue(result);
+        });
+    }
+
     private List<ReportsDao.ReportRow> fetchReportDataInternal(String type, long from, long to) {
         switch (type) {
             case "SALES_CUSTOMER": return dao.getSalesByCustomer(from, to);
@@ -74,5 +217,17 @@ public class ReportsViewModel extends AndroidViewModel {
             case "STOCK_LOW": return dao.getLowStockItems();
             default: return null;
         }
+    }
+
+    public static class StatementData {
+        public String title = "";
+        public String code = "-";
+        public String phone = "";
+        public boolean isCreditNature = false;
+        public double openingBalance = 0.0;
+        public double totalDebit = 0.0;
+        public double totalCredit = 0.0;
+        public double netBalance = 0.0;
+        public List<TransactionRow> rows = new ArrayList<>();
     }
 }

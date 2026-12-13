@@ -35,6 +35,9 @@
             android:name=".ui.inventory.ProductListActivity"
             android:exported="false" />
         <activity
+            android:name=".ui.partners.PartnersListActivity"
+            android:exported="false" />
+        <activity
             android:name=".ui.partners.AddPartnerActivity"
             android:exported="false" />
         <activity

@@ -36,7 +36,7 @@ import com.hpp.accountantpro.ui.inventory.AddProductActivity;
 import com.hpp.accountantpro.ui.inventory.ProductListActivity;
 import com.hpp.accountantpro.ui.main.nav.ExpandableDrawerAdapter;
 import com.hpp.accountantpro.ui.main.nav.NavMenuItem;
-import com.hpp.accountantpro.ui.partners.AddPartnerActivity;
+import com.hpp.accountantpro.ui.partners.PartnersListActivity;
 import com.hpp.accountantpro.ui.purchases.PurchasesActivity;
 import com.hpp.accountantpro.ui.reports.ReportsActivity;
 import com.hpp.accountantpro.ui.sales.SalesActivity;
@@ -192,7 +192,7 @@ public class MainActivity extends BasicActivity {
                 intent = new Intent(this, VoucherActivity.class);
                 break;
             case "ACT_CUSTOMERS_LIST":
-                intent = new Intent(this, AddPartnerActivity.class);
+                intent = new Intent(this, PartnersListActivity.class);
                 break;
             case "ACT_ACCOUNTS":
                 intent = new Intent(this, AccountsActivity.class);

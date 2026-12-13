@@ -693,4 +693,34 @@
     <string name="activity_partner_prefix">الطرف: %s</string>
     <string name="activity_account_prefix">الحساب: %s</string>
     <string name="close">إغلاق</string>
+
+    <!-- Added in Step 3.2 (Partners List & Account Statement) -->
+    <string name="partners_list_title">العملاء والموردون</string>
+    <string name="filter_all">الكل</string>
+    <string name="filter_customers">العملاء</string>
+    <string name="filter_suppliers">الموردون</string>
+    <string name="search_partner_hint">ابحث بالاسم أو رقم الهاتف...</string>
+    <string name="no_partners_found">لا يوجد عملاء أو موردون بعد</string>
+    <string name="total_receivables">لنا (العملاء)</string>
+    <string name="total_payables">علينا (الموردين)</string>
+    <string name="title_edit_partner">تعديل بيانات الشريك</string>
+    <string name="action_statement">كشف حساب</string>
+    <string name="opening_balance_row">رصيد أول المدة</string>
+    <string name="no_transactions_in_period">لا توجد حركات في هذه الفترة</string>
+    <string name="debit_short">مدين</string>
+    <string name="credit_short_label">دائن</string>
+    <string name="statement_period_label">الفترة: من %1$s إلى %2$s</string>
+    <string name="statement_opening_label">الرصيد الافتتاحي: %s</string>
+    <string name="statement_totals_label">إجمالي المدين: %1$s | إجمالي الدائن: %2$s</string>
+    <string name="statement_net_label">الرصيد الختامي: %s</string>
+    <string name="csv_header_statement">التاريخ,المرجع,البيان,مدين,دائن,الرصيد</string>
+    <string name="col_date">التاريخ</string>
+    <string name="col_ref">المرجع</string>
+    <string name="col_balance">الرصيد</string>
+    <string name="msg_statement_exported">تم تصدير كشف الحساب: %s</string>
+    <string name="msg_no_account_selected">اضغط على الترويسة لاختيار عميل أو مورد</string>
+    <string name="select_partner_title">اختر عميلاً أو مورداً</string>
+    <string name="label_phone_colon">الهاتف:</string>
+    <string name="label_code_colon">رقم الحساب:</string>
+    <string name="page_number_label">صفحة %d</string>
 </resources>
