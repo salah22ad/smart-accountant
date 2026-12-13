@@ -21,7 +21,7 @@
 
         <!-- ألوان السطح والخلفية -->
         <item name="colorSurface">@color/surface_color</item>
-        <item name="colorBackground">@color/background_color</item>
+        <item name="android:colorBackground">@color/background_color</item>
         <item name="colorOnSurface">@color/primary_text_color</item>
         <item name="colorOnBackground">@color/primary_text_color</item>
 

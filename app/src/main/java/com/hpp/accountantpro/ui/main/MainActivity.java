@@ -86,6 +86,9 @@ public class MainActivity extends AppCompatActivity {
         setupDashboard();
 
         // 4. إعداد مكونات الواجهة المحسنة
+        if (binding.content.tvUserName != null && currentUser != null) {
+            binding.content.tvUserName.setText(currentUser.fullName);
+        }
         setupEnhancedDashboard();
 
         // 5. الأزرار السريعة
@@ -301,18 +304,12 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
-        // تحديث بيانات البطاقات من مصادر البيانات الحقيقية
-        viewModel.getTotalSales().observe(this, sales -> {
-            viewModel.updateStatsCardsValues(sales,
-                    viewModel.getProfitLossData().getValue() != null ?
-                            viewModel.getProfitLossData().getValue().netProfit() : 0,
-                    viewModel.getLowStockCount().getValue() != null ?
-                            viewModel.getLowStockCount().getValue() : 0,
-                    viewModel.getInvoiceCount().getValue() != null ?
-                            viewModel.getInvoiceCount().getValue() : 0,
-                    viewModel.getCurrentCashBalance().getValue() != null ?
-                            viewModel.getCurrentCashBalance().getValue() : 0);
-        });
+        // تحديث بيانات البطاقات من جميع مصادر البيانات الحقيقية
+        viewModel.getTotalSales().observe(this, v -> updateStatsCardsData());
+        viewModel.getProfitLossData().observe(this, v -> updateStatsCardsData());
+        viewModel.getLowStockCount().observe(this, v -> updateStatsCardsData());
+        viewModel.getInvoiceCount().observe(this, v -> updateStatsCardsData());
+        viewModel.getCurrentCashBalance().observe(this, v -> updateStatsCardsData());
     }
 
     /**

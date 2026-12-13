@@ -142,19 +142,12 @@ jobs:
             FB_CLIENT_TOKEN=`grep -oP 'name="facebook_client_token"[^>]*>\K[^<]+' app/src/main/res/values/strings.xml | head -n 1`
           fi
 
-          if [ -z "$FB_APP_ID" ] || [ -z "$FB_CLIENT_TOKEN" ]; then
-            echo "❌ خطأ حرج: قيم FACEBOOK_APP_ID أو FACEBOOK_CLIENT_TOKEN مفقودة!" | tee -a build_logs/build_full.log
-            echo "💡 أضف FACEBOOK_APP_ID و FACEBOOK_CLIENT_TOKEN في GitHub Secrets (انسخهما من ملف local.properties في الويندوز)." | tee -a build_logs/build_full.log
-            echo "BUILD_FAILED=true" >> $GITHUB_ENV
-            exit 1
-          fi
-
           {
             echo "sdk.dir=${ANDROID_HOME}"
-            echo "FACEBOOK_APP_ID=${FB_APP_ID}"
-            echo "FACEBOOK_CLIENT_TOKEN=${FB_CLIENT_TOKEN}"
+            if [ -n "$FB_APP_ID" ]; then echo "FACEBOOK_APP_ID=${FB_APP_ID}"; fi
+            if [ -n "$FB_CLIENT_TOKEN" ]; then echo "FACEBOOK_CLIENT_TOKEN=${FB_CLIENT_TOKEN}"; fi
           } > local.properties
-          echo "✅ تم حقن FACEBOOK_APP_ID و FACEBOOK_CLIENT_TOKEN في local.properties بنجاح." | tee -a build_logs/build_full.log
+          echo "✅ تم تجهيز local.properties بنجاح." | tee -a build_logs/build_full.log
 
           SDKMANAGER=`find "$ANDROID_HOME/cmdline-tools" -name "sdkmanager" | sort -V | tail -n 1`
           if [ -z "$SDKMANAGER" ]; then
@@ -394,8 +387,8 @@ jobs:
                       return ".".join(parts[:5]) if len(parts) >= 5 else ".".join(parts[:4])
                   if parts[1] == "google" and parts[2] in ("firebase", "api", "crypto", "common"):
                       return ".".join(parts[:4])
-                  if parts[1] == "hpp" and parts[2] == "daftree":
-                      return "com.hpp.daftree"
+                  if parts[1] == "hpp" and parts[2] == "accountantpro":
+                      return "com.hpp.accountantpro"
                   return ".".join(parts[:3])
               return ".".join(parts[:3]) if len(parts) >= 3 else ".".join(parts[:2])
 
@@ -851,7 +844,7 @@ jobs:
 
           for f in app/build/outputs/bundle/release/*.aab; do
             if [ -f "$f" ]; then
-              cp -f "$f" "/tmp/new_release_files/MySmartWallet-v${APP_VERSION}.aab"
+              cp -f "$f" "/tmp/new_release_files/SmartAccountant-v${APP_VERSION}.aab"
             fi
           done
 

@@ -97,7 +97,7 @@
         android:layout_gravity="bottom|end"
         android:layout_margin="16dp"
         android:text="@string/new_account"
-        android:icon="@drawable/ic_add"
+        app:icon="@drawable/ic_add"
         android:backgroundTint="?attr/colorPrimary"
         android:textColor="@android:color/white"
         app:iconTint="@android:color/white"/>

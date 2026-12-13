@@ -20,15 +20,11 @@ public class PartnersViewModel extends AndroidViewModel {
         return repository.getAllPartners();
     }
 
-    // دالة الحفظ الذكية (تستخدم Transaction في Repository)
     public void savePartner(Partner partner, boolean isEditMode) {
         if (isEditMode) {
-            // في حالة التعديل، نحدث فقط بيانات الشريك
-            // (تحديث الحساب المرتبط يتطلب منطقاً أعقد، نكتفي بتحديث بيانات الاتصال حالياً)
-            // repository.updatePartner(partner); // تحتاج لإضافة updatePartner في Repo
+            repository.updatePartner(partner);
         } else {
-            // إضافة جديد -> إنشاء شريك + حساب آلياً
-            repository.createPartnerWithAccount(partner.name, partner.phone, partner.type);
+            repository.createPartnerWithAccount(partner);
         }
     }
 }

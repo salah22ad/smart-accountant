@@ -52,13 +52,6 @@ android {
             )
             // ✅ سطر واحد فقط للتوقيع — سيتم استبداله بواسطة sed في GitHub Actions
             signingConfig = signingConfigs.getByName("release")
-            
-            @Suppress("UnstableApiUsage")
-            optimization {
-                keepRules {
-                    ignoreFrom("com.google.firebase:firebase-auth")
-                }
-            }
             ndk {
                 debugSymbolLevel = "FULL"
             }

@@ -20,7 +20,7 @@ import com.google.android.material.tabs.TabLayoutMediator;
 import com.hpp.accountantpro.R;
 import com.hpp.accountantpro.data.entities.InvoiceHeader;
 import com.hpp.accountantpro.data.entities.Partner;
-import com.hpp.accountantpro.databinding.ActivitySalesBinding; // نعيد استخدام نفس التصميم
+import com.hpp.accountantpro.databinding.ActivityPurchasesBinding; // نعيد استخدام نفس التصميم
 import com.hpp.accountantpro.ui.sales.adapter.SalesPagerAdapter;
 import com.hpp.accountantpro.utils.ExportHelper;
 import com.hpp.accountantpro.utils.PdfReportManager;
@@ -31,7 +31,7 @@ import java.util.List;
 
 public class PurchasesActivity extends AppCompatActivity {
 
-    private ActivitySalesBinding binding;
+    private ActivityPurchasesBinding binding;
     private PurchasesViewModel viewModel;
     private SalesPagerAdapter pagerAdapter;
     private List<InvoiceHeader> currentList = new ArrayList<>();
@@ -44,7 +44,7 @@ public class PurchasesActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        binding = ActivitySalesBinding.inflate(getLayoutInflater());
+        binding = ActivityPurchasesBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
         // 1. التحقق من الصلاحيات
@@ -58,7 +58,7 @@ public class PurchasesActivity extends AppCompatActivity {
         setupViewModel();
         setupViewPager();
 
-        binding.fabNewInvoice.setOnClickListener(v -> viewModel.createNewInvoice());
+        binding.fabAddPurchase.setOnClickListener(v -> viewModel.createNewInvoice());
     }
 
     private void setupToolbar() {

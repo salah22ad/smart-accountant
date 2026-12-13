@@ -51,7 +51,9 @@ public class LoginActivity extends AppCompatActivity {
         String passwordHash = SecurityHelper.hashPassword(password);
 
         // 2. طلب الدخول من قاعدة البيانات
-        viewModel.login(username, passwordHash).observe(this, user -> {
+        androidx.lifecycle.LiveData<User> loginLive = viewModel.login(username, passwordHash);
+        loginLive.removeObservers(this);
+        loginLive.observe(this, user -> {
             binding.progressBar.setVisibility(View.GONE);
             binding.btnLogin.setEnabled(true);
 

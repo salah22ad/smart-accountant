@@ -35,7 +35,7 @@ public class NotificationHelper {
     private static void saveAndPush(Context context, AppNotification notification) {
         // حفظ محلي
         Executors.newSingleThreadExecutor().execute(() -> {
-            // AppDatabase.getDatabase(context).notificationDao().insert(notification);
+            AppDatabase.getDatabase(context).notificationDao().insert(notification);
             // هنا يتم استدعاء دالة الإرسال للسيرفر (Firebase Cloud Functions)
             // sendToCloud(notification);
         });

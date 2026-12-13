@@ -7,14 +7,25 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
 import com.google.android.material.tabs.TabLayout;
 import com.hpp.accountantpro.R;
+import com.hpp.accountantpro.data.entities.Account;
+import com.hpp.accountantpro.data.entities.Box;
 import com.hpp.accountantpro.data.entities.Partner;
 import com.hpp.accountantpro.databinding.ActivityVoucherBinding;
+import java.util.ArrayList;
+import java.util.List;
 
 public class VoucherActivity extends AppCompatActivity {
 
     private ActivityVoucherBinding binding;
     private VoucherViewModel viewModel;
+
+    private String selectedBoxId = null;
     private String selectedPartnerId = null;
+    private String selectedAccountId = null;
+    private boolean isPartnerMode = true;
+
+    private List<Partner> partnersCache = new ArrayList<>();
+    private List<Account> accountsCache = new ArrayList<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -25,8 +36,8 @@ public class VoucherActivity extends AppCompatActivity {
         viewModel = new ViewModelProvider(this).get(VoucherViewModel.class);
 
         binding.toolbar.setNavigationOnClickListener(v -> finish());
+        binding.btnCancel.setOnClickListener(v -> finish());
 
-        // إعداد التابات (قبض / صرف)
         binding.tabLayout.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
             @Override
             public void onTabSelected(TabLayout.Tab tab) {
@@ -44,17 +55,43 @@ public class VoucherActivity extends AppCompatActivity {
             @Override public void onTabReselected(TabLayout.Tab tab) {}
         });
 
-        // تحميل العملاء
-        viewModel.getAllPartners().observe(this, partners -> {
-            ArrayAdapter<Partner> adapter = new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line, partners);
-            binding.actBeneficiary.setAdapter(adapter);
-            binding.actBeneficiary.setOnItemClickListener((parent, view, position, id) -> {
-                Partner p = adapter.getItem(position);
-                if (p != null) selectedPartnerId = p.id; // UUID String
-            });
+        viewModel.getAllBoxes().observe(this, boxes -> {
+            List<String> names = new ArrayList<>();
+            for (Box b : boxes) names.add(b.name);
+            binding.actBox.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line, names));
+            if (!boxes.isEmpty() && selectedBoxId == null) {
+                selectedBoxId = boxes.get(0).id;
+                binding.actBox.setText(boxes.get(0).name, false);
+            }
+            binding.actBox.setOnItemClickListener((parent, view, position, id) -> selectedBoxId = boxes.get(position).id);
         });
 
-        // مراقبة الرسائل
+        viewModel.getAllPartners().observe(this, partners -> {
+            partnersCache = partners != null ? partners : new ArrayList<>();
+            if (isPartnerMode) bindPartnersDropdown();
+        });
+
+        viewModel.getAllAccounts().observe(this, accounts -> {
+            accountsCache = accounts != null ? accounts : new ArrayList<>();
+            if (!isPartnerMode) bindAccountsDropdown();
+        });
+
+        binding.toggleBeneficiary.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
+            if (!isChecked) return;
+            selectedPartnerId = null;
+            selectedAccountId = null;
+            binding.actBeneficiary.setText("", false);
+            if (checkedId == R.id.btnSelectPartner) {
+                isPartnerMode = true;
+                binding.tilBeneficiary.setHint(getString(R.string.select_customer_supplier));
+                bindPartnersDropdown();
+            } else {
+                isPartnerMode = false;
+                binding.tilBeneficiary.setHint(getString(R.string.select_account));
+                bindAccountsDropdown();
+            }
+        });
+
         viewModel.getToastMessage().observe(this, msg -> {
             Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
             if (getString(R.string.msg_saved_successfully).equals(msg)) finish();
@@ -63,22 +100,53 @@ public class VoucherActivity extends AppCompatActivity {
         binding.btnSave.setOnClickListener(v -> save());
     }
 
+    private void bindPartnersDropdown() {
+        ArrayAdapter<Partner> adapter = new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line, partnersCache);
+        binding.actBeneficiary.setAdapter(adapter);
+        binding.actBeneficiary.setOnItemClickListener((parent, view, position, id) -> {
+            Partner p = adapter.getItem(position);
+            if (p != null) {
+                selectedPartnerId = p.id;
+                selectedAccountId = null;
+            }
+        });
+    }
+
+    private void bindAccountsDropdown() {
+        ArrayAdapter<Account> adapter = new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line, accountsCache);
+        binding.actBeneficiary.setAdapter(adapter);
+        binding.actBeneficiary.setOnItemClickListener((parent, view, position, id) -> {
+            Account a = adapter.getItem(position);
+            if (a != null) {
+                selectedAccountId = a.id;
+                selectedPartnerId = null;
+            }
+        });
+    }
+
     private void save() {
-        String amountStr = binding.etAmount.getText().toString();
+        String amountStr = binding.etAmount.getText() != null ? binding.etAmount.getText().toString().trim() : "";
         if (amountStr.isEmpty()) {
             binding.etAmount.setError(getString(R.string.err_required));
             return;
         }
+        double amount;
+        try {
+            amount = Double.parseDouble(amountStr);
+        } catch (NumberFormatException e) {
+            binding.etAmount.setError(getString(R.string.err_invalid_amount));
+            return;
+        }
+        if (amount <= 0) {
+            binding.etAmount.setError(getString(R.string.err_invalid_amount));
+            return;
+        }
+        if (selectedBoxId == null) {
+            Toast.makeText(this, getString(R.string.err_select_box), Toast.LENGTH_SHORT).show();
+            return;
+        }
 
-        // ملاحظة: نحتاج ID الصندوق، هنا نفترض صندوق افتراضي أو يتم اختياره من قائمة
-        String boxId = null; // يجب جلبه من Spinner الصناديق
-
-        viewModel.saveVoucher(
-                Double.parseDouble(amountStr),
-                boxId,
-                selectedPartnerId,
-                null, // AccountID (للمصاريف العامة)
-                binding.etDescription.getText().toString()
-        );
+        String desc = binding.etDescription.getText() != null ? binding.etDescription.getText().toString().trim() : "";
+        viewModel.saveVoucher(amount, selectedBoxId, selectedPartnerId, selectedAccountId, desc);
     }
 }

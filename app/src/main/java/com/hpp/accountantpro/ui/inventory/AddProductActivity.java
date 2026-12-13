@@ -46,6 +46,8 @@ public class AddProductActivity extends AppCompatActivity {
     private Long selectedExpiryDate = null;
     private boolean isEditMode = false;
     private Product currentProduct;
+    private String selectedStoreId = null;
+    private String selectedSupplierId = null;
     private Uri photoURI; // لحفظ مسار الصورة الملتقطة بالكاميرا
 
     // نتيجة التقاط صورة بالكاميرا
@@ -54,7 +56,7 @@ public class AddProductActivity extends AppCompatActivity {
             success -> {
                 if (success) {
                     binding.ivProductImage.setImageURI(photoURI);
-                    // viewModel.setImagePath(photoURI.toString());
+                    selectedImagePath = photoURI != null ? photoURI.toString() : null;
                 }
             }
     );
@@ -65,7 +67,8 @@ public class AddProductActivity extends AppCompatActivity {
             uri -> {
                 if (uri != null) {
                     binding.ivProductImage.setImageURI(uri);
-                    photoURI = uri; // تحديث المسار
+                    photoURI = uri;
+                    selectedImagePath = uri.toString();
                 }
             }
     );
@@ -155,7 +158,12 @@ public class AddProductActivity extends AppCompatActivity {
             for (Store s : stores) names.add(s.name);
 
             ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line, names);
-            binding.actStore.setAdapter(adapter); // تأكد أن الـ ID في XML هو actStore
+            binding.actStore.setAdapter(adapter);
+            if (!stores.isEmpty() && selectedStoreId == null) {
+                selectedStoreId = stores.get(0).id;
+                binding.actStore.setText(stores.get(0).name, false);
+            }
+            binding.actStore.setOnItemClickListener((parent, v, pos, id) -> selectedStoreId = stores.get(pos).id);
         });
 
         // ب. الموردين
@@ -165,6 +173,7 @@ public class AddProductActivity extends AppCompatActivity {
 
             ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line, names);
             binding.actSupplier.setAdapter(adapter);
+            binding.actSupplier.setOnItemClickListener((parent, v, pos, id) -> selectedSupplierId = suppliers.get(pos).id);
         });
     }
 
@@ -282,7 +291,9 @@ public class AddProductActivity extends AppCompatActivity {
         String defaultStoreId = "MAIN_STORE_UUID"; // مؤقتاً أو يتم جلبه من PrefsManager
 
 //        viewModel.saveProduct(product, openingStock, defaultStoreId);
-        viewModel.saveOrUpdateProduct(currentProduct, openingStock, "DEFAULT_STORE_ID", isEditMode);
+        currentProduct.defaultStoreId = selectedStoreId;
+        currentProduct.defaultSupplierId = selectedSupplierId;
+        viewModel.saveOrUpdateProduct(currentProduct, openingStock, selectedStoreId != null ? selectedStoreId : "DEFAULT_STORE_ID", isEditMode);
     }
 
     private void observeViewModel() {

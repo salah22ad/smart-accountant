@@ -168,8 +168,8 @@ public class MainViewModel extends AndroidViewModel {
         List<StatsCardAdapter.StatsCardData> current = statsCardsData.getValue();
         if (current == null) return;
 
-        if (current.size() > 0) current.get(0).value = sales;
-        if (current.size() > 1) current.get(1).value = profit;
+        if (current.size() > 0) current.get(0).value = sales != null ? sales : 0.0;
+        if (current.size() > 1) current.get(1).value = profit != null ? profit : 0.0;
         if (current.size() > 2) current.get(2).value = lowStock != null ? lowStock : 0;
         if (current.size() > 3) current.get(3).value = orders != null ? orders : 0;
         if (current.size() > 4) current.get(4).value = cashBalance != null ? cashBalance : 0;

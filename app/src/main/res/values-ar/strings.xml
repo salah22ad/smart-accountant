@@ -624,4 +624,12 @@
     <string name="time_minutes_ago">منذ %d دقيقة</string>
     <string name="time_hours_ago">منذ %d ساعة</string>
     <string name="time_days_ago">منذ %d يوم</string>
+
+    <!-- Added in Step 1.4b -->
+    <string name="print_settings_desc">الطابعة الحرارية وحجم الورق والترويسة ورمز QR</string>
+    <string name="users_management_desc">إضافة المستخدمين والأدوار والصلاحيات التفصيلية</string>
+    <string name="subscription_plans_desc">إدارة مميزات النسخة الاحترافية وتفعيل المزامنة</string>
+    <string name="select_account">اختر الحساب</string>
+    <string name="err_select_box">يرجى اختيار الصندوق</string>
+    <string name="err_invalid_amount">يرجى إدخال مبلغ صحيح</string>
 </resources>

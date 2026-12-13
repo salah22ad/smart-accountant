@@ -57,7 +57,7 @@
         android:layout_gravity="bottom|end"
         android:layout_margin="16dp"
         android:text="@string/new_item"
-        android:icon="@drawable/ic_add"
+        app:icon="@drawable/ic_add"
         android:backgroundTint="@color/primary_color"
         android:textColor="@android:color/white"
         app:iconTint="@android:color/white" />

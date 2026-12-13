@@ -31,7 +31,7 @@
         android:layout_gravity="bottom|end"
         android:layout_margin="16dp"
         android:text="@string/new_user"
-        android:icon="@drawable/ic_add"
+        app:icon="@drawable/ic_add"
         android:backgroundTint="?attr/colorPrimary"/>
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

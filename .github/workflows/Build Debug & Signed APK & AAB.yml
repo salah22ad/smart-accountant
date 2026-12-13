@@ -143,19 +143,12 @@ jobs:
             FB_CLIENT_TOKEN=`grep -oP 'name="facebook_client_token"[^>]*>\K[^<]+' app/src/main/res/values/strings.xml | head -n 1`
           fi
 
-          if [ -z "$FB_APP_ID" ] || [ -z "$FB_CLIENT_TOKEN" ]; then
-            echo "❌ خطأ حرج: قيم FACEBOOK_APP_ID أو FACEBOOK_CLIENT_TOKEN مفقودة!" | tee -a build_logs/build_full.log
-            echo "💡 أضف FACEBOOK_APP_ID و FACEBOOK_CLIENT_TOKEN في GitHub Secrets (انسخهما من ملف local.properties في الويندوز)." | tee -a build_logs/build_full.log
-            echo "BUILD_FAILED=true" >> $GITHUB_ENV
-            exit 1
-          fi
-
           {
             echo "sdk.dir=${ANDROID_HOME}"
-            echo "FACEBOOK_APP_ID=${FB_APP_ID}"
-            echo "FACEBOOK_CLIENT_TOKEN=${FB_CLIENT_TOKEN}"
+            if [ -n "$FB_APP_ID" ]; then echo "FACEBOOK_APP_ID=${FB_APP_ID}"; fi
+            if [ -n "$FB_CLIENT_TOKEN" ]; then echo "FACEBOOK_CLIENT_TOKEN=${FB_CLIENT_TOKEN}"; fi
           } > local.properties
-          echo "✅ تم حقن FACEBOOK_APP_ID و FACEBOOK_CLIENT_TOKEN في local.properties بنجاح." | tee -a build_logs/build_full.log
+          echo "✅ تم تجهيز local.properties بنجاح." | tee -a build_logs/build_full.log
 
           SDKMANAGER=`find "$ANDROID_HOME/cmdline-tools" -name "sdkmanager" | sort -V | tail -n 1`
           if [ -z "$SDKMANAGER" ]; then
@@ -436,8 +429,8 @@ jobs:
                       return ".".join(parts[:5]) if len(parts) >= 5 else ".".join(parts[:4])
                   if parts[1] == "google" and parts[2] in ("firebase", "api", "crypto", "common"):
                       return ".".join(parts[:4])
-                  if parts[1] == "hpp" and parts[2] == "daftree":
-                      return "com.hpp.daftree"
+                  if parts[1] == "hpp" and parts[2] == "accountantpro":
+                      return "com.hpp.accountantpro"
                   return ".".join(parts[:3])
               return ".".join(parts[:3]) if len(parts) >= 3 else ".".join(parts[:2])
 
@@ -701,7 +694,7 @@ jobs:
           fi
 
           cp -f build_logs/*.log build_logs/*.txt aab_diagnostics_package/logs/ 2>/dev/null || true
-          zip -r "build_logs/mikrotik-archive-aab-diagnostics-${APP_VERSION}-${{ github.run_number }}.zip" aab_diagnostics_package/ || true
+          zip -r "build_logs/smart-accountant-aab-diagnostics-${APP_VERSION}-${{ github.run_number }}.zip" aab_diagnostics_package/ || true
 
       # 9-ب. ملخص الأخطاء
       - name: Publish Clean Error & Warning Summary to Job Summary
@@ -784,11 +777,11 @@ jobs:
         if: ${{ env.BUILD_FAILED == 'true' || failure() }}
         uses: actions/upload-artifact@v4
         with:
-          name: mikrotik-archive-${{ env.SELECTED_TYPE }}-errors-${{ env.APP_VERSION }}-${{ github.run_number }}
+          name: smart-accountant-${{ env.SELECTED_TYPE }}-errors-${{ env.APP_VERSION }}-${{ github.run_number }}
           path: |
             build_logs/error_summary.log
             build_logs/build_full.log
-            build_logs/mikrotik-archive-aab-diagnostics-${{ env.APP_VERSION }}-${{ github.run_number }}.zip
+            build_logs/smart-accountant-aab-diagnostics-${{ env.APP_VERSION }}-${{ github.run_number }}.zip
             app/build/outputs/mapping/release/*
             app/build/reports/**
             build/reports/**
@@ -807,7 +800,7 @@ jobs:
         if: ${{ success() && env.SELECTED_TYPE == 'debug' }}
         uses: actions/upload-artifact@v4
         with:
-          name: mikrotik-archive-debug-${{ env.APP_VERSION }}-${{ github.run_number }}
+          name: smart-accountant-debug-${{ env.APP_VERSION }}-${{ github.run_number }}
           path: |
             app/build/outputs/apk/debug/*.apk
             build_logs/build_full.log
@@ -819,7 +812,7 @@ jobs:
         if: ${{ success() && (env.SELECTED_TYPE == 'apk' || env.SELECTED_TYPE == 'both') }}
         uses: actions/upload-artifact@v4
         with:
-          name: mikrotik-archive-apk-${{ env.APP_VERSION }}-${{ github.run_number }}
+          name: smart-accountant-apk-${{ env.APP_VERSION }}-${{ github.run_number }}
           path: |
             app/build/outputs/apk/release/*.apk
             build_logs/build_full.log
@@ -831,7 +824,7 @@ jobs:
         if: ${{ success() && (env.SELECTED_TYPE == 'aab' || env.SELECTED_TYPE == 'both') }}
         uses: actions/upload-artifact@v4
         with:
-          name: mikrotik-archive-aab-${{ env.APP_VERSION }}-${{ github.run_number }}
+          name: smart-accountant-aab-${{ env.APP_VERSION }}-${{ github.run_number }}
           path: |
             app/build/outputs/bundle/release/*.aab
             build_logs/native-debug-symbols-${{ env.APP_VERSION }}.zip
@@ -887,7 +880,7 @@ jobs:
           set -e
           mkdir -p /tmp/new_release_files
 
-          DIAG_ZIP="build_logs/mikrotik-archive-aab-diagnostics-${APP_VERSION}-${{ github.run_number }}.zip"
+          DIAG_ZIP="build_logs/smart-accountant-aab-diagnostics-${APP_VERSION}-${{ github.run_number }}.zip"
           if [ -f "$DIAG_ZIP" ]; then
             mkdir -p /tmp/diagnostics_extracted
             unzip -o "$DIAG_ZIP" -d /tmp/diagnostics_extracted > /dev/null 2>&1 || true
@@ -900,7 +893,7 @@ jobs:
           # ✅ نسخ Debug APK باسم واضح
           for f in app/build/outputs/apk/debug/*.apk; do
             if [ -f "$f" ]; then
-              cp -f "$f" "/tmp/new_release_files/Daftree-debug-v${APP_VERSION}.apk"
+              cp -f "$f" "/tmp/new_release_files/SmartAccountant-debug-v${APP_VERSION}.apk"
             fi
           done
 
@@ -913,7 +906,7 @@ jobs:
 
           for f in app/build/outputs/bundle/release/*.aab; do
             if [ -f "$f" ]; then
-              cp -f "$f" "/tmp/new_release_files/MySmartWallet-v${APP_VERSION}.aab"
+              cp -f "$f" "/tmp/new_release_files/SmartAccountant-v${APP_VERSION}.aab"
             fi
           done
 

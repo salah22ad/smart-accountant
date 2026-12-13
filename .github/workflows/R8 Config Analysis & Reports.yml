@@ -267,8 +267,8 @@ jobs:
                       return ".".join(parts[:5]) if len(parts) >= 5 else ".".join(parts[:4])
                   if parts[1] == "google" and parts[2] in ("firebase", "api", "crypto", "common"):
                       return ".".join(parts[:4])
-                  if parts[1] == "hpp" and parts[2] == "daftree":
-                      return "com.hpp.daftree"
+                  if parts[1] == "hpp" and parts[2] == "accountantpro":
+                      return "com.hpp.accountantpro"
                   return ".".join(parts[:3])
               return ".".join(parts[:3]) if len(parts) >= 3 else ".".join(parts[:2])
 
