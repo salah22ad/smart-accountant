@@ -179,4 +179,31 @@
     <!-- ألوان عنصر التنقل السفلي -->
 
     <!-- ألوان الـ Switch -->
+
+    <!-- ========================================= -->
+    <!-- ألوان الكارد العائم والألوان الدلالية للأيقونات -->
+    <!-- ========================================= -->
+    <color name="floating_bar_bg">#FFFFFF</color>
+    <color name="floating_bar_stroke">#E0E7E5</color>
+    <color name="card_surface_bg">#FFFFFF</color>
+    <color name="card_stroke_color">#E5E7EB</color>
+    <color name="table_header_bg">#EEF3F1</color>
+    <color name="soft_highlight_bg">#E8F5E9</color>
+
+    <!-- ألوان دلالية موحدة للأيقونات حسب منطق القسم -->
+    <color name="icon_sales">#2E7D32</color>
+    <color name="icon_purchases">#1565C0</color>
+    <color name="icon_inventory">#E65100</color>
+    <color name="icon_finance">#006C50</color>
+    <color name="icon_accounts">#00838F</color>
+    <color name="icon_partners">#5E35B1</color>
+    <color name="icon_reports">#1976D2</color>
+    <color name="icon_settings">#546E7A</color>
+    <color name="icon_users">#3949AB</color>
+    <color name="icon_print">#0277BD</color>
+    <color name="icon_language">#00897B</color>
+    <color name="icon_theme">#F9A825</color>
+    <color name="icon_danger">#C62828</color>
+    <color name="icon_success">#2E7D32</color>
+    <color name="icon_warning">#EF6C00</color>
 </resources>

@@ -1,0 +1,258 @@
+package com.hpp.accountantpro.ui.base;
+
+import android.app.Activity;
+import android.content.Context;
+import android.content.res.Configuration;
+import android.os.Bundle;
+import android.view.View;
+import android.view.ViewGroup;
+
+import androidx.activity.EdgeToEdge;
+import androidx.annotation.DrawableRes;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.app.AppCompatDelegate;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+
+import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.hpp.accountantpro.R;
+import com.hpp.accountantpro.utils.PrefsManager;
+
+import java.util.Locale;
+
+/**
+ * الكلاس الأساسي المشترك لجميع شاشات التطبيق (BasicActivity).
+ * يتولى بشكل مركزي:
+ * 1. دعم Edge-to-Edge الحقيقي وتوزيع حواف النظام بدون أي APIs متوقفة.
+ * 2. إدارة الكارد العائم الثابت بالأعلى (بديل AppBarLayout).
+ * 3. تبديل اللغة (العربية / الإنجليزية / تلقائي) مع ضبط اتجاه RTL/LTR.
+ * 4. تبديل الوضع (فاتح / داكن / تلقائي حسب النظام).
+ */
+public abstract class BasicActivity extends AppCompatActivity {
+
+    public static final String LANG_SYSTEM = "system";
+    public static final String LANG_AR = "ar";
+    public static final String LANG_EN = "en";
+
+    public static final int THEME_SYSTEM = 0;
+    public static final int THEME_LIGHT = 1;
+    public static final int THEME_DARK = 2;
+
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(wrapContextWithLanguage(newBase));
+    }
+
+    @Override
+    protected void onCreate(@Nullable Bundle savedInstanceState) {
+        applySavedThemeMode(this);
+        super.onCreate(savedInstanceState);
+        EdgeToEdge.enable(this);
+    }
+
+    /**
+     * ربط حواف الشاشة (Edge-to-Edge) بالكارد العائم العلوي وحاوية المحتوى السفلية.
+     */
+    protected void setupEdgeToEdge(@NonNull View rootView, @Nullable View floatingTopBar, @Nullable View bottomInsetView) {
+        final int topBaseMargin = getTopMargin(floatingTopBar);
+        final int rootBaseTop = rootView.getPaddingTop();
+        final int rootBaseLeft = rootView.getPaddingLeft();
+        final int rootBaseRight = rootView.getPaddingRight();
+        final int rootBaseBottom = rootView.getPaddingBottom();
+
+        final int bottomBasePad = bottomInsetView != null ? bottomInsetView.getPaddingBottom() : rootBaseBottom;
+
+        ViewCompat.setOnApplyWindowInsetsListener(rootView, (v, windowInsets) -> {
+            Insets sysBars = windowInsets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
+            );
+            Insets ime = windowInsets.getInsets(WindowInsetsCompat.Type.ime());
+            int effectiveBottom = Math.max(sysBars.bottom, ime.bottom);
+
+            if (floatingTopBar != null) {
+                ViewGroup.LayoutParams lp = floatingTopBar.getLayoutParams();
+                if (lp instanceof ViewGroup.MarginLayoutParams) {
+                    ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
+                    mlp.topMargin = topBaseMargin + sysBars.top;
+                    floatingTopBar.setLayoutParams(mlp);
+                } else {
+                    floatingTopBar.setPadding(
+                            floatingTopBar.getPaddingLeft(),
+                            sysBars.top,
+                            floatingTopBar.getPaddingRight(),
+                            floatingTopBar.getPaddingBottom()
+                    );
+                }
+                v.setPadding(rootBaseLeft + sysBars.left, rootBaseTop, rootBaseRight + sysBars.right,
+                        bottomInsetView == null ? rootBaseBottom + effectiveBottom : rootBaseBottom);
+            } else {
+                v.setPadding(rootBaseLeft + sysBars.left, rootBaseTop + sysBars.top,
+                        rootBaseRight + sysBars.right,
+                        bottomInsetView == null ? rootBaseBottom + effectiveBottom : rootBaseBottom);
+            }
+
+            if (bottomInsetView != null) {
+                bottomInsetView.setPadding(
+                        bottomInsetView.getPaddingLeft(),
+                        bottomInsetView.getPaddingTop(),
+                        bottomInsetView.getPaddingRight(),
+                        bottomBasePad + effectiveBottom
+                );
+            }
+
+            return windowInsets;
+        });
+        ViewCompat.requestApplyInsets(rootView);
+    }
+
+    private int getTopMargin(@Nullable View view) {
+        if (view != null && view.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+            return ((ViewGroup.MarginLayoutParams) view.getLayoutParams()).topMargin;
+        }
+        return 0;
+    }
+
+    /**
+     * تهيئة الكارد العائم الثابت بالأعلى بشكل موحد لجميع الشاشات.
+     */
+    protected void initFloatingToolbar(@NonNull View rootView,
+                                       @NonNull View floatingCard,
+                                       @NonNull MaterialToolbar toolbar,
+                                       @NonNull String title,
+                                       @DrawableRes int navIconRes,
+                                       @Nullable View.OnClickListener navClickListener) {
+        initFloatingToolbar(rootView, floatingCard, null, toolbar, title, navIconRes, navClickListener);
+    }
+
+    protected void initFloatingToolbar(@NonNull View rootView,
+                                       @NonNull View floatingCard,
+                                       @Nullable View bottomInsetView,
+                                       @NonNull MaterialToolbar toolbar,
+                                       @NonNull String title,
+                                       @DrawableRes int navIconRes,
+                                       @Nullable View.OnClickListener navClickListener) {
+        toolbar.setTitle(title);
+        if (navIconRes != 0) {
+            toolbar.setNavigationIcon(navIconRes);
+        }
+        setSupportActionBar(toolbar);
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().setTitle(title);
+        }
+        if (navClickListener != null) {
+            toolbar.setNavigationOnClickListener(navClickListener);
+        } else {
+            toolbar.setNavigationOnClickListener(v -> finish());
+        }
+        setupEdgeToEdge(rootView, floatingCard, bottomInsetView);
+    }
+
+    // =========================================================================
+    // إدارة اللغة (عربي / إنجليزي / تلقائي)
+    // =========================================================================
+
+    public static Context wrapContextWithLanguage(Context base) {
+        String lang = PrefsManager.getInstance(base).getString(PrefsManager.KEY_APP_LANGUAGE, LANG_SYSTEM);
+        if (lang == null || lang.isEmpty() || LANG_SYSTEM.equals(lang)) {
+            return base;
+        }
+        Locale locale = new Locale(lang);
+        Locale.setDefault(locale);
+        Configuration config = new Configuration(base.getResources().getConfiguration());
+        config.setLocale(locale);
+        config.setLayoutDirection(locale);
+        return base.createConfigurationContext(config);
+    }
+
+    public static String getSavedLanguage(Context context) {
+        return PrefsManager.getInstance(context).getString(PrefsManager.KEY_APP_LANGUAGE, LANG_SYSTEM);
+    }
+
+    public static void setAppLanguage(@NonNull Activity activity, @NonNull String langCode) {
+        PrefsManager.getInstance(activity).saveString(PrefsManager.KEY_APP_LANGUAGE, langCode);
+        activity.recreate();
+    }
+
+    public void showLanguagePickerDialog() {
+        String[] labels = {
+                getString(R.string.lang_system),
+                getString(R.string.lang_arabic),
+                getString(R.string.lang_english)
+        };
+        String[] codes = {LANG_SYSTEM, LANG_AR, LANG_EN};
+        String current = getSavedLanguage(this);
+        int checked = 0;
+        for (int i = 0; i < codes.length; i++) {
+            if (codes[i].equals(current)) {
+                checked = i;
+                break;
+            }
+        }
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.app_language)
+                .setIcon(R.drawable.ic_language)
+                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+                    dialog.dismiss();
+                    if (!codes[which].equals(current)) {
+                        setAppLanguage(this, codes[which]);
+                    }
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    // =========================================================================
+    // إدارة الوضع (فاتح / داكن / تلقائي)
+    // =========================================================================
+
+    public static int getSavedThemeMode(Context context) {
+        return PrefsManager.getInstance(context).getInt(PrefsManager.KEY_THEME_MODE, THEME_SYSTEM);
+    }
+
+    public static void applySavedThemeMode(Context context) {
+        applyThemeModeValue(getSavedThemeMode(context));
+    }
+
+    public static void setThemeMode(Context context, int mode) {
+        PrefsManager.getInstance(context).saveInt(PrefsManager.KEY_THEME_MODE, mode);
+        applyThemeModeValue(mode);
+    }
+
+    private static void applyThemeModeValue(int mode) {
+        int nightMode;
+        if (mode == THEME_LIGHT) {
+            nightMode = AppCompatDelegate.MODE_NIGHT_NO;
+        } else if (mode == THEME_DARK) {
+            nightMode = AppCompatDelegate.MODE_NIGHT_YES;
+        } else {
+            nightMode = AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM;
+        }
+        if (AppCompatDelegate.getDefaultNightMode() != nightMode) {
+            AppCompatDelegate.setDefaultNightMode(nightMode);
+        }
+    }
+
+    public void showThemePickerDialog() {
+        String[] labels = {
+                getString(R.string.theme_system),
+                getString(R.string.theme_light),
+                getString(R.string.theme_dark)
+        };
+        int current = getSavedThemeMode(this);
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.app_theme)
+                .setIcon(R.drawable.ic_theme)
+                .setSingleChoiceItems(labels, current, (dialog, which) -> {
+                    dialog.dismiss();
+                    if (which != current) {
+                        setThemeMode(this, which);
+                    }
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+}

@@ -1,7 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
     <style name="Base.Theme.AccountantPro" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your dark theme here. -->
-        <!-- <item name="colorPrimary">@color/my_dark_primary</item> -->
+        <item name="colorPrimary">@color/primary_color</item>
+        <item name="colorPrimaryVariant">@color/primary_dark_color</item>
+        <item name="colorOnPrimary">@color/colorOnPrimary</item>
+
+        <item name="colorSecondary">@color/secondary_color</item>
+        <item name="colorSecondaryVariant">@color/accent_color</item>
+        <item name="colorOnSecondary">@color/colorOnSecondary</item>
+
+        <item name="colorError">@color/error_color</item>
+        <item name="colorOnError">@color/colorOnPrimary</item>
+
+        <item name="colorSurface">@color/surface_color</item>
+        <item name="android:colorBackground">@color/background_color</item>
+        <item name="android:windowBackground">@color/background_color</item>
+        <item name="colorOnSurface">@color/primary_text_color</item>
+        <item name="colorOnBackground">@color/primary_text_color</item>
+
+        <item name="android:fontFamily">@font/cairo</item>
+        <item name="fontFamily">@font/cairo</item>
+
+        <item name="textInputStyle">@style/Widget.AccountantPro.TextInputLayout</item>
+        <item name="materialCardViewStyle">@style/Widget.AccountantPro.CardView</item>
+        <item name="materialButtonStyle">@style/Widget.AccountantPro.Button</item>
+        <item name="bottomNavigationStyle">@style/Widget.AccountantPro.BottomNavigationView</item>
     </style>
 </resources>

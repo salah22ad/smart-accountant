@@ -632,4 +632,18 @@
     <string name="select_account">Select Account</string>
     <string name="err_select_box">Please select a cash box</string>
     <string name="err_invalid_amount">Please enter a valid amount</string>
+
+    <!-- Added in Step 1.5a (Language & Theme & Floating Bar) -->
+    <string name="app_language">App Language</string>
+    <string name="app_language_desc">Switch between Arabic &amp; English</string>
+    <string name="lang_system">System Default</string>
+    <string name="lang_arabic">Arabic (العربية)</string>
+    <string name="lang_english">English</string>
+    <string name="app_theme">Appearance &amp; Theme</string>
+    <string name="app_theme_desc">Switch between Light, Dark &amp; System modes</string>
+    <string name="theme_system">System Default</string>
+    <string name="theme_light">Light Mode</string>
+    <string name="theme_dark">Dark Mode</string>
+    <string name="nav_back">Back</string>
+    <string name="nav_menu">Menu</string>
 </resources>

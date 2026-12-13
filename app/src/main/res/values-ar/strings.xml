@@ -632,4 +632,18 @@
     <string name="select_account">اختر الحساب</string>
     <string name="err_select_box">يرجى اختيار الصندوق</string>
     <string name="err_invalid_amount">يرجى إدخال مبلغ صحيح</string>
+
+    <!-- Added in Step 1.5a (Language & Theme & Floating Bar) -->
+    <string name="app_language">لغة التطبيق</string>
+    <string name="app_language_desc">التبديل بين اللغة العربية والإنجليزية</string>
+    <string name="lang_system">تلقائي (لغة الجهاز)</string>
+    <string name="lang_arabic">العربية</string>
+    <string name="lang_english">الإنجليزية (English)</string>
+    <string name="app_theme">المظهر والوضع</string>
+    <string name="app_theme_desc">التبديل بين الوضع الفاتح والداكن والتلقائي</string>
+    <string name="theme_system">تلقائي (حسب النظام)</string>
+    <string name="theme_light">الوضع الفاتح</string>
+    <string name="theme_dark">الوضع الداكن</string>
+    <string name="nav_back">رجوع</string>
+    <string name="nav_menu">القائمة</string>
 </resources>

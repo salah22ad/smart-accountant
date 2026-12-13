@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ألوان العلامة في الوضع الداكن (تباين مريح للعين) -->
+    <color name="primary_color">#4DB6AC</color>
+    <color name="primary_light_color">#1B3A34</color>
+    <color name="primary_dark_color">#004A35</color>
+    <color name="colorPrimary">#4DB6AC</color>
+    <color name="colorPrimaryDark">#004A35</color>
+    <color name="colorPrimaryLight">#1B3A34</color>
+    <color name="colorOnPrimary">#00251C</color>
+
+    <!-- خلفيات وأسطح الوضع الداكن -->
+    <color name="background_color">#111413</color>
+    <color name="surface_color">#1B201E</color>
+    <color name="colorBackground">#111413</color>
+    <color name="colorSurface">#1B201E</color>
+    <color name="colorOnSurface">#E6ECEA</color>
+    <color name="colorOnBackground">#E6ECEA</color>
+
+    <!-- النصوص والفواصل -->
+    <color name="primary_text_color">#E6ECEA</color>
+    <color name="secondary_text_color">#9FA9A6</color>
+    <color name="textSecondary">#9FA9A6</color>
+    <color name="textDisabled">#6B7572</color>
+    <color name="navigation_item_color">#D8E2DF</color>
+    <color name="tab_unselected_color">#9FA9A6</color>
+    <color name="divider_color">#2A312F</color>
+
+    <!-- الكارد العائم والبطاقات -->
+    <color name="floating_bar_bg">#1E2523</color>
+    <color name="floating_bar_stroke">#2E3A37</color>
+    <color name="card_surface_bg">#1B201E</color>
+    <color name="card_stroke_color">#2A3330</color>
+    <color name="table_header_bg">#222A27</color>
+    <color name="soft_highlight_bg">#163029</color>
+    <color name="cartItemBackground">#1B201E</color>
+    <color name="cartItemSelected">#1A2E3B</color>
+    <color name="rippleColor">#33FFFFFF</color>
+
+    <!-- ألوان دلالية متوافقة مع الخلفيات الداكنة -->
+    <color name="icon_sales">#66BB6A</color>
+    <color name="icon_purchases">#64B5F6</color>
+    <color name="icon_inventory">#FFB74D</color>
+    <color name="icon_finance">#4DB6AC</color>
+    <color name="icon_accounts">#4DD0E1</color>
+    <color name="icon_partners">#B39DDB</color>
+    <color name="icon_reports">#64B5F6</color>
+    <color name="icon_settings">#90A4AE</color>
+    <color name="icon_users">#9FA8DA</color>
+    <color name="icon_print">#4FC3F7</color>
+    <color name="icon_language">#4DB6AC</color>
+    <color name="icon_theme">#FFD54F</color>
+    <color name="icon_danger">#EF5350</color>
+    <color name="icon_success">#66BB6A</color>
+    <color name="icon_warning">#FFA726</color>
+</resources>

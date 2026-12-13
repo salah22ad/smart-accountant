@@ -62,6 +62,8 @@ public class PrefsManager {
 
     // --- مفاتيح النظام والمزامنة ---
     public static final String KEY_DEFAULT_BOX_ID = "default_box_id";
+    public static final String KEY_APP_LANGUAGE = "app_language"; // system, ar, en
+    public static final String KEY_THEME_MODE = "theme_mode";     // 0=System, 1=Light, 2=Dark
     public static final String KEY_LOCAL_SERVER_IP = "local_server_ip";
     public static final String KEY_ENABLE_CLOUD_SYNC = "enable_cloud_sync";
     public static final String KEY_ENABLE_LOCAL_SYNC = "enable_local_sync";

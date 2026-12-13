@@ -1,97 +1,61 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- ========================================= -->
-    <!-- الثيم الأساسي للتطبيق -->
-    <!-- ========================================= -->
+    <!-- الثيم الأساسي (Edge-to-Edge خالٍ من statusBarColor / navigationBarColor) -->
     <style name="Base.Theme.AccountantPro" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- الألوان الأساسية -->
         <item name="colorPrimary">@color/primary_color</item>
         <item name="colorPrimaryVariant">@color/primary_dark_color</item>
         <item name="colorOnPrimary">@color/colorOnPrimary</item>
 
-        <!-- اللون الثانوي -->
         <item name="colorSecondary">@color/secondary_color</item>
         <item name="colorSecondaryVariant">@color/accent_color</item>
         <item name="colorOnSecondary">@color/colorOnSecondary</item>
 
-        <!-- ألوان الحالة -->
         <item name="colorError">@color/error_color</item>
         <item name="colorOnError">@color/colorOnPrimary</item>
 
-        <!-- ألوان السطح والخلفية -->
         <item name="colorSurface">@color/surface_color</item>
         <item name="android:colorBackground">@color/background_color</item>
+        <item name="android:windowBackground">@color/background_color</item>
         <item name="colorOnSurface">@color/primary_text_color</item>
         <item name="colorOnBackground">@color/primary_text_color</item>
 
-        <!-- خصائص شريط الحالة -->
-        <item name="android:statusBarColor">@color/primary_dark_color</item>
-        <item name="android:navigationBarColor">@color/surface_color</item>
-        <item name="android:windowLightStatusBar" tools:targetApi="m">false</item>
-
-        <!-- نمط الخط -->
         <item name="android:fontFamily">@font/cairo</item>
         <item name="fontFamily">@font/cairo</item>
 
-        <!-- ألوان TextInputLayout -->
         <item name="textInputStyle">@style/Widget.AccountantPro.TextInputLayout</item>
-
-        <!-- نمط البطاقات -->
         <item name="materialCardViewStyle">@style/Widget.AccountantPro.CardView</item>
-
-        <!-- نمط الأزرار -->
         <item name="materialButtonStyle">@style/Widget.AccountantPro.Button</item>
-
-        <!-- نمط BottomNavigationView -->
         <item name="bottomNavigationStyle">@style/Widget.AccountantPro.BottomNavigationView</item>
     </style>
 
     <style name="Theme.AccountantPro" parent="Base.Theme.AccountantPro" />
 
-    <!-- ========================================= -->
-    <!-- ثيم الشاشة الكاملة بدون شريط عنوان -->
-    <!-- ========================================= -->
-    <style name="Theme.AccountantPro.NoActionBar">
+    <style name="Theme.AccountantPro.NoActionBar" parent="Base.Theme.AccountantPro">
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
     </style>
 
-    <!-- ========================================= -->
-    <!-- ثيم شاشة الدخول -->
-    <!-- ========================================= -->
     <style name="Theme.AccountantPro.Login" parent="Base.Theme.AccountantPro">
         <item name="android:windowBackground">@color/background_color</item>
     </style>
 
-    <!-- ========================================= -->
-    <!-- شكل حواف الشاشة العلوية -->
-    <!-- ========================================= -->
     <style name="ShapeAppearance.Material3.Corner.Top" parent="">
         <item name="cornerFamily">rounded</item>
         <item name="cornerSizeTopLeft">28dp</item>
         <item name="cornerSizeTopRight">28dp</item>
     </style>
 
-    <!-- ========================================= -->
-    <!-- شكل حواف دائرية متوسطة -->
-    <!-- ========================================= -->
     <style name="ShapeAppearance.AccountantPro.MediumComponent" parent="ShapeAppearance.Material3.MediumComponent">
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">12dp</item>
     </style>
 
-    <!-- ========================================= -->
-    <!-- شكل حواف صغيرة -->
-    <!-- ========================================= -->
     <style name="ShapeAppearance.AccountantPro.SmallComponent" parent="ShapeAppearance.Material3.SmallComponent">
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">8dp</item>
     </style>
 
-    <!-- ========================================= -->
-    <!-- شكل حواف كبيرة للبطاقات -->
-    <!-- ========================================= -->
     <style name="ShapeAppearance.AccountantPro.LargeComponent" parent="ShapeAppearance.Material3.LargeComponent">
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">16dp</item>
