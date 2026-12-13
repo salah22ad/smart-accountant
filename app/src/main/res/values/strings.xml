@@ -743,4 +743,34 @@
     <string name="total_expenses_label">Total Expenses</string>
     <string name="net_income_label">Net Profit / (Loss)</string>
     <string name="col_account">Account</string>
+
+    <!-- Added in Step 3.4 (Users Permissions, Accounts Tree & Thermal Print) -->
+    <string name="perm_group_sales">Sales Permissions</string>
+    <string name="perm_group_purchases_inv">Purchases &amp; Inventory Permissions</string>
+    <string name="perm_group_finance">Finance Permissions</string>
+    <string name="perm_group_admin">Administration Permissions</string>
+    <string name="perm_pos_discount_label">Apply Discount</string>
+    <string name="perm_pos_change_price_label">Change Selling Price</string>
+    <string name="perm_pos_delete_item_label">Delete Invoice Item</string>
+    <string name="perm_pos_return_label">Process Sales/Purchase Returns</string>
+    <string name="perm_pos_view_sales_label">View My Sales</string>
+    <string name="perm_pur_access_label">Access Purchases</string>
+    <string name="perm_pur_add_label">Create Purchase Invoices</string>
+    <string name="perm_view_cost_label">View Cost Prices</string>
+    <string name="perm_inv_access_label">Access Inventory &amp; Items</string>
+    <string name="perm_inv_edit_stock_label">Adjust / Edit Stock</string>
+    <string name="perm_fin_capital_label">View Capital &amp; Profit</string>
+    <string name="perm_view_reports_label">View Reports</string>
+    <string name="perm_fin_expense_label">Add Expenses</string>
+    <string name="perm_fin_receipt_label">Create Receipt Vouchers</string>
+    <string name="perm_fin_payment_label">Create Payment Vouchers</string>
+    <string name="perm_admin_users_label">Manage Users &amp; Permissions</string>
+    <string name="perm_admin_settings_label">Access System Settings</string>
+    <string name="err_username_required">Username is required</string>
+    <string name="err_no_bluetooth_permission">Bluetooth permission is required</string>
+    <string name="err_no_paired_bluetooth_printer">No paired Bluetooth printer found</string>
+    <string name="err_printer_connection_failed">Printer connection failed: %s</string>
+    <string name="msg_print_sent">Receipt sent to thermal printer</string>
+    <string name="csv_header_accounts">Code,Name,Type,Nature,Balance</string>
+    <string name="msg_accounts_exported">Chart of accounts exported: %s</string>
 </resources>

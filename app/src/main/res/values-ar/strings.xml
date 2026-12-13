@@ -743,4 +743,34 @@
     <string name="total_expenses_label">إجمالي المصروفات</string>
     <string name="net_income_label">صافي الربح / (الخسارة)</string>
     <string name="col_account">الحساب</string>
+
+    <!-- Added in Step 3.4 (Users Permissions, Accounts Tree & Thermal Print) -->
+    <string name="perm_group_sales">صلاحيات المبيعات</string>
+    <string name="perm_group_purchases_inv">صلاحيات المشتريات والمخزون</string>
+    <string name="perm_group_finance">صلاحيات المالية</string>
+    <string name="perm_group_admin">صلاحيات الإدارة</string>
+    <string name="perm_pos_discount_label">تطبيق خصم</string>
+    <string name="perm_pos_change_price_label">تغيير سعر البيع</string>
+    <string name="perm_pos_delete_item_label">حذف صنف من الفاتورة</string>
+    <string name="perm_pos_return_label">إجراء مرتجع</string>
+    <string name="perm_pos_view_sales_label">عرض مبيعاتي</string>
+    <string name="perm_pur_access_label">الوصول للمشتريات</string>
+    <string name="perm_pur_add_label">إضافة فواتير مشتريات</string>
+    <string name="perm_view_cost_label">عرض أسعار التكلفة</string>
+    <string name="perm_inv_access_label">الوصول للمخزون والأصناف</string>
+    <string name="perm_inv_edit_stock_label">تعديل وتسوية المخزون</string>
+    <string name="perm_fin_capital_label">عرض رأس المال والأرباح</string>
+    <string name="perm_view_reports_label">عرض التقارير</string>
+    <string name="perm_fin_expense_label">إضافة مصروفات</string>
+    <string name="perm_fin_receipt_label">إنشاء سندات قبض</string>
+    <string name="perm_fin_payment_label">إنشاء سندات صرف</string>
+    <string name="perm_admin_users_label">إدارة المستخدمين والصلاحيات</string>
+    <string name="perm_admin_settings_label">الوصول لإعدادات النظام</string>
+    <string name="err_username_required">اسم الدخول مطلوب</string>
+    <string name="err_no_bluetooth_permission">نحتاج صلاحية البلوتوث للطباعة</string>
+    <string name="err_no_paired_bluetooth_printer">لم يتم العثور على طابعة بلوتوث مقترنة</string>
+    <string name="err_printer_connection_failed">فشل الاتصال بالطابعة: %s</string>
+    <string name="msg_print_sent">تم إرسال الإيصال إلى الطابعة الحرارية</string>
+    <string name="csv_header_accounts">الرمز,الاسم,النوع,الطبيعة,الرصيد</string>
+    <string name="msg_accounts_exported">تم تصدير دليل الحسابات: %s</string>
 </resources>

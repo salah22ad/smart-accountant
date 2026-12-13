@@ -421,15 +421,35 @@ public class SalesViewModel extends AndroidViewModel {
     }
     // --- Getters --
     public void printInvoice(String invoiceId) {
-        // هنا يتم استدعاء مدير الطباعة
-        // PdfReportManager أو PrintHelper
-        // بما أن الكود الكامل للطباعة غير موجود، نضع Placeholder
-        Toast.makeText(getApplication(), getApplication().getString(R.string.msg_sending_to_printer), Toast.LENGTH_SHORT).show();
+        String targetId = invoiceId != null ? invoiceId : activeInvoiceId.getValue();
+        if (targetId == null) return;
+        executor.execute(() -> {
+            InvoiceHeader header = repository.getInvoiceHeaderByIdSync(targetId);
+            List<InvoiceDetailItem> details = repository.getInvoiceDetailsSync(targetId);
+            if (header == null || details == null || details.isEmpty()) {
+                toastMessage.postValue(getApplication().getString(R.string.msg_wait_or_empty_invoice));
+                return;
+            }
+            com.hpp.accountantpro.utils.ThermalPrinterManager thermal =
+                    new com.hpp.accountantpro.utils.ThermalPrinterManager(getApplication());
+            if (thermal.isThermalConfigured()) {
+                thermal.printInvoiceReceipt(header, details, currentUser,
+                        new com.hpp.accountantpro.utils.ThermalPrinterManager.PrintCallback() {
+                            @Override
+                            public void onSuccess(String message) {
+                                toastMessage.postValue(message);
+                            }
 
-        // مثال:
-        // InvoiceHeader header = activeHeader.getValue();
-        // List<InvoiceDetailItem> details = ...
-        // PrintHelper.print(header, details, prefs);
+                            @Override
+                            public void onError(String error) {
+                                toastMessage.postValue(error);
+                            }
+                        });
+            } else {
+                new com.hpp.accountantpro.utils.PdfReportManager(getApplication())
+                        .printInvoice(header, details, currentUser);
+            }
+        });
     }
     public LiveData<InvoiceHeader> getInvoiceHeaderLive(String invoiceId) {
         return repository.getInvoiceHeaderById(invoiceId);
