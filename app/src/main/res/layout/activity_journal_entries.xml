@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?android:attr/colorBackground"
+    android:orientation="vertical"
+    tools:context=".ui.reports.JournalEntriesActivity">
+
+    <include
+        android:id="@+id/topBar"
+        layout="@layout/layout_floating_appbar" />
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rvJournalEntries"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="8dp"
+        tools:listitem="@layout/item_journal_entry" />
+
+    <TextView
+        android:id="@+id/tvEmptyJournals"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:padding="24dp"
+        android:text="@string/no_journal_entries"
+        android:textColor="@color/secondary_text_color"
+        android:textSize="15sp"
+        android:visibility="gone" />
+
+</LinearLayout>

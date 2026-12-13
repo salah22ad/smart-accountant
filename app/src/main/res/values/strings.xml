@@ -723,4 +723,24 @@
     <string name="label_phone_colon">Phone:</string>
     <string name="label_code_colon">Account Code:</string>
     <string name="page_number_label">Page %d</string>
+
+    <!-- Added in Step 3.3 (Financial Reports & Journal Entries) -->
+    <string name="report_trial_balance_desc">Debit &amp; credit balances for all leaf accounts</string>
+    <string name="report_income_statement_title">Income Statement (P&amp;L)</string>
+    <string name="report_income_statement_desc">Revenues, expenses &amp; net profit summary</string>
+    <string name="report_account_statement_desc">Detailed ledger statement for any partner or account</string>
+    <string name="report_journal_entries_title">Journal Entries</string>
+    <string name="report_journal_entries_desc">Browse all double-entry journals &amp; reverse entries</string>
+    <string name="no_journal_entries">No journal entries recorded yet</string>
+    <string name="status_posted">Posted</string>
+    <string name="status_reversed">Reversed</string>
+    <string name="action_reverse_entry">Reverse Entry</string>
+    <string name="confirm_reverse_entry_title">Confirm Reversal</string>
+    <string name="confirm_reverse_entry_msg">A counter journal entry will be created to reverse #%s. Continue?</string>
+    <string name="msg_entry_reversed">Journal entry reversed successfully</string>
+    <string name="entry_lines_title">Entry Lines #%s</string>
+    <string name="total_revenues_label">Total Revenues</string>
+    <string name="total_expenses_label">Total Expenses</string>
+    <string name="net_income_label">Net Profit / (Loss)</string>
+    <string name="col_account">Account</string>
 </resources>

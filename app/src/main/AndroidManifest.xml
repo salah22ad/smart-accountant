@@ -73,6 +73,9 @@
             android:name=".ui.reports.ReportsActivity"
             android:exported="false" />
         <activity
+            android:name=".ui.reports.JournalEntriesActivity"
+            android:exported="false" />
+        <activity
             android:name=".ui.reports.AccountStatementActivity"
             android:exported="false" />
         <activity

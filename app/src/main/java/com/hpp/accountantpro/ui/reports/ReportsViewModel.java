@@ -17,6 +17,7 @@ import com.hpp.accountantpro.data.entities.Partner;
 import com.hpp.accountantpro.data.entities.Voucher;
 import com.hpp.accountantpro.data.models.LedgerLineItem;
 import com.hpp.accountantpro.data.models.TransactionRow;
+import com.hpp.accountantpro.data.models.TrialBalanceRow;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -35,6 +36,7 @@ public class ReportsViewModel extends AndroidViewModel {
     private final MutableLiveData<Double> categoryTotalAmount = new MutableLiveData<>();
     private final MutableLiveData<Integer> categoryTotalCount = new MutableLiveData<>();
     private final MutableLiveData<StatementData> statementData = new MutableLiveData<>();
+    private final MutableLiveData<long[]> sharedDateRange = new MutableLiveData<>();
 
     public ReportsViewModel(Application app) {
         super(app);
@@ -49,6 +51,8 @@ public class ReportsViewModel extends AndroidViewModel {
     public LiveData<Integer> getCategoryTotalCount() { return categoryTotalCount; }
     public LiveData<StatementData> getStatementData() { return statementData; }
     public LiveData<List<Partner>> getAllPartners() { return partnerDao.getAllPartners(); }
+    public LiveData<long[]> getSharedDateRange() { return sharedDateRange; }
+    public void setSharedDateRange(long from, long to) { sharedDateRange.setValue(new long[]{from, to}); }
 
     public LiveData<List<ReportsDao.ReportRow>> getReportData(String type, long from, long to) {
         MutableLiveData<List<ReportsDao.ReportRow>> data = new MutableLiveData<>();
@@ -61,10 +65,22 @@ public class ReportsViewModel extends AndroidViewModel {
             double total = 0;
             int count = 0;
             ReportsDao.ReportRow summaryRow = null;
-            if (categoryIndex == 1) {
+            if (categoryIndex == 0) {
+                List<TrialBalanceRow> tb = journalDao.getTrialBalanceSync(from, to);
+                if (tb != null) {
+                    count = tb.size();
+                    for (TrialBalanceRow r : tb) total += r.totalDebit;
+                }
+            } else if (categoryIndex == 1) {
                 summaryRow = dao.getDailySalesSummary(from, to);
             } else if (categoryIndex == 2) {
                 summaryRow = dao.getDailyPurchasesSummary(from, to);
+            } else if (categoryIndex == 3) {
+                List<ReportsDao.ReportRow> inv = dao.getInventoryValuation();
+                if (inv != null) {
+                    count = inv.size();
+                    for (ReportsDao.ReportRow r : inv) total += r.total;
+                }
             }
             if (summaryRow != null) {
                 total = summaryRow.total;
@@ -215,6 +231,8 @@ public class ReportsViewModel extends AndroidViewModel {
             case "PURCHASE_ITEM": return dao.getPurchasesByProduct(from, to);
             case "STOCK_VALUATION": return dao.getInventoryValuation();
             case "STOCK_LOW": return dao.getLowStockItems();
+            case "TRIAL_BALANCE": return buildTrialBalanceReportRows(from, to);
+            case "INCOME_STATEMENT": return buildIncomeStatementReportRows(from, to);
             default: return null;
         }
     }

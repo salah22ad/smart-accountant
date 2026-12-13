@@ -1,5 +1,7 @@
 package com.hpp.accountantpro.ui.reports;
 
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -7,15 +9,20 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Toast;
+
 import androidx.annotation.NonNull;
+import androidx.core.content.FileProvider;
 import androidx.core.util.Pair;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
+
 import com.google.android.material.datepicker.MaterialDatePicker;
 import com.hpp.accountantpro.R;
 import com.hpp.accountantpro.databinding.FragmentReportListBinding;
 import com.hpp.accountantpro.utils.PdfReportManager;
+
+import java.io.File;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -28,10 +35,10 @@ public class ReportListFragment extends Fragment {
     private FragmentReportListBinding binding;
     private int categoryIndex;
     private ReportsViewModel viewModel;
+    private ReportsViewModel sharedViewModel;
     private PdfReportManager pdfManager;
     private ReportAdapter adapter;
 
-    // متغيرات الفلتر
     private long fromDate;
     private long toDate;
 
@@ -54,31 +61,31 @@ public class ReportListFragment extends Fragment {
         if (getArguments() != null) categoryIndex = getArguments().getInt("INDEX");
 
         viewModel = new ViewModelProvider(this).get(ReportsViewModel.class);
+        sharedViewModel = new ViewModelProvider(requireActivity()).get(ReportsViewModel.class);
         pdfManager = new PdfReportManager(requireContext());
 
-        // 1. تهيئة التواريخ الافتراضية (الشهر الحالي)
         initDefaultDates();
-
-        // 2. إعداد القائمة
         setupRecyclerView();
-
-        // 3. إعداد مستمعي الأحداث (بحث، تاريخ)
         setupListeners();
-
-        // 4. مراقبة بيانات الملخص (Summary Card)
         setupSummaryObservers();
 
-        // تحديث الملخص لأول مرة
+        sharedViewModel.getSharedDateRange().observe(getViewLifecycleOwner(), range -> {
+            if (range != null && range.length == 2) {
+                fromDate = range[0];
+                toDate = range[1];
+                updateDateFields();
+                viewModel.calculateCategorySummary(categoryIndex, fromDate, toDate);
+            }
+        });
+
         viewModel.calculateCategorySummary(categoryIndex, fromDate, toDate);
     }
 
     private void initDefaultDates() {
         Calendar cal = Calendar.getInstance();
-        toDate = cal.getTimeInMillis(); // اليوم
-
-        cal.set(Calendar.DAY_OF_MONTH, 1); // بداية الشهر
+        toDate = cal.getTimeInMillis();
+        cal.set(Calendar.DAY_OF_MONTH, 1);
         fromDate = cal.getTimeInMillis();
-
         updateDateFields();
     }
 
@@ -91,28 +98,21 @@ public class ReportListFragment extends Fragment {
     private void setupRecyclerView() {
         List<ReportItem> items = getReportsForCategory(categoryIndex);
         adapter = new ReportAdapter(items, this::generateReport);
-
         binding.rvReportsList.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.rvReportsList.setAdapter(adapter);
-
         checkEmptyState();
     }
 
     private void setupListeners() {
-        // أ. البحث
         binding.etSearchReport.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
                 adapter.filter(s.toString());
                 checkEmptyState();
             }
-            @Override
-            public void afterTextChanged(Editable s) {}
+            @Override public void afterTextChanged(Editable s) {}
         });
 
-        // ب. اختيار التاريخ
         View.OnClickListener dateClickListener = v -> showDateRangePicker();
         binding.etDateFrom.setOnClickListener(dateClickListener);
         binding.etDateTo.setOnClickListener(dateClickListener);
@@ -129,8 +129,6 @@ public class ReportListFragment extends Fragment {
                 fromDate = selection.first;
                 toDate = selection.second;
                 updateDateFields();
-
-                // تحديث الملخص المالي بناءً على التاريخ الجديد
                 viewModel.calculateCategorySummary(categoryIndex, fromDate, toDate);
             }
         });
@@ -140,10 +138,10 @@ public class ReportListFragment extends Fragment {
 
     private void setupSummaryObservers() {
         viewModel.getCategoryTotalAmount().observe(getViewLifecycleOwner(), amount ->
-                binding.tvTotalAmount.setText(String.format("%,.2f", amount)));
+                binding.tvTotalAmount.setText(String.format(Locale.US, "%,.2f", amount != null ? amount : 0.0)));
 
         viewModel.getCategoryTotalCount().observe(getViewLifecycleOwner(), count ->
-                binding.tvTotalCount.setText(String.valueOf(count)));
+                binding.tvTotalCount.setText(String.format(Locale.US, "%d", count != null ? count : 0)));
     }
 
     private void checkEmptyState() {
@@ -157,20 +155,44 @@ public class ReportListFragment extends Fragment {
     }
 
     private void generateReport(ReportItem item) {
-        // استخدام التواريخ المحددة من الواجهة
+        if ("OPEN_STATEMENT".equals(item.reportType)) {
+            startActivity(new Intent(requireContext(), AccountStatementActivity.class));
+            return;
+        }
+        if ("OPEN_JOURNALS".equals(item.reportType)) {
+            startActivity(new Intent(requireContext(), JournalEntriesActivity.class));
+            return;
+        }
+
         viewModel.getReportData(item.reportType, fromDate, toDate).observe(getViewLifecycleOwner(), data -> {
             if (data != null && !data.isEmpty()) {
                 String[] headers = getHeadersForReport(item.reportType);
-                pdfManager.createReportPdf(item.title, headers, data);
+                File pdf = pdfManager.createReportPdfFile(item.title, headers, data);
+                if (pdf != null) {
+                    sharePdf(pdf);
+                }
             } else {
                 Toast.makeText(getContext(), getString(R.string.msg_no_data_in_period), Toast.LENGTH_SHORT).show();
             }
         });
     }
 
-    // --- بيانات ثابتة ---
+    private void sharePdf(File file) {
+        try {
+            Uri uri = FileProvider.getUriForFile(requireContext(), requireContext().getPackageName() + ".provider", file);
+            Intent intent = new Intent(Intent.ACTION_VIEW);
+            intent.setDataAndType(uri, "application/pdf");
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(Intent.createChooser(intent, getString(R.string.title_open_report)));
+        } catch (Exception e) {
+            Toast.makeText(getContext(), getString(R.string.err_export_failed, e.getMessage()), Toast.LENGTH_SHORT).show();
+        }
+    }
+
     private String[] getHeadersForReport(String type) {
         switch (type) {
+            case "TRIAL_BALANCE": return new String[]{getString(R.string.col_account), getString(R.string.debit_short), getString(R.string.credit_short_label)};
+            case "INCOME_STATEMENT": return new String[]{getString(R.string.col_account), getString(R.string.col_count), getString(R.string.col_value)};
             case "SALES_CUSTOMER": return new String[]{getString(R.string.col_customer), getString(R.string.col_invoices), getString(R.string.total)};
             case "SALES_ITEM": return new String[]{getString(R.string.col_item), getString(R.string.quantity), getString(R.string.total)};
             case "PURCHASE_SUPPLIER": return new String[]{getString(R.string.col_supplier), getString(R.string.col_invoices), getString(R.string.total)};
@@ -183,15 +205,20 @@ public class ReportListFragment extends Fragment {
 
     private List<ReportItem> getReportsForCategory(int index) {
         List<ReportItem> list = new ArrayList<>();
-        if (index == 1) { // مبيعات
+        if (index == 0) { // مالية
+            list.add(new ReportItem(getString(R.string.trial_balance), getString(R.string.report_trial_balance_desc), R.drawable.ic_account_balance, "TRIAL_BALANCE"));
+            list.add(new ReportItem(getString(R.string.report_income_statement_title), getString(R.string.report_income_statement_desc), R.drawable.ic_trending_up, "INCOME_STATEMENT"));
+            list.add(new ReportItem(getString(R.string.account_statement), getString(R.string.report_account_statement_desc), R.drawable.ic_receipt, "OPEN_STATEMENT"));
+            list.add(new ReportItem(getString(R.string.report_journal_entries_title), getString(R.string.report_journal_entries_desc), R.drawable.ic_assignment, "OPEN_JOURNALS"));
+        } else if (index == 1) { // مبيعات
             list.add(new ReportItem(getString(R.string.report_sales_by_customer_title), getString(R.string.report_sales_by_customer_desc), R.drawable.ic_person, "SALES_CUSTOMER"));
             list.add(new ReportItem(getString(R.string.report_sales_by_item_title), getString(R.string.report_sales_by_item_desc), R.drawable.ic_shopping_bag, "SALES_ITEM"));
         } else if (index == 2) { // مشتريات
-            list.add(new ReportItem(getString(R.string.report_purchases_by_supplier_title), getString(R.string.report_purchases_by_supplier_desc), R.drawable.ic_person, "PURCHASE_SUPPLIER"));
+            list.add(new ReportItem(getString(R.string.report_purchases_by_supplier_title), getString(R.string.report_purchases_by_supplier_desc), R.drawable.ic_local_shipping, "PURCHASE_SUPPLIER"));
             list.add(new ReportItem(getString(R.string.report_purchases_by_item_title), getString(R.string.report_purchases_by_item_desc), R.drawable.ic_shopping_cart, "PURCHASE_ITEM"));
         } else if (index == 3) { // مخازن
-            list.add(new ReportItem(getString(R.string.report_stock_valuation_title), getString(R.string.report_stock_valuation_desc), R.drawable.ic_hash, "STOCK_VALUATION"));
-            list.add(new ReportItem(getString(R.string.report_low_stock_title), getString(R.string.report_low_stock_desc), R.drawable.ic_security, "STOCK_LOW"));
+            list.add(new ReportItem(getString(R.string.report_stock_valuation_title), getString(R.string.report_stock_valuation_desc), R.drawable.ic_inventory, "STOCK_VALUATION"));
+            list.add(new ReportItem(getString(R.string.report_low_stock_title), getString(R.string.report_low_stock_desc), R.drawable.ic_warning, "STOCK_LOW"));
         }
         return list;
     }

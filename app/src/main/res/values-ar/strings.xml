@@ -723,4 +723,24 @@
     <string name="label_phone_colon">الهاتف:</string>
     <string name="label_code_colon">رقم الحساب:</string>
     <string name="page_number_label">صفحة %d</string>
+
+    <!-- Added in Step 3.3 (Financial Reports & Journal Entries) -->
+    <string name="report_trial_balance_desc">أرصدة المدين والدائن لجميع الحسابات الفرعية</string>
+    <string name="report_income_statement_title">قائمة الدخل (الأرباح والخسائر)</string>
+    <string name="report_income_statement_desc">ملخص الإيرادات والمصروفات وصافي الربح</string>
+    <string name="report_account_statement_desc">كشف حساب تفصيلي لأي عميل أو مورد أو حساب</string>
+    <string name="report_journal_entries_title">دفتر اليومية (القيود)</string>
+    <string name="report_journal_entries_desc">استعراض جميع القيود المحاسبية وعمل قيد عكسي</string>
+    <string name="no_journal_entries">لا توجد قيود محاسبية مسجلة بعد</string>
+    <string name="status_posted">مرحّل</string>
+    <string name="status_reversed">معكوس</string>
+    <string name="action_reverse_entry">عكس القيد</string>
+    <string name="confirm_reverse_entry_title">تأكيد القيد العكسي</string>
+    <string name="confirm_reverse_entry_msg">سيتم إنشاء قيد عكسي لإلغاء أثر القيد رقم #%s. متابعة؟</string>
+    <string name="msg_entry_reversed">تم عكس القيد المحاسبي بنجاح</string>
+    <string name="entry_lines_title">سطور القيد رقم #%s</string>
+    <string name="total_revenues_label">إجمالي الإيرادات</string>
+    <string name="total_expenses_label">إجمالي المصروفات</string>
+    <string name="net_income_label">صافي الربح / (الخسارة)</string>
+    <string name="col_account">الحساب</string>
 </resources>

@@ -420,4 +420,88 @@ public class PdfReportManager {
         canvas.drawText(context.getString(R.string.page_number_label, pageNumber), PAGE_WIDTH - MARGIN, PAGE_HEIGHT - 25, paint);
     }
 
+
+    public File createReportPdfFile(String reportTitle, String[] headers, List<ReportsDao.ReportRow> data) {
+        PdfDocument document = new PdfDocument();
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        int pageNumber = 1;
+        PdfDocument.Page page = document.startPage(new PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, pageNumber).create());
+        Canvas canvas = page.getCanvas();
+        int y = drawHeader(canvas, paint, MARGIN, reportTitle);
+        y = drawReportHeaders(canvas, paint, y, headers);
+
+        int col1X = PAGE_WIDTH - MARGIN;
+        int col2X = PAGE_WIDTH / 2;
+        int col3X = MARGIN + 20;
+
+        paint.setColor(Color.BLACK);
+        paint.setTextSize(11);
+        paint.setFakeBoldText(false);
+
+        for (ReportsDao.ReportRow row : data) {
+            if (y > PAGE_HEIGHT - 95) {
+                drawStatementPageFooter(canvas, paint, pageNumber);
+                document.finishPage(page);
+                pageNumber++;
+                page = document.startPage(new PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, pageNumber).create());
+                canvas = page.getCanvas();
+                y = MARGIN + 25;
+                y = drawReportHeaders(canvas, paint, y, headers);
+                paint.setColor(Color.BLACK);
+                paint.setTextSize(11);
+                paint.setFakeBoldText(false);
+            }
+
+            paint.setTextAlign(Paint.Align.RIGHT);
+            canvas.drawText(row.name != null ? row.name : "-", col1X, y, paint);
+            paint.setTextAlign(Paint.Align.CENTER);
+            canvas.drawText(String.format(Locale.US, "%,.2f", row.count), col2X, y, paint);
+            paint.setTextAlign(Paint.Align.LEFT);
+            canvas.drawText(String.format(Locale.US, "%,.2f", row.total), col3X, y, paint);
+            y += 24;
+        }
+
+        drawStatementPageFooter(canvas, paint, pageNumber);
+        document.finishPage(page);
+
+        try {
+            File baseDir = context.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS);
+            if (baseDir == null) baseDir = context.getCacheDir();
+            File dir = new File(baseDir, "Reports");
+            if (!dir.exists()) dir.mkdirs();
+            String safeTitle = reportTitle.replaceAll("[^A-Za-z0-9\\u0600-\\u06FF_-]", "_");
+            File file = new File(dir, safeTitle + "_" + System.currentTimeMillis() + ".pdf");
+            FileOutputStream fos = new FileOutputStream(file);
+            document.writeTo(fos);
+            fos.close();
+            document.close();
+            Toast.makeText(context, context.getString(R.string.msg_report_saved, file.getName()), Toast.LENGTH_LONG).show();
+            return file;
+        } catch (Exception e) {
+            document.close();
+            e.printStackTrace();
+            Toast.makeText(context, context.getString(R.string.err_save_failed, e.getMessage()), Toast.LENGTH_SHORT).show();
+            return null;
+        }
+    }
+
+    private int drawReportHeaders(Canvas canvas, Paint paint, int y, String[] headers) {
+        int col1X = PAGE_WIDTH - MARGIN;
+        int col2X = PAGE_WIDTH / 2;
+        int col3X = MARGIN + 20;
+        paint.setColor(Color.parseColor("#EEF3F1"));
+        canvas.drawRect(MARGIN, y - 14, PAGE_WIDTH - MARGIN, y + 8, paint);
+        paint.setColor(Color.DKGRAY);
+        paint.setTextSize(12);
+        paint.setFakeBoldText(true);
+        paint.setTextAlign(Paint.Align.RIGHT);
+        canvas.drawText(headers[0], col1X, y, paint);
+        paint.setTextAlign(Paint.Align.CENTER);
+        canvas.drawText(headers[1], col2X, y, paint);
+        paint.setTextAlign(Paint.Align.LEFT);
+        canvas.drawText(headers[2], col3X, y, paint);
+        return y + 26;
+    }
+
 }

@@ -1,15 +1,16 @@
 package com.hpp.accountantpro.ui.reports;
 
-import com.hpp.accountantpro.ui.base.BasicActivity;
 import android.os.Bundle;
-import androidx.appcompat.app.AppCompatActivity;
+import androidx.lifecycle.ViewModelProvider;
 import com.google.android.material.tabs.TabLayoutMediator;
 import com.hpp.accountantpro.R;
 import com.hpp.accountantpro.databinding.ActivityReportsBinding;
+import com.hpp.accountantpro.ui.base.BasicActivity;
+import java.util.Calendar;
 
 public class ReportsActivity extends BasicActivity {
-    // كود بسيط لربط الفراجمينت بالتابات
     private ActivityReportsBinding binding;
+    private ReportsViewModel sharedViewModel;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -17,34 +18,26 @@ public class ReportsActivity extends BasicActivity {
         binding = ActivityReportsBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
+        sharedViewModel = new ViewModelProvider(this).get(ReportsViewModel.class);
+
         initFloatingToolbar(binding.getRoot(), binding.topBar.getRoot(), binding.topBar.toolbar,
                 getString(R.string.title_comprehensive_reports), R.drawable.ic_back_arrow, null);
 
-        // نستخدم Adapter داخلي بسيط للتابات
         binding.viewPager.setAdapter(new androidx.viewpager2.adapter.FragmentStateAdapter(this) {
             @Override
-            public int getItemCount() { return 4; } // مالية، مبيعات، مشتريات، مخازن
+            public int getItemCount() { return 4; }
 
             @Override
             public androidx.fragment.app.Fragment createFragment(int position) {
                 return ReportListFragment.newInstance(position);
             }
         });
+
         binding.chipGroupFilter.setOnCheckedStateChangeListener((group, checkedIds) -> {
             if (checkedIds.isEmpty()) return;
-            int id = checkedIds.get(0);
-
-            // إرسال الأمر للـ Fragments الموجودة في الـ ViewPager لتحديث البيانات
-            // يمكن استخدام ViewModel مشترك (SharedViewModel) لهذا الغرض
-
-            if (id == R.id.chip_today) {
-                // فلتر اليوم
-            } else if (id == R.id.chip_week) {
-                // فلتر الأسبوع
-            } else if (id == R.id.chip_month) {
-                // فلتر الشهر
-            }
+            applyPeriodChip(checkedIds.get(0));
         });
+
         new TabLayoutMediator(binding.tabLayout, binding.viewPager, (tab, position) -> {
             switch (position) {
                 case 0: tab.setText(R.string.tab_financial); break;
@@ -53,5 +46,31 @@ public class ReportsActivity extends BasicActivity {
                 case 3: tab.setText(R.string.tab_warehouses); break;
             }
         }).attach();
+
+        // تطبيق الفترة الافتراضية (الشهر الحالي)
+        applyPeriodChip(R.id.chip_month);
+    }
+
+    private void applyPeriodChip(int chipId) {
+        Calendar cal = Calendar.getInstance();
+        cal.set(Calendar.HOUR_OF_DAY, 23);
+        cal.set(Calendar.MINUTE, 59);
+        cal.set(Calendar.SECOND, 59);
+        long to = cal.getTimeInMillis();
+
+        cal.set(Calendar.HOUR_OF_DAY, 0);
+        cal.set(Calendar.MINUTE, 0);
+        cal.set(Calendar.SECOND, 0);
+        cal.set(Calendar.MILLISECOND, 0);
+
+        if (chipId == R.id.chip_week) {
+            cal.set(Calendar.DAY_OF_WEEK, cal.getFirstDayOfWeek());
+        } else if (chipId == R.id.chip_month) {
+            cal.set(Calendar.DAY_OF_MONTH, 1);
+        } else if (chipId == R.id.chip_year) {
+            cal.set(Calendar.DAY_OF_YEAR, 1);
+        }
+        long from = cal.getTimeInMillis();
+        sharedViewModel.setSharedDateRange(from, to);
     }
 }
