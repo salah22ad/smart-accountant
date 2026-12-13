@@ -16,7 +16,7 @@ public class ReportsActivity extends AppCompatActivity {
         binding = ActivityReportsBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        binding.toolbar.setTitle("التقارير الشاملة");
+        binding.toolbar.setTitle(getString(R.string.title_comprehensive_reports));
         binding.toolbar.setNavigationOnClickListener(v -> finish());
 
         // نستخدم Adapter داخلي بسيط للتابات
@@ -46,10 +46,10 @@ public class ReportsActivity extends AppCompatActivity {
         });
         new TabLayoutMediator(binding.tabLayout, binding.viewPager, (tab, position) -> {
             switch (position) {
-                case 0: tab.setText("مالية"); break;
-                case 1: tab.setText("مبيعات"); break;
-                case 2: tab.setText("مشتريات"); break;
-                case 3: tab.setText("مخازن"); break;
+                case 0: tab.setText(R.string.tab_financial); break;
+                case 1: tab.setText(R.string.tab_sales); break;
+                case 2: tab.setText(R.string.tab_purchases); break;
+                case 3: tab.setText(R.string.tab_warehouses); break;
             }
         }).attach();
     }

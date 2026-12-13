@@ -1,26 +1,40 @@
 package com.hpp.accountantpro.data.enums;
 
+import android.content.Context;
+import androidx.annotation.StringRes;
 import com.google.gson.annotations.SerializedName;
+import com.hpp.accountantpro.R;
 
 public enum PartnerType {
     @SerializedName("CUSTOMER")
-    CUSTOMER("عميل"),   // عميل
-    
+    CUSTOMER(R.string.customer, "Customer"),
+
     @SerializedName("SUPPLIER")
-    SUPPLIER("مورد"),   // مورد
-    
+    SUPPLIER(R.string.supplier, "Supplier"),
+
     @SerializedName("BOTH")
-    BOTH("عميل ومورد") ;       // عميل ومورد في آن واحد
+    BOTH(R.string.partner_type_both, "Customer & Supplier");
 
+    @StringRes
+    private final int labelRes;
+    private final String defaultName;
 
-    private final String arabicName;
+    PartnerType(@StringRes int labelRes, String defaultName) {
+        this.labelRes = labelRes;
+        this.defaultName = defaultName;
+    }
 
-    PartnerType(String arabicName) {
-        this.arabicName = arabicName;
+    @StringRes
+    public int getLabelRes() {
+        return labelRes;
+    }
+
+    public String getDisplayName(Context context) {
+        return context != null ? context.getString(labelRes) : defaultName;
     }
 
     @Override
     public String toString() {
-        return arabicName;
+        return defaultName;
     }
 }

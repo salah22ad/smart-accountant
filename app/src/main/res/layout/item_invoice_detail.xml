@@ -24,7 +24,7 @@
                 android:id="@+id/tvProductName"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="اسم المنتج"
+                android:text="@string/product_name"
                 android:textStyle="bold"
                 android:textColor="#333"
                 android:textSize="14sp"/>
@@ -33,7 +33,7 @@
                 android:id="@+id/tvUnitPrice"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="500 ر.ي"
+                android:text="@string/sample_price_placeholder"
                 android:textSize="12sp"
                 android:textColor="#757575"/>
         </LinearLayout>

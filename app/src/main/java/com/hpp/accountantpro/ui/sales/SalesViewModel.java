@@ -1,5 +1,6 @@
 package com.hpp.accountantpro.ui.sales;
 
+import com.hpp.accountantpro.R;
 import android.app.Application;
 import android.content.SharedPreferences;
 import android.widget.Toast;
@@ -203,7 +204,7 @@ public class SalesViewModel extends AndroidViewModel {
     public void addProductToInvoice(Product product, double quantity) {
         String invoiceId = activeInvoiceId.getValue();
         if (invoiceId == null) {
-            toastMessage.setValue("يرجى فتح فاتورة أولاً");
+            toastMessage.setValue(getApplication().getString(R.string.err_open_invoice_first));
             return;
         }
 
@@ -212,7 +213,7 @@ public class SalesViewModel extends AndroidViewModel {
             double currentStock = repository.checkStockQuantity(product.id, product.defaultStoreId);
 
             if (!allowNegative && (currentStock - quantity < 0)) {
-                toastMessage.postValue("عفواً، الكمية غير متوفرة (الرصيد: " + currentStock + ")");
+                toastMessage.postValue(getApplication().getString(R.string.err_insufficient_stock_balance, String.valueOf(currentStock)));
                 return;
             }
 
@@ -226,7 +227,7 @@ public class SalesViewModel extends AndroidViewModel {
             detail.unitName = product.unitName;
 
             repository.addInvoiceItem(detail);
-            toastMessage.postValue("تمت إضافة: " + product.name);
+            toastMessage.postValue(getApplication().getString(R.string.msg_item_added, product.name));
         });
     }
     public void addItem(Product product, double qtyToAdd) {
@@ -335,10 +336,10 @@ public class SalesViewModel extends AndroidViewModel {
 
                 // ترحيل المبلغ المدفوع للصندوق (إذا وجد)
                 if (paidAmount > 0 && header.boxId != null) {
-                    repository.addPaymentToBox(header.boxId, paidAmount, "سداد فاتورة مبيعات " + header.invoiceNumber);
+                    repository.addPaymentToBox(header.boxId, paidAmount, getApplication().getString(R.string.voucher_desc_sales_payment, header.invoiceNumber));
                 }
 
-                toastMessage.postValue("تم ترحيل الفاتورة بنجاح");
+                toastMessage.postValue(getApplication().getString(R.string.msg_invoice_posted));
             }
         });
     }
@@ -361,7 +362,7 @@ public class SalesViewModel extends AndroidViewModel {
                 // استدعاء الدالة الكبرى في Repository
                 repository.processInvoicePosting(header, items, true, localPaid, boxId, foreignAmount, exchangeRate, symbol, note);
 
-                toastMessage.postValue("تم ترحيل الفاتورة وإنشاء سند القبض بنجاح");
+                toastMessage.postValue(getApplication().getString(R.string.msg_invoice_posted_with_voucher));
             }
         });
     }
@@ -390,7 +391,7 @@ public class SalesViewModel extends AndroidViewModel {
                         } else {
                             // إنشاء صندوق للطوارئ
                             Box newBox = new Box();
-                            newBox.name = "صندوق تلقائي";
+                            newBox.name = getApplication().getString(R.string.default_auto_box_name);
                             boxDao.insert(newBox);
                             targetBoxId = newBox.id;
                         }
@@ -415,7 +416,7 @@ public class SalesViewModel extends AndroidViewModel {
         // هنا يتم استدعاء مدير الطباعة
         // PdfReportManager أو PrintHelper
         // بما أن الكود الكامل للطباعة غير موجود، نضع Placeholder
-        Toast.makeText(getApplication(), "جاري إرسال الأمر للطابعة...", Toast.LENGTH_SHORT).show();
+        Toast.makeText(getApplication(), getApplication().getString(R.string.msg_sending_to_printer), Toast.LENGTH_SHORT).show();
 
         // مثال:
         // InvoiceHeader header = activeHeader.getValue();
@@ -510,7 +511,7 @@ public class SalesViewModel extends AndroidViewModel {
                 filteredProducts.postValue(results);
             } catch (Exception e) {
                 filteredProducts.postValue(new ArrayList<>());
-                toastMessage.postValue("خطأ في البحث: " + e.getMessage());
+                toastMessage.postValue(getApplication().getString(R.string.err_search_failed, e.getMessage()));
             } finally {
                 isLoading.postValue(false);
             }
@@ -540,7 +541,7 @@ public class SalesViewModel extends AndroidViewModel {
     public void addToCartEnhanced(Product product, double quantity) {
         String invoiceId = activeInvoiceId.getValue();
         if (invoiceId == null) {
-            toastMessage.setValue("يرجى فتح فاتورة أولاً");
+            toastMessage.setValue(getApplication().getString(R.string.err_open_invoice_first));
             return;
         }
 
@@ -550,7 +551,7 @@ public class SalesViewModel extends AndroidViewModel {
                 double currentStock = repository.checkStockQuantity(product.id, product.defaultStoreId);
 
                 if (!allowNegative && (currentStock - quantity < 0)) {
-                    toastMessage.postValue("عفواً، الكمية غير متوفرة (الرصيد: " + currentStock + ")");
+                    toastMessage.postValue(getApplication().getString(R.string.err_insufficient_stock_balance, String.valueOf(currentStock)));
                     eventMessage.postValue("STOCK_ERROR");
                     return;
                 }
@@ -562,7 +563,7 @@ public class SalesViewModel extends AndroidViewModel {
                 if (existingItem != null) {
                     newQty = existingItem.quantity + quantity;
                     if (!allowNegative && newQty > currentStock) {
-                        toastMessage.postValue("عفواً، الكمية غير متوفرة (الرصيد: " + currentStock + ")");
+                        toastMessage.postValue(getApplication().getString(R.string.err_insufficient_stock_balance, String.valueOf(currentStock)));
                         eventMessage.postValue("STOCK_ERROR");
                         return;
                     }
@@ -587,10 +588,10 @@ public class SalesViewModel extends AndroidViewModel {
                 // Refresh cart data
                 refreshCartEnhanced();
                 eventMessage.postValue("BEEP");
-                toastMessage.postValue("تم إضافة: " + product.name);
+                toastMessage.postValue(getApplication().getString(R.string.msg_item_added, product.name));
 
             } catch (Exception e) {
-                toastMessage.postValue("حدث خطأ: " + e.getMessage());
+                toastMessage.postValue(getApplication().getString(R.string.err_generic, e.getMessage()));
             }
         });
     }
@@ -606,7 +607,7 @@ public class SalesViewModel extends AndroidViewModel {
             repository.deleteInvoiceDetail(item.id, invoiceId);
             refreshCartEnhanced();
             eventMessage.postValue("CLICK");
-            toastMessage.postValue("تم حذف الصنف من السلة");
+            toastMessage.postValue(getApplication().getString(R.string.msg_item_removed_from_cart));
         });
     }
 
@@ -626,7 +627,7 @@ public class SalesViewModel extends AndroidViewModel {
                     item.storeId != null ? item.storeId : "DEFAULT"
                 );
                 if (newQuantity > currentStock) {
-                    toastMessage.postValue("الكمية المطلوبة غير متوفرة");
+                    toastMessage.postValue(getApplication().getString(R.string.err_requested_qty_unavailable));
                     eventMessage.postValue("STOCK_ERROR");
                     return;
                 }
@@ -700,7 +701,7 @@ public class SalesViewModel extends AndroidViewModel {
                 }
             }
             refreshCartEnhanced();
-            toastMessage.postValue("تم مسح السلة");
+            toastMessage.postValue(getApplication().getString(R.string.msg_cart_cleared));
         });
     }
 

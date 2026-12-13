@@ -39,7 +39,7 @@ public interface InvoiceDao {
     LiveData<InvoiceHeader> getInvoiceHeaderById(String id);
 
     // جلب التفاصيل للعرض
-    @Query("SELECT d.id, d.invoice_id, p.name as product_name, d.quantity, d.price, d.total " +
+    @Query("SELECT d.id, d.invoice_id, p.name as product_name, d.store_id, d.quantity, d.price, d.total, d.product_id " +
             "FROM invoice_details d JOIN products p ON d.product_id = p.id " +
             "WHERE d.invoice_id = :invoiceId")
     LiveData<List<InvoiceDetailItem>> getInvoiceDetails(String invoiceId);

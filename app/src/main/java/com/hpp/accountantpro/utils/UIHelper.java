@@ -88,20 +88,24 @@ public class UIHelper {
      * تنسيق الوقت النسبي
      */
     public static String formatRelativeTime(long timestamp) {
+        return formatRelativeTime(null, timestamp);
+    }
+
+    public static String formatRelativeTime(Context context, long timestamp) {
         long now = System.currentTimeMillis();
         long diff = now - timestamp;
 
         if (diff < 60000) {
-            return "الآن";
+            return context != null ? context.getString(R.string.now) : "Now";
         } else if (diff < 3600000) {
             long minutes = diff / 60000;
-            return "منذ " + minutes + " دقيقة" + (minutes > 1 ? "" : "");
+            return context != null ? context.getString(R.string.time_minutes_ago, (int) minutes) : (minutes + " min ago");
         } else if (diff < 86400000) {
             long hours = diff / 3600000;
-            return "منذ " + hours + " ساعة" + (hours > 1 ? "" : "");
+            return context != null ? context.getString(R.string.time_hours_ago, (int) hours) : (hours + " hr ago");
         } else if (diff < 604800000) {
             long days = diff / 86400000;
-            return "منذ " + days + " يوم" + (days > 1 ? "" : "");
+            return context != null ? context.getString(R.string.time_days_ago, (int) days) : (days + " d ago");
         } else {
             return formatDate(new Date(timestamp));
         }

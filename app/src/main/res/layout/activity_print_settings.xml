@@ -10,7 +10,7 @@
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
-        app:title="إعدادات الطباعة"
+        app:title="@string/print_settings"
         app:navigationIcon="@drawable/ic_back_arrow"/>
 
     <ScrollView
@@ -27,7 +27,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="نوع الاتصال بالطابعة"
+                android:text="@string/printer_connection_type"
                 android:textStyle="bold"
                 android:textColor="@color/primary_color"
                 android:layout_marginBottom="8dp"/>
@@ -66,7 +66,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="حجم الورق"
+                android:text="@string/paper_size"
                 android:textStyle="bold"
                 android:textColor="@color/primary_color"
                 android:layout_marginBottom="8dp"/>
@@ -99,7 +99,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="محتوى الفاتورة"
+                android:text="@string/invoice_content"
                 android:textStyle="bold"
                 android:textColor="@color/primary_color"
                 android:layout_marginBottom="8dp"/>
@@ -108,56 +108,56 @@
                 android:id="@+id/swPrintHeader"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="طباعة الترويسة (Header)"
+                android:text="@string/print_header"
                 android:checked="true"/>
 
             <com.google.android.material.materialswitch.MaterialSwitch
                 android:id="@+id/swPrintLogo"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="طباعة الشعار (Logo)"
+                android:text="@string/print_logo"
                 android:checked="true"/>
 
             <com.google.android.material.materialswitch.MaterialSwitch
                 android:id="@+id/swPrintCompanyName"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="طباعة اسم المنشأة"
+                android:text="@string/print_business_name"
                 android:checked="true"/>
 
             <com.google.android.material.materialswitch.MaterialSwitch
                 android:id="@+id/swPrintAddress"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="طباعة العنوان"
+                android:text="@string/print_address"
                 android:checked="true"/>
 
             <com.google.android.material.materialswitch.MaterialSwitch
                 android:id="@+id/swPrintPhone"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="طباعة رقم الهاتف"
+                android:text="@string/print_phone_number"
                 android:checked="true"/>
 
             <com.google.android.material.materialswitch.MaterialSwitch
                 android:id="@+id/swPrintTaxNumber"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="طباعة الرقم الضريبي"
+                android:text="@string/print_tax_number"
                 android:checked="true"/>
 
             <com.google.android.material.materialswitch.MaterialSwitch
                 android:id="@+id/swPrintCrNumber"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="طباعة السجل التجاري"/>
+                android:text="@string/print_cr_number"/>
 
             <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#EEE" android:layout_marginVertical="16dp"/>
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="التذييل (Footer)"
+                android:text="@string/footer_section"
                 android:textStyle="bold"
                 android:textColor="@color/primary_color"
                 android:layout_marginBottom="8dp"/>
@@ -166,13 +166,13 @@
                 android:id="@+id/swPrintFooter"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="تفعيل التذييل"
+                android:text="@string/enable_footer"
                 android:checked="true"/>
 
             <com.google.android.material.textfield.TextInputLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="رسالة التذييل (مثلاً: شكراً لزيارتكم)"
+                android:hint="@string/footer_message_hint"
                 android:layout_marginBottom="8dp">
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etFooterMsg"
@@ -184,7 +184,7 @@
                 android:id="@+id/swPrintQr"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="طباعة QR Code (الفاتورة الإلكترونية)"
+                android:text="@string/print_qr_e_invoice"
                 android:checked="true"/>
 
         </LinearLayout>
@@ -194,7 +194,7 @@
         android:id="@+id/btnSavePrintSettings"
         android:layout_width="match_parent"
         android:layout_height="56dp"
-        android:text="حفظ إعدادات الطباعة"
+        android:text="@string/save_print_settings"
         android:textSize="16sp"
         android:textStyle="bold"
         android:layout_margin="16dp"

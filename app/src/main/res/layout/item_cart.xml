@@ -40,7 +40,7 @@
             android:layout_marginStart="@dimen/margin_small"
             android:ellipsize="end"
             android:maxLines="1"
-            android:text="اسم المنتج"
+            android:text="@string/product_name"
             android:textColor="?attr/colorOnSurface"
             android:textSize="@dimen/text_size_body"
             android:textStyle="bold"

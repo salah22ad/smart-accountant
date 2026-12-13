@@ -62,7 +62,7 @@
                         android:id="@+id/tvCustomerName"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="عميل نقدي"
+                        android:text="@string/cash_customer"
                         android:textStyle="bold"
                         android:layout_marginStart="8dp"/>
                 </LinearLayout>
@@ -79,7 +79,7 @@
                         android:id="@+id/tvPaymentType"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="نقداً"
+                        android:text="@string/cash"
                         android:textColor="#4CAF50"
                         android:textStyle="bold"
                         android:layout_marginEnd="8dp"/>
@@ -117,7 +117,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="الفاتورة فارغة"
+            android:text="@string/invoice_is_empty"
             android:textColor="#999"
             android:textStyle="bold"
             android:layout_marginTop="16dp"/>
@@ -125,7 +125,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="استخدم زر البحث أو الباركود لإضافة أصناف"
+            android:text="@string/use_search_or_barcode_hint"
             android:textColor="#BBB"
             android:textSize="12sp"/>
     </LinearLayout>
@@ -152,7 +152,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="إجمالي الفاتورة" />
+                    android:text="@string/invoice_total" />
                 <TextView
                     android:id="@+id/tvTotalAmount"
                     android:layout_width="wrap_content"
@@ -170,7 +170,7 @@
                 <TextView android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="الرصيد السابق"
+                    android:text="@string/previous_balance"
                     android:textColor="#E91E63"/>
                 <TextView android:id="@+id/tvPreviousBalance"
                     android:layout_width="wrap_content"
@@ -195,7 +195,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="المبلغ المدفوع"
+                    android:text="@string/paid_amount"
                     android:textStyle="bold"/>
 
                 <com.google.android.material.button.MaterialButton
@@ -229,8 +229,8 @@
                 android:orientation="horizontal"
                 android:background="#F0F8FF"
                 android:padding="8dp">
-                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" text="الرصيد المتبقي" android:textStyle="bold" android:textSize="16sp"/>
-                <TextView android:id="@+id/tvFinalBalance" android:layout_width="wrap_content" android:layout_height="wrap_content" text="0.00" android:textStyle="bold" android:textSize="18sp" android:textColor="@color/primary_color"/>
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/remaining_balance" android:textStyle="bold" android:textSize="16sp"/>
+                <TextView android:id="@+id/tvFinalBalance" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0.00" android:textStyle="bold" android:textSize="18sp" android:textColor="@color/primary_color"/>
             </LinearLayout>
 
             <com.google.android.material.button.MaterialButton
@@ -238,7 +238,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="56dp"
                 android:layout_marginTop="16dp"
-                android:text="حفظ وترحيل"
+                android:text="@string/save_and_post"
                 android:textSize="16sp"
                 android:textStyle="bold"
                 app:icon="@drawable/ic_save"

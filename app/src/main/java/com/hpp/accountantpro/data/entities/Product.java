@@ -6,7 +6,13 @@ import androidx.room.Index;
 import com.google.firebase.database.PropertyName;
 import com.google.gson.annotations.SerializedName;
 
-@Entity(tableName = "products", indices = {@Index(value = "barcode", unique = true)})
+@Entity(
+    tableName = "products",
+    indices = {
+        @Index(value = "barcode", unique = true),
+        @Index(value = "category_name")
+    }
+)
 public class Product extends BaseEntity {
 
     @ColumnInfo(name = "name")
@@ -23,6 +29,11 @@ public class Product extends BaseEntity {
     @PropertyName("type")
     @SerializedName("type")
     public String type; // GOODS, SERVICE
+
+    @ColumnInfo(name = "description")
+    @PropertyName("description")
+    @SerializedName("description")
+    public String description;
 
     @ColumnInfo(name = "image_path")
     @PropertyName("image_path")
@@ -43,6 +54,11 @@ public class Product extends BaseEntity {
     @PropertyName("sell_price_wholesale")
     @SerializedName("sell_price_wholesale")
     public double sellPriceWholesale;
+
+    @ColumnInfo(name = "tax_percent")
+    @PropertyName("tax_percent")
+    @SerializedName("tax_percent")
+    public double taxPercent;
 
     @ColumnInfo(name = "unit_name")
     @PropertyName("unit_name")
@@ -74,8 +90,14 @@ public class Product extends BaseEntity {
     @SerializedName("default_supplier_id")
     public String defaultSupplierId; // UUID
 
+    @ColumnInfo(name = "is_active")
+    @PropertyName("is_active")
+    @SerializedName("is_active")
+    public boolean isActive = true;
+
     public Product() {
         super();
-        this.type = "GOODS"; // الافتراضي
+        this.type = "GOODS";
+        this.isActive = true;
     }
 }

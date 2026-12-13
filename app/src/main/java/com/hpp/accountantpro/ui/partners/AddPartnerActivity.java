@@ -24,7 +24,7 @@ public class AddPartnerActivity extends AppCompatActivity {
         viewModel = new ViewModelProvider(this).get(PartnersViewModel.class);
 
         binding.toolbar.setNavigationOnClickListener(v -> finish());
-        binding.toolbar.setTitle("إضافة عميل/مورد");
+        binding.toolbar.setTitle(getString(R.string.title_add_partner));
 
         setupTypeSpinner();
 
@@ -32,7 +32,7 @@ public class AddPartnerActivity extends AppCompatActivity {
     }
 
     private void setupTypeSpinner() {
-        String[] types = {"عميل (Customer)", "مورد (Supplier)"};
+        String[] types = {getString(R.string.partner_option_customer), getString(R.string.partner_option_supplier)};
         ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line, types);
         binding.actType.setAdapter(adapter);
         binding.actType.setText(types[0], false); // الافتراضي عميل
@@ -45,10 +45,10 @@ public class AddPartnerActivity extends AppCompatActivity {
         String tax = binding.etTaxNumber.getText().toString().trim();
 
         String typeSelection = binding.actType.getText().toString();
-        String type = typeSelection.contains("Customer") ? "CUSTOMER" : "SUPPLIER";
+        String type = typeSelection.equals(getString(R.string.partner_option_customer)) ? "CUSTOMER" : "SUPPLIER";
 
         if (name.isEmpty()) {
-            binding.etName.setError("مطلوب");
+            binding.etName.setError(getString(R.string.err_required));
             return;
         }
 
@@ -62,7 +62,7 @@ public class AddPartnerActivity extends AppCompatActivity {
         // استدعاء الدالة في ViewModel التي تستدعي Repository لإنشاء الحساب والشريك معاً
         viewModel.savePartner(partner, isEditMode);
 
-        Toast.makeText(this, "تم الحفظ بنجاح", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, getString(R.string.msg_saved_successfully), Toast.LENGTH_SHORT).show();
         finish();
     }
 }

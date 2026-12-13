@@ -11,7 +11,7 @@
         app:showAsAction="ifRoom" />
     <item
         android:id="@+id/action_invoice_settings"
-        android:title="إعدادات الفاتورة"
+        android:title="@string/invoice_settings"
         android:icon="@drawable/ic_settings"
         app:showAsAction="ifRoom" />
     <!-- زر البحث -->

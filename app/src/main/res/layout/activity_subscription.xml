@@ -431,7 +431,7 @@
                 android:id="@+id/btnSubscribe"
                 android:layout_width="match_parent"
                 android:layout_height="60dp"
-                android:text="اشترك الآن"
+                android:text="@string/subscribe_now"
                 android:textSize="18sp"
                 android:backgroundTint="#FFD700"
                 android:textColor="#000"

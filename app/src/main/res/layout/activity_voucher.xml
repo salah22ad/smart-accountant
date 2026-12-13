@@ -14,7 +14,7 @@
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            app:title="السندات"
+            app:title="@string/vouchers"
             app:navigationIcon="@drawable/ic_back_arrow"/>
     </com.google.android.material.appbar.AppBarLayout>
 
@@ -23,13 +23,13 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
         <com.google.android.material.tabs.TabItem
-            android:text="سند قبض (استلام)"
+            android:text="@string/receipt_voucher_receive"
             android:layout_height="wrap_content"
             android:layout_width="match_parent"/>
         <com.google.android.material.tabs.TabItem
             android:layout_height="wrap_content"
             android:layout_width="match_parent"
-            android:text="سند صرف (دفع)"/>
+            android:text="@string/payment_voucher_pay"/>
     </com.google.android.material.tabs.TabLayout>
 
     <ScrollView
@@ -45,7 +45,7 @@
             <com.google.android.material.textfield.TextInputLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="المبلغ"
+                android:hint="@string/amount"
                 style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_marginBottom="16dp">
                 <com.google.android.material.textfield.TextInputEditText
@@ -60,7 +60,7 @@
             <com.google.android.material.textfield.TextInputLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="الصندوق / الخزينة"
+                android:hint="@string/cash_box_treasury"
                 style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
                 android:layout_marginBottom="16dp">
                 <AutoCompleteTextView
@@ -83,21 +83,21 @@
                     android:layout_width="0dp"
                     android:layout_weight="1"
                     android:layout_height="wrap_content"
-                    android:text="عميل / مورد"/>
+                    android:text="@string/customer_or_supplier"/>
                 <Button
                     android:id="@+id/btnSelectAccount"
                     style="@style/Widget.Material3.Button.OutlinedButton"
                     android:layout_width="0dp"
                     android:layout_weight="1"
                     android:layout_height="wrap_content"
-                    android:text="حساب عام (مصاريف)"/>
+                    android:text="@string/general_account_expenses"/>
             </com.google.android.material.button.MaterialButtonToggleGroup>
 
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/tilBeneficiary"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="اختر العميل/المورد"
+                android:hint="@string/select_customer_supplier"
                 style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
                 android:layout_marginBottom="16dp">
                 <AutoCompleteTextView
@@ -110,7 +110,7 @@
             <com.google.android.material.textfield.TextInputLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="البيان (شرح العملية)"
+                android:hint="@string/description_notes"
                 style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_marginBottom="24dp">
                 <com.google.android.material.textfield.TextInputEditText
@@ -125,7 +125,7 @@
                 android:id="@+id/btnSave1"
                 android:layout_width="match_parent"
                 android:layout_height="60dp"
-                android:text="حفظ السند"
+                android:text="@string/save_voucher"
                 android:visibility="gone"
                 android:textSize="18sp"/>
 

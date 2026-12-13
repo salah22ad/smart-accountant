@@ -3,39 +3,39 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
     <item
         android:id="@+id/action_add_product_to_invoice"
-        android:title="إضافة صنف"
+        android:title="@string/add_item"
         android:icon="@drawable/ic_shopping_bag"
         app:showAsAction="ifRoom" />
     <item
         android:id="@+id/action_filter_date"
-        android:title="تصفية بالتاريخ"
+        android:title="@string/filter_by_date"
         android:icon="@drawable/ic_filter_list"
         app:showAsAction="ifRoom" />
 
     <item
         android:id="@+id/action_more"
-        android:title="خيارات"
+        android:title="@string/options"
         android:icon="@drawable/ic_more_vert"
         app:showAsAction="always">
         <menu>
             <item
                 android:id="@+id/action_filter_supplier"
-                android:title="تصفية حسب المورد"
+                android:title="@string/filter_by_supplier"
                 android:icon="@drawable/ic_person" />
 
             <item
                 android:id="@+id/action_show_all"
-                android:title="عرض الكل"
+                android:title="@string/show_all"
                 android:icon="@drawable/ic_visibility" />
 
             <item
                 android:id="@+id/action_export_pdf"
-                android:title="تصدير PDF"
+                android:title="@string/export_pdf"
                 android:icon="@drawable/ic_picture_as_pdf" />
 
             <item
                 android:id="@+id/action_export_excel"
-                android:title="تصدير Excel"
+                android:title="@string/export_excel"
                 android:icon="@drawable/ic_table_chart" />
         </menu>
     </item>

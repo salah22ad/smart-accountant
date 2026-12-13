@@ -16,7 +16,7 @@
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
             app:navigationIcon="@drawable/ic_back_arrow"
-            app:title="إدارة الأصناف" />
+            app:title="@string/manage_items" />
 
         <com.google.android.material.textfield.TextInputLayout
             android:layout_width="match_parent"
@@ -35,7 +35,7 @@
                 android:id="@+id/etSearch"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="بحث باسم الصنف أو الباركود"
+                android:hint="@string/search_item_or_barcode"
                 android:inputType="text"
                 android:maxLines="1" />
         </com.google.android.material.textfield.TextInputLayout>
@@ -56,7 +56,7 @@
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"
         android:layout_margin="16dp"
-        android:text="صنف جديد"
+        android:text="@string/new_item"
         android:icon="@drawable/ic_add"
         android:backgroundTint="@color/primary_color"
         android:textColor="@android:color/white"

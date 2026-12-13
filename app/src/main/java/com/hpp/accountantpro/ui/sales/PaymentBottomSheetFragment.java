@@ -1,5 +1,6 @@
 package com.hpp.accountantpro.ui.sales;
 
+import com.hpp.accountantpro.R;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -120,7 +121,7 @@ public class PaymentBottomSheetFragment extends BottomSheetDialogFragment {
 
     private boolean validate() {
         if (binding.etForeignAmount.getText().toString().isEmpty()) {
-            binding.etForeignAmount.setError("مطلوب");
+            binding.etForeignAmount.setError(getString(R.string.err_required));
             return false;
         }
         if (boxes.isEmpty()) {

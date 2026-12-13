@@ -33,11 +33,11 @@ public class VoucherActivity extends AppCompatActivity {
                 if (tab.getPosition() == 0) {
                     viewModel.setVoucherType("RECEIPT");
                     binding.btnSave.setBackgroundColor(getColor(R.color.green_accounting));
-                    binding.btnSave.setText("حفظ سند قبض");
+                    binding.btnSave.setText(getString(R.string.btn_save_receipt_voucher));
                 } else {
                     viewModel.setVoucherType("PAYMENT");
                     binding.btnSave.setBackgroundColor(getColor(R.color.red_accounting));
-                    binding.btnSave.setText("حفظ سند صرف");
+                    binding.btnSave.setText(getString(R.string.btn_save_payment_voucher));
                 }
             }
             @Override public void onTabUnselected(TabLayout.Tab tab) {}
@@ -57,7 +57,7 @@ public class VoucherActivity extends AppCompatActivity {
         // مراقبة الرسائل
         viewModel.getToastMessage().observe(this, msg -> {
             Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
-            if (msg.contains("بنجاح")) finish();
+            if (getString(R.string.msg_saved_successfully).equals(msg)) finish();
         });
 
         binding.btnSave.setOnClickListener(v -> save());
@@ -66,7 +66,7 @@ public class VoucherActivity extends AppCompatActivity {
     private void save() {
         String amountStr = binding.etAmount.getText().toString();
         if (amountStr.isEmpty()) {
-            binding.etAmount.setError("مطلوب");
+            binding.etAmount.setError(getString(R.string.err_required));
             return;
         }
 

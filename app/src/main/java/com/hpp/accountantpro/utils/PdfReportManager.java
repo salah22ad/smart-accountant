@@ -1,5 +1,6 @@
 package com.hpp.accountantpro.utils;
 
+import com.hpp.accountantpro.R;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -99,7 +100,7 @@ public class PdfReportManager {
         paint.setTextSize(10);
         paint.setFakeBoldText(false);
         paint.setTextAlign(Paint.Align.LEFT);
-        canvas.drawText("التاريخ: " + new java.text.SimpleDateFormat("yyyy-MM-dd").format(new Date()), PAGE_WIDTH - MARGIN - 120, y, paint);
+        canvas.drawText(context.getString(R.string.label_date_colon) + " " + new java.text.SimpleDateFormat("yyyy-MM-dd").format(new Date()), PAGE_WIDTH - MARGIN - 120, y, paint);
 
         paint.setStrokeWidth(1);
         canvas.drawLine(MARGIN, y + 20, PAGE_WIDTH - MARGIN, y + 20, paint);
@@ -187,10 +188,10 @@ public class PdfReportManager {
             document.writeTo(new FileOutputStream(file));
             document.close();
             
-            Toast.makeText(context, "تم حفظ التقرير: " + file.getName(), Toast.LENGTH_LONG).show();
+            Toast.makeText(context, context.getString(R.string.msg_report_saved, file.getName()), Toast.LENGTH_LONG).show();
         } catch (Exception e) {
             e.printStackTrace();
-            Toast.makeText(context, "فشل الحفظ: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+            Toast.makeText(context, context.getString(R.string.err_save_failed, e.getMessage()), Toast.LENGTH_SHORT).show();
         }
     }
     public void printInvoice(InvoiceHeader header, List<InvoiceDetailItem> details, User user) {
@@ -204,18 +205,18 @@ public class PdfReportManager {
         int y = MARGIN;
 
         // 1. الترويسة (اسم المؤسسة)
-        y = drawHeader(canvas, paint, y, "فاتورة مبيعات / ضريبية");
+        y = drawHeader(canvas, paint, y, context.getString(R.string.pdf_sales_tax_invoice));
 
         // 2. بيانات الفاتورة (رقم، تاريخ، عميل)
         paint.setTextAlign(Paint.Align.RIGHT);
         paint.setTextSize(12);
-        canvas.drawText("رقم الفاتورة: " + header.invoiceNumber, PAGE_WIDTH - MARGIN, y, paint);
-        canvas.drawText("التاريخ: " + new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm").format(new Date(header.date)), PAGE_WIDTH - MARGIN, y + 20, paint);
+        canvas.drawText(context.getString(R.string.label_invoice_number_colon) + " " + header.invoiceNumber, PAGE_WIDTH - MARGIN, y, paint);
+        canvas.drawText(context.getString(R.string.label_date_colon) + " " + new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm").format(new Date(header.date)), PAGE_WIDTH - MARGIN, y + 20, paint);
 
         paint.setTextAlign(Paint.Align.LEFT);
-        String clientName = (header.partnerId != null) ? "عميل مسجل" : "عميل نقدي"; // يفضل جلب الاسم الحقيقي
-        canvas.drawText("العميل: " + clientName, MARGIN, y, paint);
-        canvas.drawText("المستخدم: " + (user != null ? user.fullName : "-"), MARGIN, y + 20, paint);
+        String clientName = (header.partnerId != null) ? context.getString(R.string.registered_customer) : context.getString(R.string.cash_customer); // يفضل جلب الاسم الحقيقي
+        canvas.drawText(context.getString(R.string.label_customer_colon) + " " + clientName, MARGIN, y, paint);
+        canvas.drawText(context.getString(R.string.label_user_colon) + " " + (user != null ? user.fullName : "-"), MARGIN, y + 20, paint);
 
         y += 50;
 
@@ -232,12 +233,12 @@ public class PdfReportManager {
         paint.setFakeBoldText(true);
 
         paint.setTextAlign(Paint.Align.RIGHT);
-        canvas.drawText("الصنف", col1, y, paint);
+        canvas.drawText(context.getString(R.string.col_item), col1, y, paint);
         paint.setTextAlign(Paint.Align.CENTER);
-        canvas.drawText("الكمية", col2, y, paint);
-        canvas.drawText("السعر", col3, y, paint);
+        canvas.drawText(context.getString(R.string.quantity), col2, y, paint);
+        canvas.drawText(context.getString(R.string.price), col3, y, paint);
         paint.setTextAlign(Paint.Align.LEFT);
-        canvas.drawText("الإجمالي", col4, y, paint);
+        canvas.drawText(context.getString(R.string.total), col4, y, paint);
 
         y += 25;
         paint.setFakeBoldText(false);
@@ -266,13 +267,13 @@ public class PdfReportManager {
         paint.setFakeBoldText(true);
         paint.setTextAlign(Paint.Align.LEFT);
 
-        canvas.drawText("الإجمالي: " + String.format("%,.2f", header.totalAmount), MARGIN, y, paint);
+        canvas.drawText(context.getString(R.string.label_total_colon) + " " + String.format("%,.2f", header.totalAmount), MARGIN, y, paint);
         y += 20;
-        canvas.drawText("الخصم: " + String.format("%,.2f", header.discountAmount), MARGIN, y, paint); // تأكد من الاسم في Header
+        canvas.drawText(context.getString(R.string.label_discount_colon) + " " + String.format("%,.2f", header.discountAmount), MARGIN, y, paint); // تأكد من الاسم في Header
         y += 20;
         paint.setTextSize(16);
         paint.setColor(Color.RED);
-        canvas.drawText("الصافي: " + String.format("%,.2f", header.netAmount), MARGIN, y, paint);
+        canvas.drawText(context.getString(R.string.label_net_colon) + " " + String.format("%,.2f", header.netAmount), MARGIN, y, paint);
 
         // 5. التذييل
         drawFooter(canvas, paint);

@@ -49,7 +49,7 @@ public class PurchasesActivity extends AppCompatActivity {
 
         // 1. التحقق من الصلاحيات
         if (!SessionManager.getInstance(this).getCurrentUser().canAccessPurchases) {
-            Toast.makeText(this, "عفواً، لا تملك صلاحية قسم المشتريات", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getString(R.string.err_no_purchases_section_permission), Toast.LENGTH_SHORT).show();
             finish();
             return;
         }
@@ -62,7 +62,7 @@ public class PurchasesActivity extends AppCompatActivity {
     }
 
     private void setupToolbar() {
-        binding.toolbar.setTitle("فواتير المشتريات");
+        binding.toolbar.setTitle(getString(R.string.title_purchase_invoices));
         binding.toolbar.setNavigationOnClickListener(v -> finish());
         binding.toolbar.inflateMenu(R.menu.menu_purchases);
 
@@ -100,7 +100,7 @@ public class PurchasesActivity extends AppCompatActivity {
                 if (fromDate == 0 && selectedSupplierId == null) {
                     viewModel.createNewInvoice();
                 } else {
-                    Toast.makeText(this, "لا توجد فواتير تطابق الفلتر", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, getString(R.string.msg_no_matching_invoices), Toast.LENGTH_SHORT).show();
                 }
             }
         });
@@ -127,7 +127,7 @@ public class PurchasesActivity extends AppCompatActivity {
 
     private void showDateFilter() {
         MaterialDatePicker<androidx.core.util.Pair<Long, Long>> picker =
-                MaterialDatePicker.Builder.dateRangePicker().setTitleText("اختر الفترة").build();
+                MaterialDatePicker.Builder.dateRangePicker().setTitleText(getString(R.string.title_select_period)).build();
 
         picker.addOnPositiveButtonClickListener(selection -> {
             fromDate = selection.first;
@@ -157,21 +157,21 @@ public class PurchasesActivity extends AppCompatActivity {
         fromDate = 0;
         selectedSupplierId = null;
         viewModel.applyFilters(0, 0, null); // إعادة تعيين
-        Toast.makeText(this, "تم عرض الكل", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, getString(R.string.msg_showing_all), Toast.LENGTH_SHORT).show();
     }
 
     // --- التصدير ---
 
     private void exportPdf() {
         if (currentList.isEmpty()) {
-            Toast.makeText(this, "لا توجد بيانات للتصدير", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getString(R.string.msg_no_data_to_export), Toast.LENGTH_SHORT).show();
             return;
         }
         // تحويل InvoiceHeader إلى ReportRow للطباعة باستخدام PdfReportManager الموجود
         // أو إنشاء دالة مخصصة لقائمة الفواتير
         PdfReportManager reportManager = new PdfReportManager(this);
         // ... استدعاء دالة الطباعة (تحتاج لتجهيز البيانات) ...
-        Toast.makeText(this, "جاري تصدير PDF...", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, getString(R.string.msg_exporting_pdf), Toast.LENGTH_SHORT).show();
     }
 
     private void exportExcel() {
@@ -202,6 +202,6 @@ public class PurchasesActivity extends AppCompatActivity {
         Uri uri = FileProvider.getUriForFile(this, getPackageName() + ".provider", file);
         intent.setDataAndType(uri, "text/csv");
         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        startActivity(Intent.createChooser(intent, "فتح التقرير"));
+        startActivity(Intent.createChooser(intent, getString(R.string.title_open_report)));
     }
 }

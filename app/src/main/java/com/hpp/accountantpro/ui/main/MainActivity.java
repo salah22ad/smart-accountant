@@ -119,60 +119,60 @@ public class MainActivity extends AppCompatActivity {
 
     private List<NavMenuItem> buildMenuBasedOnPermissions() {
         List<NavMenuItem> list = new ArrayList<>();
-        NavMenuItem accounts = new NavMenuItem("الحسابات", R.drawable.ic_settings);
-        accounts.children.add(new NavMenuItem("دليل الحسابات", "ACT_ACCOUNTS"));
-        accounts.children.add(new NavMenuItem("العملاء والموردين", "ACT_CUSTOMERS_LIST"));
+        NavMenuItem accounts = new NavMenuItem(getString(R.string.menu_accounts), R.drawable.ic_settings);
+        accounts.children.add(new NavMenuItem(getString(R.string.accounts_chart), "ACT_ACCOUNTS"));
+        accounts.children.add(new NavMenuItem(getString(R.string.menu_customers_suppliers), "ACT_CUSTOMERS_LIST"));
         list.add(accounts);
         // 1. المبيعات
         if (currentUser.canOpenPOS || currentUser.isSuperAdmin) {
-            NavMenuItem sales = new NavMenuItem("المبيعات", R.drawable.ic_shopping_bag);
-            sales.children.add(new NavMenuItem("إضافة فاتورة", "ACT_POS"));
-            sales.children.add(new NavMenuItem("قائمة المبيعات", "ACT_SALES_LIST"));
+            NavMenuItem sales = new NavMenuItem(getString(R.string.sales), R.drawable.ic_shopping_bag);
+            sales.children.add(new NavMenuItem(getString(R.string.add_invoice), "ACT_POS"));
+            sales.children.add(new NavMenuItem(getString(R.string.menu_sales_list), "ACT_SALES_LIST"));
             list.add(sales);
         }
 
         // 2. المشتريات
         if (currentUser.canAccessPurchases || currentUser.isSuperAdmin) {
-            NavMenuItem purchases = new NavMenuItem("المشتريات", R.drawable.ic_shopping_cart);
-            purchases.children.add(new NavMenuItem("إضافة فاتورة", "ACT_PURCHASE_NEW"));
-            purchases.children.add(new NavMenuItem("قائمة المشتريات", "ACT_PURCHASE_LIST"));
+            NavMenuItem purchases = new NavMenuItem(getString(R.string.purchases), R.drawable.ic_shopping_cart);
+            purchases.children.add(new NavMenuItem(getString(R.string.add_invoice), "ACT_PURCHASE_NEW"));
+            purchases.children.add(new NavMenuItem(getString(R.string.menu_purchases_list), "ACT_PURCHASE_LIST"));
             list.add(purchases);
         }
 
 
         // 3. الأصناف والمخازن
         if (currentUser.canAccessInventory || currentUser.isSuperAdmin) {
-            NavMenuItem inventory = new NavMenuItem("الأصناف والمخازن", R.drawable.ic_home_marker);
-            inventory.children.add(new NavMenuItem("إضافة صنف", "ACT_ADD_PRODUCT"));
-            inventory.children.add(new NavMenuItem("إدارة الأصناف", "ACT_PRODUCT_LIST"));
+            NavMenuItem inventory = new NavMenuItem(getString(R.string.menu_items_warehouses), R.drawable.ic_home_marker);
+            inventory.children.add(new NavMenuItem(getString(R.string.add_item), "ACT_ADD_PRODUCT"));
+            inventory.children.add(new NavMenuItem(getString(R.string.manage_items), "ACT_PRODUCT_LIST"));
             list.add(inventory);
         }
 
         // 4. المالية
         if (currentUser.canCreateReceipt || currentUser.canCreatePayment || currentUser.isSuperAdmin) {
-            NavMenuItem finance = new NavMenuItem("المالية", R.drawable.ic_money);
-            finance.children.add(new NavMenuItem("سند قبض / صرف", "ACT_VOUCHER"));
+            NavMenuItem finance = new NavMenuItem(getString(R.string.menu_finance), R.drawable.ic_money);
+            finance.children.add(new NavMenuItem(getString(R.string.menu_receipt_payment_voucher), "ACT_VOUCHER"));
             if (currentUser.canViewCapital) {
-                finance.children.add(new NavMenuItem("دليل الحسابات", "ACT_ACCOUNTS"));
+                finance.children.add(new NavMenuItem(getString(R.string.accounts_chart), "ACT_ACCOUNTS"));
             }
             list.add(finance);
         }
 
         // 5. التقارير
         if (currentUser.canViewReports || currentUser.isSuperAdmin) {
-            list.add(new NavMenuItem("التقارير", "ACT_REPORTS"));
+            list.add(new NavMenuItem(getString(R.string.reports), "ACT_REPORTS"));
         }
 
         // 6. الإعدادات
         if (currentUser.canAccessSettings || currentUser.isSuperAdmin) {
-            NavMenuItem settings = new NavMenuItem("الإعدادات", R.drawable.ic_settings);
-            settings.children.add(new NavMenuItem("إعدادات عامة", "ACT_SETTINGS"));
-            settings.children.add(new NavMenuItem("المستخدمين", "ACT_USERS"));
+            NavMenuItem settings = new NavMenuItem(getString(R.string.settings), R.drawable.ic_settings);
+            settings.children.add(new NavMenuItem(getString(R.string.general_settings), "ACT_SETTINGS"));
+            settings.children.add(new NavMenuItem(getString(R.string.menu_users), "ACT_USERS"));
             list.add(settings);
         }
 
         // خروج
-        list.add(new NavMenuItem("تسجيل الخروج", "ACT_LOGOUT"));
+        list.add(new NavMenuItem(getString(R.string.menu_logout), "ACT_LOGOUT"));
 
         return list;
     }
@@ -217,7 +217,7 @@ public class MainActivity extends AppCompatActivity {
                 finish();
                 return;
             default:
-                Toast.makeText(this, "هذه الميزة قيد التطوير: " + actionId, Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, getString(R.string.msg_feature_under_dev, actionId), Toast.LENGTH_SHORT).show();
                 return;
         }
 
@@ -287,7 +287,7 @@ public class MainActivity extends AppCompatActivity {
         statsCardAdapter.setPrefsManager(prefsManager);
         statsCardAdapter.setOnStatsClickListener(card -> {
             // معالجة النقر على البطاقة
-            Toast.makeText(this, "تم النقر على: " + card.title, Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getString(R.string.msg_item_clicked, card.title), Toast.LENGTH_SHORT).show();
         });
 
         rvStatsCards.setLayoutManager(new LinearLayoutManager(
@@ -324,7 +324,7 @@ public class MainActivity extends AppCompatActivity {
 
         activityAdapter = new ActivityAdapter((MainViewModel.ActivityItem activityItem) -> {
             // معالجة النقر على النشاط
-            Toast.makeText(this, "تم النقر على: " + activityItem.title, Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getString(R.string.msg_item_clicked, activityItem.title), Toast.LENGTH_SHORT).show();
         });
 
         rvRecentActivities.setLayoutManager(new LinearLayoutManager(this));
@@ -421,7 +421,7 @@ public class MainActivity extends AppCompatActivity {
             labels.add(point.label);
         }
 
-        BarDataSet dataSet = new BarDataSet(entries, "المبيعات");
+        BarDataSet dataSet = new BarDataSet(entries, getString(R.string.sales));
         // استخدام getColor بدلاً من getColorList للتوافق مع جميع إصدارات Android
         dataSet.setColors(Arrays.asList(
                 ContextCompat.getColor(this, R.color.colorPrimary),
@@ -452,7 +452,7 @@ public class MainActivity extends AppCompatActivity {
             labels.add(point.label);
         }
 
-        LineDataSet dataSet = new LineDataSet(entries, "الأرباح");
+        LineDataSet dataSet = new LineDataSet(entries, getString(R.string.profit));
         dataSet.setColor(ContextCompat.getColor(this, R.color.colorSuccess));
         dataSet.setCircleColor(ContextCompat.getColor(this, R.color.colorSuccess));
         dataSet.setLineWidth(2f);
@@ -530,7 +530,7 @@ public class MainActivity extends AppCompatActivity {
                 if (currentUser.canAddPurchaseInvoice || currentUser.isSuperAdmin) {
                     startActivity(new Intent(this, PurchasesActivity.class));
                 } else {
-                    Toast.makeText(this, "ليس لديك صلاحية مشتريات", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, getString(R.string.err_no_purchases_permission), Toast.LENGTH_SHORT).show();
                 }
             });
         }
@@ -539,7 +539,7 @@ public class MainActivity extends AppCompatActivity {
             if (currentUser.canAccessInventory || currentUser.isSuperAdmin) {
                 startActivity(new Intent(this, AddProductActivity.class));
             } else {
-                Toast.makeText(this, "ليس لديك صلاحية", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, getString(R.string.err_no_permission), Toast.LENGTH_SHORT).show();
             }
         });
     }

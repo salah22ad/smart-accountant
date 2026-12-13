@@ -15,7 +15,7 @@ import com.google.gson.annotations.SerializedName;
         childColumns = "parent_id",
         onDelete = ForeignKey.RESTRICT
     ),
-    indices = {@Index(value = "code", unique = true)}
+    indices = {@Index(value = "code", unique = true), @Index(value = "parent_id")}
 )
 public class Account extends BaseEntity {
 

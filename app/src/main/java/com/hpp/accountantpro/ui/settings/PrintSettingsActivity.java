@@ -1,10 +1,11 @@
 package com.hpp.accountantpro.ui.settings;
 
+import com.hpp.accountantpro.R;
 import android.os.Bundle;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import com.hpp.accountantpro.databinding.ActivityPrintSettingsBinding;
-import com.hpp.accountantpro.managers.PrefsManager;
+import com.hpp.accountantpro.utils.PrefsManager;
 
 public class PrintSettingsActivity extends AppCompatActivity {
 
@@ -20,7 +21,7 @@ public class PrintSettingsActivity extends AppCompatActivity {
         prefs = PrefsManager.getInstance(this);
 
         binding.toolbar.setNavigationOnClickListener(v -> finish());
-        binding.toolbar.setTitle("إعدادات الطباعة");
+        binding.toolbar.setTitle(getString(R.string.print_settings));
 
         loadSettings();
 
@@ -81,7 +82,7 @@ public class PrintSettingsActivity extends AppCompatActivity {
         prefs.saveString(PrefsManager.KEY_INVOICE_FOOTER_MSG, binding.etFooterMsg.getText().toString());
         prefs.saveBoolean(PrefsManager.KEY_PRINT_QR, binding.swPrintQr.isChecked());
 
-        Toast.makeText(this, "تم حفظ إعدادات الطباعة بنجاح", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, getString(R.string.msg_print_settings_saved), Toast.LENGTH_SHORT).show();
         finish();
     }
 

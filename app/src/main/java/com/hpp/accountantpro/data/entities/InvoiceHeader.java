@@ -16,6 +16,9 @@ import com.google.gson.annotations.SerializedName;
     },
     indices = {
         @Index(value = "partner_id"),
+        @Index(value = "box_id"),
+        @Index(value = "user_id"),
+        @Index(value = "currency_id"),
         @Index(value = "date"),
         @Index(value = "status")
     }
@@ -35,17 +38,17 @@ public class InvoiceHeader extends BaseEntity {
     @ColumnInfo(name = "type")
     @PropertyName("type")
     @SerializedName("type")
-    public String type; // SALES, PURCHASE
+    public String type; // SALES, PURCHASE, SALES_RETURN, PURCHASE_RETURN, QUOTATION
 
     @ColumnInfo(name = "status")
     @PropertyName("status")
     @SerializedName("status")
-    public String status; // DRAFT, POSTED
+    public String status; // DRAFT, POSTED, CANCELED
 
     @ColumnInfo(name = "payment_type")
     @PropertyName("payment_type")
     @SerializedName("payment_type")
-    public String paymentType;
+    public String paymentType; // CASH, CREDIT
 
     @ColumnInfo(name = "partner_id")
     @PropertyName("partner_id")
@@ -67,10 +70,20 @@ public class InvoiceHeader extends BaseEntity {
     @SerializedName("currency_id")
     public String currencyId; // UUID
 
+    @ColumnInfo(name = "reference_invoice_id")
+    @PropertyName("reference_invoice_id")
+    @SerializedName("reference_invoice_id")
+    public String referenceInvoiceId; // For returns linked to original invoice
+
+    @ColumnInfo(name = "notes")
+    @PropertyName("notes")
+    @SerializedName("notes")
+    public String notes;
+
     @ColumnInfo(name = "exchange_rate")
     @PropertyName("exchange_rate")
     @SerializedName("exchange_rate")
-    public double exchangeRate;
+    public double exchangeRate = 1.0;
 
     @ColumnInfo(name = "received_amount")
     @PropertyName("received_amount")
@@ -86,6 +99,7 @@ public class InvoiceHeader extends BaseEntity {
     @PropertyName("total_amount")
     @SerializedName("total_amount")
     public double totalAmount;
+
     @ColumnInfo(name = "discount_amount")
     @PropertyName("discount_amount")
     @SerializedName("discount_amount")
@@ -105,10 +119,12 @@ public class InvoiceHeader extends BaseEntity {
     @PropertyName("net_amount")
     @SerializedName("net_amount")
     public double netAmount;
+
     @ColumnInfo(name = "paid_amount")
     @PropertyName("paid_amount")
     @SerializedName("paid_amount")
     public double paidAmount;
+
     @ColumnInfo(name = "remaining_amount")
     @PropertyName("remaining_amount")
     @SerializedName("remaining_amount")

@@ -1,5 +1,6 @@
 package com.hpp.accountantpro.ui.auth;
 
+import com.hpp.accountantpro.R;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
@@ -39,7 +40,7 @@ public class LoginActivity extends AppCompatActivity {
         String password = binding.etPassword.getText().toString().trim();
 
         if (username.isEmpty() || password.isEmpty()) {
-            binding.etUsername.setError("مطلوب");
+            binding.etUsername.setError(getString(R.string.err_required));
             return;
         }
 
@@ -56,7 +57,7 @@ public class LoginActivity extends AppCompatActivity {
 
             if (user != null) {
                 if (!user.isActive) {
-                    Toast.makeText(this, "عفواً، هذا الحساب موقوف إدارياً", Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, getString(R.string.err_account_disabled), Toast.LENGTH_LONG).show();
                     return;
                 }
 
@@ -66,7 +67,7 @@ public class LoginActivity extends AppCompatActivity {
                 // 4. الانتقال للرئيسية
                 goToMain();
             } else {
-                Toast.makeText(this, "اسم المستخدم أو كلمة المرور غير صحيحة", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, getString(R.string.err_invalid_credentials), Toast.LENGTH_SHORT).show();
             }
         });
     }

@@ -10,7 +10,7 @@
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="بيانات الفاتورة"
+        android:text="@string/invoice_details"
         android:textSize="18sp"
         android:textStyle="bold"
         android:gravity="center"
@@ -25,7 +25,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:hint="اختر العميل">
+            android:hint="@string/select_customer">
             <AutoCompleteTextView
                 android:id="@+id/actCustomer"
                 android:layout_width="match_parent"
@@ -45,7 +45,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="طريقة الدفع"
+        android:text="@string/payment_method"
         android:layout_marginTop="16dp"/>
 
     <RadioGroup
@@ -59,21 +59,21 @@
             android:id="@+id/rbCash"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="نقداً"
+            android:text="@string/cash"
             android:layout_marginEnd="16dp"/>
 
         <RadioButton
             android:id="@+id/rbCredit"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="آجل (ذمم)"/>
+            android:text="@string/credit_deferred"/>
     </RadioGroup>
 
     <Button
         android:id="@+id/btnSaveSettings"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="موافق"
+        android:text="@string/ok"
         android:layout_marginTop="24dp"/>
 
 </LinearLayout>

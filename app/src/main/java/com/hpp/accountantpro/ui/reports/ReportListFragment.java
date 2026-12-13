@@ -120,7 +120,7 @@ public class ReportListFragment extends Fragment {
 
     private void showDateRangePicker() {
         MaterialDatePicker<Pair<Long, Long>> picker = MaterialDatePicker.Builder.dateRangePicker()
-                .setTitleText("اختر فترة التقرير")
+                .setTitleText(getString(R.string.title_select_report_period))
                 .setSelection(new Pair<>(fromDate, toDate))
                 .build();
 
@@ -163,7 +163,7 @@ public class ReportListFragment extends Fragment {
                 String[] headers = getHeadersForReport(item.reportType);
                 pdfManager.createReportPdf(item.title, headers, data);
             } else {
-                Toast.makeText(getContext(), "لا توجد بيانات في هذه الفترة", Toast.LENGTH_SHORT).show();
+                Toast.makeText(getContext(), getString(R.string.msg_no_data_in_period), Toast.LENGTH_SHORT).show();
             }
         });
     }
@@ -171,27 +171,27 @@ public class ReportListFragment extends Fragment {
     // --- بيانات ثابتة ---
     private String[] getHeadersForReport(String type) {
         switch (type) {
-            case "SALES_CUSTOMER": return new String[]{"العميل", "الفواتير", "الإجمالي"};
-            case "SALES_ITEM": return new String[]{"الصنف", "الكمية", "الإجمالي"};
-            case "PURCHASE_SUPPLIER": return new String[]{"المورد", "الفواتير", "الإجمالي"};
-            case "PURCHASE_ITEM": return new String[]{"الصنف", "الكمية", "الإجمالي"};
-            case "STOCK_VALUATION": return new String[]{"الصنف", "المتوفر", "القيمة"};
-            case "STOCK_LOW": return new String[]{"الصنف", "الحالي", "الحد الأدنى"};
-            default: return new String[]{"البيان", "العدد", "القيمة"};
+            case "SALES_CUSTOMER": return new String[]{getString(R.string.col_customer), getString(R.string.col_invoices), getString(R.string.total)};
+            case "SALES_ITEM": return new String[]{getString(R.string.col_item), getString(R.string.quantity), getString(R.string.total)};
+            case "PURCHASE_SUPPLIER": return new String[]{getString(R.string.col_supplier), getString(R.string.col_invoices), getString(R.string.total)};
+            case "PURCHASE_ITEM": return new String[]{getString(R.string.col_item), getString(R.string.quantity), getString(R.string.total)};
+            case "STOCK_VALUATION": return new String[]{getString(R.string.col_item), getString(R.string.col_available), getString(R.string.col_value)};
+            case "STOCK_LOW": return new String[]{getString(R.string.col_item), getString(R.string.col_current), getString(R.string.col_minimum)};
+            default: return new String[]{getString(R.string.description), getString(R.string.col_count), getString(R.string.col_value)};
         }
     }
 
     private List<ReportItem> getReportsForCategory(int index) {
         List<ReportItem> list = new ArrayList<>();
         if (index == 1) { // مبيعات
-            list.add(new ReportItem("المبيعات حسب العميل", "تحليل المبيعات لكل عميل", R.drawable.ic_person, "SALES_CUSTOMER"));
-            list.add(new ReportItem("المبيعات حسب الصنف", "أكثر الأصناف مبيعاً", R.drawable.ic_shopping_bag, "SALES_ITEM"));
+            list.add(new ReportItem(getString(R.string.report_sales_by_customer_title), getString(R.string.report_sales_by_customer_desc), R.drawable.ic_person, "SALES_CUSTOMER"));
+            list.add(new ReportItem(getString(R.string.report_sales_by_item_title), getString(R.string.report_sales_by_item_desc), R.drawable.ic_shopping_bag, "SALES_ITEM"));
         } else if (index == 2) { // مشتريات
-            list.add(new ReportItem("المشتريات حسب المورد", "تحليل الموردين", R.drawable.ic_person, "PURCHASE_SUPPLIER"));
-            list.add(new ReportItem("المشتريات حسب الصنف", "تحليل تكلفة المشتريات", R.drawable.ic_shopping_cart, "PURCHASE_ITEM"));
+            list.add(new ReportItem(getString(R.string.report_purchases_by_supplier_title), getString(R.string.report_purchases_by_supplier_desc), R.drawable.ic_person, "PURCHASE_SUPPLIER"));
+            list.add(new ReportItem(getString(R.string.report_purchases_by_item_title), getString(R.string.report_purchases_by_item_desc), R.drawable.ic_shopping_cart, "PURCHASE_ITEM"));
         } else if (index == 3) { // مخازن
-            list.add(new ReportItem("قيمة المخزون", "تقييم البضاعة بالتكلفة الحالية", R.drawable.ic_hash, "STOCK_VALUATION"));
-            list.add(new ReportItem("نواقص المخزون", "الأصناف تحت حد الطلب", R.drawable.ic_security, "STOCK_LOW"));
+            list.add(new ReportItem(getString(R.string.report_stock_valuation_title), getString(R.string.report_stock_valuation_desc), R.drawable.ic_hash, "STOCK_VALUATION"));
+            list.add(new ReportItem(getString(R.string.report_low_stock_title), getString(R.string.report_low_stock_desc), R.drawable.ic_security, "STOCK_LOW"));
         }
         return list;
     }

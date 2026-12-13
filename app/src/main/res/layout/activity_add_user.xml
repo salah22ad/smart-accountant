@@ -13,7 +13,7 @@
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            app:title="بيانات المستخدم"
+            app:title="@string/user_details"
             app:navigationIcon="@drawable/ic_back_arrow"/>
     </com.google.android.material.appbar.AppBarLayout>
 
@@ -44,7 +44,7 @@
                     <com.google.android.material.textfield.TextInputLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="الاسم الكامل"
+                        android:hint="@string/full_name"
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
                         <com.google.android.material.textfield.TextInputEditText android:id="@+id/etFullName" android:layout_height="wrap_content" android:layout_width="match_parent"/>
                     </com.google.android.material.textfield.TextInputLayout>
@@ -60,7 +60,7 @@
                             android:layout_width="0dp"
                             android:layout_weight="1"
                             android:layout_height="wrap_content"
-                            android:hint="اسم الدخول"
+                            android:hint="@string/login_username"
                             style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
                             <com.google.android.material.textfield.TextInputEditText android:id="@+id/etUsername"
                                 android:layout_width="match_parent"
@@ -73,7 +73,7 @@
                             android:layout_width="0dp"
                             android:layout_weight="1"
                             android:layout_height="wrap_content"
-                            android:hint="كلمة المرور"
+                            android:hint="@string/password"
                             app:endIconMode="password_toggle"
                             style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
                             <com.google.android.material.textfield.TextInputEditText
@@ -88,21 +88,21 @@
                     <com.google.android.material.textfield.TextInputLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="الدور الوظيفي (تحديد تلقائي للصلاحيات)"
+                        android:hint="@string/job_role_auto_permissions"
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu">
                         <AutoCompleteTextView
                             android:id="@+id/actRoleTemplate"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:inputType="none"
-                            android:text="مخصص"/>
+                            android:text="@string/custom"/>
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <com.google.android.material.materialswitch.MaterialSwitch
                         android:id="@+id/swIsActive"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="حالة الحساب (نشط)"
+                        android:text="@string/account_status_active"
                         android:checked="true"
                         android:layout_marginTop="8dp"/>
 
@@ -110,7 +110,9 @@
             </com.google.android.material.card.MaterialCardView>
 
             <TextView
-                android:text="الصلاحيات التفصيلية"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/detailed_permissions"
                 style="@style/TextAppearance.Material3.TitleMedium"
                 android:layout_marginBottom="8dp"/>
 
@@ -126,7 +128,7 @@
                 android:id="@+id/btnSaveUser"
                 android:layout_width="match_parent"
                 android:layout_height="60dp"
-                android:text="حفظ المستخدم"
+                android:text="@string/save_user"
                 android:layout_marginTop="24dp"/>
 
         </LinearLayout>

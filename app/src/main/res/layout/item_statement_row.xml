@@ -36,7 +36,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="فاتورة مبيعات رقم INV-001"
+                android:text="@string/sample_statement_desc"
                 android:textSize="14sp" />
 
         </LinearLayout>

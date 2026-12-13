@@ -19,7 +19,7 @@
             android:layout_height="?attr/actionBarSize"
             android:background="?attr/colorPrimary"
             app:navigationIcon="@drawable/ic_back_arrow"
-            app:title="دليل الحسابات"
+            app:title="@string/accounts_chart"
             app:titleTextColor="@android:color/white"/>
 
     </com.google.android.material.appbar.AppBarLayout>
@@ -49,7 +49,7 @@
                     android:id="@+id/etSearch"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="بحث برقم الحساب أو الاسم..."
+                    android:hint="@string/search_account_number_or_name"
                     android:background="@android:color/transparent"
                     android:maxLines="1"
                     android:inputType="text"/>
@@ -68,14 +68,14 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="اسم الحساب"
+                android:text="@string/account_name"
                 android:textStyle="bold"
                 android:textColor="#666"/>
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="الرصيد الحالي"
+                android:text="@string/current_balance"
                 android:textStyle="bold"
                 android:textColor="#666"/>
         </LinearLayout>
@@ -96,7 +96,7 @@
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"
         android:layout_margin="16dp"
-        android:text="حساب جديد"
+        android:text="@string/new_account"
         android:icon="@drawable/ic_add"
         android:backgroundTint="?attr/colorPrimary"
         android:textColor="@android:color/white"

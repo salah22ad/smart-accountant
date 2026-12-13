@@ -25,21 +25,21 @@
                 style="@style/Widget.MaterialComponents.Chip.Choice"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="اليوم" />
+                android:text="@string/today" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chip_week"
                 style="@style/Widget.MaterialComponents.Chip.Choice"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="هذا الأسبوع" />
+                android:text="@string/this_week" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chip_month"
                 style="@style/Widget.MaterialComponents.Chip.Choice"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="هذا الشهر" />
+                android:text="@string/this_month" />
 
         </com.google.android.material.chip.ChipGroup>
     </HorizontalScrollView>

@@ -3,6 +3,7 @@ package com.hpp.accountantpro.data.entities;
 import androidx.room.ColumnInfo;
 import androidx.room.Entity;
 import androidx.room.ForeignKey;
+import androidx.room.Index;
 import com.google.firebase.database.PropertyName;
 import com.google.gson.annotations.SerializedName;
 
@@ -11,7 +12,8 @@ import com.google.gson.annotations.SerializedName;
     foreignKeys = {
         @ForeignKey(entity = Currency.class, parentColumns = "id", childColumns = "currency_id"),
         @ForeignKey(entity = Account.class, parentColumns = "id", childColumns = "account_id")
-    }
+    },
+    indices = {@Index(value = "currency_id"), @Index(value = "account_id")}
 )
 public class Box extends BaseEntity {
 

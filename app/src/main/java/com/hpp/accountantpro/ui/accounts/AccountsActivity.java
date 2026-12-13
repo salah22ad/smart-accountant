@@ -93,8 +93,12 @@ public class AccountsActivity extends AppCompatActivity {
         Button btnCancel = view.findViewById(R.id.btn_cancel);
 
         // تعبئة القوائم
-        actType.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line, AccountType.values()));
-        actNature.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line, AccountNature.values()));
+        List<String> typeLabels = new ArrayList<>();
+        for (AccountType t : AccountType.values()) typeLabels.add(t.getDisplayName(this));
+        actType.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line, typeLabels));
+        List<String> natureLabels = new ArrayList<>();
+        for (AccountNature n : AccountNature.values()) natureLabels.add(n.getDisplayName(this));
+        actNature.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line, natureLabels));
         actParent.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line, allAccountsList));
 
         // منطق اختيار الأب (مع شرط المنع)
@@ -104,7 +108,7 @@ public class AccountsActivity extends AppCompatActivity {
 
             // --- شرط المنع الحاسم ---
             if (isRestrictedParent(selected.code)) {
-                tilParent.setError("لا يمكن إضافة حسابات فرعية هنا يدوياً. استخدم شاشة (العملاء/الموردين/الصناديق).");
+                tilParent.setError(getString(R.string.err_restricted_parent_account));
                 btnSave.setEnabled(false);
                 btnSave.setAlpha(0.5f);
 
@@ -119,8 +123,8 @@ public class AccountsActivity extends AppCompatActivity {
 
                 // تعبئة البيانات تلقائياً
                 try {
-                    actType.setText(AccountType.valueOf(selected.type).toString(), false);
-                    actNature.setText(AccountNature.valueOf(selected.nature).toString(), false);
+                    actType.setText(AccountType.valueOf(selected.type).getDisplayName(this), false);
+                    actNature.setText(AccountNature.valueOf(selected.nature).getDisplayName(this), false);
                 } catch (Exception e) { /* تجاهل */ }
 
                 // توليد الكود
@@ -130,12 +134,12 @@ public class AccountsActivity extends AppCompatActivity {
 
         btnSave.setOnClickListener(v -> {
             if (selectedParent[0] == null) {
-                actParent.setError("مطلوب");
+                actParent.setError(getString(R.string.err_required));
                 return;
             }
             // إعادة التحقق من المنع (للأمان)
             if (isRestrictedParent(selectedParent[0].code)) {
-                Toast.makeText(this, "عملية غير مسموحة لهذا الحساب الرئيسي", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, getString(R.string.err_operation_not_allowed_parent), Toast.LENGTH_SHORT).show();
                 return;
             }
 
@@ -144,7 +148,7 @@ public class AccountsActivity extends AppCompatActivity {
             String openBal = etOpening.getText().toString().trim();
 
             if (name.isEmpty() || code.isEmpty()) {
-                Toast.makeText(this, "الاسم والكود مطلوبان", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, getString(R.string.err_name_and_code_required), Toast.LENGTH_SHORT).show();
                 return;
             }
 
@@ -161,7 +165,7 @@ public class AccountsActivity extends AppCompatActivity {
 
             viewModel.addNewAccount(newAccount);
             dialog.dismiss();
-            Toast.makeText(this, "تمت الإضافة", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getString(R.string.msg_added_successfully), Toast.LENGTH_SHORT).show();
         });
 
         btnCancel.setOnClickListener(v -> dialog.dismiss());

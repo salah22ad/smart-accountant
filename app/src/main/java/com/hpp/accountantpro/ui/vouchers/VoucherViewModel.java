@@ -1,5 +1,6 @@
 package com.hpp.accountantpro.ui.vouchers;
 
+import com.hpp.accountantpro.R;
 import android.app.Application;
 import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
@@ -36,11 +37,11 @@ public class VoucherViewModel extends AndroidViewModel {
 
         // 1. التحقق من الصلاحيات
         if (type.equals("RECEIPT") && !user.canCreateReceipt && !user.isSuperAdmin) {
-            toastMessage.setValue("ليس لديك صلاحية إنشاء سند قبض");
+            toastMessage.setValue(getApplication().getString(R.string.err_no_receipt_permission));
             return;
         }
         if (type.equals("PAYMENT") && !user.canCreatePayment && !user.isSuperAdmin) {
-            toastMessage.setValue("ليس لديك صلاحية إنشاء سند صرف");
+            toastMessage.setValue(getApplication().getString(R.string.err_no_payment_permission));
             return;
         }
 
@@ -56,6 +57,6 @@ public class VoucherViewModel extends AndroidViewModel {
         v.voucherNumber = String.valueOf(System.currentTimeMillis());
 
 //        repository.createVoucher(v);
-        toastMessage.setValue("تم الحفظ بنجاح");
+        toastMessage.setValue(getApplication().getString(R.string.msg_saved_successfully));
     }
 }

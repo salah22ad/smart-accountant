@@ -1,5 +1,6 @@
 package com.hpp.accountantpro.data;
 
+import com.hpp.accountantpro.R;
 import android.app.Application;
 import androidx.lifecycle.LiveData;
 import com.hpp.accountantpro.data.AppDatabase;
@@ -21,6 +22,7 @@ public class AppRepository {
 
     /*
      */
+    private final Application app;
     private final AppDatabase db;
     private final InvoiceDao invoiceDao;
     private final StockDao stockDao;
@@ -38,7 +40,8 @@ public class AppRepository {
     public AppRepository(Application app) {
 //        this.boxDao = boxDao;
 //        this.currencyDao = currencyDao;
-         db = AppDatabase.getDatabase(app);
+         this.app = app;
+        db = AppDatabase.getDatabase(app);
         invoiceDao = db.invoiceDao();
         stockDao = db.stockDao();
         voucherDao = db.voucherDao();
@@ -350,7 +353,7 @@ public class AppRepository {
                 voucher.currencyAmount = foreignAmount; // المبلغ الأصلي (للمرجعية)
                 voucher.currencySymbol = currencySymbol;
                 voucher.exchangeRate = exchangeRate;
-                voucher.description = "سداد فاتورة #" + (header != null ? header.invoiceNumber : "") + " (" + note + ")";
+                voucher.description = app.getString(R.string.voucher_desc_invoice_payment, (header != null ? header.invoiceNumber : ""), note);
                 voucher.partnerId = (header != null) ? header.partnerId : null;
                 voucher.boxId = boxId;
                 voucher.invoiceId = invoiceId;
@@ -454,7 +457,7 @@ public class AppRepository {
                     voucher.boxId = boxId;
                     voucher.partnerId = header.partnerId;
                     voucher.invoiceId = header.id;
-                    voucher.description = "سداد فاتورة مبيعات #" + header.invoiceNumber + (note.isEmpty() ? "" : " - " + note);
+                    voucher.description = app.getString(R.string.voucher_desc_sales_payment, header.invoiceNumber) + (note.isEmpty() ? "" : " - " + note);
                     voucherDao.insert(voucher);
 
                     // ب. تحديث رصيد الصندوق (بالمبلغ الفعلي المستلم - الأجنبي)

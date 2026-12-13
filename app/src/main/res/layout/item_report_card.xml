@@ -51,7 +51,7 @@
                 android:id="@+id/tvReportTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="تقرير المبيعات"
+                android:text="@string/sales_report"
                 android:textSize="16sp"
                 android:textStyle="bold"
                 android:layout_marginBottom="4dp" />
@@ -61,7 +61,7 @@
                 android:id="@+id/tvReportDescription"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="عرض إجمالي المبيعات والفواتير"
+                android:text="@string/sales_report_desc"
                 android:textSize="12sp"
                 android:textColor="@color/secondary_text_color"
                 android:layout_marginBottom="8dp" />
@@ -71,7 +71,7 @@
                 android:id="@+id/tvLastUpdated"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="آخر تحديث: اليوم"
+                android:text="@string/last_updated_today"
                 android:textSize="10sp"
                 android:textColor="@color/secondary_text_color" />
 

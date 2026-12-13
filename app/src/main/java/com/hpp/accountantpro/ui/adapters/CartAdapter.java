@@ -169,7 +169,7 @@ public class CartAdapter extends RecyclerView.Adapter<CartAdapter.CartViewHolder
 
         void bind(InvoiceDetailItem item) {
             // تعيين اسم المنتج
-            binding.tvProductName.setText(item.productName != null ? item.productName : "صنف");
+            binding.tvProductName.setText(item.productName != null ? item.productName : itemView.getContext().getString(R.string.default_item_label));
 
             // تعيين معلومات السعر والكمية
             String priceInfo = String.format(Locale.getDefault(),

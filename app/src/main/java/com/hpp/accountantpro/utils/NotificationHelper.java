@@ -1,5 +1,6 @@
 package com.hpp.accountantpro.utils;
 
+import com.hpp.accountantpro.R;
 import android.content.Context;
 import com.hpp.accountantpro.data.AppDatabase;
 import com.hpp.accountantpro.data.entities.AppNotification;
@@ -16,8 +17,8 @@ public class NotificationHelper {
 
     // 2. إشعار للمدير عند دخول موظف
     public static void notifyAdminUserLogin(Context context, User user) {
-        String title = "تسجيل دخول";
-        String message = "قام الموظف " + user.fullName + " بالدخول للنظام.";
+        String title = context.getString(R.string.login);
+        String message = context.getString(R.string.notif_user_login_msg, user.fullName);
         AppNotification notif = new AppNotification(title, message, "ADMIN", "ALERT");
         saveAndPush(context, notif);
     }
@@ -25,8 +26,8 @@ public class NotificationHelper {
     // 3. إشعار للمدير عند حفظ فاتورة
     public static void notifyAdminTransaction(Context context, String action, String amount) {
         User currentUser = SessionManager.getInstance(context).getCurrentUser();
-        String title = "عملية جديدة: " + action;
-        String message = "قام " + currentUser.fullName + " بعملية بقيمة " + amount;
+        String title = context.getString(R.string.notif_new_operation_title, action);
+        String message = context.getString(R.string.notif_new_operation_msg, currentUser.fullName, amount);
         AppNotification notif = new AppNotification(title, message, "ADMIN", "TRANSACTION");
         saveAndPush(context, notif);
     }

@@ -22,7 +22,7 @@ public class AddUserActivity extends AppCompatActivity {
     private ActivityAddUserBinding binding;
     private User tempUser = new User(); // مستخدم مؤقت لتخزين الاختيارات
     private final String[] ROLES = {"CASHIER", "STORE_KEEPER", "ACCOUNTANT", "ADMIN"};
-    private final String[] ROLES_DISPLAY = {"كاشير", "أمين مخزن", "محاسب", "مدير نظام"};
+    private String[] ROLES_DISPLAY;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -33,12 +33,18 @@ public class AddUserActivity extends AppCompatActivity {
 //        binding.toolbar.setNavigationOnClickListener(v -> finish());
 
         // إعداد القائمة المنسدلة
+        ROLES_DISPLAY = new String[]{
+                getString(R.string.role_cashier),
+                getString(R.string.role_store_keeper),
+                getString(R.string.role_accountant),
+                getString(R.string.system_admin)
+        };
         ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line, ROLES_DISPLAY);
         binding.actRoleTemplate.setAdapter(adapter);
 
         binding.actRoleTemplate.setOnItemClickListener((parent, view, position, id) -> {
             String roleCode = ROLES[position];
-            RoleManager.applyTemplate(tempUser, roleCode);
+            RoleManager.applyTemplate(this, tempUser, roleCode);
             refreshCheckboxesState(); // تحديث الواجهة بناءً على القالب
         });
 
@@ -67,7 +73,7 @@ public class AddUserActivity extends AppCompatActivity {
         String rawPass = binding.etPassword.getText().toString();
         
         if (rawPass.isEmpty()) {
-            Toast.makeText(this, "كلمة المرور مطلوبة", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getString(R.string.err_password_required), Toast.LENGTH_SHORT).show();
             return;
         }
         
@@ -81,7 +87,7 @@ public class AddUserActivity extends AppCompatActivity {
         Executors.newSingleThreadExecutor().execute(() -> {
             AppDatabase.getDatabase(this).userDao().insert(tempUser);
             runOnUiThread(() -> {
-                Toast.makeText(this, "تمت الإضافة بنجاح", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, getString(R.string.msg_user_added_successfully), Toast.LENGTH_SHORT).show();
                 finish();
             });
         });

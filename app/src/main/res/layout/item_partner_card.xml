@@ -43,7 +43,7 @@
                 android:id="@+id/tvPartnerName"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="اسم العميل"
+                android:text="@string/customer_name"
                 android:textSize="16sp"
                 android:textStyle="bold"
                 android:textColor="#333"/>
@@ -66,7 +66,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="الرصيد"
+                android:text="@string/balance"
                 android:textSize="10sp"
                 android:textColor="#757575"/>
 

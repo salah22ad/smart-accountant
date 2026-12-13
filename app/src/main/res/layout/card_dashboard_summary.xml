@@ -53,7 +53,7 @@
                     android:id="@+id/tvCardTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="إجمالي المبيعات"
+                    android:text="@string/total_sales"
                     android:textSize="18sp"
                     android:textStyle="bold"
                     android:layout_marginBottom="4dp" />
@@ -62,7 +62,7 @@
                     android:id="@+id/tvCardSubtitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="للفترة المحددة"
+                    android:text="@string/for_selected_period"
                     android:textSize="12sp"
                     android:textColor="@color/secondary_text_color" />
 
@@ -112,7 +112,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="bottom"
-                android:text="ر.ي"
+                android:text="@string/default_currency_symbol"
                 android:textSize="16sp"
                 android:textColor="@color/primary_color"
                 android:layout_marginEnd="4dp" />

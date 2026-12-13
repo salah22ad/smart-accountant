@@ -27,7 +27,7 @@
         android:layout_height="wrap_content"
         android:layout_weight="1"
         android:layout_gravity="center_vertical"
-        android:text="نقطة البيع"
+        android:text="@string/point_of_sale"
         android:textSize="14sp"
         android:textColor="@color/navigation_item_color" />
 

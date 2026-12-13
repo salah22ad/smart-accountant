@@ -10,7 +10,7 @@ import com.google.gson.annotations.SerializedName;
 @Entity(
     tableName = "partners",
     foreignKeys = @ForeignKey(entity = Account.class, parentColumns = "id", childColumns = "account_id"),
-    indices = {@Index("phone")}
+    indices = {@Index("phone"), @Index("account_id")}
 )
 public class Partner extends BaseEntity {
 
@@ -27,12 +27,17 @@ public class Partner extends BaseEntity {
     @ColumnInfo(name = "type")
     @PropertyName("type")
     @SerializedName("type")
-    public String type; // CUSTOMER, SUPPLIER
+    public String type; // CUSTOMER, SUPPLIER, BOTH
 
     @ColumnInfo(name = "phone")
     @PropertyName("phone")
     @SerializedName("phone")
     public String phone;
+
+    @ColumnInfo(name = "email")
+    @PropertyName("email")
+    @SerializedName("email")
+    public String email;
 
     @ColumnInfo(name = "address")
     @PropertyName("address")
@@ -43,6 +48,16 @@ public class Partner extends BaseEntity {
     @PropertyName("tax_number")
     @SerializedName("tax_number")
     public String taxNumber;
+
+    @ColumnInfo(name = "bank_account")
+    @PropertyName("bank_account")
+    @SerializedName("bank_account")
+    public String bankAccount;
+
+    @ColumnInfo(name = "notes")
+    @PropertyName("notes")
+    @SerializedName("notes")
+    public String notes;
 
     @ColumnInfo(name = "credit_limit")
     @PropertyName("credit_limit")
@@ -62,5 +77,5 @@ public class Partner extends BaseEntity {
     public Partner() { super(); }
 
     @Override
-    public String toString() { return name; }
+    public String toString() { return name != null ? name : ""; }
 }

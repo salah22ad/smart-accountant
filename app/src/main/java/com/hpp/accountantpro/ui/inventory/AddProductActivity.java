@@ -75,7 +75,7 @@ public class AddProductActivity extends AppCompatActivity {
             new ActivityResultContracts.RequestPermission(),
             isGranted -> {
                 if (isGranted) openCamera();
-                else Toast.makeText(this, "نحتاج صلاحية الكاميرا", Toast.LENGTH_SHORT).show();
+                else Toast.makeText(this, getString(R.string.err_camera_permission_required), Toast.LENGTH_SHORT).show();
             }
     );
     @Override
@@ -87,7 +87,7 @@ public class AddProductActivity extends AppCompatActivity {
         // 1. التحقق من الصلاحيات
         User user = SessionManager.getInstance(this).getCurrentUser();
         if (!user.canAccessInventory && !user.isSuperAdmin) {
-            Toast.makeText(this, "ليس لديك صلاحية لإدارة الأصناف", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getString(R.string.err_no_inventory_permission), Toast.LENGTH_SHORT).show();
             finish();
             return;
         }
@@ -97,7 +97,7 @@ public class AddProductActivity extends AppCompatActivity {
         if (getIntent().hasExtra("PRODUCT_ID")) {
             isEditMode = true;
             String prodId = getIntent().getStringExtra("PRODUCT_ID");
-            binding.toolbar.setTitle("تعديل بيانات صنف"); // تأكد من وجود ID للعنوان
+            binding.toolbar.setTitle(getString(R.string.title_edit_product)); // تأكد من وجود ID للعنوان
             binding.etOpeningStock.setEnabled(false); // لا يمكن تعديل الرصيد من هنا
             loadProductData(prodId);
         }
@@ -123,8 +123,8 @@ public class AddProductActivity extends AppCompatActivity {
         binding.toolbar.setNavigationOnClickListener(v -> finish());
 
         // تعبئة القوائم المنسدلة (بيانات تجريبية، يمكن جلبها من DB لاحقاً)
-        String[] units = {"قطعة", "علبة", "كرتون", "كيلو", "متر"};
-        String[] categories = {"مواد غذائية", "كهربائيات", "ملابس", "أخرى"};
+        String[] units = {getString(R.string.piece), getString(R.string.unit_box), getString(R.string.unit_carton), getString(R.string.unit_kg), getString(R.string.unit_meter)};
+        String[] categories = {getString(R.string.cat_food), getString(R.string.cat_electronics), getString(R.string.cat_clothing), getString(R.string.cat_other)};
 
         binding.actUnit.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line, units));
         binding.actCategory.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line, categories));
@@ -170,9 +170,9 @@ public class AddProductActivity extends AppCompatActivity {
 
     // 2. ديالوج اختيار مصدر الصورة
     private void showImageSourceDialog() {
-        String[] options = {"التقاط صورة (كاميرا)", "اختيار من المعرض"};
+        String[] options = {getString(R.string.option_take_photo), getString(R.string.option_choose_gallery)};
         new AlertDialog.Builder(this)
-                .setTitle("صورة الصنف")
+                .setTitle(getString(R.string.product_image))
                 .setItems(options, (dialog, which) -> {
                     if (which == 0) {
                         checkCameraPermission();
@@ -201,13 +201,13 @@ public class AddProductActivity extends AppCompatActivity {
 
             takePictureLauncher.launch(photoURI);
         } catch (Exception e) {
-            Toast.makeText(this, "خطأ في فتح الكاميرا: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getString(R.string.err_open_camera, e.getMessage()), Toast.LENGTH_SHORT).show();
         }
     }
     private void startScan() {
         scanner.startScan()
                 .addOnSuccessListener(barcode -> binding.etBarcode.setText(barcode.getRawValue()))
-                .addOnFailureListener(e -> Toast.makeText(this, "فشل المسح: " + e.getMessage(), Toast.LENGTH_SHORT).show());
+                .addOnFailureListener(e -> Toast.makeText(this, getString(R.string.err_scan_failed, e.getMessage()), Toast.LENGTH_SHORT).show());
     }
 
     // --- اختيار صورة ---
@@ -231,7 +231,7 @@ public class AddProductActivity extends AppCompatActivity {
     // --- اختيار التاريخ ---
     private void showDatePicker() {
         MaterialDatePicker<Long> datePicker = MaterialDatePicker.Builder.datePicker()
-                .setTitleText("تاريخ الانتهاء")
+                .setTitleText(getString(R.string.expiry_date))
                 .setSelection(MaterialDatePicker.todayInUtcMilliseconds())
                 .build();
 
@@ -253,7 +253,7 @@ public class AddProductActivity extends AppCompatActivity {
         String stockStr = binding.etOpeningStock.getText().toString().trim();
 
         if (name.isEmpty() || priceStr.isEmpty()) {
-            Toast.makeText(this, "الاسم وسعر البيع حقول مطلوبة", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getString(R.string.err_name_and_price_required), Toast.LENGTH_SHORT).show();
             return;
         }
         if (currentProduct == null) currentProduct = new Product();
@@ -287,8 +287,8 @@ public class AddProductActivity extends AppCompatActivity {
 
     private void observeViewModel() {
         viewModel.getStatusMessage().observe(this, msg -> {
-            if ("SUCCESS".equals(msg)) {
-                Toast.makeText(this, "تم حفظ الصنف بنجاح", Toast.LENGTH_SHORT).show();
+            if ("SUCCESS".equals(msg) || "ADDED".equals(msg) || "UPDATED".equals(msg)) {
+                Toast.makeText(this, getString(R.string.msg_product_saved), Toast.LENGTH_SHORT).show();
                 finish();
             } else {
                 Toast.makeText(this, msg, Toast.LENGTH_LONG).show();

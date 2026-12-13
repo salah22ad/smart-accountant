@@ -50,7 +50,7 @@
                 android:id="@+id/tvSettingsTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="إعدادات الفواتير"
+                android:text="@string/invoice_settings"
                 android:textSize="16sp"
                 android:textStyle="bold"
                 android:layout_marginBottom="4dp" />
@@ -60,7 +60,7 @@
                 android:id="@+id/tvSettingsDescription"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="إدارة إعدادات طباعة وتصدير الفواتير"
+                android:text="@string/invoice_settings_desc"
                 android:textSize="12sp"
                 android:textColor="@color/secondary_text_color" />
 

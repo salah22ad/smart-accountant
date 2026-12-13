@@ -51,7 +51,7 @@
             android:id="@+id/tvFeatureName"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="نظام نقاط البيع المتقدم"
+            android:text="@string/feature_pos_title"
             android:textSize="14sp"
             android:textStyle="bold"
             android:layout_marginBottom="2dp" />
@@ -61,7 +61,7 @@
             android:id="@+id/tvFeatureDescription"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="نظام مبيعات متكامل مع إدارة المخزون"
+            android:text="@string/feature_pos_desc"
             android:textSize="12sp"
             android:textColor="@color/secondary_text_color" />
 

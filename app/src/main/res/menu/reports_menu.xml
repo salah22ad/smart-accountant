@@ -5,18 +5,18 @@
     <item
         android:id="@+id/action_export_pdf"
         android:icon="@drawable/ic_picture_as_pdf"
-        android:title="تصدير PDF"
+        android:title="@string/export_pdf"
         app:showAsAction="ifRoom" />
 
     <item
         android:id="@+id/action_export_excel"
         android:icon="@drawable/ic_table_chart"
-        android:title="تصدير Excel"
+        android:title="@string/export_excel"
         app:showAsAction="never" />
 
     <item
         android:id="@+id/action_custom_date"
         android:icon="@drawable/ic_calendar_today"
-        android:title="فترة مخصصة..."
+        android:title="@string/custom_period"
         app:showAsAction="never" />
 </menu>

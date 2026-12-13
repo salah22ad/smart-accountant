@@ -1,5 +1,6 @@
 package com.hpp.accountantpro.ui.purchases;
 
+import com.hpp.accountantpro.R;
 import android.app.Application;
 import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
@@ -65,7 +66,7 @@ public class PurchasesViewModel extends AndroidViewModel {
 
     public void createNewInvoice() {
         if (!currentUser.canAddPurchaseInvoice && !currentUser.isSuperAdmin) {
-            toastMessage.setValue("ليس لديك صلاحية إنشاء فاتورة شراء");
+            toastMessage.setValue(getApplication().getString(R.string.err_no_create_purchase_permission));
             return;
         }
 
@@ -104,7 +105,7 @@ public class PurchasesViewModel extends AndroidViewModel {
             // 4. تغيير الحالة
             // invoiceDao.updateStatus(invoiceId, InvoiceStatus.POSTED.name());
 
-            toastMessage.postValue("تم ترحيل فاتورة الشراء وتحديث المخزون");
+            toastMessage.postValue(getApplication().getString(R.string.msg_purchase_posted));
         });
     }
 

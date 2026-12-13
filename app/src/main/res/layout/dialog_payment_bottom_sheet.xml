@@ -9,7 +9,7 @@
     <TextView
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:text="سند قبض / ترحيل الفاتورة"
+    android:text="@string/receipt_or_post_invoice"
     android:textSize="20sp"
     android:textStyle="bold"
     android:gravity="center"
@@ -24,7 +24,7 @@
         android:layout_marginBottom="16dp">
         <TextView android:layout_width="0dp" 
             android:layout_height="wrap_content"
-            android:layout_weight="1" android:text="إجمالي الفاتورة المطلوب سداده:" android:textStyle="bold"/>
+            android:layout_weight="1" android:text="@string/total_invoice_due" android:textStyle="bold"/>
         <TextView android:id="@+id/tvTotalRequired" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0.00" android:textStyle="bold" android:textSize="18sp" android:textColor="@color/primary_color"/>
     </LinearLayout>
 
@@ -39,7 +39,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:hint="الصندوق المستلم"
+            android:hint="@string/receiving_cash_box"
             style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.Dense.ExposedDropdownMenu"
             android:layout_marginEnd="8dp">
             <Spinner android:id="@+id/spBox" android:layout_width="match_parent" android:layout_height="56dp"/>
@@ -49,7 +49,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:hint="عملة الدفع"
+            android:hint="@string/payment_currency"
             style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.Dense.ExposedDropdownMenu">
             <Spinner android:id="@+id/spCurrency" android:layout_width="match_parent" android:layout_height="56dp"/>
         </com.google.android.material.textfield.TextInputLayout>
@@ -65,7 +65,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:hint="المبلغ المستلم (عملة)"
+            android:hint="@string/received_amount_currency"
             android:layout_marginEnd="8dp">
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etForeignAmount"
@@ -78,7 +78,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="0.7"
-            android:hint="سعر الصرف">
+            android:hint="@string/exchange_rate">
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etExchangeRate"
                 android:layout_width="match_parent"
@@ -95,14 +95,14 @@
         android:gravity="center_vertical"
         android:padding="8dp"
         android:layout_marginBottom="16dp">
-        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="المعادل بالعملة المحلية (للقيد):"/>
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/local_currency_equivalent"/>
         <TextView android:id="@+id/tvLocalEquivalent" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0.00" android:textSize="18sp" android:textStyle="bold"/>
     </LinearLayout>
 
     <com.google.android.material.textfield.TextInputLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="ملاحظات السند"
+        android:hint="@string/voucher_notes"
         android:layout_marginBottom="24dp">
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/etNote"
@@ -114,7 +114,7 @@
         android:id="@+id/btnConfirmPayment"
         android:layout_width="match_parent"
         android:layout_height="56dp"
-        android:text="تأكيد الترحيل"
+        android:text="@string/confirm_posting"
         android:textSize="16sp"
         android:textStyle="bold"
         app:cornerRadius="12dp"/>

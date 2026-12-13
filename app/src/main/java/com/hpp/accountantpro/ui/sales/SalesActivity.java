@@ -83,7 +83,7 @@ public class SalesActivity extends AppCompatActivity {
     private void setupToolbar() {
         setSupportActionBar(binding.toolbar);
         binding.toolbar.setNavigationOnClickListener(v -> finish());
-        getSupportActionBar().setTitle("نقطة البيع");
+        getSupportActionBar().setTitle(getString(R.string.point_of_sale));
     }
 
     /**
@@ -145,7 +145,7 @@ public class SalesActivity extends AppCompatActivity {
             @Override
             public void onItemClick(InvoiceDetailItem item) {
                 // عرض تفاصيل العنصر أو تعديله
-                Toast.makeText(SalesActivity.this, "تعديل: " + item.productName, Toast.LENGTH_SHORT).show();
+                Toast.makeText(SalesActivity.this, getString(R.string.label_edit_item, item.productName), Toast.LENGTH_SHORT).show();
             }
         });
 
@@ -190,7 +190,7 @@ public class SalesActivity extends AppCompatActivity {
         if (btnScanBarcode != null) {
             btnScanBarcode.setOnClickListener(v -> {
                 // فتح الماسح الضوئي للباركود
-                Toast.makeText(this, "ميزة الماسح الضوئي قيد التطوير", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, getString(R.string.msg_barcode_scanner_under_dev), Toast.LENGTH_SHORT).show();
             });
         }
     }
@@ -239,10 +239,10 @@ public class SalesActivity extends AppCompatActivity {
                 if (viewModel.getIsEmptyCart().getValue() != null &&
                     !viewModel.getIsEmptyCart().getValue()) {
                     // الانتقال لشاشة الدفع أو عرض ديالوج الدفع
-                    Toast.makeText(this, "جاري التحضير للدفع...", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, getString(R.string.msg_preparing_checkout), Toast.LENGTH_SHORT).show();
                     showInvoiceSettingsDialog();
                 } else {
-                    Toast.makeText(this, "السلة فارغة", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, getString(R.string.empty_cart), Toast.LENGTH_SHORT).show();
                 }
             });
         }
@@ -253,10 +253,10 @@ public class SalesActivity extends AppCompatActivity {
      */
     private void showClearCartConfirmation() {
         new AlertDialog.Builder(this)
-                .setTitle("مسح السلة")
-                .setMessage("هل أنت متأكد من مسح جميع العناصر؟")
-                .setPositiveButton("مسح", (d, w) -> viewModel.clearCart())
-                .setNegativeButton("إلغاء", null)
+                .setTitle(getString(R.string.title_clear_cart))
+                .setMessage(getString(R.string.msg_confirm_clear_cart))
+                .setPositiveButton(getString(R.string.clear), (d, w) -> viewModel.clearCart())
+                .setNegativeButton(getString(R.string.cancel), null)
                 .show();
     }
 
@@ -440,13 +440,13 @@ public class SalesActivity extends AppCompatActivity {
         layout.setPadding(50, 40, 50, 10);
 
         final EditText etQuantity = new EditText(this);
-        etQuantity.setHint("الكمية");
+        etQuantity.setHint(getString(R.string.quantity));
         etQuantity.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
         etQuantity.setText("1");
         layout.addView(etQuantity);
 
         final EditText etPrice = new EditText(this);
-        etPrice.setHint("سعر البيع");
+        etPrice.setHint(getString(R.string.sell_price));
         etPrice.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
         etPrice.setText(String.valueOf(product.sellPriceRetail));
 
@@ -454,14 +454,14 @@ public class SalesActivity extends AppCompatActivity {
             layout.addView(etPrice);
         } else {
             TextView tvPrice = new TextView(this);
-            tvPrice.setText("السعر: " + product.sellPriceRetail);
+            tvPrice.setText(getString(R.string.label_price_value, String.valueOf(product.sellPriceRetail)));
             tvPrice.setPadding(0, 20, 0, 0);
             layout.addView(tvPrice);
         }
 
         builder.setView(layout);
 
-        builder.setPositiveButton("إضافة", (d, which) -> {
+        builder.setPositiveButton(getString(R.string.action_add), (d, which) -> {
             String qtyStr = etQuantity.getText().toString();
             if (qtyStr.isEmpty()) return;
 
@@ -476,7 +476,7 @@ public class SalesActivity extends AppCompatActivity {
             viewModel.addProductToInvoice(product, quantity);
         });
 
-        builder.setNegativeButton("إلغاء", (d, which) -> d.dismiss());
+        builder.setNegativeButton(getString(R.string.cancel), (d, which) -> d.dismiss());
 
         AlertDialog qtyDialog = builder.create();
         qtyDialog.setOnShowListener(dialogInterface -> {
@@ -532,32 +532,32 @@ public class SalesActivity extends AppCompatActivity {
 
     private void showAddPartnerDialog() {
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
-        builder.setTitle("عميل جديد");
+        builder.setTitle(getString(R.string.title_new_customer));
 
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
         layout.setPadding(32, 16, 32, 16);
 
         EditText etName = new EditText(this);
-        etName.setHint("اسم العميل");
+        etName.setHint(getString(R.string.customer_name));
         layout.addView(etName);
 
         EditText etPhone = new EditText(this);
-        etPhone.setHint("رقم الهاتف");
+        etPhone.setHint(getString(R.string.phone_number));
         etPhone.setInputType(InputType.TYPE_CLASS_PHONE);
         layout.addView(etPhone);
 
         builder.setView(layout);
 
-        builder.setPositiveButton("حفظ", (d, w) -> {
+        builder.setPositiveButton(getString(R.string.save), (d, w) -> {
             String name = etName.getText().toString();
             String phone = etPhone.getText().toString();
             if (!name.isEmpty()) {
                 viewModel.quickAddPartner(name, phone);
-                Toast.makeText(this, "تم إضافة العميل", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, getString(R.string.msg_customer_added), Toast.LENGTH_SHORT).show();
             }
         });
-        builder.setNegativeButton("إلغاء", null);
+        builder.setNegativeButton(getString(R.string.cancel), null);
         builder.show();
     }
 
@@ -569,7 +569,7 @@ public class SalesActivity extends AppCompatActivity {
             PdfReportManager pdfManager = new PdfReportManager(this);
             pdfManager.printInvoice(header, details, viewModel.currentUser);
         } else {
-            Toast.makeText(this, "انتظر تحميل البيانات أو الفاتورة فارغة", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getString(R.string.msg_wait_or_empty_invoice), Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -579,7 +579,7 @@ public class SalesActivity extends AppCompatActivity {
             for(int i=0; i<partners.size(); i++) names[i] = partners.get(i).name;
 
             new AlertDialog.Builder(this)
-                    .setTitle("اختر العميل")
+                    .setTitle(getString(R.string.select_customer))
                     .setItems(names, (d, which) -> viewModel.setCustomerFilter(partners.get(which).id))
                     .show();
         });

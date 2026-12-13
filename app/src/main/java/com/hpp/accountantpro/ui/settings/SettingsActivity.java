@@ -1,5 +1,6 @@
 package com.hpp.accountantpro.ui.settings;
 
+import com.hpp.accountantpro.R;
 import android.content.Intent;
 import android.os.Bundle;
 import androidx.appcompat.app.AppCompatActivity;
@@ -15,7 +16,7 @@ public class SettingsActivity extends AppCompatActivity {
         setContentView(binding.getRoot());
 
         binding.toolbar.setNavigationOnClickListener(v -> finish());
-        binding.toolbar.setTitle("الإعدادات العامة");
+        binding.toolbar.setTitle(getString(R.string.general_settings));
 
         // التوجيه للشاشات الفرعية (تم تفعيلها)
         binding.btnShopProfile.getRoot().setOnClickListener(v -> startActivity(new Intent(this, ShopProfileActivity.class)));

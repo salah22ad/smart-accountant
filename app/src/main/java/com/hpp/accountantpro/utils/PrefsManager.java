@@ -3,19 +3,28 @@ package com.hpp.accountantpro.utils;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+/**
+ * مدير التفضيلات الموحد لتطبيق المحاسب الذكي.
+ * يوحّد مفاتيح المنشأة والفواتير والطباعة والمزامنة في ملف واحد.
+ */
 public class PrefsManager {
+    private static final String PREF_NAME = "AccountantProPrefs";
+    private static volatile PrefsManager instance;
+
     private final SharedPreferences pref;
     private final SharedPreferences.Editor editor;
 
     // --- مفاتيح هوية المنشأة ---
     public static final String KEY_SHOP_NAME_AR = "shop_name_ar";
     public static final String KEY_SHOP_NAME_EN = "shop_name_en";
-    public static final String KEY_ADDRESS = "address";
-    public static final String KEY_MOBILE = "mobile";
+    public static final String KEY_ADDRESS = "shop_address";
+    public static final String KEY_PHONE = "shop_phone";
+    public static final String KEY_MOBILE = KEY_PHONE;
     public static final String KEY_TAX_NUMBER = "tax_number";
-    public static final String KEY_LOGO_PATH = "logo_path";
-    public static final String KEY_STAMP_PATH = "stamp_path";
-    public static final String KEY_SIGNATURE_PATH = "signature_path";
+    public static final String KEY_CR_NUMBER = "cr_number";
+    public static final String KEY_LOGO_PATH = "shop_logo_path";
+    public static final String KEY_STAMP_PATH = "shop_stamp_path";
+    public static final String KEY_SIGNATURE_PATH = "shop_signature_path";
 
     // --- مفاتيح إعدادات الفواتير والمخزون ---
     public static final String KEY_ALLOW_RETURN_NO_INVOICE = "allow_return_no_invoice";
@@ -23,42 +32,71 @@ public class PrefsManager {
     public static final String KEY_PREVENT_SELL_BELOW_COST = "prevent_sell_below_cost";
     public static final String KEY_SHOW_MOBILE_IN_INVOICE = "show_mobile_in_invoice";
     public static final String KEY_AUTO_POST_CASH = "auto_post_cash";
-    public static final String KEY_SHOW_COST_IN_INVOICE = "show_cost_in_invoice"; 
+    public static final String KEY_SHOW_COST_IN_INVOICE = "show_cost_in_invoice";
     public static final String KEY_CHECK_BOX_BALANCE = "check_box_balance";
     public static final String KEY_ALLOW_NEGATIVE_STOCK = "allow_negative_stock";
 
     // --- مفاتيح إعدادات الطباعة ---
-    public static final String KEY_PRINT_HEADER_NAME = "print_header_name";
-    public static final String KEY_PRINT_HEADER_ADDRESS = "print_header_address";
-    public static final String KEY_PRINT_HEADER_PHONE = "print_header_phone";
-    public static final String KEY_DEFAULT_BOX_ID = "default_box_id";
+    public static final String KEY_PRINTER_TYPE = "printer_type"; // 0=Bluetooth, 1=WiFi, 2=USB
+    public static final String KEY_PAPER_SIZE = "paper_size";     // 0=80mm, 1=58mm
+    public static final String KEY_PRINT_HEADER = "print_header";
+    public static final String KEY_PRINT_LOGO = "print_logo";
+    public static final String KEY_PRINT_COMPANY_NAME = "print_company_name";
+    public static final String KEY_PRINT_HEADER_NAME = KEY_PRINT_COMPANY_NAME;
+    public static final String KEY_PRINT_ADDRESS = "print_address";
+    public static final String KEY_PRINT_HEADER_ADDRESS = KEY_PRINT_ADDRESS;
+    public static final String KEY_PRINT_PHONE = "print_phone";
+    public static final String KEY_PRINT_HEADER_PHONE = KEY_PRINT_PHONE;
+    public static final String KEY_PRINT_TAX_NUMBER = "print_tax_number";
+    public static final String KEY_PRINT_CR_NUMBER = "print_cr_number";
+    public static final String KEY_PRINT_FOOTER = "print_footer";
+    public static final String KEY_INVOICE_FOOTER_MSG = "invoice_footer_msg";
+    public static final String KEY_PRINT_QR = "print_qr";
     public static final String KEY_REPEAT_HEADER = "repeat_header";
     public static final String KEY_PRINT_DATE = "print_date";
     public static final String KEY_PRINT_TIME = "print_time";
-    public static final String KEY_TAFQEET = "tafqeet"; 
+    public static final String KEY_TAFQEET = "tafqeet";
     public static final String KEY_SHOW_STAMP_ON_VOUCHER = "show_stamp_voucher";
     public static final String KEY_SHOW_STAMP_ON_INVOICE = "show_stamp_invoice";
     public static final String KEY_SHOW_STAMP_ON_STATEMENT = "show_stamp_statement";
-    public static final String KEY_PAPER_SIZE = "paper_size"; // A4, 80mm
 
-    // --- إعدادات المزامنة والسيرفر ---
+    // --- مفاتيح النظام والمزامنة ---
+    public static final String KEY_DEFAULT_BOX_ID = "default_box_id";
     public static final String KEY_LOCAL_SERVER_IP = "local_server_ip";
     public static final String KEY_ENABLE_CLOUD_SYNC = "enable_cloud_sync";
     public static final String KEY_ENABLE_LOCAL_SYNC = "enable_local_sync";
 
     public PrefsManager(Context context) {
-        pref = context.getSharedPreferences("AccountantProConfig", Context.MODE_PRIVATE);
+        pref = context.getApplicationContext().getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
         editor = pref.edit();
     }
 
-    public void setBoolean(String key, boolean value) { editor.putBoolean(key, value).apply(); }
+    public static PrefsManager getInstance(Context context) {
+        if (instance == null) {
+            synchronized (PrefsManager.class) {
+                if (instance == null) {
+                    instance = new PrefsManager(context.getApplicationContext());
+                }
+            }
+        }
+        return instance;
+    }
+
+    // String
+    public void saveString(String key, String value) { editor.putString(key, value).apply(); }
+    public void setString(String key, String value) { saveString(key, value); }
+    public String getString(String key, String defValue) { return pref.getString(key, defValue); }
+    public String getString(String key) { return pref.getString(key, ""); }
+
+    // Boolean
+    public void saveBoolean(String key, boolean value) { editor.putBoolean(key, value).apply(); }
+    public void setBoolean(String key, boolean value) { saveBoolean(key, value); }
     public boolean getBoolean(String key, boolean defValue) { return pref.getBoolean(key, defValue); }
 
-    public void setString(String key, String value) { editor.putString(key, value).apply(); }
-    public String getString(String key) { return pref.getString(key, ""); }
-    
-    public void setInt(String key, int value) { editor.putInt(key, value).apply(); }
+    // Int
+    public void saveInt(String key, int value) { editor.putInt(key, value).apply(); }
+    public void setInt(String key, int value) { saveInt(key, value); }
     public int getInt(String key, int defValue) { return pref.getInt(key, defValue); }
-    
+
     public void clear() { editor.clear().apply(); }
 }

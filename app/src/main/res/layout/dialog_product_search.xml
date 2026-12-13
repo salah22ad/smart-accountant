@@ -12,7 +12,7 @@
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="بحث عن صنف"
+        android:text="@string/search_item"
         android:textSize="18sp"
         android:textStyle="bold"
         android:gravity="center"
@@ -22,7 +22,7 @@
     <com.google.android.material.textfield.TextInputLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="ابحث بالاسم أو الباركود"
+        android:hint="@string/search_by_name_or_barcode"
         app:startIconDrawable="@drawable/ic_search"
         style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
 
@@ -44,6 +44,6 @@
         android:id="@+id/btnClose"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="إلغاء"
+        android:text="@string/cancel"
         style="@style/Widget.MaterialComponents.Button.TextButton"/>
 </LinearLayout>

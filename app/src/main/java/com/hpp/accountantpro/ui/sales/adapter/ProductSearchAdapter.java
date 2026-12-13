@@ -1,5 +1,6 @@
 package com.hpp.accountantpro.ui.sales.adapter;
 
+import com.hpp.accountantpro.R;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -64,8 +65,10 @@ public class ProductSearchAdapter extends RecyclerView.Adapter<ProductSearchAdap
         ProductWithStock item = filteredList.get(position);
         holder.text1.setText(item.product.name);
 
-        String info = "السعر: " + item.product.sellPriceRetail +
-                " | المخزون: " + item.totalQuantity +
+        String info = holder.itemView.getContext().getString(
+                R.string.product_search_info,
+                String.valueOf(item.product.sellPriceRetail),
+                String.valueOf(item.totalQuantity)) +
                 (item.product.barcode != null ? " | " + item.product.barcode : "");
         holder.text2.setText(info);
 

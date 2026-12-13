@@ -152,7 +152,7 @@ public class InvoiceFragment extends Fragment {
                 updateCalculations();
             });
         } else {
-            binding.tvCustomerName.setText("عميل نقدي");
+            binding.tvCustomerName.setText(getString(R.string.cash_customer));
             customerPreviousBalance = 0;
             binding.rowPreviousBalance.setVisibility(View.GONE);
             updateCalculations();
@@ -160,7 +160,7 @@ public class InvoiceFragment extends Fragment {
 
         // نوع الدفع
         if ("CASH".equals(header.paymentType)) {
-            binding.tvPaymentType.setText("نقداً");
+            binding.tvPaymentType.setText(getString(R.string.cash));
             binding.btnAddVoucher.setVisibility(View.GONE);
             binding.etPaidAmount.setEnabled(!isPosted);
             if (!isPosted && binding.etPaidAmount.getText().toString().equals("0")) {
@@ -168,7 +168,7 @@ public class InvoiceFragment extends Fragment {
                 binding.etPaidAmount.setText(String.valueOf(currentInvoiceNet));
             }
         } else {
-            binding.tvPaymentType.setText("آجل");
+            binding.tvPaymentType.setText(getString(R.string.credit_short));
             binding.btnAddVoucher.setVisibility(isPosted ? View.GONE : View.VISIBLE);
             binding.etPaidAmount.setEnabled(false);
             binding.etPaidAmount.setText(String.valueOf(header.paidAmount));
@@ -192,11 +192,11 @@ public class InvoiceFragment extends Fragment {
 
     private void updateMainButton() {
         if (isPosted) {
-            binding.btnMainAction.setText("طباعة الفاتورة");
+            binding.btnMainAction.setText(getString(R.string.print_invoice));
             binding.btnMainAction.setIconResource(R.drawable.ic_print);
             binding.btnMainAction.setBackgroundColor(Color.parseColor("#4CAF50"));
         } else {
-            binding.btnMainAction.setText("حفظ وترحيل");
+            binding.btnMainAction.setText(getString(R.string.save_and_post));
             binding.btnMainAction.setIconResource(R.drawable.ic_save);
             binding.btnMainAction.setBackgroundColor(getResources().getColor(R.color.primary_color));
         }
@@ -213,13 +213,13 @@ public class InvoiceFragment extends Fragment {
             if (isPosted) viewModel.printInvoice(invoiceId);
             else {
                 new AlertDialog.Builder(requireContext())
-                        .setTitle("تأكيد الترحيل")
-                        .setMessage("سيتم ترحيل الفاتورة وتحديث المخزون. متابعة؟")
-                        .setPositiveButton("ترحيل", (d, w) -> {
+                        .setTitle(getString(R.string.confirm_posting))
+                        .setMessage(getString(R.string.msg_confirm_post_invoice))
+                        .setPositiveButton(getString(R.string.action_post), (d, w) -> {
                             String p = binding.etPaidAmount.getText().toString();
                             viewModel.postCurrentInvoice(p.isEmpty() ? 0 : Double.parseDouble(p));
                         })
-                        .setNegativeButton("إلغاء", null).show();
+                        .setNegativeButton(getString(R.string.cancel), null).show();
             }
         });
 

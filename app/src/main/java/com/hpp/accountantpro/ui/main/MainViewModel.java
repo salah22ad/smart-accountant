@@ -210,7 +210,8 @@ public class MainViewModel extends AndroidViewModel {
             }
         } else if (period == CHART_PERIOD_WEEKLY) {
             // بيانات كل يوم
-            String[] days = {"السبت", "الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة"};
+            Application app = getApplication();
+            String[] days = {app.getString(R.string.day_sat), app.getString(R.string.day_sun), app.getString(R.string.day_mon), app.getString(R.string.day_tue), app.getString(R.string.day_wed), app.getString(R.string.day_thu), app.getString(R.string.day_fri)};
             for (int i = 0; i < 7; i++) {
                 salesPoints.add(new ChartDataPoint(days[i], Math.random() * 10000 + 3000));
                 profitPoints.add(new ChartDataPoint(days[i], Math.random() * 4000 + 1000));
@@ -245,8 +246,8 @@ public class MainViewModel extends AndroidViewModel {
         activities.add(new ActivityItem(
                 "1",
                 ActivityItem.TYPE_INVOICE,
-                "فاتورة بيع #12345",
-                "عميل: أحمد محمد",
+                getApplication().getString(R.string.sample_sales_invoice),
+                getApplication().getString(R.string.sample_customer),
                 System.currentTimeMillis() - 300000,
                 1250.00,
                 ActivityItem.STATUS_COMPLETED
@@ -255,8 +256,8 @@ public class MainViewModel extends AndroidViewModel {
         activities.add(new ActivityItem(
                 "2",
                 ActivityItem.TYPE_PAYMENT,
-                "سند قبض #789",
-                "من: شركة الأمل",
+                getApplication().getString(R.string.sample_receipt_voucher),
+                getApplication().getString(R.string.sample_from_company_1),
                 System.currentTimeMillis() - 900000,
                 3500.00,
                 ActivityItem.STATUS_COMPLETED
@@ -265,8 +266,8 @@ public class MainViewModel extends AndroidViewModel {
         activities.add(new ActivityItem(
                 "3",
                 ActivityItem.TYPE_INVOICE,
-                "فاتورة بيع #12344",
-                "عميل: سارة علي",
+                getApplication().getString(R.string.sample_sales_invoice_2),
+                getApplication().getString(R.string.sample_customer_2),
                 System.currentTimeMillis() - 3600000,
                 780.50,
                 ActivityItem.STATUS_COMPLETED
@@ -275,8 +276,8 @@ public class MainViewModel extends AndroidViewModel {
         activities.add(new ActivityItem(
                 "4",
                 ActivityItem.TYPE_PURCHASE,
-                "فاتورة مشتريات #456",
-                "من: شركة التوريدات",
+                getApplication().getString(R.string.sample_purchase_invoice),
+                getApplication().getString(R.string.sample_from_supplier_1),
                 System.currentTimeMillis() - 7200000,
                 -2100.00,
                 ActivityItem.STATUS_COMPLETED
@@ -285,8 +286,8 @@ public class MainViewModel extends AndroidViewModel {
         activities.add(new ActivityItem(
                 "5",
                 ActivityItem.TYPE_INVOICE,
-                "فاتورة بيع #12343",
-                "عميل: خالد حسن",
+                getApplication().getString(R.string.sample_sales_invoice_3),
+                getApplication().getString(R.string.sample_customer_3),
                 System.currentTimeMillis() - 86400000,
                 560.00,
                 ActivityItem.STATUS_COMPLETED

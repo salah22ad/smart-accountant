@@ -84,19 +84,19 @@ public interface ReportsDao {
     // ============================================================
 
     // ملخص المبيعات (عدد وقيمة) لفترة محددة
-    @Query("SELECT 'TOTAL_SALES' as name, COUNT(*) as count, SUM(net_amount) as total " +
+    @Query("SELECT 'TOTAL_SALES' as name, COUNT(*) as count, COALESCE(SUM(net_amount), 0.0) as total " +
             "FROM invoice_headers " +
             "WHERE type = 'SALES' AND status = 'POSTED' AND date BETWEEN :from AND :to")
     ReportRow getDailySalesSummary(long from, long to);
 
     // ملخص المشتريات (عدد وقيمة) لفترة محددة
-    @Query("SELECT 'TOTAL_PURCHASES' as name, COUNT(*) as count, SUM(net_amount) as total " +
+    @Query("SELECT 'TOTAL_PURCHASES' as name, COUNT(*) as count, COALESCE(SUM(net_amount), 0.0) as total " +
             "FROM invoice_headers " +
             "WHERE type = 'PURCHASE' AND status = 'POSTED' AND date BETWEEN :from AND :to")
     ReportRow getDailyPurchasesSummary(long from, long to);
 
     // --- كلاس مساعد لاستقبال البيانات التجميعية ---
-    static class ReportRow {
+    public static class ReportRow {
         public String name;  // الاسم (اسم العميل، الصنف، أو عنوان الملخص)
         public double count; // العدد أو الكمية
         public double total; // القيمة الإجمالية

@@ -10,22 +10,27 @@ public class AppNotification extends BaseEntity {
 
     @ColumnInfo(name = "title")
     @PropertyName("title")
+    @SerializedName("title")
     public String title;
 
     @ColumnInfo(name = "message")
     @PropertyName("message")
+    @SerializedName("message")
     public String message;
 
     @ColumnInfo(name = "target_user_id")
     @PropertyName("target_user_id")
-    public String targetUserId; // "ALL" للجميع، "ADMIN" للمدير، أو UUID محدد
+    @SerializedName("target_user_id")
+    public String targetUserId;
 
     @ColumnInfo(name = "is_read")
     @PropertyName("is_read")
+    @SerializedName("is_read")
     public boolean isRead;
 
     @ColumnInfo(name = "type")
     @PropertyName("type")
+    @SerializedName("type")
     public String type; // ALERT, INFO, TRANSACTION
 
     public AppNotification() { super(); }

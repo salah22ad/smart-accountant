@@ -47,7 +47,7 @@
                 android:id="@+id/tvAccountName"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="اسم الحساب"
+                android:text="@string/account_name"
                 android:textSize="15sp"
                 android:textColor="#333" />
 

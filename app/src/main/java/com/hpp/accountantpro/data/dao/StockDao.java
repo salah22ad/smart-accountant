@@ -11,17 +11,26 @@ public interface StockDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     void insert(StockBalance stock);
 
-    // التحقق من الرصيد (مفاتيح UUID)
-//    @Query("SELECT quantity FROM stock_balances WHERE product_id = :pId AND store_id = :sId")
-//    double getQuantity(String pId, String sId);
-//    @Query("UPDATE stock_balances SET quantity = quantity - :qty WHERE product_id = :pId AND store_id = :sId")
-//    void decreaseStock(String pId, String sId, double qty);
-    @Query("SELECT quantity FROM stock_balances WHERE product_id = :pId ")
+    @Query("SELECT COALESCE(SUM(quantity), 0.0) FROM stock_balances WHERE product_id = :pId")
     double getQuantity(String pId);
 
-    @Query("UPDATE stock_balances SET quantity = quantity - :qty WHERE product_id = :pId ")
-    void decreaseStock(String pId, double qty);
+    @Query("SELECT COALESCE(SUM(quantity), 0.0) FROM stock_balances WHERE product_id = :pId AND store_id = :sId")
+    double getQuantityInStore(String pId, String sId);
 
-    @Query("UPDATE stock_balances SET quantity = quantity + :qty WHERE product_id = :pId AND store_id = :sId")
-    void increaseStock(String pId, String sId, double qty);
+    @Query("UPDATE stock_balances SET quantity = quantity - :qty, last_updated = :ts WHERE product_id = :pId")
+    void decreaseStock(String pId, double qty, long ts);
+
+    default void decreaseStock(String pId, double qty) {
+        decreaseStock(pId, qty, System.currentTimeMillis());
+    }
+
+    @Query("UPDATE stock_balances SET quantity = quantity - :qty, last_updated = :ts WHERE product_id = :pId AND store_id = :sId")
+    void decreaseStockInStore(String pId, String sId, double qty, long ts);
+
+    @Query("UPDATE stock_balances SET quantity = quantity + :qty, last_updated = :ts WHERE product_id = :pId AND store_id = :sId")
+    void increaseStock(String pId, String sId, double qty, long ts);
+
+    default void increaseStock(String pId, String sId, double qty) {
+        increaseStock(pId, sId, qty, System.currentTimeMillis());
+    }
 }

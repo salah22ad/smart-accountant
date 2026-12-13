@@ -25,7 +25,7 @@
         android:layout_height="wrap_content"
         android:layout_weight="1"
         android:layout_gravity="center_vertical"
-        android:text="المبيعات"
+        android:text="@string/sales"
         android:textSize="16sp"
         android:textStyle="bold"
         android:textColor="@color/navigation_item_color" />

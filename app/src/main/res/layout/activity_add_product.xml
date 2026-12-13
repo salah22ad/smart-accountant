@@ -17,7 +17,7 @@
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            app:title="إضافة صنف جديد"
+            app:title="@string/add_new_item"
             app:navigationIcon="@drawable/ic_back_arrow"
             app:titleCentered="true" />
     </com.google.android.material.appbar.AppBarLayout>
@@ -48,7 +48,7 @@
                     android:padding="16dp">
 
                     <TextView
-                        android:text="البيانات الأساسية"
+                        android:text="@string/basic_info"
                         style="@style/TextAppearance.Material3.TitleMedium"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -83,7 +83,7 @@
                     <com.google.android.material.textfield.TextInputLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="اسم الصنف"
+                        android:hint="@string/item_name"
                         app:startIconDrawable="@drawable/ic_shopping_bag"
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
 
@@ -98,11 +98,11 @@
                     <com.google.android.material.textfield.TextInputLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="الباركود"
+                        android:hint="@string/barcode"
                         app:startIconDrawable="@drawable/ic_barcode"
                         app:endIconMode="custom"
                         app:endIconDrawable="@drawable/ic_qr_code_scanner"
-                        app:endIconContentDescription="مسح الباركود"
+                        app:endIconContentDescription="@string/scan_barcode"
                         app:endIconCheckable="true"
                         android:id="@+id/tilBarcode"
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
@@ -125,27 +125,15 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:hint="الوحدة"
+                            android:hint="@string/unit"
                             style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu">
 
                             <AutoCompleteTextView
                                 android:id="@+id/actUnit"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:text="قطعة"
+                                android:text="@string/piece"
                                 android:inputType="none"/>
-                        </com.google.android.material.textfield.TextInputLayout>
-                        <com.google.android.material.textfield.TextInputLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:hint="المخزن الافتراضي"
-                            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu">
-
-                            <AutoCompleteTextView
-                                android:id="@+id/actStore"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:inputType="none" />
                         </com.google.android.material.textfield.TextInputLayout>
 
                         <Space android:layout_width="8dp" android:layout_height="wrap_content"/>
@@ -154,7 +142,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:hint="المجموعة"
+                            android:hint="@string/category"
                             style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu">
 
                             <AutoCompleteTextView
@@ -164,6 +152,21 @@
                                 android:inputType="none"/>
                         </com.google.android.material.textfield.TextInputLayout>
                     </LinearLayout>
+                    <Space android:layout_width="match_parent" android:layout_height="12dp"/>
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:hint="@string/default_store"
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu">
+
+                        <AutoCompleteTextView
+                            android:id="@+id/actStore"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:inputType="none" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -181,7 +184,7 @@
                     android:padding="16dp">
 
                     <TextView
-                        android:text="الأسعار والتكلفة"
+                        android:text="@string/prices_and_cost"
                         style="@style/TextAppearance.Material3.TitleMedium"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -197,7 +200,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:hint="سعر الشراء (التكلفة)"
+                            android:hint="@string/purchase_price_cost"
                             app:prefixText="$"
                             style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
 
@@ -214,7 +217,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:hint="سعر البيع (قطاعي)"
+                            android:hint="@string/sell_price_retail"
                             app:prefixText="$"
                             style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
 
@@ -231,7 +234,7 @@
                     <com.google.android.material.textfield.TextInputLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="سعر البيع (جملة)"
+                        android:hint="@string/sell_price_wholesale"
                         app:prefixText="$"
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
 
@@ -259,7 +262,7 @@
                     android:padding="16dp">
 
                     <TextView
-                        android:text="بيانات المخزون"
+                        android:text="@string/inventory_data"
                         style="@style/TextAppearance.Material3.TitleMedium"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -275,7 +278,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:hint="الرصيد الافتتاحي"
+                            android:hint="@string/opening_balance"
                             style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
 
                             <com.google.android.material.textfield.TextInputEditText
@@ -292,7 +295,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:hint="حد التنبيه (الأدنى)"
+                            android:hint="@string/min_stock_alert"
                             style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
 
                             <com.google.android.material.textfield.TextInputEditText
@@ -309,7 +312,7 @@
                     <com.google.android.material.textfield.TextInputLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="تاريخ انتهاء الصلاحية"
+                        android:hint="@string/expiry_date"
                         app:startIconDrawable="@drawable/ic_calendar"
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
 
@@ -327,7 +330,7 @@
                     <com.google.android.material.textfield.TextInputLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="المورد الرئيسي"
+                        android:hint="@string/main_supplier"
                         app:startIconDrawable="@drawable/ic_person"
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu">
 
@@ -358,7 +361,7 @@
         android:id="@+id/btnSave"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="حفظ الصنف"
+        android:text="@string/save_item"
         android:icon="@drawable/ic_save"
         app:layout_anchor="@id/bottomAppBar" />
 

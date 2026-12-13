@@ -1,5 +1,7 @@
 package com.hpp.accountantpro.ui.sales.adapter;
 
+import com.hpp.accountantpro.R;
+import android.content.Context;
 import androidx.annotation.NonNull;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
@@ -11,10 +13,12 @@ import java.util.List;
 
 public class SalesPagerAdapter extends FragmentStateAdapter {
 
+    private final Context context;
     private List<InvoiceHeader> invoices = new ArrayList<>();
 
     public SalesPagerAdapter(@NonNull FragmentActivity fragmentActivity) {
         super(fragmentActivity);
+        this.context = fragmentActivity.getApplicationContext();
     }
 
     public void setInvoices(List<InvoiceHeader> newInvoices) {
@@ -56,7 +60,7 @@ public class SalesPagerAdapter extends FragmentStateAdapter {
     public String getPageTitle(int position) {
         if (position < invoices.size()) {
             String num = invoices.get(position).invoiceNumber;
-            return num != null ? "#" + num : "جديد";
+            return num != null ? "#" + num : context.getString(R.string.label_new);
         }
         return "";
     }

@@ -47,7 +47,7 @@ public class ProductListAdapter extends RecyclerView.Adapter<ProductListAdapter.
         holder.tvPrice.setText(String.format("%,.0f", item.product.sellPriceRetail));
 
         // عرض الكمية الكلية في كل المخازن
-        holder.tvStock.setText("الكمية: " + item.totalQuantity);
+        holder.tvStock.setText(holder.itemView.getContext().getString(R.string.label_quantity_value, String.valueOf(item.totalQuantity)));
 
         if (item.product.imagePath != null && !item.product.imagePath.isEmpty()) {
             try {

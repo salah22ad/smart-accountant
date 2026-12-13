@@ -39,7 +39,7 @@
                 android:id="@+id/tvProductName"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="اسم المنتج هنا"
+                android:text="@string/product_name"
                 android:textSize="16sp"
                 android:textStyle="bold"
                 android:textColor="#333" />
@@ -63,7 +63,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="1500 ر.ي"
+                    android:text="@string/sample_price_placeholder"
                     android:textColor="@color/primary_color"
                     android:textStyle="bold" />
 
@@ -71,7 +71,7 @@
                     android:id="@+id/tvStock"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="الكمية: 50"
+                    android:text="@string/quantity"
                     android:textSize="12sp"
                     android:background="@drawable/bg_edittext_rounded"
                     android:paddingHorizontal="8dp"

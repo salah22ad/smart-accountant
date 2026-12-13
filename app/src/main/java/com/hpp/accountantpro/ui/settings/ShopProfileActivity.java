@@ -1,5 +1,6 @@
 package com.hpp.accountantpro.ui.settings;
 
+import com.hpp.accountantpro.R;
 import android.net.Uri;
 import android.os.Bundle;
 import android.widget.Toast;
@@ -8,7 +9,7 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import com.bumptech.glide.Glide; // يفضل استخدام Glide لعرض الصور
 import com.hpp.accountantpro.databinding.ActivityShopProfileBinding;
-import com.hpp.accountantpro.managers.PrefsManager;
+import com.hpp.accountantpro.utils.PrefsManager;
 
 public class ShopProfileActivity extends AppCompatActivity {
 
@@ -72,7 +73,7 @@ public class ShopProfileActivity extends AppCompatActivity {
         prefs.saveString(PrefsManager.KEY_TAX_NUMBER, binding.etTaxNumber.getText().toString());
         prefs.saveString(PrefsManager.KEY_CR_NUMBER, binding.etCrNumber.getText().toString());
 
-        Toast.makeText(this, "تم الحفظ بنجاح", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, getString(R.string.msg_saved_successfully), Toast.LENGTH_SHORT).show();
         finish();
     }
 

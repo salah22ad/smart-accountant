@@ -16,7 +16,8 @@ import com.google.gson.annotations.SerializedName;
     },
     indices = {
         @Index(value = "invoice_id"),
-        @Index(value = "product_id")
+        @Index(value = "product_id"),
+        @Index(value = "store_id")
     }
 )
 public class InvoiceDetail extends BaseEntity {
@@ -51,10 +52,20 @@ public class InvoiceDetail extends BaseEntity {
     @SerializedName("price")
     public double price;
 
+    @ColumnInfo(name = "cost_price")
+    @PropertyName("cost_price")
+    @SerializedName("cost_price")
+    public double costPrice;
+
     @ColumnInfo(name = "discount")
     @PropertyName("discount")
     @SerializedName("discount")
     public double discount;
+
+    @ColumnInfo(name = "tax_amount")
+    @PropertyName("tax_amount")
+    @SerializedName("tax_amount")
+    public double taxAmount;
 
     @ColumnInfo(name = "total")
     @PropertyName("total")

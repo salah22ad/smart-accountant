@@ -1,5 +1,6 @@
 package com.hpp.accountantpro.ui.inventory;
 
+import com.hpp.accountantpro.R;
 import android.app.Application;
 import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
@@ -45,7 +46,7 @@ public class ProductViewModel extends AndroidViewModel {
             // 1. التحقق من تكرار الباركود (إذا لم يكن فارغاً)
             if (product.barcode != null && !product.barcode.isEmpty()) {
                 if (productDao.checkBarcodeExists(product.barcode) > 0) {
-                    statusMessage.postValue("خطأ: الباركود مسجل مسبقاً لصنف آخر");
+                    statusMessage.postValue(getApplication().getString(R.string.err_barcode_exists_other));
                     return;
                 }
             }
@@ -76,7 +77,7 @@ public class ProductViewModel extends AndroidViewModel {
             if (!isEditMode) {
                 if (product.barcode != null && !product.barcode.isEmpty()) {
                     if (productDao.checkBarcodeExists(product.barcode) > 0) {
-                        statusMessage.postValue("خطأ: الباركود مسجل مسبقاً");
+                        statusMessage.postValue(getApplication().getString(R.string.err_barcode_exists));
                         return;
                     }
                 }
@@ -104,7 +105,7 @@ public class ProductViewModel extends AndroidViewModel {
                     // التحقق من الباركود
                     if (product.barcode != null && !product.barcode.isEmpty()) {
                         if (productDao.checkBarcodeExists(product.barcode) > 0) {
-                            statusMessage.postValue("خطأ: الباركود مسجل مسبقاً");
+                            statusMessage.postValue(getApplication().getString(R.string.err_barcode_exists));
                             return;
                         }
                     }
@@ -122,8 +123,8 @@ public class ProductViewModel extends AndroidViewModel {
                             } else {
                                 // لا يوجد مخازن! ننشئ واحداً للطوارئ
                                 Store newStore = new Store();
-                                newStore.name = "المخزن الرئيسي";
-                                newStore.location = "المقر الرئيسي";
+                                newStore.name = getApplication().getString(R.string.seed_main_store_name);
+                                newStore.location = getApplication().getString(R.string.seed_main_store_location);
                                 storeDao.insert(newStore);
                                 targetStoreId = newStore.id;
                             }
@@ -159,7 +160,7 @@ public class ProductViewModel extends AndroidViewModel {
                 // وضع الإضافة: التحقق من الباركود
                 if (product.barcode != null && !product.barcode.isEmpty()) {
                     if (productDao.checkBarcodeExists(product.barcode) > 0) {
-                        statusMessage.postValue("خطأ: الباركود مسجل مسبقاً");
+                        statusMessage.postValue(getApplication().getString(R.string.err_barcode_exists));
                         return;
                     }
                 }
