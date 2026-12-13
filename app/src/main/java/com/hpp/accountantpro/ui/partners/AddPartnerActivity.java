@@ -1,5 +1,6 @@
 package com.hpp.accountantpro.ui.partners;
 
+import com.hpp.accountantpro.ui.base.BasicActivity;
 import android.os.Bundle;
 import android.widget.ArrayAdapter;
 import android.widget.Toast;
@@ -9,7 +10,7 @@ import com.hpp.accountantpro.R;
 import com.hpp.accountantpro.data.entities.Partner;
 import com.hpp.accountantpro.databinding.ActivityAddPartnerBinding;
 
-public class AddPartnerActivity extends AppCompatActivity {
+public class AddPartnerActivity extends BasicActivity {
 
     private ActivityAddPartnerBinding binding;
     private PartnersViewModel viewModel;
@@ -23,8 +24,8 @@ public class AddPartnerActivity extends AppCompatActivity {
 
         viewModel = new ViewModelProvider(this).get(PartnersViewModel.class);
 
-        binding.toolbar.setNavigationOnClickListener(v -> finish());
-        binding.toolbar.setTitle(getString(R.string.title_add_partner));
+        initFloatingToolbar(binding.getRoot(), binding.topBar.getRoot(), binding.topBar.toolbar,
+                getString(R.string.title_add_partner), R.drawable.ic_back_arrow, null);
 
         setupTypeSpinner();
 

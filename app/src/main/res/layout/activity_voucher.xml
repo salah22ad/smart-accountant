@@ -6,17 +6,9 @@
     android:orientation="vertical"
     android:background="?attr/colorSurface">
 
-    <com.google.android.material.appbar.AppBarLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content">
-
-        <com.google.android.material.appbar.MaterialToolbar
-            android:id="@+id/toolbar"
-            android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize"
-            app:title="@string/vouchers"
-            app:navigationIcon="@drawable/ic_back_arrow"/>
-    </com.google.android.material.appbar.AppBarLayout>
+        <include
+        android:id="@+id/topBar"
+        layout="@layout/layout_floating_appbar" />
 
     <com.google.android.material.tabs.TabLayout
         android:id="@+id/tabLayout"
@@ -135,7 +127,7 @@
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:padding="16dp"
-                android:background="@android:color/white">
+                android:background="@android:color/transparent">
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_cancel"

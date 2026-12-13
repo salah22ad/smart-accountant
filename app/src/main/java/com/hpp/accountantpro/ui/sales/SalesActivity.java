@@ -1,5 +1,6 @@
 package com.hpp.accountantpro.ui.sales;
 
+import com.hpp.accountantpro.ui.base.BasicActivity;
 import android.content.Context;
 import android.media.MediaPlayer;
 import android.os.Bundle;
@@ -45,7 +46,7 @@ import com.hpp.accountantpro.utils.PdfReportManager;
 import java.util.ArrayList;
 import java.util.List;
 
-public class SalesActivity extends AppCompatActivity {
+public class SalesActivity extends BasicActivity {
 
     private ActivitySalesBinding binding;
     private SalesViewModel viewModel;
@@ -70,11 +71,8 @@ public class SalesActivity extends AppCompatActivity {
     }
 
     private void setupToolbar() {
-        setSupportActionBar(binding.toolbar);
-        binding.toolbar.setNavigationOnClickListener(v -> finish());
-        if (getSupportActionBar() != null) {
-            getSupportActionBar().setTitle(getString(R.string.point_of_sale));
-        }
+        initFloatingToolbar(binding.getRoot(), binding.topBar.getRoot(), binding.topBar.toolbar,
+                getString(R.string.point_of_sale), R.drawable.ic_back_arrow, null);
     }
 
     private void setupEnhancedPOS() {

@@ -59,14 +59,14 @@ public class AccountsTreeAdapter extends RecyclerView.Adapter<AccountsTreeAdapte
             // حساب رئيسي
             holder.tvName.setTypeface(null, Typeface.BOLD);
             holder.ivIcon.setImageResource(R.drawable.ic_folder);
-            holder.ivIcon.setColorFilter(ContextCompat.getColor(context, R.color.secondary_text_color));
-            holder.layoutRow.setBackgroundColor(ContextCompat.getColor(context, R.color.divider_color)); // خلفية خفيفة للرئيسي
+            holder.ivIcon.setColorFilter(ContextCompat.getColor(context, R.color.icon_accounts));
+            holder.layoutRow.setBackgroundColor(ContextCompat.getColor(context, R.color.table_header_bg));
         } else {
             // حساب فرعي
             holder.tvName.setTypeface(null, Typeface.NORMAL);
             holder.ivIcon.setImageResource(R.drawable.ic_assignment);
             holder.ivIcon.setColorFilter(ContextCompat.getColor(context, R.color.primary_color));
-            holder.layoutRow.setBackgroundColor(Color.WHITE);
+            holder.layoutRow.setBackgroundColor(ContextCompat.getColor(context, R.color.card_surface_bg));
         }
     }
 

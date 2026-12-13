@@ -7,6 +7,7 @@ import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 import com.hpp.accountantpro.R;
 import java.util.ArrayList;
@@ -28,8 +29,7 @@ public class ExpandableDrawerAdapter extends RecyclerView.Adapter<RecyclerView.V
     public ExpandableDrawerAdapter(Context context, List<NavMenuItem> groups, OnItemClickListener listener) {
         this.context = context;
         this.listener = listener;
-        this.visibleItems = new ArrayList<>();
-        this.visibleItems.addAll(groups);
+        this.visibleItems = new ArrayList<>(groups);
     }
 
     @Override
@@ -56,17 +56,28 @@ public class ExpandableDrawerAdapter extends RecyclerView.Adapter<RecyclerView.V
         if (getItemViewType(position) == TYPE_GROUP) {
             GroupViewHolder groupHolder = (GroupViewHolder) holder;
             groupHolder.tvTitle.setText(item.title);
-            groupHolder.ivIcon.setImageResource(item.iconRes);
-            groupHolder.ivArrow.setRotation(item.isExpanded ? 90 : 0); // تدوير السهم عند الفتح
-
-            groupHolder.itemView.setOnClickListener(v -> toggleGroup(position, item));
-
-            // في حال كان العنصر مجموعة ولكن ليس له أبناء (مثل التقارير في الكود السابق)، نعامله كزر عادي
-            if (item.children.isEmpty()) {
-                groupHolder.ivArrow.setVisibility(View.GONE);
-                groupHolder.itemView.setOnClickListener(v -> listener.onChildClick(item));
+            if (item.iconRes != 0) {
+                groupHolder.ivIcon.setImageResource(item.iconRes);
+                if (item.iconTintRes != 0) {
+                    groupHolder.ivIcon.setColorFilter(ContextCompat.getColor(context, item.iconTintRes));
+                } else {
+                    groupHolder.ivIcon.clearColorFilter();
+                }
             }
 
+            if (item.children == null || item.children.isEmpty()) {
+                groupHolder.ivArrow.setVisibility(View.GONE);
+                groupHolder.itemView.setOnClickListener(v -> listener.onChildClick(item));
+            } else {
+                groupHolder.ivArrow.setVisibility(View.VISIBLE);
+                groupHolder.ivArrow.setRotation(item.isExpanded ? 90f : 0f);
+                groupHolder.itemView.setOnClickListener(v -> {
+                    int pos = groupHolder.getBindingAdapterPosition();
+                    if (pos != RecyclerView.NO_POSITION) {
+                        toggleGroup(pos, item);
+                    }
+                });
+            }
         } else {
             ChildViewHolder childHolder = (ChildViewHolder) holder;
             childHolder.tvTitle.setText(item.title);
@@ -75,7 +86,7 @@ public class ExpandableDrawerAdapter extends RecyclerView.Adapter<RecyclerView.V
     }
 
     private void toggleGroup(int position, NavMenuItem group) {
-        if (group.children.isEmpty()) return;
+        if (group.children == null || group.children.isEmpty()) return;
 
         if (group.isExpanded) {
             visibleItems.removeAll(group.children);
@@ -90,11 +101,14 @@ public class ExpandableDrawerAdapter extends RecyclerView.Adapter<RecyclerView.V
     }
 
     @Override
-    public int getItemCount() { return visibleItems.size(); }
+    public int getItemCount() {
+        return visibleItems.size();
+    }
 
     static class GroupViewHolder extends RecyclerView.ViewHolder {
         TextView tvTitle;
         ImageView ivIcon, ivArrow;
+
         public GroupViewHolder(View itemView) {
             super(itemView);
             tvTitle = itemView.findViewById(R.id.tvGroupTitle);
@@ -105,6 +119,7 @@ public class ExpandableDrawerAdapter extends RecyclerView.Adapter<RecyclerView.V
 
     static class ChildViewHolder extends RecyclerView.ViewHolder {
         TextView tvTitle;
+
         public ChildViewHolder(View itemView) {
             super(itemView);
             tvTitle = itemView.findViewById(R.id.tvChildTitle);

@@ -1,5 +1,7 @@
 package com.hpp.accountantpro.ui.inventory;
 
+import com.hpp.accountantpro.R;
+import com.hpp.accountantpro.ui.base.BasicActivity;
 import android.content.Intent;
 import android.os.Bundle;
 import android.text.Editable;
@@ -10,7 +12,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import com.hpp.accountantpro.databinding.ActivityProductListBinding;
 import com.hpp.accountantpro.ui.inventory.adapter.ProductListAdapter;
 
-public class ProductListActivity extends AppCompatActivity {
+public class ProductListActivity extends BasicActivity {
 
     private ActivityProductListBinding binding;
     private ProductViewModel viewModel;
@@ -46,7 +48,8 @@ public class ProductListActivity extends AppCompatActivity {
     }
 
     private void setupToolbar() {
-        binding.toolbar.setNavigationOnClickListener(v -> finish());
+        initFloatingToolbar(binding.getRoot(), binding.topBar.getRoot(), binding.topBar.toolbar,
+                getString(R.string.manage_items), R.drawable.ic_back_arrow, null);
     }
 
     private void setupRecyclerView() {

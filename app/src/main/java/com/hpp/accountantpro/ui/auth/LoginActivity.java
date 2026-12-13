@@ -1,5 +1,6 @@
 package com.hpp.accountantpro.ui.auth;
 
+import com.hpp.accountantpro.ui.base.BasicActivity;
 import com.hpp.accountantpro.R;
 import android.content.Intent;
 import android.os.Bundle;
@@ -13,7 +14,7 @@ import com.hpp.accountantpro.ui.main.MainActivity;
 import com.hpp.accountantpro.utils.SecurityHelper;
 import com.hpp.accountantpro.utils.SessionManager;
 
-public class LoginActivity extends AppCompatActivity {
+public class LoginActivity extends BasicActivity {
 
     private ActivityLoginBinding binding;
     private AuthViewModel viewModel;
@@ -23,6 +24,7 @@ public class LoginActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         binding = ActivityLoginBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        setupEdgeToEdge(binding.getRoot(), null, null);
 
         // التحقق: إذا كان المستخدم مسجل دخول مسبقاً، انتقل للرئيسية
         if (SessionManager.getInstance(this).isLoggedIn()) {

@@ -1,5 +1,8 @@
 package com.hpp.accountantpro.ui.purchases;
 
+import android.view.MenuItem;
+import android.view.Menu;
+import com.hpp.accountantpro.ui.base.BasicActivity;
 import android.Manifest;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -29,7 +32,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
-public class PurchasesActivity extends AppCompatActivity {
+public class PurchasesActivity extends BasicActivity {
 
     private ActivityPurchasesBinding binding;
     private PurchasesViewModel viewModel;
@@ -62,30 +65,36 @@ public class PurchasesActivity extends AppCompatActivity {
     }
 
     private void setupToolbar() {
-        binding.toolbar.setTitle(getString(R.string.title_purchase_invoices));
-        binding.toolbar.setNavigationOnClickListener(v -> finish());
-        binding.toolbar.inflateMenu(R.menu.menu_purchases);
+        initFloatingToolbar(binding.getRoot(), binding.topBar.getRoot(), binding.topBar.toolbar,
+                getString(R.string.title_purchase_invoices), R.drawable.ic_back_arrow, null);
+    }
 
-        binding.toolbar.setOnMenuItemClickListener(item -> {
-            int id = item.getItemId();
-            if (id == R.id.action_filter_date) {
-                showDateFilter();
-                return true;
-            } else if (id == R.id.action_filter_supplier) {
-                showSupplierFilter();
-                return true;
-            } else if (id == R.id.action_show_all) {
-                resetFilters();
-                return true;
-            } else if (id == R.id.action_export_pdf) {
-                exportPdf();
-                return true;
-            } else if (id == R.id.action_export_excel) {
-                exportExcel();
-                return true;
-            }
-            return false;
-        });
+    @Override
+    public boolean onCreateOptionsMenu(Menu menu) {
+        getMenuInflater().inflate(R.menu.menu_purchases, menu);
+        return true;
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(MenuItem item) {
+        int id = item.getItemId();
+        if (id == R.id.action_filter_date) {
+            showDateFilter();
+            return true;
+        } else if (id == R.id.action_filter_supplier) {
+            showSupplierFilter();
+            return true;
+        } else if (id == R.id.action_show_all) {
+            resetFilters();
+            return true;
+        } else if (id == R.id.action_export_pdf) {
+            exportPdf();
+            return true;
+        } else if (id == R.id.action_export_excel) {
+            exportExcel();
+            return true;
+        }
+        return super.onOptionsItemSelected(item);
     }
 
     private void setupViewModel() {

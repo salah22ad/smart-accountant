@@ -1,5 +1,6 @@
 package com.hpp.accountantpro.ui.settings;
 
+import com.hpp.accountantpro.ui.base.BasicActivity;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.ArrayAdapter;
@@ -17,7 +18,7 @@ import com.hpp.accountantpro.utils.RoleManager;
 import com.hpp.accountantpro.utils.SecurityHelper;
 import java.util.concurrent.Executors;
 
-public class AddUserActivity extends AppCompatActivity {
+public class AddUserActivity extends BasicActivity {
 
     private ActivityAddUserBinding binding;
     private User tempUser = new User(); // مستخدم مؤقت لتخزين الاختيارات
@@ -30,7 +31,8 @@ public class AddUserActivity extends AppCompatActivity {
         binding = ActivityAddUserBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-//        binding.toolbar.setNavigationOnClickListener(v -> finish());
+initFloatingToolbar(binding.getRoot(), binding.topBar.getRoot(), binding.topBar.toolbar,
+                getString(R.string.user_details), R.drawable.ic_back_arrow, null);
 
         // إعداد القائمة المنسدلة
         ROLES_DISPLAY = new String[]{

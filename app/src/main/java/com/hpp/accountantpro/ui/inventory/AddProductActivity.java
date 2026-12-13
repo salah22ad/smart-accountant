@@ -1,5 +1,6 @@
 package com.hpp.accountantpro.ui.inventory;
 
+import com.hpp.accountantpro.ui.base.BasicActivity;
 import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
@@ -37,7 +38,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
-public class AddProductActivity extends AppCompatActivity {
+public class AddProductActivity extends BasicActivity {
 
     private ActivityAddProductBinding binding;
     private ProductViewModel viewModel;
@@ -100,7 +101,7 @@ public class AddProductActivity extends AppCompatActivity {
         if (getIntent().hasExtra("PRODUCT_ID")) {
             isEditMode = true;
             String prodId = getIntent().getStringExtra("PRODUCT_ID");
-            binding.toolbar.setTitle(getString(R.string.title_edit_product)); // تأكد من وجود ID للعنوان
+            binding.topBar.toolbar.setTitle(getString(R.string.title_edit_product)); // تأكد من وجود ID للعنوان
             binding.etOpeningStock.setEnabled(false); // لا يمكن تعديل الرصيد من هنا
             loadProductData(prodId);
         }
@@ -123,7 +124,9 @@ public class AddProductActivity extends AppCompatActivity {
         });
     }
     private void setupUI() {
-        binding.toolbar.setNavigationOnClickListener(v -> finish());
+        initFloatingToolbar(binding.getRoot(), binding.topBar.getRoot(), binding.topBar.toolbar,
+                isEditMode ? getString(R.string.title_edit_product) : getString(R.string.add_new_item),
+                R.drawable.ic_back_arrow, null);
 
         // تعبئة القوائم المنسدلة (بيانات تجريبية، يمكن جلبها من DB لاحقاً)
         String[] units = {getString(R.string.piece), getString(R.string.unit_box), getString(R.string.unit_carton), getString(R.string.unit_kg), getString(R.string.unit_meter)};

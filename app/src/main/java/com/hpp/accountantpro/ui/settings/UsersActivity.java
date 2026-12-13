@@ -1,5 +1,7 @@
 package com.hpp.accountantpro.ui.settings;
 
+import com.hpp.accountantpro.R;
+import com.hpp.accountantpro.ui.base.BasicActivity;
 import android.content.Intent;
 import android.os.Bundle;
 import androidx.appcompat.app.AppCompatActivity;
@@ -8,7 +10,7 @@ import com.hpp.accountantpro.data.AppDatabase;
 import com.hpp.accountantpro.databinding.ActivityUsersListBinding;
 import java.util.concurrent.Executors;
 
-public class UsersActivity extends AppCompatActivity {
+public class UsersActivity extends BasicActivity {
 
     private ActivityUsersListBinding binding;
 
@@ -18,7 +20,8 @@ public class UsersActivity extends AppCompatActivity {
         binding = ActivityUsersListBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        binding.toolbar.setNavigationOnClickListener(v -> finish());
+        initFloatingToolbar(binding.getRoot(), binding.topBar.getRoot(), binding.topBar.toolbar,
+                getString(R.string.users_management), R.drawable.ic_back_arrow, null);
 
         binding.fabAddUser.setOnClickListener(v -> startActivity(new Intent(this, AddUserActivity.class)));
 

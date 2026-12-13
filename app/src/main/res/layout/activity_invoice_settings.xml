@@ -5,12 +5,9 @@
     android:layout_height="match_parent"
     android:orientation="vertical">
 
-    <com.google.android.material.appbar.MaterialToolbar
-        android:id="@+id/toolbar"
-        android:layout_width="match_parent"
-        android:layout_height="?attr/actionBarSize"
-        app:navigationIcon="@drawable/ic_back_arrow"
-        app:title="@string/invoice_settings"/>
+        <include
+        android:id="@+id/topBar"
+        layout="@layout/layout_floating_appbar" />
 
     <ScrollView
         android:layout_width="match_parent"

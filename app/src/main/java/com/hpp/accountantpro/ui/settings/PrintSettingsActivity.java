@@ -1,5 +1,6 @@
 package com.hpp.accountantpro.ui.settings;
 
+import com.hpp.accountantpro.ui.base.BasicActivity;
 import com.hpp.accountantpro.R;
 import android.os.Bundle;
 import android.widget.Toast;
@@ -7,7 +8,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.hpp.accountantpro.databinding.ActivityPrintSettingsBinding;
 import com.hpp.accountantpro.utils.PrefsManager;
 
-public class PrintSettingsActivity extends AppCompatActivity {
+public class PrintSettingsActivity extends BasicActivity {
 
     private ActivityPrintSettingsBinding binding;
     private PrefsManager prefs;
@@ -20,8 +21,8 @@ public class PrintSettingsActivity extends AppCompatActivity {
 
         prefs = PrefsManager.getInstance(this);
 
-        binding.toolbar.setNavigationOnClickListener(v -> finish());
-        binding.toolbar.setTitle(getString(R.string.print_settings));
+        initFloatingToolbar(binding.getRoot(), binding.topBar.getRoot(), binding.topBar.toolbar,
+                getString(R.string.print_settings), R.drawable.ic_back_arrow, null);
 
         loadSettings();
 

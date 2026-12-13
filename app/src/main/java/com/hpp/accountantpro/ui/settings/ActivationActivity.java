@@ -1,5 +1,6 @@
 package com.hpp.accountantpro.ui.settings;
 
+import com.hpp.accountantpro.ui.base.BasicActivity;
 import com.hpp.accountantpro.R;
 import android.os.Bundle;
 import android.widget.Toast;
@@ -7,7 +8,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.hpp.accountantpro.databinding.ActivitySubscriptionBinding;
 import com.hpp.accountantpro.utils.SessionManager;
 
-public class ActivationActivity extends AppCompatActivity {
+public class ActivationActivity extends BasicActivity {
 
     private ActivitySubscriptionBinding binding;
 
@@ -16,6 +17,8 @@ public class ActivationActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         binding = ActivitySubscriptionBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        initFloatingToolbar(binding.getRoot(), binding.topBar.getRoot(), binding.topBar.toolbar,
+                getString(R.string.subscription_plans), R.drawable.ic_back_arrow, null);
 
         binding.btnSubscribe.setOnClickListener(v -> {
             // محاكاة عملية الدفع الناجحة

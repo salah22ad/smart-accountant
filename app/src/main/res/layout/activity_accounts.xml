@@ -5,36 +5,24 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?attr/colorSurfaceContainerLowest"
+    android:background="?android:attr/colorBackground"
     tools:context=".ui.accounts.AccountsActivity">
-
-    <com.google.android.material.appbar.AppBarLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:theme="@style/ThemeOverlay.Material3.Dark.ActionBar">
-
-        <com.google.android.material.appbar.MaterialToolbar
-            android:id="@+id/toolbar"
-            android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize"
-            android:background="?attr/colorPrimary"
-            app:navigationIcon="@drawable/ic_back_arrow"
-            app:title="@string/accounts_chart"
-            app:titleTextColor="@android:color/white"/>
-
-    </com.google.android.material.appbar.AppBarLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:orientation="vertical"
-        app:layout_behavior="@string/appbar_scrolling_view_behavior">
+        android:orientation="vertical">
+
+        <include
+            android:id="@+id/topBar"
+            layout="@layout/layout_floating_appbar" />
 
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_margin="12dp"
-            app:cardCornerRadius="8dp"
+            android:layout_marginHorizontal="12dp"
+            android:layout_marginVertical="8dp"
+            app:cardCornerRadius="12dp"
             app:cardElevation="2dp"
             app:cardBackgroundColor="?attr/colorSurface">
 
@@ -62,7 +50,7 @@
             android:orientation="horizontal"
             android:paddingHorizontal="16dp"
             android:paddingVertical="8dp"
-            android:background="#EEEEEE">
+            android:background="@color/table_header_bg">
 
             <TextView
                 android:layout_width="0dp"
@@ -70,20 +58,21 @@
                 android:layout_weight="1"
                 android:text="@string/account_name"
                 android:textStyle="bold"
-                android:textColor="#666"/>
+                android:textColor="@color/secondary_text_color"/>
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/current_balance"
                 android:textStyle="bold"
-                android:textColor="#666"/>
+                android:textColor="@color/secondary_text_color"/>
         </LinearLayout>
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rvAccounts"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
             android:paddingBottom="80dp"
             android:clipToPadding="false"
             tools:listitem="@layout/item_account_tree"/>
@@ -98,7 +87,7 @@
         android:layout_margin="16dp"
         android:text="@string/new_account"
         app:icon="@drawable/ic_add"
-        android:backgroundTint="?attr/colorPrimary"
+        android:backgroundTint="@color/icon_accounts"
         android:textColor="@android:color/white"
         app:iconTint="@android:color/white"/>
 

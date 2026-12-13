@@ -1,5 +1,6 @@
 package com.hpp.accountantpro.ui.settings;
 
+import com.hpp.accountantpro.ui.base.BasicActivity;
 import com.hpp.accountantpro.R;
 import android.net.Uri;
 import android.os.Bundle;
@@ -11,7 +12,7 @@ import com.bumptech.glide.Glide; // يفضل استخدام Glide لعرض ال�
 import com.hpp.accountantpro.databinding.ActivityShopProfileBinding;
 import com.hpp.accountantpro.utils.PrefsManager;
 
-public class ShopProfileActivity extends AppCompatActivity {
+public class ShopProfileActivity extends BasicActivity {
 
     private ActivityShopProfileBinding binding;
     private PrefsManager prefs;
@@ -34,7 +35,8 @@ public class ShopProfileActivity extends AppCompatActivity {
 
         prefs = PrefsManager.getInstance(this);
 
-        binding.toolbar.setNavigationOnClickListener(v -> finish());
+        initFloatingToolbar(binding.getRoot(), binding.topBar.getRoot(), binding.topBar.toolbar,
+                getString(R.string.personal_and_business_info), R.drawable.ic_back_arrow, null);
 
         loadData();
 

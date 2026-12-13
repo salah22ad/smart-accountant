@@ -1,13 +1,19 @@
 package com.hpp.accountantpro.ui.settings;
 
 import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.os.Bundle;
-import androidx.appcompat.app.AppCompatActivity;
+import androidx.annotation.ColorRes;
+import androidx.annotation.DrawableRes;
+import androidx.annotation.StringRes;
+import androidx.core.content.ContextCompat;
+import androidx.core.widget.ImageViewCompat;
 import com.hpp.accountantpro.R;
 import com.hpp.accountantpro.databinding.ActivitySettingsBinding;
 import com.hpp.accountantpro.databinding.ItemSettingsCardBinding;
+import com.hpp.accountantpro.ui.base.BasicActivity;
 
-public class SettingsActivity extends AppCompatActivity {
+public class SettingsActivity extends BasicActivity {
     private ActivitySettingsBinding binding;
 
     @Override
@@ -16,32 +22,47 @@ public class SettingsActivity extends AppCompatActivity {
         binding = ActivitySettingsBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        binding.toolbar.setNavigationOnClickListener(v -> finish());
-        binding.toolbar.setTitle(getString(R.string.general_settings));
+        initFloatingToolbar(binding.getRoot(), binding.topBar.getRoot(), binding.topBar.toolbar,
+                getString(R.string.general_settings), R.drawable.ic_back_arrow, null);
 
-        setupCard(binding.btnShopProfile, R.drawable.ic_business,
+        setupCard(binding.btnShopProfile, R.drawable.ic_business, R.color.icon_partners,
                 R.string.personal_and_business_info, R.string.shop_info,
                 () -> startActivity(new Intent(this, ShopProfileActivity.class)));
 
-        setupCard(binding.btnInvoiceSettings, R.drawable.ic_receipt,
+        setupCard(binding.btnInvoiceSettings, R.drawable.ic_receipt, R.color.icon_sales,
                 R.string.invoice_settings, R.string.invoice_settings_desc,
                 () -> startActivity(new Intent(this, InvoiceSettingsActivity.class)));
 
-        setupCard(binding.btnPrintSettings, R.drawable.ic_print,
+        setupCard(binding.btnPrintSettings, R.drawable.ic_print, R.color.icon_print,
                 R.string.print_settings, R.string.print_settings_desc,
                 () -> startActivity(new Intent(this, PrintSettingsActivity.class)));
 
-        setupCard(binding.btnOtherSettings, R.drawable.ic_verified_user,
-                R.string.subscription_plans, R.string.subscription_plans_desc,
-                () -> startActivity(new Intent(this, ActivationActivity.class)));
+        setupCard(binding.btnLanguage, R.drawable.ic_language, R.color.icon_language,
+                R.string.app_language, R.string.app_language_desc,
+                this::showLanguagePickerDialog);
 
-        setupCard(binding.btnUsers, R.drawable.ic_person,
+        setupCard(binding.btnTheme, R.drawable.ic_theme, R.color.icon_theme,
+                R.string.app_theme, R.string.app_theme_desc,
+                this::showThemePickerDialog);
+
+        setupCard(binding.btnUsers, R.drawable.ic_group, R.color.icon_users,
                 R.string.users_management, R.string.users_management_desc,
                 () -> startActivity(new Intent(this, UsersActivity.class)));
+
+        setupCard(binding.btnOtherSettings, R.drawable.ic_verified_user, R.color.icon_success,
+                R.string.subscription_plans, R.string.subscription_plans_desc,
+                () -> startActivity(new Intent(this, ActivationActivity.class)));
     }
 
-    private void setupCard(ItemSettingsCardBinding card, int iconRes, int titleRes, int descRes, Runnable action) {
+    private void setupCard(ItemSettingsCardBinding card,
+                           @DrawableRes int iconRes,
+                           @ColorRes int tintRes,
+                           @StringRes int titleRes,
+                           @StringRes int descRes,
+                           Runnable action) {
         card.ivSettingsIcon.setImageResource(iconRes);
+        ImageViewCompat.setImageTintList(card.ivSettingsIcon,
+                ColorStateList.valueOf(ContextCompat.getColor(this, tintRes)));
         card.tvSettingsTitle.setText(titleRes);
         card.tvSettingsDescription.setText(descRes);
         card.getRoot().setOnClickListener(v -> action.run());

@@ -1,12 +1,13 @@
 package com.hpp.accountantpro.ui.reports;
 
+import com.hpp.accountantpro.ui.base.BasicActivity;
 import android.os.Bundle;
 import androidx.appcompat.app.AppCompatActivity;
 import com.google.android.material.tabs.TabLayoutMediator;
 import com.hpp.accountantpro.R;
 import com.hpp.accountantpro.databinding.ActivityReportsBinding;
 
-public class ReportsActivity extends AppCompatActivity {
+public class ReportsActivity extends BasicActivity {
     // كود بسيط لربط الفراجمينت بالتابات
     private ActivityReportsBinding binding;
 
@@ -16,8 +17,8 @@ public class ReportsActivity extends AppCompatActivity {
         binding = ActivityReportsBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        binding.toolbar.setTitle(getString(R.string.title_comprehensive_reports));
-        binding.toolbar.setNavigationOnClickListener(v -> finish());
+        initFloatingToolbar(binding.getRoot(), binding.topBar.getRoot(), binding.topBar.toolbar,
+                getString(R.string.title_comprehensive_reports), R.drawable.ic_back_arrow, null);
 
         // نستخدم Adapter داخلي بسيط للتابات
         binding.viewPager.setAdapter(new androidx.viewpager2.adapter.FragmentStateAdapter(this) {

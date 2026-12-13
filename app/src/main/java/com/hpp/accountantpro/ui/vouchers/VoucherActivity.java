@@ -1,5 +1,6 @@
 package com.hpp.accountantpro.ui.vouchers;
 
+import com.hpp.accountantpro.ui.base.BasicActivity;
 import android.os.Bundle;
 import android.widget.ArrayAdapter;
 import android.widget.Toast;
@@ -14,7 +15,7 @@ import com.hpp.accountantpro.databinding.ActivityVoucherBinding;
 import java.util.ArrayList;
 import java.util.List;
 
-public class VoucherActivity extends AppCompatActivity {
+public class VoucherActivity extends BasicActivity {
 
     private ActivityVoucherBinding binding;
     private VoucherViewModel viewModel;
@@ -35,7 +36,8 @@ public class VoucherActivity extends AppCompatActivity {
 
         viewModel = new ViewModelProvider(this).get(VoucherViewModel.class);
 
-        binding.toolbar.setNavigationOnClickListener(v -> finish());
+        initFloatingToolbar(binding.getRoot(), binding.topBar.getRoot(), binding.topBar.toolbar,
+                getString(R.string.vouchers), R.drawable.ic_back_arrow, null);
         binding.btnCancel.setOnClickListener(v -> finish());
 
         binding.tabLayout.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {

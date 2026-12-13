@@ -47,11 +47,23 @@ public abstract class BasicActivity extends AppCompatActivity {
         super.attachBaseContext(wrapContextWithLanguage(newBase));
     }
 
+    private String appliedLanguage;
+
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         applySavedThemeMode(this);
+        appliedLanguage = getSavedLanguage(this);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        String currentLang = getSavedLanguage(this);
+        if (appliedLanguage != null && !appliedLanguage.equals(currentLang)) {
+            recreate();
+        }
     }
 
     /**

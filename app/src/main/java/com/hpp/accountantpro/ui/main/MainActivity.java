@@ -1,5 +1,6 @@
 package com.hpp.accountantpro.ui.main;
 
+import com.hpp.accountantpro.ui.base.BasicActivity;
 import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
@@ -49,7 +50,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-public class MainActivity extends AppCompatActivity {
+public class MainActivity extends BasicActivity {
 
     private ActivityMainBinding binding;
     private MainViewModel viewModel;
@@ -80,7 +81,9 @@ public class MainActivity extends AppCompatActivity {
 
         // 2. إعداد القائمة الجانبية (Drawer)
         setupCustomDrawer();
-        binding.toolbar.setNavigationOnClickListener(v -> binding.drawerLayout.openDrawer(GravityCompat.START));
+        initFloatingToolbar(binding.mainCoordinator, binding.topBar.getRoot(), binding.topBar.toolbar,
+                getString(R.string.app_name), R.drawable.ic_menu,
+                v -> binding.drawerLayout.openDrawer(GravityCompat.START));
 
         // 3. إعداد الداشبورد (البطاقات والرسم البياني)
         setupDashboard();
@@ -122,60 +125,56 @@ public class MainActivity extends AppCompatActivity {
 
     private List<NavMenuItem> buildMenuBasedOnPermissions() {
         List<NavMenuItem> list = new ArrayList<>();
-        NavMenuItem accounts = new NavMenuItem(getString(R.string.menu_accounts), R.drawable.ic_settings);
+
+        NavMenuItem accounts = new NavMenuItem(getString(R.string.menu_accounts), R.drawable.ic_account_tree, R.color.icon_accounts);
         accounts.children.add(new NavMenuItem(getString(R.string.accounts_chart), "ACT_ACCOUNTS"));
         accounts.children.add(new NavMenuItem(getString(R.string.menu_customers_suppliers), "ACT_CUSTOMERS_LIST"));
         list.add(accounts);
-        // 1. المبيعات
+
         if (currentUser.canOpenPOS || currentUser.isSuperAdmin) {
-            NavMenuItem sales = new NavMenuItem(getString(R.string.sales), R.drawable.ic_shopping_bag);
+            NavMenuItem sales = new NavMenuItem(getString(R.string.sales), R.drawable.ic_point_of_sale, R.color.icon_sales);
             sales.children.add(new NavMenuItem(getString(R.string.add_invoice), "ACT_POS"));
             sales.children.add(new NavMenuItem(getString(R.string.menu_sales_list), "ACT_SALES_LIST"));
             list.add(sales);
         }
 
-        // 2. المشتريات
         if (currentUser.canAccessPurchases || currentUser.isSuperAdmin) {
-            NavMenuItem purchases = new NavMenuItem(getString(R.string.purchases), R.drawable.ic_shopping_cart);
+            NavMenuItem purchases = new NavMenuItem(getString(R.string.purchases), R.drawable.ic_shopping_cart, R.color.icon_purchases);
             purchases.children.add(new NavMenuItem(getString(R.string.add_invoice), "ACT_PURCHASE_NEW"));
             purchases.children.add(new NavMenuItem(getString(R.string.menu_purchases_list), "ACT_PURCHASE_LIST"));
             list.add(purchases);
         }
 
-
-        // 3. الأصناف والمخازن
         if (currentUser.canAccessInventory || currentUser.isSuperAdmin) {
-            NavMenuItem inventory = new NavMenuItem(getString(R.string.menu_items_warehouses), R.drawable.ic_home_marker);
+            NavMenuItem inventory = new NavMenuItem(getString(R.string.menu_items_warehouses), R.drawable.ic_inventory, R.color.icon_inventory);
             inventory.children.add(new NavMenuItem(getString(R.string.add_item), "ACT_ADD_PRODUCT"));
             inventory.children.add(new NavMenuItem(getString(R.string.manage_items), "ACT_PRODUCT_LIST"));
             list.add(inventory);
         }
 
-        // 4. المالية
         if (currentUser.canCreateReceipt || currentUser.canCreatePayment || currentUser.isSuperAdmin) {
-            NavMenuItem finance = new NavMenuItem(getString(R.string.menu_finance), R.drawable.ic_money);
+            NavMenuItem finance = new NavMenuItem(getString(R.string.menu_finance), R.drawable.ic_account_balance_wallet, R.color.icon_finance);
             finance.children.add(new NavMenuItem(getString(R.string.menu_receipt_payment_voucher), "ACT_VOUCHER"));
-            if (currentUser.canViewCapital) {
+            if (currentUser.canViewCapital || currentUser.isSuperAdmin) {
                 finance.children.add(new NavMenuItem(getString(R.string.accounts_chart), "ACT_ACCOUNTS"));
             }
             list.add(finance);
         }
 
-        // 5. التقارير
         if (currentUser.canViewReports || currentUser.isSuperAdmin) {
-            list.add(new NavMenuItem(getString(R.string.reports), "ACT_REPORTS"));
+            list.add(new NavMenuItem(getString(R.string.reports), R.drawable.ic_assessment, R.color.icon_reports, "ACT_REPORTS"));
         }
 
-        // 6. الإعدادات
         if (currentUser.canAccessSettings || currentUser.isSuperAdmin) {
-            NavMenuItem settings = new NavMenuItem(getString(R.string.settings), R.drawable.ic_settings);
+            NavMenuItem settings = new NavMenuItem(getString(R.string.settings), R.drawable.ic_settings, R.color.icon_settings);
             settings.children.add(new NavMenuItem(getString(R.string.general_settings), "ACT_SETTINGS"));
             settings.children.add(new NavMenuItem(getString(R.string.menu_users), "ACT_USERS"));
             list.add(settings);
         }
 
-        // خروج
-        list.add(new NavMenuItem(getString(R.string.menu_logout), "ACT_LOGOUT"));
+        list.add(new NavMenuItem(getString(R.string.app_language), R.drawable.ic_language, R.color.icon_language, "ACT_LANGUAGE"));
+        list.add(new NavMenuItem(getString(R.string.app_theme), R.drawable.ic_theme, R.color.icon_theme, "ACT_THEME"));
+        list.add(new NavMenuItem(getString(R.string.menu_logout), R.drawable.ic_logout, R.color.icon_danger, "ACT_LOGOUT"));
 
         return list;
     }
@@ -214,6 +213,12 @@ public class MainActivity extends AppCompatActivity {
             case "ACT_USERS":
                 intent = new Intent(this, UsersActivity.class);
                 break;
+            case "ACT_LANGUAGE":
+                showLanguagePickerDialog();
+                return;
+            case "ACT_THEME":
+                showThemePickerDialog();
+                return;
             case "ACT_LOGOUT":
                 SessionManager.getInstance(this).logout();
                 startActivity(new Intent(this, LoginActivity.class));

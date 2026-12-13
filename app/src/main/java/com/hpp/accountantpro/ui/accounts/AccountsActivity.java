@@ -1,5 +1,6 @@
 package com.hpp.accountantpro.ui.accounts;
 
+import com.hpp.accountantpro.ui.base.BasicActivity;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
@@ -26,7 +27,7 @@ import com.hpp.accountantpro.utils.SessionManager;
 import java.util.ArrayList;
 import java.util.List;
 
-public class AccountsActivity extends AppCompatActivity {
+public class AccountsActivity extends BasicActivity {
 
     private ActivityAccountsBinding binding;
     private AccountsViewModel viewModel;
@@ -55,12 +56,8 @@ public class AccountsActivity extends AppCompatActivity {
     }
 
     private void setupToolbar() {
-        setSupportActionBar(binding.toolbar);
-        if (getSupportActionBar() != null) {
-            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
-            getSupportActionBar().setDisplayShowHomeEnabled(true);
-        }
-        binding.toolbar.setNavigationOnClickListener(v -> finish());
+        initFloatingToolbar(binding.getRoot(), binding.topBar.getRoot(), binding.topBar.toolbar,
+                getString(R.string.accounts_chart), R.drawable.ic_back_arrow, null);
     }
 
     private void setupRecyclerView() {
