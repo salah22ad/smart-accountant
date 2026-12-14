@@ -97,7 +97,7 @@ public class AddProductActivity extends BasicActivity {
         }
 
         viewModel = new ViewModelProvider(this).get(ProductViewModel.class);
-        scanner = GmsBarcodeScanning.getClient(this);
+        try { scanner = GmsBarcodeScanning.getClient(this); } catch (Throwable t) { scanner = null; }
         if (getIntent().hasExtra("PRODUCT_ID")) {
             isEditMode = true;
             String prodId = getIntent().getStringExtra("PRODUCT_ID");
@@ -217,6 +217,10 @@ public class AddProductActivity extends BasicActivity {
         }
     }
     private void startScan() {
+        if (scanner == null) {
+            Toast.makeText(this, getString(R.string.msg_barcode_scanner_under_dev), Toast.LENGTH_SHORT).show();
+            return;
+        }
         scanner.startScan()
                 .addOnSuccessListener(barcode -> binding.etBarcode.setText(barcode.getRawValue()))
                 .addOnFailureListener(e -> Toast.makeText(this, getString(R.string.err_scan_failed, e.getMessage()), Toast.LENGTH_SHORT).show());

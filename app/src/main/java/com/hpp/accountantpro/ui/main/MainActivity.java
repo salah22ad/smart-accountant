@@ -94,6 +94,7 @@ public class MainActivity extends BasicActivity {
         setupEnhancedDashboard();
         setupQuickActions();
         setupPrivacyAndNotifications();
+        com.hpp.accountantpro.utils.CrashLogger.showPendingCrashIfAny(this);
     }
 
     @Override
@@ -129,14 +130,10 @@ public class MainActivity extends BasicActivity {
         List<NavMenuItem> list = new ArrayList<>();
 
         boolean advancedMode = isAdvancedMode(this);
-        if (advancedMode) {
-            NavMenuItem accounts = new NavMenuItem(getString(R.string.menu_accounts), R.drawable.ic_account_tree, R.color.icon_accounts);
-            accounts.children.add(new NavMenuItem(getString(R.string.accounts_chart), "ACT_ACCOUNTS"));
-            accounts.children.add(new NavMenuItem(getString(R.string.menu_customers_suppliers), "ACT_CUSTOMERS_LIST"));
-            list.add(accounts);
-        } else {
-            list.add(new NavMenuItem(getString(R.string.menu_customers_suppliers), R.drawable.ic_group, R.color.icon_partners, "ACT_CUSTOMERS_LIST"));
-        }
+        NavMenuItem accounts = new NavMenuItem(getString(R.string.menu_accounts), R.drawable.ic_account_tree, R.color.icon_accounts);
+        accounts.children.add(new NavMenuItem(getString(R.string.accounts_chart), "ACT_ACCOUNTS"));
+        accounts.children.add(new NavMenuItem(getString(R.string.menu_customers_suppliers), "ACT_CUSTOMERS_LIST"));
+        list.add(accounts);
 
         if (currentUser.canOpenPOS || currentUser.isSuperAdmin) {
             NavMenuItem sales = new NavMenuItem(getString(R.string.sales), R.drawable.ic_point_of_sale, R.color.icon_sales);
