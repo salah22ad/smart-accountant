@@ -70,6 +70,18 @@ public class PrefsManager {
     public static final String KEY_ENABLE_CLOUD_SYNC = "enable_cloud_sync";
     public static final String KEY_ENABLE_LOCAL_SYNC = "enable_local_sync";
 
+    // --- مفاتيح التهيئة والدخول والعملة ---
+    public static final String KEY_ONBOARDING_DONE = "onboarding_done";
+    public static final String KEY_TOUR_DONE = "tour_done";
+    public static final String KEY_IS_DEMO_MODE = "is_demo_mode";
+    public static final String KEY_AUTH_TYPE = "auth_type"; // GUEST, EMAIL, GOOGLE, EMPLOYEE
+    public static final String KEY_AUTH_EMAIL = "auth_email";
+    public static final String KEY_CURRENCY_NAME = "currency_name";
+    public static final String KEY_CURRENCY_CODE = "currency_code";
+    public static final String KEY_CURRENCY_SYMBOL = "currency_symbol";
+    public static final String KEY_BUSINESS_TEMPLATE = "business_template";
+    public static final String KEY_GMS_AVAILABLE = "gms_available";
+
     public PrefsManager(Context context) {
         pref = context.getApplicationContext().getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
         editor = pref.edit();

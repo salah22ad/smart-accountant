@@ -795,4 +795,38 @@
     <!-- Added in Restore Section 1/3 -->
     <string name="msg_edit_mode_enabled">الفاتورة جاهزة للتعديل</string>
     <string name="msg_already_posted_readonly">الفاتورة مرحّلة ولا يمكن تعديلها مباشرة</string>
+
+    <!-- Added in Phase A.1 (Welcome, Auth, GMS & Country Currency) -->
+    <string name="welcome_headline">مرحباً بك في المحاسب الذكي</string>
+    <string name="welcome_subtitle">أدر مبيعاتك ومخزونك وحساباتك بسهولة واحترافية بدون أي تعقيد</string>
+    <string name="tab_owner_new">مالك / مستخدم جديد</string>
+    <string name="tab_employee_login">دخول موظف</string>
+    <string name="continue_with_google">المتابعة بحساب جوجل</string>
+    <string name="continue_with_email">الدخول بالبريد الإلكتروني</string>
+    <string name="continue_as_guest">المتابعة كضيف (بدون حساب)</string>
+    <string name="email_address">البريد الإلكتروني</string>
+    <string name="create_new_account">تسجيل حساب جديد</string>
+    <string name="already_have_account">لديك حساب بالفعل؟ تسجيل الدخول</string>
+    <string name="forgot_password">نسيت كلمة المرور؟</string>
+    <string name="reset_password_title">استعادة كلمة المرور</string>
+    <string name="reset_password_hint">أدخل بريدك الإلكتروني المسجل لإرسال رابط إعادة تعيين كلمة المرور</string>
+    <string name="send_reset_link">إرسال الرابط</string>
+    <string name="msg_reset_email_sent">تم إرسال رابط إعادة تعيين كلمة المرور إلى بريدك الإلكتروني</string>
+    <string name="err_invalid_email">يرجى إدخال بريد إلكتروني صحيح</string>
+    <string name="err_weak_password">يجب أن تتكون كلمة المرور من 6 أحرف على الأقل</string>
+    <string name="err_google_not_configured">تسجيل الدخول بجوجل غير مهيأ بعد لهذه النسخة، يمكنك الدخول بالبريد أو المتابعة كضيف.</string>
+    <string name="gms_available_badge">خدمات جوجل متوفرة</string>
+    <string name="gms_unavailable_badge">وضع محلي (بدون خدمات جوجل)</string>
+    <string name="employee_login_hint">أدخل اسم المستخدم وكلمة المرور التي زوّدك بها مدير النظام</string>
+    <string name="guest_owner_name">مالك النشاط</string>
+    <string name="location_currency_title">إضافة عملة دولتك تلقائياً</string>
+    <string name="location_currency_message">هل ترغب بتفعيل الموقع لإضافة عملة دولتك الافتراضية تلقائياً (الاسم والكود والرمز)؟ في حال الرفض سيتم اعتماد العملة الافتراضية «محلي».</string>
+    <string name="enable_location_btn">تفعيل الموقع</string>
+    <string name="use_local_currency_btn">استخدام عملة محلي</string>
+    <string name="local_currency_name">محلي</string>
+    <string name="local_currency_code">محلي</string>
+    <string name="local_currency_symbol">محلي</string>
+    <string name="msg_currency_detected">تم اعتماد العملة الافتراضية: %1$s (%2$s)</string>
+    <string name="msg_local_currency_set">تم اعتماد العملة الافتراضية: محلي</string>
+    <string name="detecting_location_currency">جارٍ تحديد عملة الدولة...</string>
 </resources>

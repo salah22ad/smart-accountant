@@ -30,4 +30,11 @@ public interface UserDao {
 
     @Query("SELECT * FROM users WHERE username = :username AND password_hash = :passwordHash LIMIT 1")
     LiveData<User> login(String username, String passwordHash);
+
+    @Query("SELECT * FROM users WHERE username = :username LIMIT 1")
+    User getByUsernameSync(String username);
+
+    @Query("SELECT * FROM users WHERE is_super_admin = 1 LIMIT 1")
+    User getFirstSuperAdminSync();
+
 }

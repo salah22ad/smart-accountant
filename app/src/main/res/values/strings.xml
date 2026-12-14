@@ -795,4 +795,38 @@
     <!-- Added in Restore Section 1/3 -->
     <string name="msg_edit_mode_enabled">Invoice ready for editing</string>
     <string name="msg_already_posted_readonly">Posted invoice cannot be modified directly</string>
+
+    <!-- Added in Phase A.1 (Welcome, Auth, GMS & Country Currency) -->
+    <string name="welcome_headline">Welcome to Smart Accountant</string>
+    <string name="welcome_subtitle">Manage sales, inventory, and accounts with clarity and zero complexity</string>
+    <string name="tab_owner_new">Owner / New User</string>
+    <string name="tab_employee_login">Employee Login</string>
+    <string name="continue_with_google">Continue with Google</string>
+    <string name="continue_with_email">Sign in with Email</string>
+    <string name="continue_as_guest">Continue as Guest</string>
+    <string name="email_address">Email Address</string>
+    <string name="create_new_account">Create New Account</string>
+    <string name="already_have_account">Already have an account? Sign In</string>
+    <string name="forgot_password">Forgot Password?</string>
+    <string name="reset_password_title">Reset Password</string>
+    <string name="reset_password_hint">Enter your registered email to receive a password reset link</string>
+    <string name="send_reset_link">Send Link</string>
+    <string name="msg_reset_email_sent">Password reset link sent to your email</string>
+    <string name="err_invalid_email">Please enter a valid email address</string>
+    <string name="err_weak_password">Password must be at least 6 characters</string>
+    <string name="err_google_not_configured">Google Sign-In is not configured for this build yet. You can sign in with Email or continue as Guest.</string>
+    <string name="gms_available_badge">Google Services Active</string>
+    <string name="gms_unavailable_badge">Offline / No GMS Mode</string>
+    <string name="employee_login_hint">Use the username and password provided by your system administrator</string>
+    <string name="guest_owner_name">Business Owner</string>
+    <string name="location_currency_title">Auto-Detect Local Currency</string>
+    <string name="location_currency_message">Would you like to enable location to automatically add your country\'s default currency (name, code &amp; symbol)? If declined, a default \'Local\' currency will be used.</string>
+    <string name="enable_location_btn">Enable Location</string>
+    <string name="use_local_currency_btn">Use Local Currency</string>
+    <string name="local_currency_name">Local</string>
+    <string name="local_currency_code">LOC</string>
+    <string name="local_currency_symbol">LOC</string>
+    <string name="msg_currency_detected">Default currency set: %1$s (%2$s)</string>
+    <string name="msg_local_currency_set">Default currency set to Local</string>
+    <string name="detecting_location_currency">Detecting country currency...</string>
 </resources>
