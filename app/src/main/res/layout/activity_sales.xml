@@ -35,7 +35,6 @@
 
     </LinearLayout>
 
-    <!-- الزر العائم: كل نقرة تضيف تابة فاتورة مبيعات جديدة -->
     <com.google.android.material.floatingactionbutton.FloatingActionButton
         android:id="@+id/fabNewInvoice"
         android:layout_width="wrap_content"

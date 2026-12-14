@@ -36,13 +36,15 @@ public class SalesViewModel extends AndroidViewModel {
     private final PrefsManager prefs;
     private final BoxDao boxDao;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
-    private final AtomicBoolean creatingInitialDraft = new AtomicBoolean(false);
+    private final AtomicBoolean creatingSalesDraft = new AtomicBoolean(false);
+    private final AtomicBoolean creatingPurchaseDraft = new AtomicBoolean(false);
 
     public final MutableLiveData<String> toastMessage = new MutableLiveData<>();
     private final MutableLiveData<String> eventMessage = new MutableLiveData<>();
     private final MutableLiveData<String> activeInvoiceId = new MutableLiveData<>();
 
     private final LiveData<List<InvoiceHeader>> openInvoicesList;
+    private final LiveData<List<InvoiceHeader>> openPurchaseInvoicesList;
     private final LiveData<InvoiceHeader> activeInvoiceHeader;
     private final LiveData<List<InvoiceDetailItem>> activeInvoiceDetails;
 
@@ -55,6 +57,7 @@ public class SalesViewModel extends AndroidViewModel {
         boxDao = db.boxDao();
 
         openInvoicesList = repository.getDraftInvoicesByType(InvoiceType.SALES.name());
+        openPurchaseInvoicesList = repository.getDraftInvoicesByType(InvoiceType.PURCHASE.name());
 
         activeInvoiceHeader = Transformations.switchMap(activeInvoiceId, id -> {
             if (id == null || id.isEmpty()) return new MutableLiveData<>(null);
@@ -68,6 +71,7 @@ public class SalesViewModel extends AndroidViewModel {
     }
 
     public LiveData<List<InvoiceHeader>> getOpenInvoicesList() { return openInvoicesList; }
+    public LiveData<List<InvoiceHeader>> getOpenPurchaseInvoicesList() { return openPurchaseInvoicesList; }
     public LiveData<String> getActiveInvoiceId() { return activeInvoiceId; }
     public LiveData<InvoiceHeader> getActiveInvoiceHeader() { return activeInvoiceHeader; }
     public LiveData<List<InvoiceDetailItem>> getActiveInvoiceDetails() { return activeInvoiceDetails; }
@@ -90,23 +94,36 @@ public class SalesViewModel extends AndroidViewModel {
     }
 
     public void ensureAtLeastOneDraft() {
-        if (creatingInitialDraft.compareAndSet(false, true)) {
-            createNewInvoiceTabInternal(() -> creatingInitialDraft.set(false));
+        if (creatingSalesDraft.compareAndSet(false, true)) {
+            createNewTabForType(InvoiceType.SALES.name(), () -> creatingSalesDraft.set(false));
+        }
+    }
+
+    public void ensureAtLeastOnePurchaseDraft() {
+        if (creatingPurchaseDraft.compareAndSet(false, true)) {
+            createNewTabForType(InvoiceType.PURCHASE.name(), () -> creatingPurchaseDraft.set(false));
         }
     }
 
     public void createNewInvoiceTab() {
-        createNewInvoiceTabInternal(null);
+        createNewTabForType(InvoiceType.SALES.name(), null);
     }
 
-    private void createNewInvoiceTabInternal(Runnable onDone) {
+    public void createNewPurchaseTab() {
+        createNewTabForType(InvoiceType.PURCHASE.name(), null);
+    }
+
+    private void createNewTabForType(String invoiceType, Runnable onDone) {
         executor.execute(() -> {
             try {
+                boolean isPurchase = InvoiceType.PURCHASE.name().equals(invoiceType);
                 InvoiceHeader header = new InvoiceHeader();
-                header.type = InvoiceType.SALES.name();
+                header.type = isPurchase ? InvoiceType.PURCHASE.name() : InvoiceType.SALES.name();
                 header.status = InvoiceStatus.DRAFT.name();
                 header.paymentType = "CASH";
-                header.invoiceNumber = String.format(Locale.US, "DRAFT-%04d", System.currentTimeMillis() % 10000);
+                header.invoiceNumber = String.format(Locale.US,
+                        isPurchase ? "PUR-%04d" : "SAL-%04d",
+                        System.currentTimeMillis() % 10000);
                 header.date = System.currentTimeMillis();
                 header.userId = resolveValidUserIdSync();
                 header.boxId = repository.getDefaultBoxIdSync();
@@ -155,23 +172,31 @@ public class SalesViewModel extends AndroidViewModel {
 
         executor.execute(() -> {
             try {
+                InvoiceHeader header = db.invoiceDao().getInvoiceHeaderByIdSync(invoiceId);
+                boolean isPurchase = header != null && InvoiceType.PURCHASE.name().equals(header.type);
                 String validStoreId = resolveValidStoreIdSync(product.defaultStoreId);
-                boolean allowNegative = prefs.getBoolean(PrefsManager.KEY_ALLOW_NEGATIVE_STOCK, false);
-                double currentStock = repository.checkStockQuantity(product.id, validStoreId);
 
                 InvoiceDetail existing = db.invoiceDao().getDetailByProductSync(invoiceId, product.id);
                 double newTotalQty = (existing != null) ? (existing.quantity + quantity) : quantity;
 
-                if (!allowNegative && !"SERVICE".equals(product.type) && newTotalQty > currentStock) {
-                    toastMessage.postValue(getApplication().getString(R.string.err_insufficient_stock_balance, String.valueOf(currentStock)));
-                    eventMessage.postValue("STOCK_ERROR");
-                    return;
+                if (!isPurchase) {
+                    boolean allowNegative = prefs.getBoolean(PrefsManager.KEY_ALLOW_NEGATIVE_STOCK, false);
+                    double currentStock = repository.checkStockQuantity(product.id, validStoreId);
+                    if (!allowNegative && !"SERVICE".equals(product.type) && newTotalQty > currentStock) {
+                        toastMessage.postValue(getApplication().getString(R.string.err_insufficient_stock_balance, String.valueOf(currentStock)));
+                        eventMessage.postValue("STOCK_ERROR");
+                        return;
+                    }
                 }
+
+                double unitPrice = isPurchase
+                        ? (product.costPrice > 0 ? product.costPrice : product.sellPriceRetail)
+                        : product.sellPriceRetail;
 
                 if (existing != null) {
                     existing.quantity = newTotalQty;
-                    existing.price = product.sellPriceRetail;
-                    existing.costPrice = product.costPrice;
+                    existing.price = unitPrice;
+                    existing.costPrice = isPurchase ? unitPrice : product.costPrice;
                     existing.total = existing.quantity * existing.price;
                     db.invoiceDao().updateDetail(existing);
                 } else {
@@ -180,8 +205,8 @@ public class SalesViewModel extends AndroidViewModel {
                     detail.productId = product.id;
                     detail.storeId = validStoreId;
                     detail.quantity = quantity;
-                    detail.price = product.sellPriceRetail;
-                    detail.costPrice = product.costPrice;
+                    detail.price = unitPrice;
+                    detail.costPrice = isPurchase ? unitPrice : product.costPrice;
                     detail.total = quantity * detail.price;
                     detail.unitName = product.unitName;
                     db.invoiceDao().insertDetail(detail);
@@ -227,7 +252,10 @@ public class SalesViewModel extends AndroidViewModel {
             double newQty = item.quantity + change;
             if (newQty <= 0) return;
 
-            if (change > 0) {
+            InvoiceHeader header = db.invoiceDao().getInvoiceHeaderByIdSync(item.invoiceId);
+            boolean isPurchase = header != null && InvoiceType.PURCHASE.name().equals(header.type);
+
+            if (!isPurchase && change > 0) {
                 String validStoreId = resolveValidStoreIdSync(item.storeId);
                 double stock = repository.checkStockQuantity(item.productId, validStoreId);
                 boolean allowNeg = prefs.getBoolean(PrefsManager.KEY_ALLOW_NEGATIVE_STOCK, false);
@@ -286,11 +314,19 @@ public class SalesViewModel extends AndroidViewModel {
             String targetBoxId = header.boxId != null ? header.boxId : repository.getDefaultBoxIdSync();
             boolean isCash = "CASH".equals(header.paymentType) || header.partnerId == null;
 
-            repository.processInvoicePosting(
-                    header, items, isCash, paidAmount, targetBoxId, paidAmount, 1.0, null, "",
-                    () -> toastMessage.postValue(getApplication().getString(R.string.msg_invoice_posted)),
-                    err -> toastMessage.postValue(getApplication().getString(R.string.err_generic, err))
-            );
+            if (InvoiceType.PURCHASE.name().equals(header.type)) {
+                repository.processPurchasePosting(
+                        invoiceId, targetBoxId, isCash, paidAmount, paidAmount, 1.0, null, "",
+                        () -> toastMessage.postValue(getApplication().getString(R.string.msg_purchase_posted)),
+                        err -> toastMessage.postValue(getApplication().getString(R.string.err_generic, err))
+                );
+            } else {
+                repository.processInvoicePosting(
+                        header, items, isCash, paidAmount, targetBoxId, paidAmount, 1.0, null, "",
+                        () -> toastMessage.postValue(getApplication().getString(R.string.msg_invoice_posted)),
+                        err -> toastMessage.postValue(getApplication().getString(R.string.err_generic, err))
+                );
+            }
         });
     }
 
@@ -306,11 +342,19 @@ public class SalesViewModel extends AndroidViewModel {
             double rate = exchangeRate > 0 ? exchangeRate : 1.0;
             double localPaid = foreignAmount * rate;
 
-            repository.processInvoicePosting(
-                    header, items, true, localPaid, boxId, foreignAmount, rate, symbol, note,
-                    () -> toastMessage.postValue(getApplication().getString(R.string.msg_invoice_posted_with_voucher)),
-                    err -> toastMessage.postValue(getApplication().getString(R.string.err_generic, err))
-            );
+            if (InvoiceType.PURCHASE.name().equals(header.type)) {
+                repository.processPurchasePosting(
+                        invId, boxId, true, localPaid, foreignAmount, rate, symbol, note,
+                        () -> toastMessage.postValue(getApplication().getString(R.string.msg_purchase_posted)),
+                        err -> toastMessage.postValue(getApplication().getString(R.string.err_generic, err))
+                );
+            } else {
+                repository.processInvoicePosting(
+                        header, items, true, localPaid, boxId, foreignAmount, rate, symbol, note,
+                        () -> toastMessage.postValue(getApplication().getString(R.string.msg_invoice_posted_with_voucher)),
+                        err -> toastMessage.postValue(getApplication().getString(R.string.err_generic, err))
+                );
+            }
         });
     }
 
@@ -339,9 +383,11 @@ public class SalesViewModel extends AndroidViewModel {
 
     public LiveData<List<ProductWithStock>> searchProducts(String query) { return repository.searchProductsWithStock(query); }
     public LiveData<List<Partner>> getAllPartners() { return repository.getAllPartners(); }
+    public LiveData<List<Partner>> getAllSuppliers() { return repository.getAllSuppliers(); }
     public LiveData<Partner> getPartnerById(String id) { return repository.getPartnerById(id); }
     public LiveData<List<Box>> getBoxes() { return repository.getAllBoxes(); }
     public LiveData<List<Currency>> getCurrencies() { return repository.getAllCurrencies(); }
     public void quickAddPartner(String name, String phone) { repository.createPartnerWithAccount(name, phone, "CUSTOMER"); }
+    public void quickAddSupplier(String name, String phone) { repository.createPartnerWithAccount(name, phone, "SUPPLIER"); }
     public boolean canChangePrice() { return currentUser == null || currentUser.canChangePrice || currentUser.isSuperAdmin; }
 }

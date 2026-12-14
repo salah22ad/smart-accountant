@@ -791,4 +791,8 @@
     <string name="empty_purchase_invoice">لم تُضف أصناف بعد. اضغط على + لإضافة أصناف.</string>
     <string name="confirm_post_purchase_msg">سيتم ترحيل فاتورة الشراء وزيادة المخزون وتحديث متوسط التكلفة. متابعة؟</string>
     <string name="purchase_unit_cost">سعر الشراء للوحدة</string>
+
+    <!-- Added in Restore Section 1/3 -->
+    <string name="msg_edit_mode_enabled">الفاتورة جاهزة للتعديل</string>
+    <string name="msg_already_posted_readonly">الفاتورة مرحّلة ولا يمكن تعديلها مباشرة</string>
 </resources>

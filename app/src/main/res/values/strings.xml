@@ -791,4 +791,8 @@
     <string name="empty_purchase_invoice">No items added yet. Tap + to add items.</string>
     <string name="confirm_post_purchase_msg">The purchase invoice will be posted, inventory increased, and weighted average cost updated. Continue?</string>
     <string name="purchase_unit_cost">Purchase Unit Cost</string>
+
+    <!-- Added in Restore Section 1/3 -->
+    <string name="msg_edit_mode_enabled">Invoice ready for editing</string>
+    <string name="msg_already_posted_readonly">Posted invoice cannot be modified directly</string>
 </resources>

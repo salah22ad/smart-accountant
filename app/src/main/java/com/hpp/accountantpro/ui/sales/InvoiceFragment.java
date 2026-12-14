@@ -7,6 +7,7 @@ import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -22,8 +23,10 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.hpp.accountantpro.R;
 import com.hpp.accountantpro.data.entities.InvoiceHeader;
 import com.hpp.accountantpro.data.entities.Partner;
+import com.hpp.accountantpro.data.enums.InvoiceType;
 import com.hpp.accountantpro.data.relations.InvoiceDetailItem;
 import com.hpp.accountantpro.databinding.FragmentInvoiceBinding;
+import com.hpp.accountantpro.ui.purchases.PurchasesActivity;
 import com.hpp.accountantpro.ui.sales.adapter.InvoiceItemsAdapter;
 
 import java.text.SimpleDateFormat;
@@ -40,6 +43,7 @@ public class InvoiceFragment extends Fragment {
     private double currentInvoiceNet = 0.0;
     private double customerPreviousBalance = 0.0;
     private boolean isPosted = false;
+    private boolean isPurchaseInvoice = false;
     private String observedPartnerId = null;
     private LiveData<Partner> partnerLiveData = null;
 
@@ -150,7 +154,14 @@ public class InvoiceFragment extends Fragment {
         binding.tvInvoiceDate.setText(dateFormat.format(new Date(dateVal)));
 
         isPosted = "POSTED".equals(header.status);
+        isPurchaseInvoice = InvoiceType.PURCHASE.name().equals(header.type);
         updateMainButton();
+
+        if (isPurchaseInvoice) {
+            binding.ivPartnerIcon.setImageResource(R.drawable.ic_local_shipping);
+        } else {
+            binding.ivPartnerIcon.setImageResource(R.drawable.ic_person);
+        }
 
         if (header.partnerId != null && !header.partnerId.isEmpty()) {
             if (!header.partnerId.equals(observedPartnerId)) {
@@ -172,7 +183,7 @@ public class InvoiceFragment extends Fragment {
             }
         } else {
             observedPartnerId = null;
-            binding.tvCustomerName.setText(getString(R.string.cash_customer));
+            binding.tvCustomerName.setText(getString(isPurchaseInvoice ? R.string.cash_supplier : R.string.cash_customer));
             customerPreviousBalance = 0.0;
             binding.rowPreviousBalance.setVisibility(View.GONE);
             updateCalculations();
@@ -219,7 +230,8 @@ public class InvoiceFragment extends Fragment {
         } else {
             binding.btnMainAction.setText(getString(R.string.save_and_post));
             binding.btnMainAction.setIconResource(R.drawable.ic_save);
-            binding.btnMainAction.setBackgroundColor(ContextCompat.getColor(requireContext(), R.color.primary_color));
+            binding.btnMainAction.setBackgroundColor(ContextCompat.getColor(requireContext(),
+                    isPurchaseInvoice ? R.color.icon_purchases : R.color.primary_color));
         }
     }
 
@@ -236,7 +248,7 @@ public class InvoiceFragment extends Fragment {
             } else {
                 new AlertDialog.Builder(requireContext())
                         .setTitle(getString(R.string.confirm_posting))
-                        .setMessage(getString(R.string.msg_confirm_post_invoice))
+                        .setMessage(getString(isPurchaseInvoice ? R.string.confirm_post_purchase_msg : R.string.msg_confirm_post_invoice))
                         .setPositiveButton(getString(R.string.action_post), (d, w) -> {
                             String p = binding.etPaidAmount.getText() != null ? binding.etPaidAmount.getText().toString().trim() : "0";
                             double paid = 0.0;
@@ -252,9 +264,15 @@ public class InvoiceFragment extends Fragment {
         binding.btnPrintInvoice.setOnClickListener(v -> viewModel.printInvoice(invoiceId));
 
         View.OnClickListener settingsClick = v -> {
-            if (!isPosted && getActivity() instanceof SalesActivity) {
-                viewModel.setActiveInvoice(invoiceId);
+            if (isPosted) {
+                Toast.makeText(getContext(), getString(R.string.msg_already_posted_readonly), Toast.LENGTH_SHORT).show();
+                return;
+            }
+            viewModel.setActiveInvoice(invoiceId);
+            if (getActivity() instanceof SalesActivity) {
                 ((SalesActivity) getActivity()).showInvoiceSettingsDialog();
+            } else if (getActivity() instanceof PurchasesActivity) {
+                ((PurchasesActivity) getActivity()).showInvoiceSettingsDialog();
             }
         };
         binding.layoutCustomer.setOnClickListener(settingsClick);
@@ -262,16 +280,22 @@ public class InvoiceFragment extends Fragment {
         binding.btnEditInvoice.setOnClickListener(settingsClick);
 
         binding.btnAddProductQuick.setOnClickListener(v -> {
-            if (!isPosted && getActivity() instanceof SalesActivity) {
-                viewModel.setActiveInvoice(invoiceId);
+            if (isPosted) return;
+            viewModel.setActiveInvoice(invoiceId);
+            if (getActivity() instanceof SalesActivity) {
                 ((SalesActivity) getActivity()).showProductSearchDialog();
+            } else if (getActivity() instanceof PurchasesActivity) {
+                ((PurchasesActivity) getActivity()).showProductSearchDialog();
             }
         });
 
         binding.btnScanBarcodeQuick.setOnClickListener(v -> {
-            if (!isPosted && getActivity() instanceof SalesActivity) {
-                viewModel.setActiveInvoice(invoiceId);
+            if (isPosted) return;
+            viewModel.setActiveInvoice(invoiceId);
+            if (getActivity() instanceof SalesActivity) {
                 ((SalesActivity) getActivity()).startBarcodeScan();
+            } else if (getActivity() instanceof PurchasesActivity) {
+                ((PurchasesActivity) getActivity()).startBarcodeScan();
             }
         });
 
