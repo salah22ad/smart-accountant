@@ -81,9 +81,10 @@ public class MainActivity extends BasicActivity {
         viewModel = new ViewModelProvider(this).get(MainViewModel.class);
 
         setupCustomDrawer();
-        initFloatingToolbar(binding.mainCoordinator, binding.topBar.getRoot(), binding.topBar.toolbar,
+        initFloatingToolbar(binding.mainCoordinator, binding.topBar.getRoot(), binding.bottomNav, binding.topBar.toolbar,
                 getString(R.string.app_name), R.drawable.ic_menu,
                 v -> binding.drawerLayout.openDrawer(GravityCompat.START));
+        setupBottomNavigation();
 
         if (binding.content.tvUserName != null && currentUser != null) {
             binding.content.tvUserName.setText(currentUser.fullName);
@@ -98,6 +99,9 @@ public class MainActivity extends BasicActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (binding != null && binding.bottomNav != null) {
+            binding.bottomNav.setSelectedItemId(R.id.nav_home);
+        }
         if (viewModel != null) {
             viewModel.refreshCurrentFilter();
         }
@@ -124,10 +128,15 @@ public class MainActivity extends BasicActivity {
     private List<NavMenuItem> buildMenuBasedOnPermissions() {
         List<NavMenuItem> list = new ArrayList<>();
 
-        NavMenuItem accounts = new NavMenuItem(getString(R.string.menu_accounts), R.drawable.ic_account_tree, R.color.icon_accounts);
-        accounts.children.add(new NavMenuItem(getString(R.string.accounts_chart), "ACT_ACCOUNTS"));
-        accounts.children.add(new NavMenuItem(getString(R.string.menu_customers_suppliers), "ACT_CUSTOMERS_LIST"));
-        list.add(accounts);
+        boolean advancedMode = isAdvancedMode(this);
+        if (advancedMode) {
+            NavMenuItem accounts = new NavMenuItem(getString(R.string.menu_accounts), R.drawable.ic_account_tree, R.color.icon_accounts);
+            accounts.children.add(new NavMenuItem(getString(R.string.accounts_chart), "ACT_ACCOUNTS"));
+            accounts.children.add(new NavMenuItem(getString(R.string.menu_customers_suppliers), "ACT_CUSTOMERS_LIST"));
+            list.add(accounts);
+        } else {
+            list.add(new NavMenuItem(getString(R.string.menu_customers_suppliers), R.drawable.ic_group, R.color.icon_partners, "ACT_CUSTOMERS_LIST"));
+        }
 
         if (currentUser.canOpenPOS || currentUser.isSuperAdmin) {
             NavMenuItem sales = new NavMenuItem(getString(R.string.sales), R.drawable.ic_point_of_sale, R.color.icon_sales);
@@ -153,7 +162,7 @@ public class MainActivity extends BasicActivity {
         if (currentUser.canCreateReceipt || currentUser.canCreatePayment || currentUser.isSuperAdmin) {
             NavMenuItem finance = new NavMenuItem(getString(R.string.menu_finance), R.drawable.ic_account_balance_wallet, R.color.icon_finance);
             finance.children.add(new NavMenuItem(getString(R.string.menu_receipt_payment_voucher), "ACT_VOUCHER"));
-            if (currentUser.canViewCapital || currentUser.isSuperAdmin) {
+            if (advancedMode && (currentUser.canViewCapital || currentUser.isSuperAdmin)) {
                 finance.children.add(new NavMenuItem(getString(R.string.accounts_chart), "ACT_ACCOUNTS"));
             }
             list.add(finance);
@@ -170,6 +179,7 @@ public class MainActivity extends BasicActivity {
             list.add(settings);
         }
 
+        list.add(new NavMenuItem(getString(R.string.experience_mode_title), R.drawable.ic_account_tree, R.color.icon_accounts, "ACT_EXPERIENCE_MODE"));
         list.add(new NavMenuItem(getString(R.string.app_language), R.drawable.ic_language, R.color.icon_language, "ACT_LANGUAGE"));
         list.add(new NavMenuItem(getString(R.string.app_theme), R.drawable.ic_theme, R.color.icon_theme, "ACT_THEME"));
         list.add(new NavMenuItem(getString(R.string.menu_logout), R.drawable.ic_logout, R.color.icon_danger, "ACT_LOGOUT"));
@@ -212,6 +222,9 @@ public class MainActivity extends BasicActivity {
             case "ACT_USERS":
                 intent = new Intent(this, UsersActivity.class);
                 break;
+            case "ACT_EXPERIENCE_MODE":
+                showExperienceModeDialog();
+                return;
             case "ACT_LANGUAGE":
                 showLanguagePickerDialog();
                 return;
@@ -567,4 +580,41 @@ public class MainActivity extends BasicActivity {
             }
         });
     }
+
+    private void setupBottomNavigation() {
+        if (binding.bottomNav == null) return;
+        binding.bottomNav.setSelectedItemId(R.id.nav_home);
+        binding.bottomNav.setOnItemSelectedListener(item -> {
+            int id = item.getItemId();
+            if (id == R.id.nav_home) {
+                if (binding.mainScrollView != null) {
+                    binding.mainScrollView.smoothScrollTo(0, 0);
+                }
+                return true;
+            } else if (id == R.id.nav_sales) {
+                if (currentUser.canOpenPOS || currentUser.isSuperAdmin) {
+                    startActivity(new Intent(this, SalesActivity.class));
+                } else {
+                    Toast.makeText(this, getString(R.string.err_no_permission), Toast.LENGTH_SHORT).show();
+                }
+                return true;
+            } else if (id == R.id.nav_products) {
+                if (currentUser.canAccessInventory || currentUser.isSuperAdmin) {
+                    startActivity(new Intent(this, ProductListActivity.class));
+                } else {
+                    Toast.makeText(this, getString(R.string.err_no_permission), Toast.LENGTH_SHORT).show();
+                }
+                return true;
+            } else if (id == R.id.nav_reports) {
+                if (currentUser.canViewReports || currentUser.isSuperAdmin) {
+                    startActivity(new Intent(this, ReportsActivity.class));
+                } else {
+                    Toast.makeText(this, getString(R.string.err_no_permission), Toast.LENGTH_SHORT).show();
+                }
+                return true;
+            }
+            return false;
+        });
+    }
+
 }

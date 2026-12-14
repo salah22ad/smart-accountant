@@ -773,4 +773,10 @@
     <string name="msg_print_sent">Receipt sent to thermal printer</string>
     <string name="csv_header_accounts">Code,Name,Type,Nature,Balance</string>
     <string name="msg_accounts_exported">Chart of accounts exported: %s</string>
+
+    <!-- Added in Step 4.1 (BottomNav & Experience Mode) -->
+    <string name="experience_mode_title">Usage Mode</string>
+    <string name="experience_mode_desc">Switch between Simple (Merchant) &amp; Advanced (Accountant)</string>
+    <string name="mode_simple_label">Simple Mode (Merchant &amp; Shops)</string>
+    <string name="mode_advanced_label">Advanced Mode (Accountants &amp; Companies)</string>
 </resources>

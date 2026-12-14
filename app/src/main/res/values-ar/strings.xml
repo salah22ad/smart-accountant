@@ -773,4 +773,10 @@
     <string name="msg_print_sent">تم إرسال الإيصال إلى الطابعة الحرارية</string>
     <string name="csv_header_accounts">الرمز,الاسم,النوع,الطبيعة,الرصيد</string>
     <string name="msg_accounts_exported">تم تصدير دليل الحسابات: %s</string>
+
+    <!-- Added in Step 4.1 (BottomNav & Experience Mode) -->
+    <string name="experience_mode_title">وضع الاستخدام</string>
+    <string name="experience_mode_desc">التبديل بين الوضع السهل (التاجر) والمتقدم (المحاسب)</string>
+    <string name="mode_simple_label">الوضع السهل (للتاجر والمحلات)</string>
+    <string name="mode_advanced_label">الوضع المحاسبي المتقدم (للمحاسبين والشركات)</string>
 </resources>

@@ -25,6 +25,7 @@
                 layout="@layout/layout_floating_appbar" />
 
             <androidx.core.widget.NestedScrollView
+                android:id="@+id/mainScrollView"
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
                 android:layout_weight="1"
@@ -36,6 +37,13 @@
 
             </androidx.core.widget.NestedScrollView>
 
+            <com.google.android.material.bottomnavigation.BottomNavigationView
+                android:id="@+id/bottomNav"
+                style="@style/Widget.AccountantPro.BottomNavigationView"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:menu="@menu/bottom_nav_menu" />
+
         </LinearLayout>
 
         <com.google.android.material.floatingactionbutton.FloatingActionButton
@@ -43,7 +51,8 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="bottom|end"
-            android:layout_margin="16dp"
+            android:layout_marginEnd="16dp"
+            android:layout_marginBottom="84dp"
             android:contentDescription="@string/add_product"
             android:src="@drawable/ic_add"
             app:backgroundTint="@color/primary_color"

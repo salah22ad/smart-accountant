@@ -42,17 +42,22 @@ public abstract class BasicActivity extends AppCompatActivity {
     public static final int THEME_LIGHT = 1;
     public static final int THEME_DARK = 2;
 
+    public static final int MODE_SIMPLE = 0;
+    public static final int MODE_ADVANCED = 1;
+
     @Override
     protected void attachBaseContext(Context newBase) {
         super.attachBaseContext(wrapContextWithLanguage(newBase));
     }
 
     private String appliedLanguage;
+    private int appliedExperienceMode;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         applySavedThemeMode(this);
         appliedLanguage = getSavedLanguage(this);
+        appliedExperienceMode = getSavedExperienceMode(this);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
     }
@@ -61,7 +66,9 @@ public abstract class BasicActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         String currentLang = getSavedLanguage(this);
-        if (appliedLanguage != null && !appliedLanguage.equals(currentLang)) {
+        int currentMode = getSavedExperienceMode(this);
+        if ((appliedLanguage != null && !appliedLanguage.equals(currentLang))
+                || appliedExperienceMode != currentMode) {
             recreate();
         }
     }
@@ -267,4 +274,41 @@ public abstract class BasicActivity extends AppCompatActivity {
                 .setNegativeButton(R.string.cancel, null)
                 .show();
     }
+
+    // =========================================================================
+    // إدارة وضع الاستخدام (الوضع السهل / الوضع المحاسبي المتقدم)
+    // =========================================================================
+
+    public static int getSavedExperienceMode(Context context) {
+        return PrefsManager.getInstance(context).getInt(PrefsManager.KEY_EXPERIENCE_MODE, MODE_ADVANCED);
+    }
+
+    public static boolean isAdvancedMode(Context context) {
+        return getSavedExperienceMode(context) == MODE_ADVANCED;
+    }
+
+    public static void setExperienceMode(@NonNull Activity activity, int mode) {
+        PrefsManager.getInstance(activity).saveInt(PrefsManager.KEY_EXPERIENCE_MODE, mode);
+        activity.recreate();
+    }
+
+    public void showExperienceModeDialog() {
+        String[] labels = {
+                getString(R.string.mode_simple_label),
+                getString(R.string.mode_advanced_label)
+        };
+        int current = getSavedExperienceMode(this);
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.experience_mode_title)
+                .setIcon(R.drawable.ic_account_tree)
+                .setSingleChoiceItems(labels, current, (dialog, which) -> {
+                    dialog.dismiss();
+                    if (which != current) {
+                        setExperienceMode(this, which);
+                    }
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
 }

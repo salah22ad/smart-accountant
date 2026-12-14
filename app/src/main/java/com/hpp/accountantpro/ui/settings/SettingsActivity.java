@@ -37,6 +37,10 @@ public class SettingsActivity extends BasicActivity {
                 R.string.print_settings, R.string.print_settings_desc,
                 () -> startActivity(new Intent(this, PrintSettingsActivity.class)));
 
+        setupCard(binding.btnExperienceMode, R.drawable.ic_account_tree, R.color.icon_accounts,
+                R.string.experience_mode_title, R.string.experience_mode_desc,
+                this::showExperienceModeDialog);
+
         setupCard(binding.btnLanguage, R.drawable.ic_language, R.color.icon_language,
                 R.string.app_language, R.string.app_language_desc,
                 this::showLanguagePickerDialog);
