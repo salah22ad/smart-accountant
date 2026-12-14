@@ -138,7 +138,7 @@ public class AddProductActivity extends BasicActivity {
 
     private void setupListeners() {
         // زر الباركود
-        binding.tilBarcode.setEndIconOnClickListener(v -> startScan());
+        if (binding.tilBarcode != null) binding.tilBarcode.setEndIconOnClickListener(v -> startScan());
 
         // زر الصورة
 //        binding.btnAddImage.setOnClickListener(v -> pickImage());
@@ -261,6 +261,15 @@ public class AddProductActivity extends BasicActivity {
     }
 
     // --- الحفظ ---
+        private String normalizeNullableId(String rawId) {
+        if (rawId == null) return null;
+        String trimmed = rawId.trim();
+        if (trimmed.isEmpty() || "DEFAULT".equals(trimmed) || "DEFAULT_STORE_ID".equals(trimmed) || "MAIN_STORE_UUID".equals(trimmed)) {
+            return null;
+        }
+        return trimmed;
+    }
+
     private double parseDoubleSafe(String raw, double defVal) {
         if (raw == null) return defVal;
         String cleaned = raw.trim().replace(",", ".");
@@ -306,8 +315,8 @@ public class AddProductActivity extends BasicActivity {
         currentProduct.imagePath = selectedImagePath;
         currentProduct.expiryDate = selectedExpiryDate;
         currentProduct.minStockAlert = parseDoubleSafe(minStockStr, 0.0);
-        currentProduct.defaultStoreId = selectedStoreId;
-        currentProduct.defaultSupplierId = selectedSupplierId;
+        currentProduct.defaultStoreId = normalizeNullableId(selectedStoreId);
+        currentProduct.defaultSupplierId = normalizeNullableId(selectedSupplierId);
 
         double openingStock = parseDoubleSafe(stockStr, 0.0);
         viewModel.saveOrUpdateProduct(currentProduct, openingStock,
