@@ -374,24 +374,8 @@ public class LoginActivity extends BasicActivity {
     }
 
     private void grantFullOwnerPermissions(User u) {
-        u.canAccessSettings = true;
-        u.canManageUsers = true;
-        u.canOpenPOS = true;
-        u.canViewCapital = true;
-        u.canViewReports = true;
-        u.canAccessInventory = true;
-        u.canAccessPurchases = true;
-        u.canAddPurchaseInvoice = true;
-        u.canChangePrice = true;
-        u.canApplyDiscount = true;
-        u.canDeleteItem = true;
-        u.canDoReturn = true;
-        u.canViewMySales = true;
-        u.canViewCostPrice = true;
-        u.canEditStock = true;
-        u.canAddExpense = true;
-        u.canCreateReceipt = true;
-        u.canCreatePayment = true;
+        com.hpp.accountantpro.utils.RoleManager.grantAllPermissions(u);
+        u.roleCode = "ADMIN";
     }
 
     private void handleFirstTimeCurrencyDetection() {

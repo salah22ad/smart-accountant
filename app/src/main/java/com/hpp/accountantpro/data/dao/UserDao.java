@@ -37,4 +37,11 @@ public interface UserDao {
     @Query("SELECT * FROM users WHERE is_super_admin = 1 LIMIT 1")
     User getFirstSuperAdminSync();
 
+
+    @Query("UPDATE users SET is_active = :active, updated_at = :updatedAt WHERE id = :userId")
+    void setUserActiveSync(String userId, boolean active, long updatedAt);
+
+    @Query("UPDATE users SET password_hash = :hash, updated_at = :updatedAt WHERE id = :userId")
+    void updatePasswordHashSync(String userId, String hash, long updatedAt);
+
 }

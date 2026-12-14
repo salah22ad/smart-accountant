@@ -8,7 +8,7 @@ import com.google.gson.annotations.SerializedName;
 @Entity(tableName = "users")
 public class User extends BaseEntity {
 
-    // --- البيانات الشخصية ---
+    // --- البيانات الشخصية والتعريفية ---
     @ColumnInfo(name = "full_name")
     @PropertyName("full_name")
     @SerializedName("full_name")
@@ -27,7 +27,37 @@ public class User extends BaseEntity {
     @ColumnInfo(name = "role_title")
     @PropertyName("role_title")
     @SerializedName("role_title")
-    public String roleTitle; // "مدير"، "كاشير"
+    public String roleTitle;
+
+    @ColumnInfo(name = "role_code")
+    @PropertyName("role_code")
+    @SerializedName("role_code")
+    public String roleCode; // ADMIN, ACCOUNTANT, CASHIER, STORE_KEEPER, SALES_REP, AUDITOR
+
+    @ColumnInfo(name = "phone")
+    @PropertyName("phone")
+    @SerializedName("phone")
+    public String phone;
+
+    @ColumnInfo(name = "email")
+    @PropertyName("email")
+    @SerializedName("email")
+    public String email;
+
+    @ColumnInfo(name = "default_box_id")
+    @PropertyName("default_box_id")
+    @SerializedName("default_box_id")
+    public String defaultBoxId;
+
+    @ColumnInfo(name = "default_store_id")
+    @PropertyName("default_store_id")
+    @SerializedName("default_store_id")
+    public String defaultStoreId;
+
+    @ColumnInfo(name = "max_discount_percent")
+    @PropertyName("max_discount_percent")
+    @SerializedName("max_discount_percent")
+    public double maxDiscountPercent = 0.0;
 
     @ColumnInfo(name = "is_active")
     @PropertyName("is_active")
@@ -72,6 +102,11 @@ public class User extends BaseEntity {
     @SerializedName("perm_pos_view_reports")
     public boolean canViewMySales;
 
+    @ColumnInfo(name = "perm_pos_view_others")
+    @PropertyName("perm_pos_view_others")
+    @SerializedName("perm_pos_view_others")
+    public boolean canViewOthersSales;
+
     // ==========================================
     // 2. صلاحيات المشتريات والمخزون
     // ==========================================
@@ -85,10 +120,15 @@ public class User extends BaseEntity {
     @SerializedName("perm_pur_add")
     public boolean canAddPurchaseInvoice;
 
+    @ColumnInfo(name = "perm_pur_return")
+    @PropertyName("perm_pur_return")
+    @SerializedName("perm_pur_return")
+    public boolean canDoPurchaseReturn;
+
     @ColumnInfo(name = "perm_view_cost")
     @PropertyName("perm_view_cost")
     @SerializedName("perm_view_cost")
-    public boolean canViewCostPrice; // صلاحية حساسة جداً
+    public boolean canViewCostPrice;
 
     @ColumnInfo(name = "perm_inv_access")
     @PropertyName("perm_inv_access")
@@ -98,20 +138,21 @@ public class User extends BaseEntity {
     @ColumnInfo(name = "perm_inv_edit_stock")
     @PropertyName("perm_inv_edit_stock")
     @SerializedName("perm_inv_edit_stock")
-    public boolean canEditStock; // للجرد والتسوية
+    public boolean canEditStock;
 
     // ==========================================
-    // 3. صلاحيات المالية والإدارة
+    // 3. صلاحيات الخزينة والمالية والمحاسبة
     // ==========================================
     @ColumnInfo(name = "perm_fin_view_capital")
     @PropertyName("perm_fin_view_capital")
     @SerializedName("perm_fin_view_capital")
-    public boolean canViewCapital; // رؤية رأس المال والأرباح
+    public boolean canViewCapital;
 
     @ColumnInfo(name = "perm_view_reports")
     @PropertyName("perm_view_reports")
     @SerializedName("perm_view_reports")
     public boolean canViewReports;
+
     @ColumnInfo(name = "perm_fin_add_expense")
     @PropertyName("perm_fin_add_expense")
     @SerializedName("perm_fin_add_expense")
@@ -127,6 +168,34 @@ public class User extends BaseEntity {
     @SerializedName("perm_fin_payment")
     public boolean canCreatePayment;
 
+    @ColumnInfo(name = "perm_fin_transfer")
+    @PropertyName("perm_fin_transfer")
+    @SerializedName("perm_fin_transfer")
+    public boolean canTransferBoxes;
+
+    @ColumnInfo(name = "perm_fin_close_shift")
+    @PropertyName("perm_fin_close_shift")
+    @SerializedName("perm_fin_close_shift")
+    public boolean canCloseShift;
+
+    @ColumnInfo(name = "perm_acc_chart")
+    @PropertyName("perm_acc_chart")
+    @SerializedName("perm_acc_chart")
+    public boolean canManageAccounts;
+
+    @ColumnInfo(name = "perm_acc_journal")
+    @PropertyName("perm_acc_journal")
+    @SerializedName("perm_acc_journal")
+    public boolean canManageJournals;
+
+    @ColumnInfo(name = "perm_rep_export")
+    @PropertyName("perm_rep_export")
+    @SerializedName("perm_rep_export")
+    public boolean canExportReports;
+
+    // ==========================================
+    // 4. صلاحيات الإدارة والنظام
+    // ==========================================
     @ColumnInfo(name = "perm_admin_manage_users")
     @PropertyName("perm_admin_manage_users")
     @SerializedName("perm_admin_manage_users")
@@ -136,6 +205,11 @@ public class User extends BaseEntity {
     @PropertyName("perm_admin_settings")
     @SerializedName("perm_admin_settings")
     public boolean canAccessSettings;
+
+    @ColumnInfo(name = "perm_admin_backup")
+    @PropertyName("perm_admin_backup")
+    @SerializedName("perm_admin_backup")
+    public boolean canManageBackup;
 
     public User() { super(); }
 }

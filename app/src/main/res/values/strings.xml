@@ -884,4 +884,46 @@
     <string name="demo_unit_piece">Piece</string>
     <string name="demo_cat_general">General</string>
     <string name="demo_voucher_note">Partial payment from customer</string>
+
+    <!-- Added in Phase A.3 (Enterprise Staff & RBAC) -->
+    <string name="users_total_label">Total Staff</string>
+    <string name="users_active_label">Active</string>
+    <string name="users_suspended_label">Suspended</string>
+    <string name="search_users_hint">Search by name, username, or role...</string>
+    <string name="filter_active">Active</string>
+    <string name="filter_suspended">Suspended</string>
+    <string name="role_sales_rep">Sales Representative</string>
+    <string name="role_auditor">Auditor (Read Only)</string>
+    <string name="sec_employee_identity">Employee Identity &amp; Credentials</string>
+    <string name="sec_operational_controls">Role &amp; Operational Controls</string>
+    <string name="sec_permissions_matrix">Detailed Permissions Matrix</string>
+    <string name="default_box_hint">Default Cash Box</string>
+    <string name="default_store_hint">Default Warehouse / Store</string>
+    <string name="max_discount_hint">Max Allowed Discount (%)</string>
+    <string name="not_assigned_option">Not Assigned (System Default)</string>
+    <string name="perm_group_purchases">Purchases Permissions</string>
+    <string name="perm_group_inventory">Inventory &amp; Warehouses</string>
+    <string name="perm_group_accounting">Accounting &amp; Reports</string>
+    <string name="perm_pos_view_others_label">View Other Staff Sales</string>
+    <string name="perm_pur_return_label">Process Purchase Returns</string>
+    <string name="perm_fin_transfer_label">Transfer Between Cash Boxes</string>
+    <string name="perm_fin_close_shift_label">Daily Shift &amp; Cash Closing</string>
+    <string name="perm_acc_chart_label">Manage Chart of Accounts</string>
+    <string name="perm_acc_journal_label">Journal Entries &amp; Reversals</string>
+    <string name="perm_rep_export_label">Export &amp; Share PDF/Excel Reports</string>
+    <string name="perm_admin_backup_label">Backup &amp; Restore Data</string>
+    <string name="btn_select_all_perms">Grant All</string>
+    <string name="btn_clear_all_perms">Clear All</string>
+    <string name="action_reset_password">Reset Password</string>
+    <string name="action_activity_log">Activity Log</string>
+    <string name="new_password_hint">Enter new password (min 6 chars)</string>
+    <string name="msg_password_reset_done">Password updated successfully</string>
+    <string name="err_cannot_disable_self">You cannot suspend your own administrator account</string>
+    <string name="msg_user_status_active">Account activated</string>
+    <string name="msg_user_status_suspended">Account suspended</string>
+    <string name="audit_log_title">Recent Activity: %s</string>
+    <string name="no_audit_logs_user">No recorded operations for this employee yet</string>
+    <string name="discount_cap_badge">Max Discount: %s%%</string>
+    <string name="password_leave_blank_hint">Leave blank to keep current password</string>
+    <string name="err_invalid_discount_range">Discount must be between 0 and 100</string>
 </resources>

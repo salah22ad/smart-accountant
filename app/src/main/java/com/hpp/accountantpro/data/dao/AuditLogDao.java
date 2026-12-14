@@ -15,4 +15,8 @@ public interface AuditLogDao {
 
     @Query("SELECT * FROM audit_logs ORDER BY timestamp DESC LIMIT :limit")
     LiveData<List<AuditLog>> getRecentLogs(int limit);
+
+    @Query("SELECT * FROM audit_logs WHERE user_id = :userId ORDER BY created_at DESC LIMIT 30")
+    List<AuditLog> getLogsByUserIdSync(String userId);
+
 }
