@@ -784,4 +784,11 @@
     <string name="err_username_exists">Username already exists</string>
     <string name="title_edit_user">Edit User &amp; Permissions</string>
     <string name="msg_user_updated_successfully">User updated successfully</string>
+
+    <!-- Added in Functional Fix 2 (Purchases) -->
+    <string name="select_supplier">Select Supplier</string>
+    <string name="cash_supplier">Cash Supplier</string>
+    <string name="empty_purchase_invoice">No items added yet. Tap + to add items.</string>
+    <string name="confirm_post_purchase_msg">The purchase invoice will be posted, inventory increased, and weighted average cost updated. Continue?</string>
+    <string name="purchase_unit_cost">Purchase Unit Cost</string>
 </resources>

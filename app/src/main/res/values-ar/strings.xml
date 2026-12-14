@@ -784,4 +784,11 @@
     <string name="err_username_exists">اسم الدخول مسجل مسبقاً</string>
     <string name="title_edit_user">تعديل المستخدم والصلاحيات</string>
     <string name="msg_user_updated_successfully">تم تحديث بيانات المستخدم بنجاح</string>
+
+    <!-- Added in Functional Fix 2 (Purchases) -->
+    <string name="select_supplier">اختر المورد</string>
+    <string name="cash_supplier">مورد نقدي</string>
+    <string name="empty_purchase_invoice">لم تُضف أصناف بعد. اضغط على + لإضافة أصناف.</string>
+    <string name="confirm_post_purchase_msg">سيتم ترحيل فاتورة الشراء وزيادة المخزون وتحديث متوسط التكلفة. متابعة؟</string>
+    <string name="purchase_unit_cost">سعر الشراء للوحدة</string>
 </resources>
