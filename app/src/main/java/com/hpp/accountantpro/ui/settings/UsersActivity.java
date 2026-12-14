@@ -16,7 +16,6 @@ import androidx.core.widget.ImageViewCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.google.android.material.card.MaterialCardView;
 import com.hpp.accountantpro.R;
 import com.hpp.accountantpro.data.AppDatabase;
 import com.hpp.accountantpro.data.entities.User;
@@ -53,7 +52,15 @@ public class UsersActivity extends BasicActivity {
             startActivity(new Intent(this, AddUserActivity.class));
         });
 
-        adapter = new UsersAdapter();
+        adapter = new UsersAdapter(user -> {
+            if (!canManage) {
+                Toast.makeText(this, getString(R.string.err_no_permission), Toast.LENGTH_SHORT).show();
+                return;
+            }
+            Intent intent = new Intent(this, AddUserActivity.class);
+            intent.putExtra(AddUserActivity.EXTRA_USER_ID, user.id);
+            startActivity(intent);
+        });
         binding.rvUsers.setLayoutManager(new LinearLayoutManager(this));
         binding.rvUsers.setAdapter(adapter);
 
@@ -62,7 +69,14 @@ public class UsersActivity extends BasicActivity {
     }
 
     static class UsersAdapter extends RecyclerView.Adapter<UsersAdapter.VH> {
+        interface OnUserClick { void onClick(User user); }
+
         private List<User> list = new ArrayList<>();
+        private final OnUserClick onClick;
+
+        UsersAdapter(OnUserClick onClick) {
+            this.onClick = onClick;
+        }
 
         void setUsers(List<User> users) {
             this.list = users != null ? users : new ArrayList<>();
@@ -92,8 +106,10 @@ public class UsersActivity extends BasicActivity {
             ImageViewCompat.setImageTintList(holder.ivIcon,
                     ColorStateList.valueOf(ContextCompat.getColor(holder.itemView.getContext(), R.color.icon_users)));
 
+            holder.itemView.setOnClickListener(v -> onClick.onClick(u));
             if (holder.btnEdit != null) {
-                holder.btnEdit.setVisibility(View.GONE);
+                holder.btnEdit.setVisibility(View.VISIBLE);
+                holder.btnEdit.setOnClickListener(v -> onClick.onClick(u));
             }
         }
 
@@ -104,7 +120,6 @@ public class UsersActivity extends BasicActivity {
             final TextView tvName, tvPhone, tvBalance;
             final ImageView ivIcon;
             final View btnEdit;
-            final MaterialCardView balanceLabelHolder;
 
             VH(View itemView) {
                 super(itemView);
@@ -113,7 +128,6 @@ public class UsersActivity extends BasicActivity {
                 tvBalance = itemView.findViewById(R.id.tvBalance);
                 ivIcon = itemView.findViewById(R.id.ivTypeIcon);
                 btnEdit = itemView.findViewById(R.id.btnEditPartner);
-                balanceLabelHolder = null;
             }
         }
     }

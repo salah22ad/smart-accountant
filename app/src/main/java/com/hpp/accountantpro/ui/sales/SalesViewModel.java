@@ -264,7 +264,7 @@ public class SalesViewModel extends AndroidViewModel {
                 InvoiceDetail detail = new InvoiceDetail();
                 detail.invoiceId = invId;
                 detail.productId = product.id;
-                detail.storeId = product.defaultStoreId != null ? product.defaultStoreId : "DEFAULT"; // يجب التأكد من وجود مخزن
+                detail.storeId = resolveValidStoreIdSync(product.defaultStoreId);
                 detail.quantity = qtyToAdd;
                 detail.price = product.sellPriceRetail;
             detail.costPrice = product.costPrice;
@@ -282,7 +282,7 @@ public class SalesViewModel extends AndroidViewModel {
         executor.execute(() -> {
             // فحص المخزون قبل الزيادة
             if (change > 0) {
-                double stock = repository.checkStockQuantity(item.productId, "DEFAULT"); // أو جلب StoreId من Item
+                double stock = repository.checkStockQuantity(item.productId, resolveValidStoreIdSync(item.storeId));
                 boolean allowNeg = prefs.getBoolean(PrefsManager.KEY_ALLOW_NEGATIVE_STOCK, false);
                 if (!allowNeg && (item.quantity + change) > stock) {
                     eventMessage.postValue("STOCK_ERROR");
@@ -491,7 +491,7 @@ public class SalesViewModel extends AndroidViewModel {
                 InvoiceDetail detail = new InvoiceDetail();
                 detail.invoiceId = currentInvId;
                 detail.productId = product.id;
-                detail.storeId = product.defaultStoreId != null ? product.defaultStoreId : "DEFAULT";
+                detail.storeId = resolveValidStoreIdSync(product.defaultStoreId);
                 detail.quantity = qty;
                 detail.price = product.sellPriceRetail;
             detail.costPrice = product.costPrice;
@@ -568,59 +568,60 @@ public class SalesViewModel extends AndroidViewModel {
      * إضافة منتج إلى السلة مع التحقق من المخزون
      */
     public void addToCartEnhanced(Product product, double quantity) {
-        String invoiceId = activeInvoiceId.getValue();
-        if (invoiceId == null) {
-            toastMessage.setValue(getApplication().getString(R.string.err_open_invoice_first));
-            return;
-        }
+        if (product == null || quantity <= 0) return;
 
         executor.execute(() -> {
             try {
-                boolean allowNegative = prefs.getBoolean(PrefsManager.KEY_ALLOW_NEGATIVE_STOCK, false);
-                double currentStock = repository.checkStockQuantity(product.id, product.defaultStoreId);
+                String invoiceId = ensureActiveInvoiceIdSync();
+                AppDatabase db = AppDatabase.getDatabase(getApplication());
+                String validStoreId = resolveValidStoreIdSync(product.defaultStoreId);
 
-                if (!allowNegative && (currentStock - quantity < 0)) {
+                boolean allowNegative = prefs.getBoolean(PrefsManager.KEY_ALLOW_NEGATIVE_STOCK, false);
+                double currentStock = repository.checkStockQuantity(product.id, validStoreId);
+
+                InvoiceDetail existingItem = db.invoiceDao().getDetailByProductSync(invoiceId, product.id);
+                double newQty = (existingItem != null) ? (existingItem.quantity + quantity) : quantity;
+
+                if (!allowNegative && !"SERVICE".equals(product.type) && newQty > currentStock) {
                     toastMessage.postValue(getApplication().getString(R.string.err_insufficient_stock_balance, String.valueOf(currentStock)));
                     eventMessage.postValue("STOCK_ERROR");
                     return;
                 }
 
-                // Check if product exists in cart (merge logic)
-                InvoiceDetail existingItem = repository.getInvoiceDetailByProductSync(invoiceId, product.id);
-                double newQty = quantity;
-
                 if (existingItem != null) {
-                    newQty = existingItem.quantity + quantity;
-                    if (!allowNegative && newQty > currentStock) {
-                        toastMessage.postValue(getApplication().getString(R.string.err_insufficient_stock_balance, String.valueOf(currentStock)));
-                        eventMessage.postValue("STOCK_ERROR");
-                        return;
-                    }
-
-                    // Update existing item
                     existingItem.quantity = newQty;
+                    existingItem.price = product.sellPriceRetail;
+                    existingItem.costPrice = product.costPrice;
                     existingItem.total = existingItem.quantity * existingItem.price;
-                    repository.updateInvoiceDetail(existingItem);
+                    db.invoiceDao().updateDetail(existingItem);
                 } else {
-                    // Add new item
                     InvoiceDetail detail = new InvoiceDetail();
                     detail.invoiceId = invoiceId;
                     detail.productId = product.id;
-                    detail.storeId = product.defaultStoreId != null ? product.defaultStoreId : "DEFAULT";
+                    detail.storeId = validStoreId;
                     detail.quantity = quantity;
                     detail.price = product.sellPriceRetail;
-            detail.costPrice = product.costPrice;
+                    detail.costPrice = product.costPrice;
                     detail.total = quantity * detail.price;
                     detail.unitName = product.unitName;
-                    repository.addInvoiceItem(detail);
+                    db.invoiceDao().insertDetail(detail);
                 }
+                db.invoiceDao().updateInvoiceTotal(invoiceId);
 
-                // Refresh cart data
-                refreshCartEnhanced();
+                // تحديث فوري للسلة على نفس الخيط بعد اكتمال الحفظ
+                List<InvoiceDetailItem> details = db.invoiceDao().getInvoiceDetailsSync(invoiceId);
+                if (details == null) details = new ArrayList<>();
+                double total = 0;
+                for (InvoiceDetailItem it : details) total += it.total;
+                cartItems.postValue(details);
+                cartTotal.postValue(total);
+                cartItemCount.postValue(details.size());
+                isEmptyCart.postValue(details.isEmpty());
+
                 eventMessage.postValue("BEEP");
                 toastMessage.postValue(getApplication().getString(R.string.msg_item_added, product.name));
-
             } catch (Exception e) {
+                e.printStackTrace();
                 toastMessage.postValue(getApplication().getString(R.string.err_generic, e.getMessage()));
             }
         });
@@ -654,7 +655,7 @@ public class SalesViewModel extends AndroidViewModel {
             if (!allowNegative && newQuantity > 0) {
                 double currentStock = repository.checkStockQuantity(
                     item.productId,
-                    item.storeId != null ? item.storeId : "DEFAULT"
+                    resolveValidStoreIdSync(item.storeId)
                 );
                 if (newQuantity > currentStock) {
                     toastMessage.postValue(getApplication().getString(R.string.err_requested_qty_unavailable));
@@ -794,6 +795,43 @@ public class SalesViewModel extends AndroidViewModel {
     // ============================================================
     // ==== End Enhanced POS UI Methods =====
     // ============================================================
+
+    
+    private String resolveValidStoreIdSync(String candidateStoreId) {
+        AppDatabase db = AppDatabase.getDatabase(getApplication());
+        if (candidateStoreId != null && !candidateStoreId.trim().isEmpty()
+                && !"DEFAULT".equals(candidateStoreId)
+                && !"DEFAULT_STORE_ID".equals(candidateStoreId)
+                && !"MAIN_STORE_UUID".equals(candidateStoreId)) {
+            return candidateStoreId;
+        }
+        List<Store> stores = db.storeDao().getAllStoresSync();
+        if (stores != null && !stores.isEmpty()) {
+            return stores.get(0).id;
+        }
+        Store mainStore = new Store();
+        mainStore.name = getApplication().getString(R.string.seed_main_store_name);
+        mainStore.location = getApplication().getString(R.string.seed_main_store_location);
+        db.storeDao().insert(mainStore);
+        return mainStore.id;
+    }
+
+    private String ensureActiveInvoiceIdSync() {
+        String id = activeInvoiceId.getValue();
+        if (id != null && !id.trim().isEmpty()) {
+            return id;
+        }
+        InvoiceHeader header = new InvoiceHeader();
+        header.type = InvoiceType.SALES.name();
+        header.status = InvoiceStatus.DRAFT.name();
+        header.paymentType = "CASH";
+        header.invoiceNumber = String.format(java.util.Locale.US, "DRAFT-%04d", System.currentTimeMillis() % 10000);
+        header.date = System.currentTimeMillis();
+        header.userId = currentUser != null ? currentUser.id : null;
+        AppDatabase.getDatabase(getApplication()).invoiceDao().insertHeader(header);
+        activeInvoiceId.postValue(header.id);
+        return header.id;
+    }
 
     static class FilterParams {
         boolean showDraftsOnly;

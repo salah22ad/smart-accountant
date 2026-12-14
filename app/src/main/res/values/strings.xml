@@ -779,4 +779,9 @@
     <string name="experience_mode_desc">Switch between Simple (Merchant) &amp; Advanced (Accountant)</string>
     <string name="mode_simple_label">Simple Mode (Merchant &amp; Shops)</string>
     <string name="mode_advanced_label">Advanced Mode (Accountants &amp; Companies)</string>
+
+    <!-- Added in Functional Fix 1 -->
+    <string name="err_username_exists">Username already exists</string>
+    <string name="title_edit_user">Edit User &amp; Permissions</string>
+    <string name="msg_user_updated_successfully">User updated successfully</string>
 </resources>

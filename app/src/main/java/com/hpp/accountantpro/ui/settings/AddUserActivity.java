@@ -1,7 +1,6 @@
 package com.hpp.accountantpro.ui.settings;
 
 import android.os.Bundle;
-import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.CheckBox;
@@ -14,6 +13,7 @@ import androidx.annotation.StringRes;
 
 import com.hpp.accountantpro.R;
 import com.hpp.accountantpro.data.AppDatabase;
+import com.hpp.accountantpro.data.dao.UserDao;
 import com.hpp.accountantpro.data.entities.User;
 import com.hpp.accountantpro.databinding.ActivityAddUserBinding;
 import com.hpp.accountantpro.ui.base.BasicActivity;
@@ -27,11 +27,13 @@ import java.util.concurrent.Executors;
 
 public class AddUserActivity extends BasicActivity {
 
+    public static final String EXTRA_USER_ID = "USER_ID";
+
     private ActivityAddUserBinding binding;
-    private final User tempUser = new User();
+    private User tempUser = new User();
+    private boolean isEditMode = false;
     private String[] rolesDisplay;
     private final String[] rolesCodes = {"CASHIER", "STORE_KEEPER", "ACCOUNTANT", "ADMIN"};
-
     private final Map<String, CheckBox> permissionBoxes = new LinkedHashMap<>();
 
     @Override
@@ -40,8 +42,12 @@ public class AddUserActivity extends BasicActivity {
         binding = ActivityAddUserBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
+        String editId = getIntent().getStringExtra(EXTRA_USER_ID);
+        isEditMode = editId != null && !editId.trim().isEmpty();
+
         initFloatingToolbar(binding.getRoot(), binding.topBar.getRoot(), binding.topBar.toolbar,
-                getString(R.string.user_details), R.drawable.ic_back_arrow, null);
+                getString(isEditMode ? R.string.title_edit_user : R.string.user_details),
+                R.drawable.ic_back_arrow, null);
 
         rolesDisplay = new String[]{
                 getString(R.string.role_cashier),
@@ -60,9 +66,32 @@ public class AddUserActivity extends BasicActivity {
         });
 
         buildPermissionGroups();
-        refreshCheckboxesState();
+
+        if (isEditMode) {
+            loadExistingUser(editId);
+        } else {
+            refreshCheckboxesState();
+        }
 
         binding.btnSaveUser.setOnClickListener(v -> saveUserToDb());
+    }
+
+    private void loadExistingUser(String userId) {
+        Executors.newSingleThreadExecutor().execute(() -> {
+            User found = AppDatabase.getDatabase(this).userDao().getUserByIdSync(userId);
+            if (found != null) {
+                tempUser = found;
+                runOnUiThread(() -> {
+                    binding.etFullName.setText(tempUser.fullName);
+                    binding.etUsername.setText(tempUser.username);
+                    if (tempUser.roleTitle != null && !tempUser.roleTitle.isEmpty()) {
+                        binding.actRoleTemplate.setText(tempUser.roleTitle, false);
+                    }
+                    binding.swIsActive.setChecked(tempUser.isActive);
+                    refreshCheckboxesState();
+                });
+            }
+        });
     }
 
     private void buildPermissionGroups() {
@@ -112,9 +141,12 @@ public class AddUserActivity extends BasicActivity {
         tvTitle.setText(groupTitleRes);
         ivIcon.setImageResource(iconRes);
 
+        // فتح مجموعات الصلاحيات افتراضياً ليكون التعديل ظاهراً ومباشراً
+        listContainer.setVisibility(View.VISIBLE);
+        ivExpand.setRotation(180f);
         listContainer.removeAllViews();
-        final CheckBox[] groupBoxes = new CheckBox[items.length];
 
+        final CheckBox[] groupBoxes = new CheckBox[items.length];
         for (int i = 0; i < items.length; i++) {
             String key = items[i][0];
             int labelRes = Integer.parseInt(items[i][1]);
@@ -190,17 +222,20 @@ public class AddUserActivity extends BasicActivity {
             binding.etUsername.setError(getString(R.string.err_username_required));
             return;
         }
-        if (rawPass.isEmpty()) {
+        if (!isEditMode && rawPass.isEmpty()) {
             binding.etPassword.setError(getString(R.string.err_password_required));
             return;
         }
 
         tempUser.fullName = fullName.isEmpty() ? username : fullName;
         tempUser.username = username;
-        tempUser.passwordHash = SecurityHelper.hashPassword(rawPass);
+        if (!rawPass.isEmpty()) {
+            tempUser.passwordHash = SecurityHelper.hashPassword(rawPass);
+        }
         tempUser.isActive = binding.swIsActive.isChecked();
-        if (tempUser.roleTitle == null || tempUser.roleTitle.isEmpty()) {
-            tempUser.roleTitle = binding.actRoleTemplate.getText().toString().trim();
+        String roleInput = binding.actRoleTemplate.getText() != null ? binding.actRoleTemplate.getText().toString().trim() : "";
+        if (!roleInput.isEmpty()) {
+            tempUser.roleTitle = roleInput;
         }
 
         tempUser.canOpenPOS = isBoxChecked("POS_OPEN");
@@ -224,11 +259,24 @@ public class AddUserActivity extends BasicActivity {
 
         tempUser.canManageUsers = isBoxChecked("ADMIN_USERS");
         tempUser.canAccessSettings = isBoxChecked("ADMIN_SETTINGS");
+        tempUser.updatedAt = System.currentTimeMillis();
 
         Executors.newSingleThreadExecutor().execute(() -> {
-            AppDatabase.getDatabase(this).userDao().insert(tempUser);
+            UserDao dao = AppDatabase.getDatabase(this).userDao();
+            if (dao.countByUsername(username, tempUser.id) > 0) {
+                runOnUiThread(() -> {
+                    binding.etUsername.setError(getString(R.string.err_username_exists));
+                    Toast.makeText(this, getString(R.string.err_username_exists), Toast.LENGTH_SHORT).show();
+                });
+                return;
+            }
+            if (isEditMode) {
+                dao.update(tempUser);
+            } else {
+                dao.insert(tempUser);
+            }
             runOnUiThread(() -> {
-                Toast.makeText(this, getString(R.string.msg_user_added_successfully), Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, getString(isEditMode ? R.string.msg_user_updated_successfully : R.string.msg_user_added_successfully), Toast.LENGTH_SHORT).show();
                 finish();
             });
         });

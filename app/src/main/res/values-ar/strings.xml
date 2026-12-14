@@ -779,4 +779,9 @@
     <string name="experience_mode_desc">التبديل بين الوضع السهل (التاجر) والمتقدم (المحاسب)</string>
     <string name="mode_simple_label">الوضع السهل (للتاجر والمحلات)</string>
     <string name="mode_advanced_label">الوضع المحاسبي المتقدم (للمحاسبين والشركات)</string>
+
+    <!-- Added in Functional Fix 1 -->
+    <string name="err_username_exists">اسم الدخول مسجل مسبقاً</string>
+    <string name="title_edit_user">تعديل المستخدم والصلاحيات</string>
+    <string name="msg_user_updated_successfully">تم تحديث بيانات المستخدم بنجاح</string>
 </resources>
