@@ -1,30 +1,31 @@
 package com.hpp.accountantpro.ui.sales;
 
-import android.content.Context;
-import android.graphics.Color;
 import android.media.MediaPlayer;
 import android.os.Bundle;
-import android.os.Vibrator;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Toast;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.LiveData;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
-import com.google.android.material.datepicker.MaterialDatePicker;
+
 import com.hpp.accountantpro.R;
 import com.hpp.accountantpro.data.entities.InvoiceHeader;
+import com.hpp.accountantpro.data.entities.Partner;
 import com.hpp.accountantpro.data.relations.InvoiceDetailItem;
 import com.hpp.accountantpro.databinding.FragmentInvoiceBinding;
 import com.hpp.accountantpro.ui.sales.adapter.InvoiceItemsAdapter;
+
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
@@ -33,12 +34,14 @@ public class InvoiceFragment extends Fragment {
 
     private FragmentInvoiceBinding binding;
     private SalesViewModel viewModel;
-    private String invoiceId; // هذا هو معرف الفاتورة الخاص بهذه الصفحة
+    private String invoiceId;
     private final SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
 
-    private double currentInvoiceNet = 0;
-    private double customerPreviousBalance = 0;
+    private double currentInvoiceNet = 0.0;
+    private double customerPreviousBalance = 0.0;
     private boolean isPosted = false;
+    private String observedPartnerId = null;
+    private LiveData<Partner> partnerLiveData = null;
 
     private MediaPlayer mpBeep;
 
@@ -65,140 +68,158 @@ public class InvoiceFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, Bundle saved) {
         viewModel = new ViewModelProvider(requireActivity()).get(SalesViewModel.class);
-        mpBeep = MediaPlayer.create(getContext(), R.raw.beep_success);
+        try {
+            mpBeep = MediaPlayer.create(getContext(), R.raw.beep_success);
+        } catch (Exception ignored) {}
 
         setupRecyclerView();
-        setupObservers(); // هنا الإصلاح الرئيسي
+        setupObservers();
         setupListeners();
+    }
+
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        if (mpBeep != null) {
+            try { mpBeep.release(); } catch (Exception ignored) {}
+            mpBeep = null;
+        }
+        binding = null;
     }
 
     private void setupRecyclerView() {
         InvoiceItemsAdapter adapter = new InvoiceItemsAdapter(new InvoiceItemsAdapter.OnItemActionListener() {
-            @Override public void onIncrease(InvoiceDetailItem item) { if(!isPosted) viewModel.updateItemQuantity(item, 1); }
-            @Override public void onDecrease(InvoiceDetailItem item) { if(!isPosted) viewModel.updateItemQuantity(item, -1); }
+            @Override public void onIncrease(InvoiceDetailItem item) { if (!isPosted) viewModel.updateItemQuantity(item, 1); }
+            @Override public void onDecrease(InvoiceDetailItem item) { if (!isPosted) viewModel.updateItemQuantity(item, -1); }
         });
 
         binding.rvInvoiceItems.setLayoutManager(new LinearLayoutManager(getContext()));
         binding.rvInvoiceItems.setAdapter(adapter);
 
-        // السحب للحذف
         new ItemTouchHelper(new ItemTouchHelper.SimpleCallback(0, ItemTouchHelper.LEFT | ItemTouchHelper.RIGHT) {
             @Override public boolean onMove(@NonNull RecyclerView r, @NonNull RecyclerView.ViewHolder v, @NonNull RecyclerView.ViewHolder t) { return false; }
             @Override public void onSwiped(@NonNull RecyclerView.ViewHolder viewHolder, int direction) {
+                int pos = viewHolder.getBindingAdapterPosition();
+                if (pos == RecyclerView.NO_POSITION) return;
                 if (isPosted) {
-                    adapter.notifyItemChanged(viewHolder.getAdapterPosition());
+                    adapter.notifyItemChanged(pos);
                     return;
                 }
-                viewModel.deleteItem(adapter.getItemAt(viewHolder.getAdapterPosition()));
+                viewModel.deleteItem(adapter.getItemAt(pos));
             }
         }).attachToRecyclerView(binding.rvInvoiceItems);
 
-        // --- مراقبة الأصناف الخاصة بهذه الفاتورة فقط ---
-        // استخدمنا getInvoiceDetailsLive(invoiceId) بدلاً من Active
         viewModel.getInvoiceDetailsLive(invoiceId).observe(getViewLifecycleOwner(), items -> {
+            if (binding == null) return;
             if (items == null || items.isEmpty()) {
-                // القائمة فارغة
                 binding.rvInvoiceItems.setVisibility(View.GONE);
                 binding.layoutEmptyState.setVisibility(View.VISIBLE);
-                currentInvoiceNet = 0;
+                currentInvoiceNet = 0.0;
             } else {
-                // يوجد أصناف
                 binding.rvInvoiceItems.setVisibility(View.VISIBLE);
                 binding.layoutEmptyState.setVisibility(View.GONE);
                 adapter.setItems(items);
 
-                // حساب الإجمالي
-                currentInvoiceNet = 0;
+                currentInvoiceNet = 0.0;
                 for (InvoiceDetailItem i : items) currentInvoiceNet += i.total;
+            }
+            if (!isPosted && getString(R.string.cash).equals(binding.tvPaymentType.getText().toString())) {
+                binding.etPaidAmount.setText(String.format(Locale.US, "%.2f", currentInvoiceNet));
             }
             updateCalculations();
         });
     }
 
     private void setupObservers() {
-        // --- مراقبة رأس الفاتورة الخاصة بهذه الصفحة فقط ---
         viewModel.getInvoiceHeaderLive(invoiceId).observe(getViewLifecycleOwner(), header -> {
-            if (header != null) {
+            if (header != null && binding != null) {
                 updateHeaderUI(header);
             }
         });
 
-        // الأحداث الصوتية
         viewModel.getEventMessage().observe(getViewLifecycleOwner(), event -> {
-            // نتحقق أن الفاتورة الحالية هي النشطة قبل إصدار الصوت
-            if ("BEEP".equals(event) && isResumed()) {
-                if (mpBeep != null) mpBeep.start();
+            if ("BEEP".equals(event) && isResumed() && mpBeep != null) {
+                try { mpBeep.start(); } catch (Exception ignored) {}
             }
         });
     }
 
     private void updateHeaderUI(InvoiceHeader header) {
-        binding.tvInvoiceNumber.setText(header.invoiceNumber);
+        binding.tvInvoiceNumber.setText(header.invoiceNumber != null ? header.invoiceNumber : "#");
         long dateVal = (header.date != null) ? header.date : System.currentTimeMillis();
         binding.tvInvoiceDate.setText(dateFormat.format(new Date(dateVal)));
 
         isPosted = "POSTED".equals(header.status);
         updateMainButton();
 
-        // تحديث بيانات العميل
-        if (header.partnerId != null) {
-            viewModel.getPartnerById(header.partnerId).observe(getViewLifecycleOwner(), partner -> {
-                if (partner != null) {
-                    binding.tvCustomerName.setText(partner.name);
-                    customerPreviousBalance = partner.currentBalance;
-                    binding.rowPreviousBalance.setVisibility(View.VISIBLE);
-                    binding.tvPreviousBalance.setText(String.format("%,.2f", customerPreviousBalance));
+        if (header.partnerId != null && !header.partnerId.isEmpty()) {
+            if (!header.partnerId.equals(observedPartnerId)) {
+                if (partnerLiveData != null) {
+                    partnerLiveData.removeObservers(getViewLifecycleOwner());
                 }
-                updateCalculations();
-            });
+                observedPartnerId = header.partnerId;
+                partnerLiveData = viewModel.getPartnerById(header.partnerId);
+                partnerLiveData.observe(getViewLifecycleOwner(), partner -> {
+                    if (binding == null) return;
+                    if (partner != null) {
+                        binding.tvCustomerName.setText(partner.name);
+                        customerPreviousBalance = partner.currentBalance;
+                        binding.rowPreviousBalance.setVisibility(View.VISIBLE);
+                        binding.tvPreviousBalance.setText(String.format(Locale.US, "%,.2f", customerPreviousBalance));
+                    }
+                    updateCalculations();
+                });
+            }
         } else {
+            observedPartnerId = null;
             binding.tvCustomerName.setText(getString(R.string.cash_customer));
-            customerPreviousBalance = 0;
+            customerPreviousBalance = 0.0;
             binding.rowPreviousBalance.setVisibility(View.GONE);
             updateCalculations();
         }
 
-        // نوع الدفع
-        if ("CASH".equals(header.paymentType)) {
+        if ("CASH".equals(header.paymentType) || header.paymentType == null) {
             binding.tvPaymentType.setText(getString(R.string.cash));
+            binding.tvPaymentType.setTextColor(ContextCompat.getColor(requireContext(), R.color.credit_color));
             binding.btnAddVoucher.setVisibility(View.GONE);
             binding.etPaidAmount.setEnabled(!isPosted);
-            if (!isPosted && binding.etPaidAmount.getText().toString().equals("0")) {
-                // افتراضياً في النقدي يدفع كامل المبلغ
-                binding.etPaidAmount.setText(String.valueOf(currentInvoiceNet));
-            }
         } else {
             binding.tvPaymentType.setText(getString(R.string.credit_short));
+            binding.tvPaymentType.setTextColor(ContextCompat.getColor(requireContext(), R.color.debit_color));
             binding.btnAddVoucher.setVisibility(isPosted ? View.GONE : View.VISIBLE);
             binding.etPaidAmount.setEnabled(false);
-            binding.etPaidAmount.setText(String.valueOf(header.paidAmount));
+            binding.etPaidAmount.setText(String.format(Locale.US, "%.2f", header.paidAmount));
         }
     }
 
     private void updateCalculations() {
-        binding.tvTotalAmount.setText(String.format("%,.2f", currentInvoiceNet));
+        if (binding == null) return;
+        binding.tvTotalAmount.setText(String.format(Locale.US, "%,.2f", currentInvoiceNet));
 
-        String paidStr = binding.etPaidAmount.getText().toString();
-        if (paidStr.isEmpty()) paidStr = "0";
-        double paidAmount = 0;
-        try { paidAmount = Double.parseDouble(paidStr); } catch (Exception e){}
+        String paidStr = binding.etPaidAmount.getText() != null ? binding.etPaidAmount.getText().toString().trim() : "0";
+        double paidAmount = 0.0;
+        try { paidAmount = Double.parseDouble(paidStr.replace(",", ".")); } catch (Exception ignored) {}
 
         double finalBalance = (customerPreviousBalance + currentInvoiceNet) - paidAmount;
-        binding.tvFinalBalance.setText(String.format("%,.2f", finalBalance));
+        binding.tvFinalBalance.setText(String.format(Locale.US, "%,.2f", finalBalance));
 
-        if (finalBalance > 0) binding.tvFinalBalance.setTextColor(Color.RED);
-        else binding.tvFinalBalance.setTextColor(Color.parseColor("#4CAF50")); // الأخضر
+        if (finalBalance > 0.01) {
+            binding.tvFinalBalance.setTextColor(ContextCompat.getColor(requireContext(), R.color.debit_color));
+        } else {
+            binding.tvFinalBalance.setTextColor(ContextCompat.getColor(requireContext(), R.color.credit_color));
+        }
     }
 
     private void updateMainButton() {
+        if (binding == null) return;
         if (isPosted) {
             binding.btnMainAction.setText(getString(R.string.print_invoice));
             binding.btnMainAction.setIconResource(R.drawable.ic_print);
-            binding.btnMainAction.setBackgroundColor(Color.parseColor("#4CAF50"));
+            binding.btnMainAction.setBackgroundColor(ContextCompat.getColor(requireContext(), R.color.credit_color));
         } else {
             binding.btnMainAction.setText(getString(R.string.save_and_post));
             binding.btnMainAction.setIconResource(R.drawable.ic_save);
-            binding.btnMainAction.setBackgroundColor(getResources().getColor(R.color.primary_color));
+            binding.btnMainAction.setBackgroundColor(ContextCompat.getColor(requireContext(), R.color.primary_color));
         }
     }
 
@@ -210,28 +231,54 @@ public class InvoiceFragment extends Fragment {
         });
 
         binding.btnMainAction.setOnClickListener(v -> {
-            if (isPosted) viewModel.printInvoice(invoiceId);
-            else {
+            if (isPosted) {
+                viewModel.printInvoice(invoiceId);
+            } else {
                 new AlertDialog.Builder(requireContext())
                         .setTitle(getString(R.string.confirm_posting))
                         .setMessage(getString(R.string.msg_confirm_post_invoice))
                         .setPositiveButton(getString(R.string.action_post), (d, w) -> {
-                            String p = binding.etPaidAmount.getText().toString();
-                            viewModel.postCurrentInvoice(p.isEmpty() ? 0 : Double.parseDouble(p));
+                            String p = binding.etPaidAmount.getText() != null ? binding.etPaidAmount.getText().toString().trim() : "0";
+                            double paid = 0.0;
+                            try { paid = Double.parseDouble(p.replace(",", ".")); } catch (Exception ignored) {}
+                            viewModel.setActiveInvoice(invoiceId);
+                            viewModel.postCurrentInvoice(paid);
                         })
-                        .setNegativeButton(getString(R.string.cancel), null).show();
+                        .setNegativeButton(getString(R.string.cancel), null)
+                        .show();
             }
         });
 
+        binding.btnPrintInvoice.setOnClickListener(v -> viewModel.printInvoice(invoiceId));
+
         View.OnClickListener settingsClick = v -> {
-            if(!isPosted && getActivity() instanceof SalesActivity) {
+            if (!isPosted && getActivity() instanceof SalesActivity) {
+                viewModel.setActiveInvoice(invoiceId);
                 ((SalesActivity) getActivity()).showInvoiceSettingsDialog();
             }
         };
         binding.layoutCustomer.setOnClickListener(settingsClick);
         binding.layoutPayment.setOnClickListener(settingsClick);
+        binding.btnEditInvoice.setOnClickListener(settingsClick);
 
-        binding.btnAddVoucher.setOnClickListener(v -> showPaymentBottomSheet());
+        binding.btnAddProductQuick.setOnClickListener(v -> {
+            if (!isPosted && getActivity() instanceof SalesActivity) {
+                viewModel.setActiveInvoice(invoiceId);
+                ((SalesActivity) getActivity()).showProductSearchDialog();
+            }
+        });
+
+        binding.btnScanBarcodeQuick.setOnClickListener(v -> {
+            if (!isPosted && getActivity() instanceof SalesActivity) {
+                viewModel.setActiveInvoice(invoiceId);
+                ((SalesActivity) getActivity()).startBarcodeScan();
+            }
+        });
+
+        binding.btnAddVoucher.setOnClickListener(v -> {
+            viewModel.setActiveInvoice(invoiceId);
+            showPaymentBottomSheet();
+        });
     }
 
     private void showPaymentBottomSheet() {

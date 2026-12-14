@@ -1,8 +1,6 @@
 package com.hpp.accountantpro.ui.sales;
 
-import com.hpp.accountantpro.ui.base.BasicActivity;
 import android.content.Context;
-import android.media.MediaPlayer;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.InputType;
@@ -10,7 +8,6 @@ import android.text.TextWatcher;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
-import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.ArrayAdapter;
 import android.widget.AutoCompleteTextView;
@@ -18,18 +15,19 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
-import android.widget.ProgressBar;
 import android.widget.RadioGroup;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
-import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+import androidx.viewpager2.widget.ViewPager2;
 
+import com.google.android.material.tabs.TabLayoutMediator;
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanner;
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning;
 import com.hpp.accountantpro.R;
 import com.hpp.accountantpro.data.entities.InvoiceHeader;
 import com.hpp.accountantpro.data.entities.Partner;
@@ -37,22 +35,23 @@ import com.hpp.accountantpro.data.entities.Product;
 import com.hpp.accountantpro.data.models.ProductWithStock;
 import com.hpp.accountantpro.data.relations.InvoiceDetailItem;
 import com.hpp.accountantpro.databinding.ActivitySalesBinding;
-import com.hpp.accountantpro.ui.adapters.CartAdapter;
-import com.hpp.accountantpro.ui.adapters.ProductGridAdapter;
+import com.hpp.accountantpro.ui.base.BasicActivity;
 import com.hpp.accountantpro.ui.sales.adapter.ProductSearchAdapter;
+import com.hpp.accountantpro.ui.sales.adapter.SalesPagerAdapter;
 import com.hpp.accountantpro.utils.ExportHelper;
 import com.hpp.accountantpro.utils.PdfReportManager;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 public class SalesActivity extends BasicActivity {
 
     private ActivitySalesBinding binding;
     private SalesViewModel viewModel;
-
-    private ProductGridAdapter productGridAdapter;
-    private CartAdapter cartAdapter;
+    private SalesPagerAdapter pagerAdapter;
+    private GmsBarcodeScanner scanner;
+    private boolean selectNewestTabOnNextUpdate = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -61,252 +60,91 @@ public class SalesActivity extends BasicActivity {
         setContentView(binding.getRoot());
 
         viewModel = new ViewModelProvider(this).get(SalesViewModel.class);
-
-        setupToolbar();
-        setupEnhancedPOS();
-        setupFab();
-        observeViewModel();
-
-        viewModel.loadAllProductsEnhanced();
-    }
-
-    private void setupToolbar() {
-        initFloatingToolbar(binding.getRoot(), binding.topBar.getRoot(), binding.topBar.toolbar,
-                getString(R.string.point_of_sale), R.drawable.ic_back_arrow, null);
-    }
-
-    private void setupEnhancedPOS() {
-        setupProductGrid();
-        setupCart();
-        setupSearch();
-        setupCartButtons();
-    }
-
-    private void setupProductGrid() {
-        RecyclerView rvProducts = binding.content.rvProducts;
-        if (rvProducts == null) return;
-
-        productGridAdapter = new ProductGridAdapter((product, availableQuantity) -> showQuantityDialog(product));
-        rvProducts.setLayoutManager(new GridLayoutManager(this, 3));
-        rvProducts.setAdapter(productGridAdapter);
-    }
-
-    private void setupCart() {
-        RecyclerView rvCartItems = binding.content.rvCartItems;
-        if (rvCartItems == null) return;
-
-        cartAdapter = new CartAdapter(new CartAdapter.CartItemListener() {
-            @Override
-            public void onIncrement(InvoiceDetailItem item) {
-                viewModel.incrementCartItemEnhanced(item);
-            }
-
-            @Override
-            public void onDecrement(InvoiceDetailItem item) {
-                viewModel.decrementCartItemEnhanced(item);
-            }
-
-            @Override
-            public void onRemove(InvoiceDetailItem item) {
-                viewModel.removeFromCartEnhanced(item);
-            }
-
-            @Override
-            public void onItemClick(InvoiceDetailItem item) {
-                Toast.makeText(SalesActivity.this, getString(R.string.label_edit_item, item.productName), Toast.LENGTH_SHORT).show();
-            }
-        });
-
-        rvCartItems.setLayoutManager(new LinearLayoutManager(this));
-        rvCartItems.setAdapter(cartAdapter);
-    }
-
-    private void setupSearch() {
-        EditText etSearch = binding.content.etSearch;
-        if (etSearch == null) return;
-
-        etSearch.addTextChangedListener(new TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
-            @Override
-            public void afterTextChanged(Editable s) {
-                etSearch.removeCallbacks(searchRunnable);
-                etSearch.postDelayed(searchRunnable, 300);
-            }
-        });
-
-        etSearch.setOnEditorActionListener((v, actionId, event) -> {
-            if (actionId == EditorInfo.IME_ACTION_SEARCH) {
-                performSearch(v.getText().toString());
-                hideKeyboard(v);
-                return true;
-            }
-            return false;
-        });
-
-        ImageButton btnScanBarcode = binding.content.btnScanBarcode;
-        if (btnScanBarcode != null) {
-            btnScanBarcode.setOnClickListener(v ->
-                    Toast.makeText(this, getString(R.string.msg_barcode_scanner_under_dev), Toast.LENGTH_SHORT).show()
-            );
-        }
-    }
-
-    private final Runnable searchRunnable = () -> {
-        EditText etSearch = binding.content.etSearch;
-        if (etSearch != null) {
-            performSearch(etSearch.getText().toString());
-        }
-    };
-
-    private void performSearch(String query) {
-        if (query.trim().isEmpty()) {
-            viewModel.loadAllProductsEnhanced();
-        } else {
-            viewModel.searchProductsEnhanced(query);
-        }
-    }
-
-    private void hideKeyboard(View view) {
-        InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
-        if (imm != null) {
-            imm.hideSoftInputFromWindow(view.getWindowToken(), 0);
-        }
-    }
-
-    private void setupCartButtons() {
-        Button btnClearCart = binding.content.btnClearCart;
-        if (btnClearCart != null) {
-            btnClearCart.setOnClickListener(v -> {
-                Boolean empty = viewModel.getIsEmptyCart().getValue();
-                if (empty != null && !empty) {
-                    showClearCartConfirmation();
-                }
-            });
-        }
-
-        Button btnCheckout = binding.content.btnCheckout;
-        if (btnCheckout != null) {
-            btnCheckout.setOnClickListener(v -> {
-                Boolean empty = viewModel.getIsEmptyCart().getValue();
-                if (empty != null && !empty) {
-                    showPaymentSheet();
-                } else {
-                    Toast.makeText(this, getString(R.string.empty_cart), Toast.LENGTH_SHORT).show();
-                }
-            });
-        }
-    }
-
-    private void showPaymentSheet() {
-        Double total = viewModel.getCartTotal().getValue();
-        double amount = total != null ? total : 0.0;
-        PaymentBottomSheetFragment sheet = PaymentBottomSheetFragment.newInstance(amount,
-                (boxId, foreign, rate, symbol, note) -> {
-                    viewModel.confirmPosting(boxId, foreign, rate, symbol, note);
-                    viewModel.createNewInvoiceTab();
-                });
-        viewModel.getBoxes().observe(this, sheet::setBoxes);
-        viewModel.getCurrencies().observe(this, sheet::setCurrencies);
-        sheet.show(getSupportFragmentManager(), "PAYMENT");
-    }
-
-    private void showClearCartConfirmation() {
-        new AlertDialog.Builder(this)
-                .setTitle(getString(R.string.title_clear_cart))
-                .setMessage(getString(R.string.msg_confirm_clear_cart))
-                .setPositiveButton(getString(R.string.clear), (d, w) -> viewModel.clearCart())
-                .setNegativeButton(getString(R.string.cancel), null)
-                .show();
-    }
-
-    private void observeViewModel() {
-        viewModel.getActiveInvoiceId().observe(this, id -> {
-            if (id != null) {
-                viewModel.onInvoiceChangedEnhanced(id);
-            }
-        });
-
-        viewModel.getFilteredProducts().observe(this, products -> {
-            if (products != null) {
-                productGridAdapter.setProducts(products);
-                View layoutEmpty = binding.content.layoutEmpty;
-                if (layoutEmpty != null) {
-                    layoutEmpty.setVisibility(products.isEmpty() ? View.VISIBLE : View.GONE);
-                }
-            }
-        });
-
-        viewModel.getIsLoading().observe(this, isLoading -> {
-            ProgressBar progressBar = binding.content.progressBar;
-            if (progressBar != null) {
-                progressBar.setVisibility(isLoading != null && isLoading ? View.VISIBLE : View.GONE);
-            }
-        });
-
-        viewModel.getCartItems().observe(this, items -> {
-            if (items != null) {
-                cartAdapter.setItems(items);
-            }
-        });
-
-        viewModel.getCartTotal().observe(this, total -> {
-            TextView tvTotalAmount = binding.content.tvTotalAmount;
-            if (tvTotalAmount != null && total != null) {
-                tvTotalAmount.setText(viewModel.getFormattedCartTotalEnhanced());
-            }
-        });
-
-        viewModel.getIsEmptyCart().observe(this, isEmpty -> {
-            Button btnCheckout = binding.content.btnCheckout;
-            if (btnCheckout != null) {
-                btnCheckout.setEnabled(isEmpty == null || !isEmpty);
-            }
-        });
-
-        viewModel.getToastMessage().observe(this, msg -> {
-            if (msg != null) {
-                Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
-            }
-        });
-
-        viewModel.getEventMessage().observe(this, event -> {
-            if (event != null) {
-                handleEventMessage(event);
-            }
-        });
-    }
-
-    private void handleEventMessage(String event) {
-        switch (event) {
-            case "BEEP":
-                playSoundIfExists(R.raw.beep_success);
-                break;
-            case "STOCK_ERROR":
-                playSoundIfExists(R.raw.beep_error);
-                break;
-            case "CLICK":
-                playSoundIfExists(R.raw.click);
-                break;
-        }
-    }
-
-    private void playSoundIfExists(int soundResId) {
         try {
-            MediaPlayer mp = MediaPlayer.create(this, soundResId);
-            if (mp != null) {
-                mp.setOnCompletionListener(MediaPlayer::release);
-                mp.start();
-            }
-        } catch (Exception ignored) {
+            scanner = GmsBarcodeScanning.getClient(this);
+        } catch (Throwable ignored) {
+            scanner = null;
         }
+
+        initFloatingToolbar(binding.getRoot(), binding.topBar.getRoot(), binding.topBar.toolbar,
+                getString(R.string.sales), R.drawable.ic_back_arrow, null);
+
+        setupViewPager();
+        setupFab();
+        observeMessages();
+    }
+
+    private void setupViewPager() {
+        pagerAdapter = new SalesPagerAdapter(this);
+        binding.viewPager.setAdapter(pagerAdapter);
+
+        new TabLayoutMediator(binding.tabLayout, binding.viewPager, (tab, position) ->
+                tab.setText(pagerAdapter.getPageTitle(position))
+        ).attach();
+
+        binding.viewPager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
+            @Override
+            public void onPageSelected(int position) {
+                super.onPageSelected(position);
+                InvoiceHeader h = pagerAdapter.getInvoiceAt(position);
+                if (h != null) {
+                    viewModel.setActiveInvoice(h.id);
+                }
+            }
+        });
+
+        viewModel.getOpenInvoicesList().observe(this, invoices -> {
+            if (invoices == null || invoices.isEmpty()) {
+                viewModel.ensureAtLeastOneDraft();
+                return;
+            }
+            pagerAdapter.setInvoices(invoices);
+
+            if (selectNewestTabOnNextUpdate) {
+                selectNewestTabOnNextUpdate = false;
+                binding.viewPager.setCurrentItem(0, true);
+                viewModel.setActiveInvoice(invoices.get(0).id);
+            } else {
+                int currentPos = binding.viewPager.getCurrentItem();
+                if (currentPos < 0 || currentPos >= invoices.size()) {
+                    currentPos = 0;
+                    binding.viewPager.setCurrentItem(0, false);
+                }
+                viewModel.setActiveInvoice(invoices.get(currentPos).id);
+            }
+        });
     }
 
     private void setupFab() {
-        binding.fabNewInvoice.setOnClickListener(v -> showProductSearchDialog());
+        binding.fabNewInvoice.setOnClickListener(v -> {
+            selectNewestTabOnNextUpdate = true;
+            viewModel.createNewInvoiceTab();
+        });
     }
 
-    private void showProductSearchDialog() {
+    private void observeMessages() {
+        viewModel.getToastMessage().observe(this, msg -> {
+            if (msg != null) Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
+        });
+    }
+
+    public void startBarcodeScan() {
+        if (scanner == null) {
+            Toast.makeText(this, getString(R.string.msg_barcode_scanner_under_dev), Toast.LENGTH_SHORT).show();
+            return;
+        }
+        scanner.startScan()
+                .addOnSuccessListener(barcode -> {
+                    String raw = barcode.getRawValue();
+                    if (raw != null && !raw.trim().isEmpty()) {
+                        viewModel.addProductByBarcode(raw.trim());
+                    }
+                })
+                .addOnFailureListener(e ->
+                        Toast.makeText(this, getString(R.string.err_scan_failed, e.getMessage()), Toast.LENGTH_SHORT).show());
+    }
+
+    public void showProductSearchDialog() {
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
         View view = getLayoutInflater().inflate(R.layout.dialog_product_search, null);
         builder.setView(view);
@@ -318,35 +156,28 @@ public class SalesActivity extends BasicActivity {
         rv.setLayoutManager(new LinearLayoutManager(this));
 
         ProductSearchAdapter adapter = new ProductSearchAdapter(item -> {
-            showQuantityDialog(item);
             dialog.dismiss();
+            showQuantityDialog(item);
         });
         rv.setAdapter(adapter);
 
         etSearch.addTextChangedListener(new TextWatcher() {
             @Override public void afterTextChanged(Editable s) {
-                viewModel.searchProducts(s.toString()).observe(SalesActivity.this, adapter::setProducts);
+                adapter.filter(s != null ? s.toString() : "");
             }
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
         });
 
-        if (btnClose != null) {
-            btnClose.setOnClickListener(v -> dialog.dismiss());
-        }
-
+        if (btnClose != null) btnClose.setOnClickListener(v -> dialog.dismiss());
         viewModel.searchProducts("").observe(this, adapter::setProducts);
         dialog.show();
     }
 
     private void showQuantityDialog(ProductWithStock item) {
-        if (item != null && item.product != null) {
-            showQuantityDialog(item.product);
-        }
-    }
+        if (item == null || item.product == null) return;
+        Product product = item.product;
 
-    private void showQuantityDialog(Product product) {
-        if (product == null) return;
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
         builder.setTitle(product.name);
 
@@ -363,45 +194,34 @@ public class SalesActivity extends BasicActivity {
         final EditText etPrice = new EditText(this);
         etPrice.setHint(getString(R.string.sell_price));
         etPrice.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        etPrice.setText(String.valueOf(product.sellPriceRetail));
+        etPrice.setText(String.format(Locale.US, "%.2f", product.sellPriceRetail));
 
         if (viewModel.canChangePrice()) {
             layout.addView(etPrice);
         } else {
             TextView tvPrice = new TextView(this);
-            tvPrice.setText(getString(R.string.label_price_value, String.valueOf(product.sellPriceRetail)));
+            tvPrice.setText(getString(R.string.label_price_value, String.format(Locale.US, "%.2f", product.sellPriceRetail)));
             tvPrice.setPadding(0, 20, 0, 0);
             layout.addView(tvPrice);
         }
 
         builder.setView(layout);
-
         builder.setPositiveButton(getString(R.string.action_add), (d, which) -> {
             String qtyStr = etQuantity.getText().toString().trim();
             if (qtyStr.isEmpty()) return;
-
-            double quantity;
             try {
-                quantity = Double.parseDouble(qtyStr);
-            } catch (NumberFormatException e) {
-                return;
-            }
-            if (quantity <= 0) return;
-
-            if (viewModel.canChangePrice() && !etPrice.getText().toString().trim().isEmpty()) {
-                try {
-                    product.sellPriceRetail = Double.parseDouble(etPrice.getText().toString().trim());
-                } catch (NumberFormatException ignored) {
+                double quantity = Double.parseDouble(qtyStr.replace(",", "."));
+                if (quantity <= 0) return;
+                if (viewModel.canChangePrice() && !etPrice.getText().toString().trim().isEmpty()) {
+                    product.sellPriceRetail = Double.parseDouble(etPrice.getText().toString().trim().replace(",", "."));
                 }
-            }
-
-            viewModel.addToCartEnhanced(product, quantity);
+                viewModel.addProductToInvoice(product, quantity);
+            } catch (NumberFormatException ignored) {}
         });
-
-        builder.setNegativeButton(getString(R.string.cancel), (d, which) -> d.dismiss());
+        builder.setNegativeButton(getString(R.string.cancel), null);
 
         AlertDialog qtyDialog = builder.create();
-        qtyDialog.setOnShowListener(dialogInterface -> {
+        qtyDialog.setOnShowListener(di -> {
             etQuantity.requestFocus();
             InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
             if (imm != null) imm.showSoftInput(etQuantity, InputMethodManager.SHOW_IMPLICIT);
@@ -422,7 +242,9 @@ public class SalesActivity extends BasicActivity {
 
         viewModel.getAllPartners().observe(this, partners -> {
             List<String> names = new ArrayList<>();
-            for (Partner p : partners) names.add(p.name);
+            if (partners != null) {
+                for (Partner p : partners) names.add(p.name);
+            }
             actCustomer.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line, names));
         });
 
@@ -431,12 +253,12 @@ public class SalesActivity extends BasicActivity {
         }
 
         btnSave.setOnClickListener(v -> {
-            String customerName = actCustomer.getText().toString();
+            String customerName = actCustomer.getText().toString().trim();
             String partnerId = null;
             List<Partner> partners = viewModel.getAllPartners().getValue();
             if (partners != null) {
                 for (Partner p : partners) {
-                    if (p.name.equals(customerName)) {
+                    if (p.name != null && p.name.equals(customerName)) {
                         partnerId = p.id;
                         break;
                     }
@@ -468,7 +290,6 @@ public class SalesActivity extends BasicActivity {
         layout.addView(etPhone);
 
         builder.setView(layout);
-
         builder.setPositiveButton(getString(R.string.save), (d, w) -> {
             String name = etName.getText().toString().trim();
             String phone = etPhone.getText().toString().trim();
@@ -483,29 +304,17 @@ public class SalesActivity extends BasicActivity {
 
     private void exportPdf() {
         InvoiceHeader header = viewModel.getActiveInvoiceHeader().getValue();
-        List<InvoiceDetailItem> details = viewModel.getCartItems().getValue();
+        List<InvoiceDetailItem> details = viewModel.getActiveInvoiceDetails().getValue();
         if (header != null && details != null && !details.isEmpty()) {
-            PdfReportManager pdfManager = new PdfReportManager(this);
-            pdfManager.printInvoice(header, details, viewModel.currentUser);
+            new PdfReportManager(this).printInvoice(header, details, viewModel.currentUser);
         } else {
             Toast.makeText(this, getString(R.string.msg_wait_or_empty_invoice), Toast.LENGTH_SHORT).show();
         }
     }
 
-    private void showCustomerFilter() {
-        viewModel.getAllPartners().observe(this, partners -> {
-            String[] names = new String[partners.size()];
-            for (int i = 0; i < partners.size(); i++) names[i] = partners.get(i).name;
-            new AlertDialog.Builder(this)
-                    .setTitle(getString(R.string.select_customer))
-                    .setItems(names, (d, which) -> viewModel.setCustomerFilter(partners.get(which).id))
-                    .show();
-        });
-    }
-
     private void exportExcel() {
         InvoiceHeader header = viewModel.getActiveInvoiceHeader().getValue();
-        List<InvoiceDetailItem> details = viewModel.getCartItems().getValue();
+        List<InvoiceDetailItem> details = viewModel.getActiveInvoiceDetails().getValue();
         if (header != null && details != null && !details.isEmpty()) {
             ExportHelper.exportInvoiceToExcel(this, header, details);
         } else {
@@ -523,6 +332,7 @@ public class SalesActivity extends BasicActivity {
     public boolean onOptionsItemSelected(MenuItem item) {
         int id = item.getItemId();
         if (id == R.id.action_add_invoice) {
+            selectNewestTabOnNextUpdate = true;
             viewModel.createNewInvoiceTab();
             return true;
         } else if (id == R.id.action_invoice_settings) {
@@ -530,9 +340,6 @@ public class SalesActivity extends BasicActivity {
             return true;
         } else if (id == R.id.action_search) {
             showProductSearchDialog();
-            return true;
-        } else if (id == R.id.action_filter_customer) {
-            showCustomerFilter();
             return true;
         } else if (id == R.id.action_export_pdf) {
             exportPdf();

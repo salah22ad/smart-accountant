@@ -15,25 +15,37 @@
             android:id="@+id/topBar"
             layout="@layout/layout_floating_appbar" />
 
-        <include
-            android:id="@+id/content"
-            layout="@layout/content_sales_enhanced"
+        <com.google.android.material.tabs.TabLayout
+            android:id="@+id/tabLayout"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="12dp"
+            android:background="@android:color/transparent"
+            app:tabMode="scrollable"
+            app:tabSelectedTextColor="@color/primary_color"
+            app:tabTextColor="@color/tab_unselected_color"
+            app:tabIndicatorColor="@color/primary_color"
+            app:tabIndicatorHeight="3dp" />
+
+        <androidx.viewpager2.widget.ViewPager2
+            android:id="@+id/viewPager"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1" />
 
     </LinearLayout>
 
+    <!-- الزر العائم: كل نقرة تضيف تابة فاتورة مبيعات جديدة -->
     <com.google.android.material.floatingactionbutton.FloatingActionButton
         android:id="@+id/fabNewInvoice"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"
-        android:layout_margin="@dimen/fab_margin"
-        android:layout_marginBottom="220dp"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="92dp"
         android:src="@drawable/ic_add"
-        app:backgroundTint="@color/colorPrimary"
-        app:tint="@color/colorOnPrimary"
-        android:contentDescription="@string/add_product" />
+        app:backgroundTint="@color/icon_sales"
+        app:tint="@android:color/white"
+        android:contentDescription="@string/add_invoice" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>
