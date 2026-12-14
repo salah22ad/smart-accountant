@@ -114,28 +114,22 @@ public class SalesViewModel extends AndroidViewModel {
         return repository.getAllProducts(); // تأكد أن هذه الدالة موجودة في AppRepository وتستدعي productDao.getAllProducts()
     }
     private void loadOpenInvoices() {
-        repository.getDraftInvoicesByType(InvoiceType.SALES.name()).observeForever(invoices -> {
-            if (invoices == null || invoices.isEmpty()) {
-                createNewInvoiceTab(); // إذا لا يوجد، نفتح واحدة جديدة تلقائياً
-            } else {
-                openInvoicesList.setValue(invoices);
-                if (activeInvoiceId.getValue() == null) {
-                    activeInvoiceId.setValue(invoices.get(0).id); // تفعيل الأولى
-                }
-            }
+        executor.execute(() -> {
+            ensureActiveInvoiceIdSync();
+            refreshCartEnhanced();
         });
     }
 
     public void createNewInvoiceTab() {
-        InvoiceHeader header = new InvoiceHeader();
-        header.type = InvoiceType.SALES.name();
-        header.status = InvoiceStatus.DRAFT.name();
-        header.invoiceNumber = String.format(java.util.Locale.US, "DRAFT-%04d", System.currentTimeMillis() % 10000);
-        header.date = System.currentTimeMillis();
-        header.userId = currentUser.id;
-
-        repository.insertInvoiceHeader(header, () -> {
-            // بعد الإنشاء، LiveData ستتحدث تلقائياً وتضيف الفاتورة للقائمة
+        executor.execute(() -> {
+            InvoiceHeader header = new InvoiceHeader();
+            header.type = InvoiceType.SALES.name();
+            header.status = InvoiceStatus.DRAFT.name();
+            header.paymentType = "CASH";
+            header.invoiceNumber = String.format(java.util.Locale.US, "DRAFT-%04d", System.currentTimeMillis() % 10000);
+            header.date = System.currentTimeMillis();
+            header.userId = resolveValidUserIdSync();
+            AppDatabase.getDatabase(getApplication()).invoiceDao().insertHeader(header);
             activeInvoiceId.postValue(header.id);
         });
     }
@@ -762,7 +756,7 @@ public class SalesViewModel extends AndroidViewModel {
      * تحديث السلة عند تغيير الفاتورة النشطة
      */
     public void onInvoiceChangedEnhanced(String newInvoiceId) {
-        activeInvoiceId.setValue(newInvoiceId);
+        if (newInvoiceId == null || newInvoiceId.isEmpty()) return;
         refreshCartEnhanced();
     }
 
@@ -770,26 +764,7 @@ public class SalesViewModel extends AndroidViewModel {
      * الاستماع لتغييرات تفاصيل الفاتورة النشطة
      */
     public void observeActiveInvoiceDetails() {
-        String invoiceId = activeInvoiceId.getValue();
-        if (invoiceId != null) {
-            repository.getInvoiceDetails(invoiceId).observeForever(details -> {
-                if (details != null) {
-                    cartItems.setValue(details);
-                    double total = 0;
-                    for (InvoiceDetailItem item : details) {
-                        total += item.total;
-                    }
-                    cartTotal.setValue(total);
-                    cartItemCount.setValue(details.size());
-                    isEmptyCart.setValue(details.isEmpty());
-                } else {
-                    cartItems.setValue(new ArrayList<>());
-                    cartTotal.setValue(0.0);
-                    cartItemCount.setValue(0);
-                    isEmptyCart.setValue(true);
-                }
-            });
-        }
+        refreshCartEnhanced();
     }
 
     // ============================================================
@@ -816,6 +791,12 @@ public class SalesViewModel extends AndroidViewModel {
         return mainStore.id;
     }
 
+    private String resolveValidUserIdSync() {
+        if (currentUser == null || currentUser.id == null) return null;
+        User u = AppDatabase.getDatabase(getApplication()).userDao().getUserByIdSync(currentUser.id);
+        return u != null ? u.id : null;
+    }
+
     private String ensureActiveInvoiceIdSync() {
         String id = activeInvoiceId.getValue();
         if (id != null && !id.trim().isEmpty()) {
@@ -827,7 +808,7 @@ public class SalesViewModel extends AndroidViewModel {
         header.paymentType = "CASH";
         header.invoiceNumber = String.format(java.util.Locale.US, "DRAFT-%04d", System.currentTimeMillis() % 10000);
         header.date = System.currentTimeMillis();
-        header.userId = currentUser != null ? currentUser.id : null;
+        header.userId = resolveValidUserIdSync();
         AppDatabase.getDatabase(getApplication()).invoiceDao().insertHeader(header);
         activeInvoiceId.postValue(header.id);
         return header.id;

@@ -43,6 +43,7 @@ public class AccountingEngine {
     private final StockMovementDao stockMovementDao;
     private final SequenceDao sequenceDao;
     private final AuditLogDao auditLogDao;
+    private final UserDao userDao;
 
     public AccountingEngine(@NonNull Context context, @NonNull AppDatabase db) {
         this.appContext = context.getApplicationContext();
@@ -59,6 +60,7 @@ public class AccountingEngine {
         this.stockMovementDao = db.stockMovementDao();
         this.sequenceDao = db.sequenceDao();
         this.auditLogDao = db.auditLogDao();
+        this.userDao = db.userDao();
     }
 
     // =========================================================================
@@ -304,6 +306,7 @@ public class AccountingEngine {
         header.remainingAmount = round2(netAmount - effectivePaidLocal);
         header.receivedAmount = effectiveForeign;
         header.localEquivalent = effectivePaidLocal;
+        header.userId = resolveValidUserIdSync(header.userId);
         header.updatedAt = now;
         invoiceDao.updateHeader(header);
 
@@ -470,6 +473,7 @@ public class AccountingEngine {
         header.remainingAmount = round2(netAmount - effectivePaidLocal);
         header.receivedAmount = effectiveForeign;
         header.localEquivalent = effectivePaidLocal;
+        header.userId = resolveValidUserIdSync(header.userId);
         header.updatedAt = now;
         invoiceDao.updateHeader(header);
 
@@ -596,6 +600,7 @@ public class AccountingEngine {
         header.netAmount = grandNet;
         header.paidAmount = isCashRefund ? grandNet : 0.0;
         header.remainingAmount = isCashRefund ? 0.0 : grandNet;
+        header.userId = resolveValidUserIdSync(header.userId);
         header.updatedAt = now;
         invoiceDao.updateHeader(header);
 
@@ -701,6 +706,7 @@ public class AccountingEngine {
         header.netAmount = grandNet;
         header.paidAmount = isCashRefund ? grandNet : 0.0;
         header.remainingAmount = isCashRefund ? 0.0 : grandNet;
+        header.userId = resolveValidUserIdSync(header.userId);
         header.updatedAt = now;
         invoiceDao.updateHeader(header);
 
@@ -769,6 +775,7 @@ public class AccountingEngine {
 
         String resolvedBoxId = resolveBoxIdSync(voucher.boxId);
         voucher.boxId = resolvedBoxId;
+        voucher.userId = resolveValidUserIdSync(voucher.userId);
         voucher.updatedAt = now;
         voucherDao.insert(voucher);
 
@@ -897,7 +904,7 @@ public class AccountingEngine {
         v.boxId = boxId;
         v.partnerId = header.partnerId;
         v.invoiceId = header.id;
-        v.userId = header.userId;
+        v.userId = resolveValidUserIdSync(header.userId);
         v.description = desc;
         return v;
     }
@@ -978,6 +985,12 @@ public class AccountingEngine {
                 details
         );
         auditLogDao.insert(log);
+    }
+
+    private String resolveValidUserIdSync(@Nullable String candidateUserId) {
+        if (candidateUserId == null || candidateUserId.trim().isEmpty()) return null;
+        User u = userDao.getUserByIdSync(candidateUserId);
+        return u != null ? u.id : null;
     }
 
     private double round2(double val) {

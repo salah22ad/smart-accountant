@@ -62,6 +62,12 @@ public class PurchasesViewModel extends AndroidViewModel {
         });
     }
 
+    private String resolveValidUserIdSync() {
+        if (currentUser == null || currentUser.id == null) return null;
+        User u = db.userDao().getUserByIdSync(currentUser.id);
+        return u != null ? u.id : null;
+    }
+
     private String ensureActiveDraftSync() {
         String id = activeInvoiceId.getValue();
         if (id != null && !id.isEmpty()) {
@@ -75,7 +81,7 @@ public class PurchasesViewModel extends AndroidViewModel {
         header.status = InvoiceStatus.DRAFT.name();
         header.paymentType = "CASH";
         header.invoiceNumber = String.format(Locale.US, "DRAFT-P%04d", System.currentTimeMillis() % 10000);
-        header.userId = currentUser != null ? currentUser.id : null;
+        header.userId = resolveValidUserIdSync();
         header.date = System.currentTimeMillis();
         db.invoiceDao().insertHeader(header);
         activeInvoiceId.postValue(header.id);

@@ -90,7 +90,7 @@ public class AddProductActivity extends BasicActivity {
 
         // 1. التحقق من الصلاحيات
         User user = SessionManager.getInstance(this).getCurrentUser();
-        if (!user.canAccessInventory && !user.isSuperAdmin) {
+        if (user != null && !user.canAccessInventory && !user.isSuperAdmin) {
             Toast.makeText(this, getString(R.string.err_no_inventory_permission), Toast.LENGTH_SHORT).show();
             finish();
             return;
@@ -257,12 +257,25 @@ public class AddProductActivity extends BasicActivity {
     }
 
     // --- الحفظ ---
+    private double parseDoubleSafe(String raw, double defVal) {
+        if (raw == null) return defVal;
+        String cleaned = raw.trim().replace(",", ".");
+        if (cleaned.isEmpty()) return defVal;
+        try {
+            return Double.parseDouble(cleaned);
+        } catch (NumberFormatException e) {
+            return defVal;
+        }
+    }
+
     private void saveProduct() {
-        String name = binding.etName.getText().toString().trim();
-        String barcode = binding.etBarcode.getText().toString().trim();
-        String priceStr = binding.etSellPrice.getText().toString().trim();
-        String costStr = binding.etCostPrice.getText().toString().trim();
-        String stockStr = binding.etOpeningStock.getText().toString().trim();
+        String name = binding.etName.getText() != null ? binding.etName.getText().toString().trim() : "";
+        String barcode = binding.etBarcode.getText() != null ? binding.etBarcode.getText().toString().trim() : "";
+        String priceStr = binding.etSellPrice.getText() != null ? binding.etSellPrice.getText().toString().trim() : "";
+        String costStr = binding.etCostPrice.getText() != null ? binding.etCostPrice.getText().toString().trim() : "";
+        String wholesaleStr = binding.etWholesalePrice.getText() != null ? binding.etWholesalePrice.getText().toString().trim() : "";
+        String stockStr = binding.etOpeningStock.getText() != null ? binding.etOpeningStock.getText().toString().trim() : "";
+        String minStockStr = binding.etMinStock.getText() != null ? binding.etMinStock.getText().toString().trim() : "";
 
         if (name.isEmpty() || priceStr.isEmpty()) {
             Toast.makeText(this, getString(R.string.err_name_and_price_required), Toast.LENGTH_SHORT).show();
@@ -271,32 +284,30 @@ public class AddProductActivity extends BasicActivity {
         if (currentProduct == null) currentProduct = new Product();
 
         currentProduct.name = name;
-        currentProduct.barcode = barcode;
-//        Product product = new Product();
+        // مهم جداً: الباركود الفارغ يُحفظ كـ null حتى لا يتعارض مع فهرس UNIQUE في SQLite
+        currentProduct.barcode = barcode.isEmpty() ? null : barcode;
 
-        currentProduct.sellPriceRetail = Double.parseDouble(priceStr);
-        currentProduct.costPrice = costStr.isEmpty() ? 0 : Double.parseDouble(costStr);
-        currentProduct.sellPriceWholesale = binding.etWholesalePrice.getText().toString().isEmpty() ?
-                currentProduct.sellPriceRetail : Double.parseDouble(binding.etWholesalePrice.getText().toString());
+        double sellPrice = parseDoubleSafe(priceStr, -1);
+        if (sellPrice < 0) {
+            binding.etSellPrice.setError(getString(R.string.err_invalid_amount));
+            return;
+        }
+        currentProduct.sellPriceRetail = sellPrice;
+        currentProduct.costPrice = parseDoubleSafe(costStr, 0.0);
+        currentProduct.sellPriceWholesale = wholesaleStr.isEmpty() ? sellPrice : parseDoubleSafe(wholesaleStr, sellPrice);
 
-        currentProduct.unitName = binding.actUnit.getText().toString();
-        currentProduct.categoryName = binding.actCategory.getText().toString();
+        currentProduct.unitName = binding.actUnit.getText() != null ? binding.actUnit.getText().toString().trim() : "";
+        currentProduct.categoryName = binding.actCategory.getText() != null ? binding.actCategory.getText().toString().trim() : "";
         currentProduct.type = ProductType.GOODS.name();
         currentProduct.imagePath = selectedImagePath;
         currentProduct.expiryDate = selectedExpiryDate;
-
-        String minStockStr = binding.etMinStock.getText().toString();
-        currentProduct.minStockAlert = minStockStr.isEmpty() ? 0 : Double.parseDouble(minStockStr);
-
-        // الرصيد الافتتاحي
-        double openingStock = stockStr.isEmpty() ? 0 : Double.parseDouble(stockStr);
-        // نفترض وجود مخزن افتراضي (يمكن جلبه من الإعدادات)
-        String defaultStoreId = "MAIN_STORE_UUID"; // مؤقتاً أو يتم جلبه من PrefsManager
-
-//        viewModel.saveProduct(product, openingStock, defaultStoreId);
+        currentProduct.minStockAlert = parseDoubleSafe(minStockStr, 0.0);
         currentProduct.defaultStoreId = selectedStoreId;
         currentProduct.defaultSupplierId = selectedSupplierId;
-        viewModel.saveOrUpdateProduct(currentProduct, openingStock, selectedStoreId != null ? selectedStoreId : "DEFAULT_STORE_ID", isEditMode);
+
+        double openingStock = parseDoubleSafe(stockStr, 0.0);
+        viewModel.saveOrUpdateProduct(currentProduct, openingStock,
+                selectedStoreId != null ? selectedStoreId : "DEFAULT_STORE_ID", isEditMode);
     }
 
     private void observeViewModel() {
