@@ -472,8 +472,9 @@ public class LoginActivity extends BasicActivity {
     }
 
     private void proceedAfterCurrencySetup() {
-        // سيتم توجيه هذا المسار إلى OnboardingActivity في الخطوة A.2
-        goToMain();
+        Intent intent = new Intent(this, com.hpp.accountantpro.ui.onboarding.OnboardingActivity.class);
+        startActivity(intent);
+        finish();
     }
 
     private void setLoading(boolean loading) {

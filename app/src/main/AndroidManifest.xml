@@ -43,6 +43,9 @@
             android:name=".ui.partners.AddPartnerActivity"
             android:exported="false" />
         <activity
+            android:name=".ui.onboarding.OnboardingActivity"
+            android:exported="false" />
+        <activity
             android:name=".ui.auth.LoginActivity"
             android:exported="false" /> <!-- android:theme="@style/Theme.AccountantPro.NoActionBar" -->
         <!-- <intent-filter> -->

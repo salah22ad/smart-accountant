@@ -82,7 +82,7 @@ public class MainActivity extends BasicActivity {
 
         setupCustomDrawer();
         initFloatingToolbar(binding.mainCoordinator, binding.topBar.getRoot(), binding.bottomNav, binding.topBar.toolbar,
-                getString(R.string.app_name), R.drawable.ic_menu,
+                getToolbarShopTitle(), R.drawable.ic_menu,
                 v -> binding.drawerLayout.openDrawer(GravityCompat.START));
         setupBottomNavigation();
 
@@ -94,7 +94,9 @@ public class MainActivity extends BasicActivity {
         setupEnhancedDashboard();
         setupQuickActions();
         setupPrivacyAndNotifications();
+        setupDemoBanner();
         com.hpp.accountantpro.utils.CrashLogger.showPendingCrashIfAny(this);
+        com.hpp.accountantpro.utils.GuidedTourHelper.showIfNeeded(this);
     }
 
     @Override
@@ -229,6 +231,7 @@ public class MainActivity extends BasicActivity {
                 showThemePickerDialog();
                 return;
             case "ACT_LOGOUT":
+                try { com.google.firebase.auth.FirebaseAuth.getInstance().signOut(); } catch (Throwable ignored) {}
                 SessionManager.getInstance(this).logout();
                 startActivity(new Intent(this, LoginActivity.class));
                 finish();
@@ -612,6 +615,35 @@ public class MainActivity extends BasicActivity {
             }
             return false;
         });
+    }
+
+
+    private String getToolbarShopTitle() {
+        String shopName = prefsManager != null ? prefsManager.getString(PrefsManager.KEY_SHOP_NAME_AR, "").trim() : "";
+        return !shopName.isEmpty() ? shopName : getString(R.string.app_name);
+    }
+
+    private void setupDemoBanner() {
+        if (binding.content.cardDemoBanner == null) return;
+        boolean isDemo = prefsManager.getBoolean(PrefsManager.KEY_IS_DEMO_MODE, false);
+        binding.content.cardDemoBanner.setVisibility(isDemo ? View.VISIBLE : View.GONE);
+        if (binding.content.btnClearDemoData != null) {
+            binding.content.btnClearDemoData.setOnClickListener(v ->
+                    new MaterialAlertDialogBuilder(this)
+                            .setTitle(R.string.confirm_clear_demo_title)
+                            .setMessage(R.string.confirm_clear_demo_msg)
+                            .setPositiveButton(R.string.btn_clear_demo_data, (d, w) ->
+                                    java.util.concurrent.Executors.newSingleThreadExecutor().execute(() -> {
+                                        com.hpp.accountantpro.utils.DemoDataSeeder.clearDemoDataSync(this);
+                                        runOnUiThread(() -> {
+                                            binding.content.cardDemoBanner.setVisibility(View.GONE);
+                                            Toast.makeText(this, getString(R.string.msg_demo_cleared), Toast.LENGTH_LONG).show();
+                                            if (viewModel != null) viewModel.refreshCurrentFilter();
+                                        });
+                                    }))
+                            .setNegativeButton(R.string.cancel, null)
+                            .show());
+        }
     }
 
 }
