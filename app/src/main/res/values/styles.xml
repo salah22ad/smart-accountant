@@ -227,13 +227,9 @@
 
     <style name="Theme.AccountantPro.ExpressiveBottomSheet" parent="ThemeOverlay.Material3.BottomSheetDialog">
         <item name="bottomSheetStyle">@style/Widget.AccountantPro.ExpressiveBottomSheet</item>
-        <item name="android:windowIsFloating">false</item>
-        <item name="android:statusBarColor">@android:color/transparent</item>
-        <item name="android:navigationBarColor">@android:color/transparent</item>
-        <item name="android:windowSoftInputMode">adjustNothing|stateHidden</item>
+        <item name="android:windowSoftInputMode">adjustResize</item>
         <item name="android:fontFamily">@font/cairo</item>
         <item name="fontFamily">@font/cairo</item>
-        <item name="enableEdgeToEdge">true</item>
     </style>
 
     <style name="Widget.AccountantPro.ExpressiveBottomSheet" parent="Widget.Material3.BottomSheet.Modal">
