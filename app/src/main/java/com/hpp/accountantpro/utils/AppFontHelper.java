@@ -5,6 +5,7 @@ import android.app.Dialog;
 import android.content.Context;
 import android.graphics.Paint;
 import android.graphics.Typeface;
+import android.os.Build;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.TextPaint;
@@ -20,6 +21,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.res.ResourcesCompat;
 
+import com.google.android.material.textfield.TextInputLayout;
 import com.hpp.accountantpro.R;
 import com.hpp.accountantpro.ui.base.BasicActivity;
 
@@ -29,9 +31,9 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * مدير الخطوط الموحّد لتطبيق المحاسب الذكي:
- * يعتمد خط Cairo للغات التي يدعمها، وخط NotoSans (أو NotoSansCJK) لبقية اللغات تلقائياً
- * عبر جميع الشاشات والـ Fragments والـ BottomSheets والنوافذ الحوارية.
+ * مدير الخطوط الموحّد لتطبيق صافي برو (Safi Pro):
+ * يعتمد خط Cairo الأصلي بأوزانه الحقيقية (Regular 400 / Bold 700) للغات التي يدعمها،
+ * وخط NotoSans (أو NotoSansCJK) لبقية اللغات تلقائياً عبر جميع الشاشات والشيتات وحقول الإدخال.
  */
 public final class AppFontHelper {
 
@@ -46,7 +48,8 @@ public final class AppFontHelper {
             "zh", "ja", "ko"
     ));
 
-    private static volatile Typeface cachedCairo;
+    private static volatile Typeface cachedCairoRegular;
+    private static volatile Typeface cachedCairoBold;
     private static volatile Typeface cachedNotoSans;
     private static volatile Typeface cachedNotoCjk;
     private static volatile boolean cjkAssetChecked = false;
@@ -84,16 +87,20 @@ public final class AppFontHelper {
 
     @NonNull
     public static Typeface getAppTypeface(@NonNull Context context) {
+        return getAppTypeface(context, false);
+    }
+
+    @NonNull
+    public static Typeface getAppTypeface(@NonNull Context context, boolean bold) {
         String lang = resolveEffectiveLanguage(context);
 
         if (isCairoSupported(lang)) {
-            if (cachedCairo == null) {
-                try {
-                    cachedCairo = ResourcesCompat.getFont(context, R.font.cairo);
-                } catch (Exception ignored) {}
+            ensureCairoLoaded(context);
+            if (bold && cachedCairoBold != null) {
+                return cachedCairoBold;
             }
-            if (cachedCairo != null) {
-                return cachedCairo;
+            if (cachedCairoRegular != null) {
+                return cachedCairoRegular;
             }
         }
 
@@ -107,18 +114,42 @@ public final class AppFontHelper {
                 }
             }
             if (cachedNotoCjk != null) {
-                return cachedNotoCjk;
+                return bold ? Typeface.create(cachedNotoCjk, Typeface.BOLD) : cachedNotoCjk;
             }
         }
 
         if (cachedNotoSans == null) {
             try {
-                    cachedNotoSans = Typeface.createFromAsset(context.getAssets(), "NotoSans.ttf");
-                } catch (Exception ignored) {
-                    cachedNotoSans = null;
-                }
+                cachedNotoSans = Typeface.createFromAsset(context.getAssets(), "NotoSans.ttf");
+            } catch (Exception ignored) {
+                cachedNotoSans = null;
+            }
         }
-        return cachedNotoSans != null ? cachedNotoSans : Typeface.SANS_SERIF;
+        Typeface fallback = cachedNotoSans != null ? cachedNotoSans : Typeface.SANS_SERIF;
+        return bold ? Typeface.create(fallback, Typeface.BOLD) : fallback;
+    }
+
+    private static void ensureCairoLoaded(@NonNull Context context) {
+        if (cachedCairoRegular != null && cachedCairoBold != null) return;
+        synchronized (AppFontHelper.class) {
+            if (cachedCairoRegular == null) {
+                try {
+                    Typeface family = ResourcesCompat.getFont(context, R.font.cairo);
+                    if (family != null) {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                            cachedCairoRegular = Typeface.create(family, 400, false);
+                            cachedCairoBold = Typeface.create(family, 700, false);
+                        } else {
+                            cachedCairoRegular = family;
+                            cachedCairoBold = Typeface.create(family, Typeface.BOLD);
+                        }
+                    }
+                } catch (Exception ignored) {
+                    cachedCairoRegular = null;
+                    cachedCairoBold = null;
+                }
+            }
+        }
     }
 
     public static void applyFontToDialog(@NonNull Context context, @Nullable Dialog dialog) {
@@ -128,25 +159,39 @@ public final class AppFontHelper {
 
     public static void applyFontToViewTree(@NonNull Context context, @Nullable View root) {
         if (root == null) return;
-        Typeface baseTypeface = getAppTypeface(context);
-        applyRecursive(root, baseTypeface);
+        Typeface regular = getAppTypeface(context, false);
+        Typeface bold = getAppTypeface(context, true);
+        applyRecursive(root, regular, bold);
     }
 
     public static void applyFontToMenu(@NonNull Context context, @Nullable Menu menu) {
         if (menu == null) return;
-        Typeface typeface = getAppTypeface(context);
+        Typeface typeface = getAppTypeface(context, false);
         styleMenuRecursive(menu, typeface);
     }
 
-    private static void applyRecursive(@NonNull View view, @NonNull Typeface baseTypeface) {
+    private static void applyRecursive(@NonNull View view,
+                                       @NonNull Typeface regular,
+                                       @NonNull Typeface bold) {
         if ("exclude_global_font".equals(view.getTag())) {
             return;
+        }
+        if (view instanceof TextInputLayout) {
+            ((TextInputLayout) view).setTypeface(regular);
         }
         if (view instanceof TextView) {
             TextView tv = (TextView) view;
             Typeface existing = tv.getTypeface();
             int style = existing != null ? existing.getStyle() : Typeface.NORMAL;
-            tv.setTypeface(baseTypeface, style);
+            boolean isBold = (style & Typeface.BOLD) != 0;
+            boolean isItalic = (style & Typeface.ITALIC) != 0;
+            if (isBold && !isItalic) {
+                tv.setTypeface(bold);
+            } else if (!isBold && !isItalic) {
+                tv.setTypeface(regular);
+            } else {
+                tv.setTypeface(isBold ? bold : regular, style);
+            }
         }
         if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;
@@ -154,7 +199,7 @@ public final class AppFontHelper {
             for (int i = 0; i < count; i++) {
                 View child = group.getChildAt(i);
                 if (child != null) {
-                    applyRecursive(child, baseTypeface);
+                    applyRecursive(child, regular, bold);
                 }
             }
         }

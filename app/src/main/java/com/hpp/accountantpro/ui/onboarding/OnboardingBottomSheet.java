@@ -55,6 +55,7 @@ public class OnboardingBottomSheet extends ExpressiveBottomSheetDialogFragment {
     private String defaultCurCode;
     private String defaultCurSymbol;
 
+    private androidx.core.widget.NestedScrollView scrollOnboardingRoot;
     private TextView tvStepIndicator, btnTopAction, tvStepTitle, tvStepDesc;
     private View layoutStep1, layoutStep2, layoutStep3, layoutCustomCurrency, layoutFinalButtons;
     private EditText etBusinessName, etBusinessPhone, etCurrencyName, etCurrencyCode, etCurrencySymbol;
@@ -104,6 +105,7 @@ public class OnboardingBottomSheet extends ExpressiveBottomSheetDialogFragment {
     }
 
     private void bindViews(@NonNull View v) {
+        scrollOnboardingRoot = v.findViewById(R.id.scrollOnboardingRoot);
         tvStepIndicator = v.findViewById(R.id.tvStepIndicator);
         btnTopAction = v.findViewById(R.id.btnTopAction);
         tvStepTitle = v.findViewById(R.id.tvStepTitle);
@@ -120,6 +122,12 @@ public class OnboardingBottomSheet extends ExpressiveBottomSheetDialogFragment {
         etCurrencyName = v.findViewById(R.id.etCurrencyName);
         etCurrencyCode = v.findViewById(R.id.etCurrencyCode);
         etCurrencySymbol = v.findViewById(R.id.etCurrencySymbol);
+
+        // ضمان محاذاة حقل الهاتف والاسم حسب اتجاه اللغة (يمين في العربية ويسار في الإنجليزية)
+        etBusinessPhone.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        etBusinessPhone.setGravity(android.view.Gravity.CENTER_VERTICAL | android.view.Gravity.START);
+        etBusinessName.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        etBusinessName.setGravity(android.view.Gravity.CENTER_VERTICAL | android.view.Gravity.START);
 
         btnCurDefault = v.findViewById(R.id.btnCurDefault);
         btnCurUsd = v.findViewById(R.id.btnCurUsd);
@@ -297,6 +305,17 @@ public class OnboardingBottomSheet extends ExpressiveBottomSheetDialogFragment {
     }
 
     private void renderStep() {
+        if (currentStep != 1 && getView() != null) {
+            android.view.inputmethod.InputMethodManager imm =
+                    (android.view.inputmethod.InputMethodManager) requireContext().getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (imm != null) {
+                imm.hideSoftInputFromWindow(getView().getWindowToken(), 0);
+            }
+        }
+        if (scrollOnboardingRoot != null) {
+            scrollOnboardingRoot.scrollTo(0, 0);
+        }
+
         tvStepIndicator.setText(getString(R.string.onboarding_step_indicator, currentStep, 3));
         btnTopAction.setText(currentStep == 1 ? R.string.btn_skip : R.string.btn_previous);
 
