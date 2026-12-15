@@ -24,7 +24,7 @@ android {
     compileSdk = 36 // يدعم أحدث أندرويد (14/15)
 
     defaultConfig {
-        applicationId = "com.hpp.accountantpro"
+        applicationId = "com.hpp.safi.accounting"
         minSdk = 26 
         targetSdk = 36
         versionCode = 1
