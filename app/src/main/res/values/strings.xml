@@ -1013,4 +1013,13 @@ Invoice</string>
     <string name="gms_local_only_badge">● Local Mode</string>
     <string name="err_gms_update_needed">Google Play Services needs an update to sign in with Google</string>
     <string name="err_google_signin_cancelled">Google sign-in was cancelled</string>
+
+    <!-- Phase A.7: Onboarding 2-Currency Pills & 10 Business Activities -->
+    <string name="cur_pill_usd_label">US Dollar ($)</string>
+    <string name="onboarding_more_currencies_hint">You can add more currencies and manage exchange rates anytime from Settings.</string>
+    <string name="tpl_clothing">Clothing, Shoes &amp; Fashion</string>
+    <string name="tpl_pharmacy">Pharmacy &amp; Medical Supplies</string>
+    <string name="tpl_restaurant">Restaurant, Cafe &amp; Bakery</string>
+    <string name="tpl_cosmetics">Perfumes &amp; Cosmetics</string>
+    <string name="tpl_stationery">Bookstore &amp; Stationery</string>
 </resources>

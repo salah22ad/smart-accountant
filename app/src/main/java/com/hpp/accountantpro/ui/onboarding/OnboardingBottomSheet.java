@@ -23,8 +23,11 @@ import com.hpp.accountantpro.utils.PrefsManager;
 import java.util.concurrent.Executors;
 
 /**
- * معالج التهيئة الأول التفاعلي (3 خطوات) داخل BottomSheet حقيقي مطابق للرؤية البصرية
- * (openOnboarding في android_17_material_3_expressive.html) بدلاً من شاشة كاملة.
+ * معالج التهيئة الأول التفاعلي (3 خطوات) داخل BottomSheet حقيقي:
+ * - الخطوة 1: اسم النشاط + عملتان فقط (العملة الافتراضية/المكتشفة من الموقع أو «محلي» دائماً كمختارة افتراضياً + الدولار الأمريكي)،
+ *   مع تنبيه بإمكانية إضافة أي عملات أخرى لاحقاً من الإعدادات، وإمكانية إظهار وتعديل تفاصيل العملة بالبداية.
+ * - الخطوة 2: 10 أنشطة تجارية بأيقونات واضحة وقائمة قابلة للتمرير بسلاسة.
+ * - الخطوة 3: اختيار الوضع السهل للتاجر أو الوضع المحاسبي المتقدم + البدء أو استكشاف البيانات التجريبية.
  */
 public class OnboardingBottomSheet extends ExpressiveBottomSheetDialogFragment {
 
@@ -34,6 +37,11 @@ public class OnboardingBottomSheet extends ExpressiveBottomSheetDialogFragment {
 
     private static final String ARG_FORCE_CANCELABLE = "arg_cancelable";
 
+    private static final String[] TEMPLATE_CODES = {
+            "SUPERMARKET", "ELECTRONICS", "HARDWARE", "CLOTHING", "PHARMACY",
+            "RESTAURANT", "COSMETICS", "STATIONERY", "SERVICES", "GENERAL"
+    };
+
     private PrefsManager prefs;
     private OnOnboardingFinishedListener listener;
 
@@ -42,12 +50,17 @@ public class OnboardingBottomSheet extends ExpressiveBottomSheetDialogFragment {
     private int selectedMode = BasicActivity.MODE_SIMPLE;
     private int initialMode = BasicActivity.MODE_SIMPLE;
 
+    // العملة الافتراضية المحفوظة للخيار الأول (إما عملة البلد المكتشفة أو محلي)
+    private String defaultCurName;
+    private String defaultCurCode;
+    private String defaultCurSymbol;
+
     private TextView tvStepIndicator, btnTopAction, tvStepTitle, tvStepDesc;
     private View layoutStep1, layoutStep2, layoutStep3, layoutCustomCurrency, layoutFinalButtons;
     private EditText etBusinessName, etBusinessPhone, etCurrencyName, etCurrencyCode, etCurrencySymbol;
-    private TextView btnCurYer, btnCurSar, btnCurUsd, btnCurLocal, btnToggleCustomCurrency;
-    private View cardTplSupermarket, cardTplElectronics, cardTplHardware, cardTplServices, cardTplGeneral;
-    private ImageView ivCheckSupermarket, ivCheckElectronics, ivCheckHardware, ivCheckServices, ivCheckGeneral;
+    private TextView btnCurDefault, btnCurUsd, btnToggleCustomCurrency;
+    private View[] templateCards;
+    private ImageView[] templateChecks;
     private View cardModeSimple, cardModeAdvanced;
     private MaterialButton btnNextStep, btnExploreDemo, btnStartNow;
 
@@ -108,23 +121,35 @@ public class OnboardingBottomSheet extends ExpressiveBottomSheetDialogFragment {
         etCurrencyCode = v.findViewById(R.id.etCurrencyCode);
         etCurrencySymbol = v.findViewById(R.id.etCurrencySymbol);
 
-        btnCurYer = v.findViewById(R.id.btnCurYer);
-        btnCurSar = v.findViewById(R.id.btnCurSar);
+        btnCurDefault = v.findViewById(R.id.btnCurDefault);
         btnCurUsd = v.findViewById(R.id.btnCurUsd);
-        btnCurLocal = v.findViewById(R.id.btnCurLocal);
         btnToggleCustomCurrency = v.findViewById(R.id.btnToggleCustomCurrency);
 
-        cardTplSupermarket = v.findViewById(R.id.cardTplSupermarket);
-        cardTplElectronics = v.findViewById(R.id.cardTplElectronics);
-        cardTplHardware = v.findViewById(R.id.cardTplHardware);
-        cardTplServices = v.findViewById(R.id.cardTplServices);
-        cardTplGeneral = v.findViewById(R.id.cardTplGeneral);
+        templateCards = new View[]{
+                v.findViewById(R.id.cardTplSupermarket),
+                v.findViewById(R.id.cardTplElectronics),
+                v.findViewById(R.id.cardTplHardware),
+                v.findViewById(R.id.cardTplClothing),
+                v.findViewById(R.id.cardTplPharmacy),
+                v.findViewById(R.id.cardTplRestaurant),
+                v.findViewById(R.id.cardTplCosmetics),
+                v.findViewById(R.id.cardTplStationery),
+                v.findViewById(R.id.cardTplServices),
+                v.findViewById(R.id.cardTplGeneral)
+        };
 
-        ivCheckSupermarket = v.findViewById(R.id.ivCheckSupermarket);
-        ivCheckElectronics = v.findViewById(R.id.ivCheckElectronics);
-        ivCheckHardware = v.findViewById(R.id.ivCheckHardware);
-        ivCheckServices = v.findViewById(R.id.ivCheckServices);
-        ivCheckGeneral = v.findViewById(R.id.ivCheckGeneral);
+        templateChecks = new ImageView[]{
+                v.findViewById(R.id.ivCheckSupermarket),
+                v.findViewById(R.id.ivCheckElectronics),
+                v.findViewById(R.id.ivCheckHardware),
+                v.findViewById(R.id.ivCheckClothing),
+                v.findViewById(R.id.ivCheckPharmacy),
+                v.findViewById(R.id.ivCheckRestaurant),
+                v.findViewById(R.id.ivCheckCosmetics),
+                v.findViewById(R.id.ivCheckStationery),
+                v.findViewById(R.id.ivCheckServices),
+                v.findViewById(R.id.ivCheckGeneral)
+        };
 
         cardModeSimple = v.findViewById(R.id.cardModeSimple);
         cardModeAdvanced = v.findViewById(R.id.cardModeAdvanced);
@@ -141,36 +166,44 @@ public class OnboardingBottomSheet extends ExpressiveBottomSheetDialogFragment {
         String savedPhone = prefs.getString(PrefsManager.KEY_PHONE, "");
         if (!savedPhone.isEmpty()) etBusinessPhone.setText(savedPhone);
 
-        String curName = prefs.getString(PrefsManager.KEY_CURRENCY_NAME, getString(R.string.local_currency_name));
-        String curCode = prefs.getString(PrefsManager.KEY_CURRENCY_CODE, getString(R.string.local_currency_code));
-        String curSym = prefs.getString(PrefsManager.KEY_CURRENCY_SYMBOL, getString(R.string.local_currency_symbol));
+        CountryCurrencyResolver.CurrencySpec localFallback = CountryCurrencyResolver.getLocalFallbackSpec(requireContext());
+        String savedName = prefs.getString(PrefsManager.KEY_CURRENCY_NAME, "");
+        String savedCode = prefs.getString(PrefsManager.KEY_CURRENCY_CODE, "");
+        String savedSym = prefs.getString(PrefsManager.KEY_CURRENCY_SYMBOL, "");
 
-        etCurrencyName.setText(curName);
-        etCurrencyCode.setText(curCode);
-        etCurrencySymbol.setText(curSym);
+        boolean savedIsUsd = "USD".equalsIgnoreCase(savedCode) || "$".equals(savedSym);
 
-        if ("YER".equalsIgnoreCase(curCode) || "ر.ي".equals(curCode)) {
-            highlightCurrencyPill(btnCurYer);
-        } else if ("SAR".equalsIgnoreCase(curCode) || "ر.س".equals(curCode)) {
-            highlightCurrencyPill(btnCurSar);
-        } else if ("USD".equalsIgnoreCase(curCode) || "$".equals(curSym)) {
-            highlightCurrencyPill(btnCurUsd);
+        if (savedName.isEmpty() || savedIsUsd) {
+            defaultCurName = localFallback.getDisplayName(requireContext());
+            defaultCurCode = localFallback.getDisplayCode(requireContext());
+            defaultCurSymbol = localFallback.symbol;
+            btnCurDefault.setText(getString(R.string.cur_short_local));
         } else {
-            highlightCurrencyPill(btnCurLocal);
+            defaultCurName = savedName;
+            defaultCurCode = !savedCode.isEmpty() ? savedCode : savedName;
+            defaultCurSymbol = !savedSym.isEmpty() ? savedSym : defaultCurCode;
+            // إذا كانت العملة المكتشفة من الموقع غير «محلي» نعرض اسمها واضحاً في الكبسولة الأولى
+            boolean isLocalLiteral = defaultCurName.equalsIgnoreCase(getString(R.string.local_currency_name))
+                    || defaultCurName.equalsIgnoreCase("Local");
+            if (isLocalLiteral) {
+                btnCurDefault.setText(getString(R.string.cur_short_local));
+            } else {
+                btnCurDefault.setText(defaultCurName);
+            }
+        }
+
+        // الخيار الأول (العملة الافتراضية/عملة البلد/محلي) يكون مختاراً دائماً بالبداية
+        // إلا إذا كان المستخدم قد اختار الدولار صراحةً مسبقاً
+        if (savedIsUsd) {
+            applyUsdCurrency();
+        } else {
+            applyDefaultCurrency();
         }
     }
 
     private void setupStep1Listeners() {
-        btnCurYer.setOnClickListener(v -> applyPreset("YE", btnCurYer));
-        btnCurSar.setOnClickListener(v -> applyPreset("SA", btnCurSar));
-        btnCurUsd.setOnClickListener(v -> applyPreset("US", btnCurUsd));
-        btnCurLocal.setOnClickListener(v -> {
-            CountryCurrencyResolver.CurrencySpec local = CountryCurrencyResolver.getLocalFallbackSpec(requireContext());
-            etCurrencyName.setText(local.getDisplayName(requireContext()));
-            etCurrencyCode.setText(local.getDisplayCode(requireContext()));
-            etCurrencySymbol.setText(local.symbol);
-            highlightCurrencyPill(btnCurLocal);
-        });
+        btnCurDefault.setOnClickListener(v -> applyDefaultCurrency());
+        btnCurUsd.setOnClickListener(v -> applyUsdCurrency());
 
         btnToggleCustomCurrency.setOnClickListener(v -> {
             boolean show = layoutCustomCurrency.getVisibility() != View.VISIBLE;
@@ -178,16 +211,23 @@ public class OnboardingBottomSheet extends ExpressiveBottomSheetDialogFragment {
         });
     }
 
-    private void applyPreset(String iso, TextView pill) {
-        CountryCurrencyResolver.CurrencySpec spec = CountryCurrencyResolver.resolveByCountryIso(requireContext(), iso);
-        etCurrencyName.setText(spec.getDisplayName(requireContext()));
-        etCurrencyCode.setText(spec.getDisplayCode(requireContext()));
-        etCurrencySymbol.setText(spec.symbol);
-        highlightCurrencyPill(pill);
+    private void applyDefaultCurrency() {
+        etCurrencyName.setText(defaultCurName);
+        etCurrencyCode.setText(defaultCurCode);
+        etCurrencySymbol.setText(defaultCurSymbol);
+        highlightCurrencyPill(btnCurDefault);
+    }
+
+    private void applyUsdCurrency() {
+        CountryCurrencyResolver.CurrencySpec usd = CountryCurrencyResolver.resolveByCountryIso(requireContext(), "US");
+        etCurrencyName.setText(usd.getDisplayName(requireContext()));
+        etCurrencyCode.setText(usd.getDisplayCode(requireContext()));
+        etCurrencySymbol.setText(usd.symbol);
+        highlightCurrencyPill(btnCurUsd);
     }
 
     private void highlightCurrencyPill(TextView active) {
-        TextView[] pills = {btnCurYer, btnCurSar, btnCurUsd, btnCurLocal};
+        TextView[] pills = {btnCurDefault, btnCurUsd};
         int white = ContextCompat.getColor(requireContext(), android.R.color.white);
         int textNormal = ContextCompat.getColor(requireContext(), R.color.primary_text_color);
         for (TextView p : pills) {
@@ -198,23 +238,26 @@ public class OnboardingBottomSheet extends ExpressiveBottomSheetDialogFragment {
     }
 
     private void setupStep2Listeners() {
-        cardTplSupermarket.setOnClickListener(v -> selectTemplate("SUPERMARKET"));
-        cardTplElectronics.setOnClickListener(v -> selectTemplate("ELECTRONICS"));
-        cardTplHardware.setOnClickListener(v -> selectTemplate("HARDWARE"));
-        cardTplServices.setOnClickListener(v -> selectTemplate("SERVICES"));
-        cardTplGeneral.setOnClickListener(v -> selectTemplate("GENERAL"));
+        for (int i = 0; i < TEMPLATE_CODES.length; i++) {
+            final String code = TEMPLATE_CODES[i];
+            templateCards[i].setOnClickListener(v -> selectTemplate(code));
+        }
         selectTemplate(selectedTemplate);
     }
 
     private void selectTemplate(String code) {
         selectedTemplate = code;
-        View[] cards = {cardTplSupermarket, cardTplElectronics, cardTplHardware, cardTplServices, cardTplGeneral};
-        ImageView[] checks = {ivCheckSupermarket, ivCheckElectronics, ivCheckHardware, ivCheckServices, ivCheckGeneral};
-        String[] codes = {"SUPERMARKET", "ELECTRONICS", "HARDWARE", "SERVICES", "GENERAL"};
-        for (int i = 0; i < codes.length; i++) {
-            boolean sel = codes[i].equals(code);
-            cards[i].setBackgroundResource(sel ? R.drawable.bg_option_card_selected : R.drawable.bg_option_card_normal);
-            checks[i].setVisibility(sel ? View.VISIBLE : View.INVISIBLE);
+        boolean matched = false;
+        for (int i = 0; i < TEMPLATE_CODES.length; i++) {
+            boolean sel = TEMPLATE_CODES[i].equals(code);
+            if (sel) matched = true;
+            templateCards[i].setBackgroundResource(sel ? R.drawable.bg_option_card_selected : R.drawable.bg_option_card_normal);
+            templateChecks[i].setVisibility(sel ? View.VISIBLE : View.INVISIBLE);
+        }
+        if (!matched && templateCards.length > 0) {
+            selectedTemplate = TEMPLATE_CODES[0];
+            templateCards[0].setBackgroundResource(R.drawable.bg_option_card_selected);
+            templateChecks[0].setVisibility(View.VISIBLE);
         }
     }
 

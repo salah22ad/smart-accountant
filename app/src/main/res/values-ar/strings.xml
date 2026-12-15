@@ -1011,4 +1011,13 @@
     <string name="gms_local_only_badge">● وضع محلي</string>
     <string name="err_gms_update_needed">يلزم تحديث خدمات Google Play لتسجيل الدخول بحساب جوجل</string>
     <string name="err_google_signin_cancelled">تم إلغاء تسجيل الدخول عبر جوجل</string>
+
+    <!-- Phase A.7: Onboarding 2-Currency Pills & 10 Business Activities -->
+    <string name="cur_pill_usd_label">دولار أمريكي ($)</string>
+    <string name="onboarding_more_currencies_hint">يمكنك إضافة أي عملات أخرى وتعديل أسعار الصرف لاحقاً من الإعدادات.</string>
+    <string name="tpl_clothing">ملابس وأحذية وإكسسوارات</string>
+    <string name="tpl_pharmacy">صيدلية ومستلزمات طبية</string>
+    <string name="tpl_restaurant">مطعم وكافيه ومخبز</string>
+    <string name="tpl_cosmetics">عطور ومستحضرات تجميل</string>
+    <string name="tpl_stationery">مكتبة وقرطاسية</string>
 </resources>
