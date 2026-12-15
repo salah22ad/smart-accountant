@@ -10,7 +10,7 @@
 | :--- | :--- |
 | **اسم التطبيق المعتمد (Brand)** | **صافي برو** (`Safi Pro`) |
 | **عنوان المتاجر (ASO Title)** | `صافي برو: محاسبة ومخزون وكاشير` / `Safi Pro: POS, Stock & Accounting` |
-| **معرّف الحزمة (`applicationId`)** | **الحالي:** `com.hpp.accountantpro` ← **المعتمد للتحويل:** `com.hpp.safi.accounting` *(بانتظار رفع ملف `google-services.json` المحدّث من Firebase Console لحماية CI)* |
+| **معرّف الحزمة (`applicationId`)** | **`com.hpp.safi.accounting`** *(مُفعّل ومربوط بمشروع Firebase `safi-hpp` عبر `app/google-services.json`)* |
 | **المستودع الرسمي** | `https://github.com/salah22ad/smart-accountant` |
 | **الفرع الرئيسي** | `main` |
 | **لغة البرمجة و SDK** | Java 11، `minSdk = 26`، `compileSdk = 36`، `targetSdk = 36` |
@@ -20,8 +20,8 @@
 | **الخدمات السحابية و GMS** | Firebase BOM `33.14.0` (`auth`, `firestore`, `database`, `messaging`, `crashlytics`) + `play-services-auth:21.3.0` + `play-services-location:21.3.0` + `play-services-code-scanner:16.1.0` (كلها محمية عبر `GmsHelper`) |
 | **مخطط Cloud Firestore (Auth)** | • `users/{uid}`: للحسابات المسجلة (Google / Email) — `uid`, `fullName`, `email`, `authProvider`, `appVersion`, `createdAt`, `lastLoginAt`, `device{deviceId, deviceName, deviceModel, manufacturer, androidVersion, sdkInt, createdAt, lastSeenAt}`<br>• `guests/{deviceId}`: مستند وحيد فقط للضيوف (بدون أي مجموعات فرعية أو أخرى) — `deviceId`, `appVersion`, `createdAt`, `lastSeenAt`, `device{...}` |
 | **الرسوم البيانية والوسائط** | `MPAndroidChart:v3.1.0`, `Glide:4.16.0`, `Gson:2.10.1`, `WorkManager:2.11.0` |
-| **نظام التصميم والتجربة** | **Android 17 Material 3 Expressive (`1.13.0`)** + فلسفة **Sheet-First UX** + شاشة الدخول **المقترح 1 (الهيبة المصرفية العائمة)** + دعم كامل لـ `Edge-to-Edge` |
-| **اللغات والخطوط** | العربية (`values-ar/strings.xml`) والإنجليزية (`values/strings.xml`) بتطابق تام (**`962 / 962`** مفتاح)، خط `Cairo` (`res/font/cairo.ttf`) + `NotoSans.ttf` في `assets/` فقط عبر `AppFontHelper` |
+| **نظام التصميم والتجربة** | **Android 17 Material 3 Expressive (`1.13.0`)** + فلسفة **Sheet-First UX** + شاشة الدخول **المقترح 1 (الهيبة المصرفية العائمة)** + دعم كامل لـ `Edge-to-Edge` وحركة لوحة المفاتيح IME بدون قص |
+| **اللغات والخطوط** | العربية (`values-ar/strings.xml`) والإنجليزية (`values/strings.xml`) بتطابق تام (**`962 / 962`** مفتاح)، خط **Cairo الأصلي متعدد الأوزان** (`res/font/cairo.xml` + `cairo_variable.ttf`) + `NotoSans.ttf` في `assets/` فقط عبر `AppFontHelper` و`SmartAccountantApp` |
 
 ---
 
@@ -57,7 +57,7 @@
 | المرحلة | النطاق | الحالة | الكوميتات المرتبطة |
 | :--- | :--- | :---: | :--- |
 | **النواة الأساسية (Pre-A)** | محرك القيد المزدوج `AccountingEngine`، قاعدة Room v3، المبيعات/المشتريات متعددة التبويبات، دليل الحسابات، التقارير والطباعة الحرارية/PDF | ✅ مكتملة | حتى `8e63fd2` |
-| **المرحلة A (مُعاد بناؤها + تنقيحات التجربة)** | أساس الشيتات التعبيرية، الدوك والقائمة العائمان، هوية «صافي برو»، شاشة الدخول (المقترح 1) + Google Sign-In و Firestore (`users`/`guests` + خريطة الجهاز)، معالج التهيئة (عملتان + 10 أنشطة)، إدارة الموظفين RBAC، وشيت المساعدة | ✅ مكتملة | `1d16e2c` ← `5b6c63e` |
+| **المرحلة A (مُعاد بناؤها + تنقيحات التجربة)** | أساس الشيتات التعبيرية، الدوك والقائمة العائمان، هوية «صافي برو» وحزمة `com.hpp.safi.accounting`، شاشة الدخول (المقترح 1) + Google Sign-In و Firestore، معالج التهيئة، إصلاح لوحة المفاتيح IME وخط Cairo الأصلي | ✅ مكتملة | `1d16e2c` ← `e6f9a93` |
 | **المرحلة B** | استكمال الدورة المالية اليومية (شيت سند قبض/صرف سريع، شيت مصروف تشغيلي سريع، شيت مرتجعات المبيعات والمشتريات، التحويل بين الصناديق، العملات وأسعار الصرف، وتحسين POS بوضع الشبكة السريعة وتفعيل قيود `InvoiceSettings`) | 🔜 المرحلة التالية | — |
 | **المرحلة C** | الرقابة والجرد وتحصيل الديون (شيت إغلاق الوردية `Z-Report`، جرد وتسوية المخزون وتنبيهات الصلاحية، شيت متابعة الديون وتذكير واتساب) | ⏳ قادمة | — |
 | **المرحلة D** | الأمان والاستمرارية وحواجز المنع المحاسبي (النسخ الاحتياطي محلي + Google Drive عبر WorkManager، حواجز منع الحذف وتجاوز رصيد الصندوق، إقفال السنة المالية) | ⏳ قادمة | — |
@@ -186,20 +186,38 @@
     - إضافة بطاقة تنبيه واضحة أسفل العملتين (*«يمكنك إضافة أي عملات أخرى وتعديل أسعار الصرف لاحقاً من الإعدادات»*) مع الإبقاء على زر إظهار وتعديل تفاصيل العملة بالبداية.
   - **الخطوة 2 (الأنشطة التجارية):** توسعة الأنشطة التجارية من 5 إلى **10 أنشطة تجارية** داخل `NestedScrollView` مضبوط الارتفاع (`340dp`) ليبقى زر «التالي» مثبتاً وواضحاً: سوبرماركت وبقالة، جوالات وإلكترونيات، قطع غيار ومواد بناء، ملابس وأحذية وإكسسوارات، صيدلية ومستلزمات طبية، مطعم وكافيه ومخبز، عطور ومستحضرات تجميل، مكتبة وقرطاسية، خدمات وصيانة وورش، وتجارة عامة وجملة — مع إنشاء 7 أيقونات متجهة جديدة (`ic_build`, `ic_checkroom`, `ic_medical_services`, `ic_restaurant`, `ic_spa`, `ic_menu_book`, `ic_storefront`).
 - **التحقق:** `processDebugResources` (AAPT2) + `compileDebugJavaWithJavac` — **BUILD SUCCESSFUL** | تطابق النصوص: **`962 / 962`** | تدقيق الموارد الكامل: **0 مراجع مفقودة** | `signingConfigs` سليم | `NotoSans.ttf` في `assets/` فقط.
+- **نتيجة CI على GitHub Actions:** `Build Signed APK & AAB` — Run `#49601547159` — **SUCCESS** (4m 3s).
 
 ---
 
-## 6. ملاحظة تحويل معرّف الحزمة إلى `com.hpp.safi.accounting` (Firebase Action Required)
-
-للحفاظ على استمرار نجاح البناء السحابي (GitHub Actions) وعدم فشل مهمة `:app:processReleaseGoogleServices`، تم الإبقاء مؤقتاً على `applicationId = "com.hpp.accountantpro"` لأن ملف [`app/google-services.json`](app/google-services.json) الحالي يحتوي فقط على `com.hpp.accountantpro` ضمن مشروع Firebase `smart-accountant-hpp`.
-بمجرد تنفيذ الخطوات التالية وإرسال ملف `google-services.json` الجديد سيتم قلب `applicationId` إلى `com.hpp.safi.accounting` في كوميت واحد نظيف:
-1. الدخول إلى Firebase Console ← مشروع `smart-accountant-hpp` ← إضافة تطبيق Android جديد بالمعرّف `com.hpp.safi.accounting` وإضافة بصمتي **SHA-1** و **SHA-256** لمفتاح التوقيع.
-2. التأكد من تفعيل **Authentication (Google + Email/Password)** وتفعيل قاعدة **Cloud Firestore** في نفس المشروع.
-3. تنزيل ملف `google-services.json` المحدّث وإرفاقه لتحديثه وقلب `applicationId`.
+#### 9. الخطوة `A.8` — اعتماد `google-services.json` الجديد وتحويل معرّف الحزمة إلى `com.hpp.safi.accounting`
+- **الكوميت:** `8aa3c75`
+- **التاريخ:** `2026-12-15 20:10:54 UTC` (`23:10 +03:00`)
+- **رسالة الكوميت:** `chore(config): update google-services.json & switch applicationId to com.hpp.safi.accounting`
+- **ما تم معالجته وتطويره:**
+  - تحديث [`app/google-services.json`](app/google-services.json) بالملف الرسمي لمشروع Firebase الجديد (`safi-hpp`، معرّف الحزمة `com.hpp.safi.accounting`، مع OAuth Clients للـ Android والـ Web Client ID).
+  - قلب `applicationId` في [`app/build.gradle.kts`](app/build.gradle.kts) إلى **`com.hpp.safi.accounting`** مع الإبقاء التام على `signingConfigs` وتعليق `sed` دون أي تعديل، والتحقق من أن جميع `FileProvider` في [`AndroidManifest.xml`](app/src/main/AndroidManifest.xml) والـ Java تعتمد ديناميكياً على `${applicationId}.provider` و`getPackageName()`.
+- **التحقق:** `:app:processDebugGoogleServices` — **BUILD SUCCESSFUL**.
 
 ---
 
-## 7. نقطة الانطلاق التالية (Next Up — Phase B)
+#### 10. الخطوة `A.9` — إصلاح طبقة لوحة المفاتيح IME في الشيتات + حقل الهاتف RTL/LTR + استبدال ملف `cairo.ttf` التالف بخط Cairo الأصلي
+- **الكوميت:** `e6f9a93`
+- **التاريخ:** `2026-12-15 20:14:31 UTC` (`23:14 +03:00`)
+- **رسالة الكوميت:** `fix(phase-a.9): fix BottomSheet IME keyboard overlay, RTL phone placement & replace corrupted cairo.ttf with authentic Cairo font`
+- **ما تم معالجته وتطويره:**
+  - **1. حل جذر اختفاء خط Cairo بالكامل:** تبيّن بالفحص الثنائي أن الملف القديم `app/src/main/res/font/cairo.ttf` كان صفحة HTML من GitHub بحجم 297KB وليس ملف خط TrueType حقيقي، مما جعل `ResourcesCompat.getFont` يفشل بصمت ويعود لخط النظام!
+    - تم حذف الملف التالف واستبداله بخط **Cairo** الأصلي الرسمي من Google Fonts (`app/src/main/res/font/cairo_variable.ttf` بصيغة `TrueType Font data`) مع عائلة [`res/font/cairo.xml`](app/src/main/res/font/cairo.xml) بأوزان حقيقية (`400`, `500`, `600`, `700`, `800`).
+    - ترقية [`AppFontHelper.java`](app/src/main/java/com/hpp/accountantpro/utils/AppFontHelper.java) لتحميل وزني Regular (`400`) وBold (`700`) الحقيقيين وتطبيق الخط أيضاً على `TextInputLayout`، وإضافة `ActivityLifecycleCallbacks` في [`SmartAccountantApp.java`](app/src/main/java/com/hpp/accountantpro/SmartAccountantApp.java) وربط `@font/cairo` مباشرة في ثيم الشيتات `Theme.AccountantPro.ExpressiveBottomSheet` في [`styles.xml`](app/src/main/res/values/styles.xml).
+  - **2. حل جذر تغطية الشيت بطبقة بيضاء فوق لوحة المفاتيح (IME):** كان الجمع بين `SOFT_INPUT_ADJUST_RESIZE` وحشو `ime.bottom` الداخلي داخل `expressiveSheetRoot` يضاعف ارتفاع لوحة المفاتيح كمساحة بيضاء صماء تقص الحقول!
+    - تم ضبط [`ExpressiveBottomSheetDialogFragment.java`](app/src/main/java/com/hpp/accountantpro/ui/base/ExpressiveBottomSheetDialogFragment.java) وثيم الشيت على `WindowCompat.setDecorFitsSystemWindows(window, false)` + `SOFT_INPUT_ADJUST_NOTHING`، ورفع `design_bottom_sheet` بهامش خارجي (`bottomMargin = imeBottom`) مع ضبط `behavior.setMaxHeight(availableHeight)` وتطبيق حشو شريط التنقل فقط عند إغلاق لوحة المفاتيح.
+    - تغليف [`sheet_onboarding.xml`](app/src/main/res/layout/sheet_onboarding.xml) و[`sheet_email_auth.xml`](app/src/main/res/layout/sheet_email_auth.xml) و[`sheet_reset_password.xml`](app/src/main/res/layout/sheet_reset_password.xml) داخل `NestedScrollView` واحد لضمان التمرير السلس فوق لوحة المفاتيح في كل الأجهزة.
+  - **3. ترتيب حقل الهاتف ومحاذاة RTL/LTR في معالج التهيئة:** نقل `etBusinessPhone` من القسم المخفي للعملات ليظهر مباشرة أسفل حقل اسم الشركة في الخطوة 1 من [`sheet_onboarding.xml`](app/src/main/res/layout/sheet_onboarding.xml)، وفرض `android:gravity="center_vertical|start"` و`android:textAlignment="viewStart"` و`android:textDirection="locale"` (وبرمجياً في [`OnboardingBottomSheet.java`](app/src/main/java/com/hpp/accountantpro/ui/onboarding/OnboardingBottomSheet.java)) ليتبع العربية (يمين) والإنجليزية (يسار) بدقة، مع إغلاق لوحة المفاتيح وإرجاع التمرير للأعلى عند الانتقال بين الخطوات.
+- **التحقق:** `processDebugResources` (AAPT2) + `compileDebugJavaWithJavac` — **BUILD SUCCESSFUL** | تطابق النصوص: **`962 / 962`** | `cairo_variable.ttf` TrueType magic bytes `\x00\x01\x00\x00` | `NotoSans.ttf` في `assets/` فقط | `signingConfigs` سليم.
+
+---
+
+## 6. نقطة الانطلاق التالية (Next Up — Phase B)
 
 عند بدء **المرحلة B — استكمال الدورة المالية اليومية (Sheet-First)**، سيتم تقسيمها إلى كوميتات منفصلة وموثقة هنا:
 1. **`Phase B.1` — الشيتات المالية السريعة من الرئيسية (`QuickVoucherBottomSheet` + `QuickExpenseBottomSheet`):** ربط بطاقتي «سند قبض/صرف» و«مصروف سريع» في الداشبورد بشيتات ترحّل قيداً مزدوجاً حقيقياً عبر `AccountingEngine` وتحدّث السيولة والنشاطات لحظياً (مطابقة لـ `openVoucherSheet` و`openExpenseSheet` في الرؤية).
