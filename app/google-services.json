@@ -12,7 +12,20 @@
           "package_name": "com.hpp.safi.accounting"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "764534466617-eff4d0bjrl822bf219sfflri7274tbtp.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.hpp.safi.accounting",
+            "certificate_hash": "1f94f6dd5c3b4b97f075b2fec1c1c98a4119ee40"
+          }
+        },
+        {
+          "client_id": "764534466617-q20b0j82i5pp5bdqmdp4fqpejl51ski6.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyBCyaiwzBfZFEZ-Y2DXqtGyYn_-iibDwxE"
@@ -20,7 +33,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "764534466617-q20b0j82i5pp5bdqmdp4fqpejl51ski6.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }
