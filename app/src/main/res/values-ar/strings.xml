@@ -991,4 +991,10 @@
     <!-- Phase A.3: Staff RBAC Sheets -->
     <string name="audit_log_sheet_subtitle">السجل الزمني لعمليات وحركات الموظف</string>
     <string name="user_editor_sheet_subtitle">إعداد بيانات الموظف والضوابط التشغيلية و26 صلاحية تفصيلية</string>
+
+    <!-- Phase A.4: Interactive Help & Confirmation Sheets -->
+    <string name="confirm">تأكيد</string>
+    <string name="help_offline_guide_badge">دليل تفاعلي بدون إنترنت • جاهز للمرحلة E</string>
+    <string name="help_screen_id_label">معرّف الشاشة: %s</string>
+    <string name="btn_replay_tour">إعادة الجولة</string>
 </resources>

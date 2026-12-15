@@ -4,16 +4,18 @@ import android.app.Activity;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.fragment.app.FragmentActivity;
 
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.hpp.accountantpro.R;
+import com.hpp.accountantpro.ui.common.ScreenHelpBottomSheet;
 
 /**
  * نقطة الربط المركزية لنظام المساعدة التفاعلية (Animated HTML Guides).
- * يربط كل شاشة بمعرّفها الفريد (screenKey) لتشغيل صفحة HTML التفاعلية المطابقة لها
- * فور الانتهاء من التطوير والتصميمات النهائية لجميع الشاشات.
+ * يفتح ScreenHelpBottomSheet تعبيراً عن كل شاشة بمعرّفها الفريد (screenKey)
+ * تمهيداً لربط صفحات assets/help/*.html التفاعلية في المرحلة النهائية (Phase E).
  */
 public class ScreenHelpHelper {
+
+    private static final String TAG_SCREEN_HELP = "sheet_screen_help";
 
     public static void showHelpForScreen(@NonNull Activity activity, @NonNull String screenKey, @Nullable CharSequence screenTitle) {
         if (activity.isFinishing()) return;
@@ -21,11 +23,13 @@ public class ScreenHelpHelper {
                 ? screenTitle.toString()
                 : screenKey;
 
-        new MaterialAlertDialogBuilder(activity)
-                .setTitle(R.string.help_interactive_title)
-                .setIcon(R.drawable.ic_help_interactive)
-                .setMessage(activity.getString(R.string.help_interactive_placeholder_msg, displayTitle))
-                .setPositiveButton(R.string.close, null)
-                .show();
+        if (activity instanceof FragmentActivity) {
+            FragmentActivity fa = (FragmentActivity) activity;
+            if (fa.isDestroyed() || fa.getSupportFragmentManager().findFragmentByTag(TAG_SCREEN_HELP) != null) {
+                return;
+            }
+            ScreenHelpBottomSheet.newInstance(screenKey, displayTitle)
+                    .show(fa.getSupportFragmentManager(), TAG_SCREEN_HELP);
+        }
     }
 }

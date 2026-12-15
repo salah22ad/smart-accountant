@@ -8,7 +8,6 @@ import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 import androidx.core.view.GravityCompat;
 import androidx.lifecycle.ViewModelProvider;
@@ -22,7 +21,6 @@ import com.github.mikephil.charting.data.BarData;
 import com.github.mikephil.charting.data.BarDataSet;
 import com.github.mikephil.charting.data.BarEntry;
 import com.github.mikephil.charting.formatter.IndexAxisValueFormatter;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.hpp.accountantpro.R;
 import com.hpp.accountantpro.data.entities.AppNotification;
 import com.hpp.accountantpro.data.entities.User;
@@ -660,21 +658,24 @@ public class MainActivity extends BasicActivity {
         boolean isDemo = prefsManager.getBoolean(PrefsManager.KEY_IS_DEMO_MODE, false);
         binding.content.cardDemoBanner.setVisibility(isDemo ? View.VISIBLE : View.GONE);
         binding.content.btnClearDemoData.setOnClickListener(v -> {
-            AlertDialog dialog = new MaterialAlertDialogBuilder(this)
-                    .setTitle(R.string.confirm_clear_demo_title)
-                    .setMessage(R.string.confirm_clear_demo_msg)
-                    .setPositiveButton(R.string.btn_clear_demo_data, (d, w) ->
-                            Executors.newSingleThreadExecutor().execute(() -> {
-                                DemoDataSeeder.clearDemoDataSync(this);
-                                runOnUiThread(() -> {
-                                    binding.content.cardDemoBanner.setVisibility(View.GONE);
-                                    Toast.makeText(this, getString(R.string.msg_demo_cleared), Toast.LENGTH_LONG).show();
-                                    if (viewModel != null) viewModel.refreshCurrentFilter();
-                                });
-                            }))
-                    .setNegativeButton(R.string.cancel, null)
-                    .show();
-            AppFontHelper.applyFontToDialog(this, dialog);
+            com.hpp.accountantpro.ui.common.ConfirmActionBottomSheet sheet =
+                    com.hpp.accountantpro.ui.common.ConfirmActionBottomSheet.newInstance(
+                            getString(R.string.confirm_clear_demo_title),
+                            getString(R.string.confirm_clear_demo_msg),
+                            getString(R.string.btn_clear_demo_data),
+                            R.drawable.ic_delete,
+                            true
+                    );
+            sheet.setOnConfirmListener(() ->
+                    Executors.newSingleThreadExecutor().execute(() -> {
+                        DemoDataSeeder.clearDemoDataSync(this);
+                        runOnUiThread(() -> {
+                            binding.content.cardDemoBanner.setVisibility(View.GONE);
+                            Toast.makeText(this, getString(R.string.msg_demo_cleared), Toast.LENGTH_LONG).show();
+                            if (viewModel != null) viewModel.refreshCurrentFilter();
+                        });
+                    }));
+            sheet.show(getSupportFragmentManager(), "sheet_clear_demo");
         });
     }
 }

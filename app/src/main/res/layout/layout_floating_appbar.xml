@@ -10,7 +10,7 @@
     android:layout_marginTop="8dp"
     android:layout_marginBottom="4dp"
     app:cardBackgroundColor="@color/floating_bar_bg"
-    app:cardCornerRadius="18dp"
+    app:cardCornerRadius="22dp"
     app:cardElevation="4dp"
     app:strokeColor="@color/floating_bar_stroke"
     app:strokeWidth="1dp">
