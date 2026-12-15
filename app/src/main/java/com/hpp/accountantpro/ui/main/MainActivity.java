@@ -35,7 +35,7 @@ import com.hpp.accountantpro.ui.inventory.AddProductActivity;
 import com.hpp.accountantpro.ui.inventory.ProductListActivity;
 import com.hpp.accountantpro.ui.main.nav.ExpandableDrawerAdapter;
 import com.hpp.accountantpro.ui.main.nav.NavMenuItem;
-import com.hpp.accountantpro.ui.onboarding.OnboardingActivity;
+import com.hpp.accountantpro.ui.onboarding.OnboardingBottomSheet;
 import com.hpp.accountantpro.ui.partners.PartnersListActivity;
 import com.hpp.accountantpro.ui.purchases.PurchasesActivity;
 import com.hpp.accountantpro.ui.reports.ReportsActivity;
@@ -59,6 +59,9 @@ import java.util.Locale;
 import java.util.concurrent.Executors;
 
 public class MainActivity extends BasicActivity {
+
+    public static final String EXTRA_SHOW_ONBOARDING = "extra_show_onboarding";
+    private static final String TAG_ONBOARDING_SHEET = "sheet_onboarding";
 
     private ActivityMainBinding binding;
     private MainViewModel viewModel;
@@ -106,7 +109,14 @@ public class MainActivity extends BasicActivity {
         setupDemoBanner();
 
         CrashLogger.showPendingCrashIfAny(this);
-        GuidedTourHelper.showIfNeeded(this);
+
+        boolean needsOnboarding = !prefsManager.getBoolean(PrefsManager.KEY_ONBOARDING_DONE, false)
+                || getIntent().getBooleanExtra(EXTRA_SHOW_ONBOARDING, false);
+        if (needsOnboarding && savedInstanceState == null) {
+            showOnboardingSheet(false);
+        } else {
+            GuidedTourHelper.showIfNeeded(this);
+        }
     }
 
     @Override
@@ -285,8 +295,8 @@ public class MainActivity extends BasicActivity {
                 intent = new Intent(this, UsersActivity.class);
                 break;
             case "ACT_ONBOARDING":
-                intent = new Intent(this, OnboardingActivity.class);
-                break;
+                showOnboardingSheet(true);
+                return;
             case "ACT_LANGUAGE":
                 showLanguagePickerDialog();
                 return;
@@ -303,6 +313,29 @@ public class MainActivity extends BasicActivity {
                 return;
         }
         if (intent != null) startActivity(intent);
+    }
+
+    private void showOnboardingSheet(boolean cancelable) {
+        if (getSupportFragmentManager().findFragmentByTag(TAG_ONBOARDING_SHEET) != null) return;
+        OnboardingBottomSheet sheet = OnboardingBottomSheet.newInstance(cancelable);
+        sheet.setOnOnboardingFinishedListener((demoSeeded, modeChanged) -> {
+            if (isFinishing() || isDestroyed()) return;
+            if (modeChanged) {
+                recreate();
+                return;
+            }
+            binding.tvTopShopTitle.setText(getToolbarShopTitle());
+            binding.navHeader.tvHeaderName.setText(getToolbarShopTitle());
+            binding.tvTopModeSubtitle.setText(isAdvancedMode(this)
+                    ? R.string.mode_advanced_badge : R.string.mode_simple_badge);
+            updateHeroCardDisplay();
+            setupDemoBanner();
+            if (viewModel != null) {
+                viewModel.refreshCurrentFilter();
+            }
+            GuidedTourHelper.showIfNeeded(this);
+        });
+        sheet.show(getSupportFragmentManager(), TAG_ONBOARDING_SHEET);
     }
 
     private void setupDashboard() {

@@ -447,7 +447,9 @@ public class LoginActivity extends BasicActivity {
     }
 
     private void proceedAfterCurrencySetup() {
-        Intent intent = new Intent(this, com.hpp.accountantpro.ui.onboarding.OnboardingActivity.class);
+        Intent intent = new Intent(this, MainActivity.class);
+        intent.putExtra(MainActivity.EXTRA_SHOW_ONBOARDING, true);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         startActivity(intent);
         finish();
     }
