@@ -177,12 +177,17 @@
     <!-- أنماط Bottom Navigation -->
     <!-- ========================================= -->
 
+    <style name="Widget.AccountantPro.BottomNav.Indicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+        <item name="android:color">@color/colorSecondaryContainer</item>
+    </style>
+
     <style name="Widget.AccountantPro.BottomNavigationView" parent="Widget.Material3.BottomNavigationView">
         <item name="labelVisibilityMode">labeled</item>
         <item name="itemIconTint">@color/bottom_nav_item_color</item>
         <item name="itemTextColor">@color/bottom_nav_item_color</item>
+        <item name="itemActiveIndicatorStyle">@style/Widget.AccountantPro.BottomNav.Indicator</item>
         <item name="android:background">?attr/colorSurface</item>
-        <item name="elevation">8dp</item>
+        <item name="elevation">6dp</item>
     </style>
 
     <!-- ========================================= -->

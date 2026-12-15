@@ -134,12 +134,23 @@ public class LoginActivity extends BasicActivity {
     }
 
     private void setupModeSwitcher() {
-        binding.chipGroupAuthMode.setOnCheckedStateChangeListener((group, checkedIds) -> {
-            if (checkedIds.isEmpty()) return;
-            boolean isEmployee = checkedIds.get(0) == R.id.chipEmployeeMode;
-            binding.cardOwnerAuth.setVisibility(isEmployee ? View.GONE : View.VISIBLE);
-            binding.cardEmployeeAuth.setVisibility(isEmployee ? View.VISIBLE : View.GONE);
-        });
+        applyAuthTabSelection(false);
+        binding.btnTabOwner.setOnClickListener(v -> applyAuthTabSelection(false));
+        binding.btnTabEmployee.setOnClickListener(v -> applyAuthTabSelection(true));
+    }
+
+    private void applyAuthTabSelection(boolean isEmployee) {
+        binding.cardOwnerAuth.setVisibility(isEmployee ? View.GONE : View.VISIBLE);
+        binding.cardEmployeeAuth.setVisibility(isEmployee ? View.VISIBLE : View.GONE);
+
+        int white = ContextCompat.getColor(this, android.R.color.white);
+        int muted = ContextCompat.getColor(this, R.color.secondary_text_color);
+
+        binding.btnTabOwner.setBackgroundResource(isEmployee ? android.R.color.transparent : R.drawable.bg_currency_pill_selected);
+        binding.btnTabOwner.setTextColor(isEmployee ? muted : white);
+
+        binding.btnTabEmployee.setBackgroundResource(isEmployee ? R.drawable.bg_currency_pill_selected : android.R.color.transparent);
+        binding.btnTabEmployee.setTextColor(isEmployee ? white : muted);
     }
 
     private void setupOwnerAuthListeners() {

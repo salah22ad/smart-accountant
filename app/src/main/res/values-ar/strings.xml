@@ -935,4 +935,24 @@
 
     <!-- Added by Global Resource Audit Fix -->
     <string name="role_template">قالب الدور الوظيفي</string>
+
+    <!-- Added in UI Overhaul Batch 1 (Vision Expressive Design) -->
+    <string name="onboarding_step1_short_title">أهلاً بك في المحاسب الذكي</string>
+    <string name="onboarding_step1_short_desc">جهّز متجرك في 30 ثانية بدون أي تعقيد</string>
+    <string name="onboarding_step2_short_title">اختر نوع نشاطك التجاري</string>
+    <string name="onboarding_step3_short_title">اختر أسلوب الواجهة المفضل</string>
+    <string name="onboarding_step3_short_desc">يمكنك التبديل بينهما في أي وقت من القائمة الجانبية</string>
+    <string name="label_business_name">اسم النشاط أو المتجر</string>
+    <string name="label_base_currency">العملة الأساسية</string>
+    <string name="btn_custom_currency_details">تخصيص تفاصيل العملة (الاسم / الرمز)</string>
+    <string name="btn_start_now">ابدأ الآن</string>
+    <string name="btn_explore_demo">استكشف ببيانات تجريبية</string>
+    <string name="mode_simple_short_desc">بيع وشراء ومخزون وأرباح بدون مصطلحات محاسبية معقدة</string>
+    <string name="mode_advanced_short_desc">يُظهر ميزان المراجعة ودفتر اليومية والقيد العكسي ودليل الحسابات</string>
+    <string name="btn_skip">تخطي</string>
+    <string name="cur_short_yer">ر.ي</string>
+    <string name="cur_short_sar">ر.س</string>
+    <string name="cur_short_usd">$</string>
+    <string name="cur_short_local">محلي</string>
+    <string name="tour_step_badge">جولة %1$d من %2$d</string>
 </resources>

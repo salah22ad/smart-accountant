@@ -1,57 +1,85 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- ألوان العلامة في الوضع الداكن (تباين مريح للعين) -->
-    <color name="primary_color">#4DB6AC</color>
-    <color name="primary_light_color">#1B3A34</color>
-    <color name="primary_dark_color">#004A35</color>
-    <color name="colorPrimary">#4DB6AC</color>
-    <color name="colorPrimaryDark">#004A35</color>
-    <color name="colorPrimaryLight">#1B3A34</color>
-    <color name="colorOnPrimary">#00251C</color>
+    <!-- الهوية الزمردية للوضع الداكن OLED -->
+    <color name="primary_color">#10B981</color>
+    <color name="primary_light_color">#123026</color>
+    <color name="primary_dark_color">#004D38</color>
+    <color name="primary_gradient_start">#065F46</color>
+    <color name="primary_gradient_end">#022C22</color>
 
-    <!-- خلفيات وأسطح الوضع الداكن -->
-    <color name="background_color">#111413</color>
-    <color name="surface_color">#1B201E</color>
-    <color name="colorBackground">#111413</color>
-    <color name="colorSurface">#1B201E</color>
-    <color name="colorOnSurface">#E6ECEA</color>
-    <color name="colorOnBackground">#E6ECEA</color>
+    <color name="colorPrimary">#10B981</color>
+    <color name="colorPrimaryDark">#047857</color>
+    <color name="colorPrimaryLight">#123026</color>
+    <color name="colorOnPrimary">#032219</color>
+    <color name="colorPrimaryContainer">#103529</color>
+    <color name="colorOnPrimaryContainer">#A7F3D0</color>
 
-    <!-- النصوص والفواصل -->
-    <color name="primary_text_color">#E6ECEA</color>
-    <color name="secondary_text_color">#9FA9A6</color>
-    <color name="textSecondary">#9FA9A6</color>
-    <color name="textDisabled">#6B7572</color>
-    <color name="navigation_item_color">#D8E2DF</color>
-    <color name="tab_unselected_color">#9FA9A6</color>
-    <color name="divider_color">#2A312F</color>
+    <color name="colorSecondary">#10B981</color>
+    <color name="colorOnSecondary">#032219</color>
+    <color name="colorSecondaryContainer">#103529</color>
+    <color name="colorOnSecondaryContainer">#A7F3D0</color>
 
-    <!-- الكارد العائم والبطاقات -->
-    <color name="floating_bar_bg">#1E2523</color>
-    <color name="floating_bar_stroke">#2E3A37</color>
-    <color name="card_surface_bg">#1B201E</color>
-    <color name="card_stroke_color">#2A3330</color>
-    <color name="table_header_bg">#222A27</color>
-    <color name="soft_highlight_bg">#163029</color>
-    <color name="cartItemBackground">#1B201E</color>
-    <color name="cartItemSelected">#1A2E3B</color>
-    <color name="rippleColor">#33FFFFFF</color>
+    <color name="colorTertiary">#F59E0B</color>
+    <color name="colorOnTertiary">#291800</color>
+    <color name="colorTertiaryContainer">#3A2708</color>
+    <color name="colorOnTertiaryContainer">#FDE68A</color>
 
-    <!-- ألوان دلالية متوافقة مع الخلفيات الداكنة -->
-    <color name="icon_sales">#66BB6A</color>
-    <color name="icon_purchases">#64B5F6</color>
-    <color name="icon_inventory">#FFB74D</color>
-    <color name="icon_finance">#4DB6AC</color>
-    <color name="icon_accounts">#4DD0E1</color>
-    <color name="icon_partners">#B39DDB</color>
-    <color name="icon_reports">#64B5F6</color>
-    <color name="icon_settings">#90A4AE</color>
-    <color name="icon_users">#9FA8DA</color>
-    <color name="icon_print">#4FC3F7</color>
-    <color name="icon_language">#4DB6AC</color>
-    <color name="icon_theme">#FFD54F</color>
-    <color name="icon_danger">#EF5350</color>
-    <color name="icon_success">#66BB6A</color>
-    <color name="icon_warning">#FFA726</color>
-    <color name="icon_info">#4FC3F7</color>
+    <color name="background_color">#0B100E</color>
+    <color name="surface_color">#141C19</color>
+    <color name="colorBackground">#0B100E</color>
+    <color name="colorSurface">#141C19</color>
+    <color name="colorSurfaceVariant">#1B2622</color>
+    <color name="colorSurfaceContainerLow">#111816</color>
+    <color name="colorSurfaceContainer">#16201D</color>
+    <color name="colorSurfaceContainerHigh">#1D2A26</color>
+    <color name="colorOnSurface">#ECF3F0</color>
+    <color name="colorOnSurfaceVariant">#93A59E</color>
+    <color name="colorOnBackground">#ECF3F0</color>
+    <color name="colorOutline">#33463F</color>
+    <color name="colorOutlineVariant">#22302B</color>
+
+    <color name="primary_text_color">#ECF3F0</color>
+    <color name="secondary_text_color">#93A59E</color>
+    <color name="textSecondary">#93A59E</color>
+    <color name="textDisabled">#64756F</color>
+    <color name="navigation_item_color">#DCE8E3</color>
+    <color name="tab_unselected_color">#93A59E</color>
+    <color name="divider_color">#222F2A</color>
+
+    <color name="floating_bar_bg">#16201C</color>
+    <color name="floating_bar_stroke">#24342E</color>
+    <color name="card_surface_bg">#141C19</color>
+    <color name="card_stroke_color">#22302B</color>
+    <color name="table_header_bg">#1B2622</color>
+    <color name="soft_highlight_bg">#103529</color>
+    <color name="input_fill_soft">#1A2420</color>
+    <color name="cartItemBackground">#141C19</color>
+    <color name="cartItemSelected">#103529</color>
+    <color name="rippleColor">#2610B981</color>
+
+    <!-- حاويات باستيل للوضع الداكن -->
+    <color name="pastel_emerald_bg">#103529</color>
+    <color name="pastel_amber_bg">#36260B</color>
+    <color name="pastel_indigo_bg">#1E2547</color>
+    <color name="pastel_rose_bg">#3B181C</color>
+    <color name="pastel_teal_bg">#0F3331</color>
+    <color name="pastel_slate_bg">#1E282C</color>
+
+    <!-- ألوان أيقونات متوافقة مع الوضع الداكن -->
+    <color name="icon_sales">#34D399</color>
+    <color name="icon_purchases">#FBBF24</color>
+    <color name="icon_inventory">#2DD4BF</color>
+    <color name="icon_finance">#F87171</color>
+    <color name="icon_accounts">#818CF8</color>
+    <color name="icon_partners">#818CF8</color>
+    <color name="icon_reports">#60A5FA</color>
+    <color name="icon_settings">#94A3B8</color>
+    <color name="icon_users">#818CF8</color>
+    <color name="icon_print">#38BDF8</color>
+    <color name="icon_language">#34D399</color>
+    <color name="icon_theme">#FBBF24</color>
+    <color name="icon_danger">#F87171</color>
+    <color name="icon_success">#34D399</color>
+    <color name="icon_warning">#FBBF24</color>
+    <color name="icon_info">#38BDF8</color>
 </resources>

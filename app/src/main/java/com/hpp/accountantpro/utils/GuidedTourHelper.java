@@ -1,13 +1,21 @@
 package com.hpp.accountantpro.utils;
 
 import android.app.Activity;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.widget.ImageView;
+import android.widget.TextView;
 
+import androidx.appcompat.app.AlertDialog;
+
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.hpp.accountantpro.R;
 
 /**
- * جولة تعريفية تفاعلية خفيفة من 5 خطوات تظهر مرة واحدة فقط عند أول وصول للرئيسية،
- * وتتضمن التعريف بأيقونة المساعدة التفاعلية الموجودة أعلى كل شاشة.
+ * جولة تعريفية تعبيرية (Material 3 Expressive) من 5 خطوات مطابقة لهوية الرؤية الزمردية.
  */
 public class GuidedTourHelper {
 
@@ -45,24 +53,44 @@ public class GuidedTourHelper {
 
         boolean isLast = (step == titles.length - 1);
 
-        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(activity)
-                .setTitle(titles[step])
-                .setMessage(messages[step])
-                .setIcon(icons[step])
-                .setCancelable(false)
-                .setPositiveButton(isLast ? R.string.btn_finish_tour : R.string.btn_next, (d, w) -> {
-                    if (isLast) {
-                        prefs.saveBoolean(PrefsManager.KEY_TOUR_DONE, true);
-                    } else {
-                        showStep(activity, prefs, step + 1);
-                    }
-                });
+        View view = LayoutInflater.from(activity).inflate(R.layout.dialog_guided_tour, null);
+        TextView tvBadge = view.findViewById(R.id.tvTourBadge);
+        ImageView ivIcon = view.findViewById(R.id.ivTourIcon);
+        TextView tvTitle = view.findViewById(R.id.tvTourTitle);
+        TextView tvMsg = view.findViewById(R.id.tvTourMessage);
+        MaterialButton btnSkip = view.findViewById(R.id.btnTourSkip);
+        MaterialButton btnNext = view.findViewById(R.id.btnTourNext);
 
-        if (!isLast) {
-            builder.setNegativeButton(R.string.btn_skip_tour, (d, w) ->
-                    prefs.saveBoolean(PrefsManager.KEY_TOUR_DONE, true));
+        tvBadge.setText(activity.getString(R.string.tour_step_badge, step + 1, titles.length));
+        ivIcon.setImageResource(icons[step]);
+        tvTitle.setText(titles[step]);
+        tvMsg.setText(messages[step]);
+        btnNext.setText(isLast ? R.string.btn_finish_tour : R.string.btn_next);
+        btnSkip.setVisibility(isLast ? View.GONE : View.VISIBLE);
+
+        AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
+                .setView(view)
+                .setCancelable(false)
+                .create();
+
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         }
 
-        builder.show();
+        btnSkip.setOnClickListener(v -> {
+            prefs.saveBoolean(PrefsManager.KEY_TOUR_DONE, true);
+            dialog.dismiss();
+        });
+
+        btnNext.setOnClickListener(v -> {
+            dialog.dismiss();
+            if (isLast) {
+                prefs.saveBoolean(PrefsManager.KEY_TOUR_DONE, true);
+            } else {
+                showStep(activity, prefs, step + 1);
+            }
+        });
+
+        dialog.show();
     }
 }

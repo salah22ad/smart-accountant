@@ -3,7 +3,11 @@ package com.hpp.accountantpro.ui.onboarding;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
+import android.widget.ImageView;
+import android.widget.TextView;
 import android.widget.Toast;
+
+import androidx.core.content.ContextCompat;
 
 import com.hpp.accountantpro.R;
 import com.hpp.accountantpro.databinding.ActivityOnboardingBinding;
@@ -20,6 +24,8 @@ public class OnboardingActivity extends BasicActivity {
     private ActivityOnboardingBinding binding;
     private PrefsManager prefs;
     private int currentStep = 1;
+    private String selectedTemplate = "SUPERMARKET";
+    private int selectedMode = MODE_SIMPLE;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -31,7 +37,10 @@ public class OnboardingActivity extends BasicActivity {
         prefs = PrefsManager.getInstance(this);
 
         prefillDetectedValues();
-        setupPresetsAndListeners();
+        setupStep1Listeners();
+        setupStep2Listeners();
+        setupStep3Listeners();
+        setupFooterListeners();
         renderStep();
     }
 
@@ -52,88 +61,151 @@ public class OnboardingActivity extends BasicActivity {
         binding.etCurrencyName.setText(curName);
         binding.etCurrencyCode.setText(curCode);
         binding.etCurrencySymbol.setText(curSym);
+
+        if ("YER".equalsIgnoreCase(curCode) || "ر.ي".equals(curCode)) {
+            highlightCurrencyPill(binding.btnCurYer);
+        } else if ("SAR".equalsIgnoreCase(curCode) || "ر.س".equals(curCode)) {
+            highlightCurrencyPill(binding.btnCurSar);
+        } else if ("USD".equalsIgnoreCase(curCode) || "$".equals(curSym)) {
+            highlightCurrencyPill(binding.btnCurUsd);
+        } else {
+            highlightCurrencyPill(binding.btnCurLocal);
+        }
     }
 
-    private void setupPresetsAndListeners() {
+    private void setupStep1Listeners() {
         binding.btnChangeLang.setOnClickListener(v -> showLanguagePickerDialog());
 
-        binding.chipCurYer.setOnClickListener(v -> applyPreset("YE"));
-        binding.chipCurSar.setOnClickListener(v -> applyPreset("SA"));
-        binding.chipCurUsd.setOnClickListener(v -> applyPreset("US"));
-        binding.chipCurLocal.setOnClickListener(v -> {
+        binding.btnCurYer.setOnClickListener(v -> applyPreset("YE", binding.btnCurYer));
+        binding.btnCurSar.setOnClickListener(v -> applyPreset("SA", binding.btnCurSar));
+        binding.btnCurUsd.setOnClickListener(v -> applyPreset("US", binding.btnCurUsd));
+        binding.btnCurLocal.setOnClickListener(v -> {
             CountryCurrencyResolver.CurrencySpec local = CountryCurrencyResolver.getLocalFallbackSpec(this);
             binding.etCurrencyName.setText(local.getDisplayName(this));
             binding.etCurrencyCode.setText(local.getDisplayCode(this));
             binding.etCurrencySymbol.setText(local.symbol);
+            highlightCurrencyPill(binding.btnCurLocal);
         });
 
-        binding.btnPrevStep.setOnClickListener(v -> {
-            if (currentStep > 1) {
+        binding.btnToggleCustomCurrency.setOnClickListener(v -> {
+            boolean show = binding.layoutCustomCurrency.getVisibility() != View.VISIBLE;
+            binding.layoutCustomCurrency.setVisibility(show ? View.VISIBLE : View.GONE);
+        });
+    }
+
+    private void applyPreset(String iso, TextView pill) {
+        CountryCurrencyResolver.CurrencySpec spec = CountryCurrencyResolver.resolveByCountryIso(this, iso);
+        binding.etCurrencyName.setText(spec.getDisplayName(this));
+        binding.etCurrencyCode.setText(spec.getDisplayCode(this));
+        binding.etCurrencySymbol.setText(spec.symbol);
+        highlightCurrencyPill(pill);
+    }
+
+    private void highlightCurrencyPill(TextView active) {
+        TextView[] pills = {binding.btnCurYer, binding.btnCurSar, binding.btnCurUsd, binding.btnCurLocal};
+        int white = ContextCompat.getColor(this, android.R.color.white);
+        int textNormal = ContextCompat.getColor(this, R.color.primary_text_color);
+        for (TextView p : pills) {
+            boolean sel = (p == active);
+            p.setBackgroundResource(sel ? R.drawable.bg_currency_pill_selected : R.drawable.bg_currency_pill_normal);
+            p.setTextColor(sel ? white : textNormal);
+        }
+    }
+
+    private void setupStep2Listeners() {
+        binding.cardTplSupermarket.setOnClickListener(v -> selectTemplate("SUPERMARKET"));
+        binding.cardTplElectronics.setOnClickListener(v -> selectTemplate("ELECTRONICS"));
+        binding.cardTplHardware.setOnClickListener(v -> selectTemplate("HARDWARE"));
+        binding.cardTplServices.setOnClickListener(v -> selectTemplate("SERVICES"));
+        binding.cardTplGeneral.setOnClickListener(v -> selectTemplate("GENERAL"));
+        selectTemplate(selectedTemplate);
+    }
+
+    private void selectTemplate(String code) {
+        selectedTemplate = code;
+        View[] cards = {
+                binding.cardTplSupermarket,
+                binding.cardTplElectronics,
+                binding.cardTplHardware,
+                binding.cardTplServices,
+                binding.cardTplGeneral
+        };
+        ImageView[] checks = {
+                binding.ivCheckSupermarket,
+                binding.ivCheckElectronics,
+                binding.ivCheckHardware,
+                binding.ivCheckServices,
+                binding.ivCheckGeneral
+        };
+        String[] codes = {"SUPERMARKET", "ELECTRONICS", "HARDWARE", "SERVICES", "GENERAL"};
+        for (int i = 0; i < codes.length; i++) {
+            boolean sel = codes[i].equals(code);
+            cards[i].setBackgroundResource(sel ? R.drawable.bg_option_card_selected : R.drawable.bg_option_card_normal);
+            checks[i].setVisibility(sel ? View.VISIBLE : View.INVISIBLE);
+        }
+    }
+
+    private void setupStep3Listeners() {
+        binding.cardModeSimple.setOnClickListener(v -> selectMode(MODE_SIMPLE));
+        binding.cardModeAdvanced.setOnClickListener(v -> selectMode(MODE_ADVANCED));
+        selectMode(selectedMode);
+    }
+
+    private void selectMode(int mode) {
+        selectedMode = mode;
+        binding.cardModeSimple.setBackgroundResource(
+                mode == MODE_SIMPLE ? R.drawable.bg_option_card_selected : R.drawable.bg_option_card_normal);
+        binding.cardModeAdvanced.setBackgroundResource(
+                mode == MODE_ADVANCED ? R.drawable.bg_option_card_selected : R.drawable.bg_option_card_normal);
+    }
+
+    private void setupFooterListeners() {
+        binding.btnTopAction.setOnClickListener(v -> {
+            if (currentStep == 1) {
+                finishOnboarding(false);
+            } else {
                 currentStep--;
                 renderStep();
             }
         });
 
         binding.btnNextStep.setOnClickListener(v -> {
-            if (currentStep == 1) {
-                if (!validateStep1()) return;
-                currentStep = 2;
+            if (currentStep < 3) {
+                currentStep++;
                 renderStep();
-            } else if (currentStep == 2) {
-                currentStep = 3;
-                renderStep();
-            } else {
-                finishOnboarding();
             }
         });
-    }
 
-    private void applyPreset(String iso) {
-        CountryCurrencyResolver.CurrencySpec spec = CountryCurrencyResolver.resolveByCountryIso(this, iso);
-        binding.etCurrencyName.setText(spec.getDisplayName(this));
-        binding.etCurrencyCode.setText(spec.getDisplayCode(this));
-        binding.etCurrencySymbol.setText(spec.symbol);
-    }
-
-    private boolean validateStep1() {
-        String shopName = binding.etBusinessName.getText() != null ? binding.etBusinessName.getText().toString().trim() : "";
-        if (shopName.isEmpty()) {
-            binding.etBusinessName.setText(getString(R.string.app_name));
-        }
-        String curName = binding.etCurrencyName.getText() != null ? binding.etCurrencyName.getText().toString().trim() : "";
-        if (curName.isEmpty()) {
-            binding.etCurrencyName.setText(getString(R.string.local_currency_name));
-        }
-        return true;
+        binding.btnStartNow.setOnClickListener(v -> finishOnboarding(false));
+        binding.btnExploreDemo.setOnClickListener(v -> finishOnboarding(true));
     }
 
     private void renderStep() {
-        binding.progressSteps.setProgress(currentStep);
         binding.tvStepIndicator.setText(getString(R.string.onboarding_step_indicator, currentStep, 3));
+        binding.btnTopAction.setText(currentStep == 1 ? R.string.btn_skip : R.string.btn_previous);
 
         binding.layoutStep1.setVisibility(currentStep == 1 ? View.VISIBLE : View.GONE);
         binding.layoutStep2.setVisibility(currentStep == 2 ? View.VISIBLE : View.GONE);
         binding.layoutStep3.setVisibility(currentStep == 3 ? View.VISIBLE : View.GONE);
 
-        binding.btnPrevStep.setVisibility(currentStep > 1 ? View.VISIBLE : View.GONE);
+        binding.btnNextStep.setVisibility(currentStep < 3 ? View.VISIBLE : View.GONE);
+        binding.layoutFinalButtons.setVisibility(currentStep == 3 ? View.VISIBLE : View.GONE);
 
         if (currentStep == 1) {
-            binding.tvStepTitle.setText(R.string.onboarding_step1_title);
-            binding.tvStepDesc.setText(R.string.onboarding_step1_desc);
-            binding.btnNextStep.setText(R.string.btn_next);
+            binding.tvStepTitle.setText(R.string.onboarding_step1_short_title);
+            binding.tvStepDesc.setText(R.string.onboarding_step1_short_desc);
         } else if (currentStep == 2) {
-            binding.tvStepTitle.setText(R.string.onboarding_step2_title);
+            binding.tvStepTitle.setText(R.string.onboarding_step2_short_title);
             binding.tvStepDesc.setText(R.string.onboarding_step2_desc);
-            binding.btnNextStep.setText(R.string.btn_next);
         } else {
-            binding.tvStepTitle.setText(R.string.onboarding_step3_title);
-            binding.tvStepDesc.setText(R.string.onboarding_step3_desc);
-            binding.btnNextStep.setText(R.string.btn_finish_start);
+            binding.tvStepTitle.setText(R.string.onboarding_step3_short_title);
+            binding.tvStepDesc.setText(R.string.onboarding_step3_short_desc);
         }
     }
 
-    private void finishOnboarding() {
-        binding.btnNextStep.setEnabled(false);
+    private void finishOnboarding(boolean loadDemo) {
+        binding.btnStartNow.setEnabled(false);
+        binding.btnExploreDemo.setEnabled(false);
 
         String shopName = binding.etBusinessName.getText() != null ? binding.etBusinessName.getText().toString().trim() : "";
         if (shopName.isEmpty()) shopName = getString(R.string.app_name);
@@ -147,15 +219,11 @@ public class OnboardingActivity extends BasicActivity {
         if (curCode.isEmpty()) curCode = curName;
         if (curSym.isEmpty()) curSym = curCode;
 
-        String template = resolveSelectedTemplate();
-        int expMode = binding.rbModeAdvanced.isChecked() ? MODE_ADVANCED : MODE_SIMPLE;
-        boolean loadDemo = binding.swDemoData.isChecked();
-
         prefs.saveString(PrefsManager.KEY_SHOP_NAME_AR, shopName);
         prefs.saveString(PrefsManager.KEY_SHOP_NAME_EN, shopName);
         if (!phone.isEmpty()) prefs.saveString(PrefsManager.KEY_PHONE, phone);
-        prefs.saveString(PrefsManager.KEY_BUSINESS_TEMPLATE, template);
-        prefs.saveInt(PrefsManager.KEY_EXPERIENCE_MODE, expMode);
+        prefs.saveString(PrefsManager.KEY_BUSINESS_TEMPLATE, selectedTemplate);
+        prefs.saveInt(PrefsManager.KEY_EXPERIENCE_MODE, selectedMode);
         prefs.saveBoolean(PrefsManager.KEY_ONBOARDING_DONE, true);
 
         final CountryCurrencyResolver.CurrencySpec finalSpec =
@@ -176,14 +244,5 @@ public class OnboardingActivity extends BasicActivity {
                 finish();
             });
         });
-    }
-
-    private String resolveSelectedTemplate() {
-        int checked = binding.rgBusinessTemplate.getCheckedRadioButtonId();
-        if (checked == R.id.rbTplElectronics) return "ELECTRONICS";
-        if (checked == R.id.rbTplHardware) return "HARDWARE";
-        if (checked == R.id.rbTplServices) return "SERVICES";
-        if (checked == R.id.rbTplGeneral) return "GENERAL";
-        return "SUPERMARKET";
     }
 }

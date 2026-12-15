@@ -935,4 +935,24 @@
 
     <!-- Added by Global Resource Audit Fix -->
     <string name="role_template">Job Role Template</string>
+
+    <!-- Added in UI Overhaul Batch 1 (Vision Expressive Design) -->
+    <string name="onboarding_step1_short_title">Welcome to Smart Accountant</string>
+    <string name="onboarding_step1_short_desc">Set up your store in 30 seconds with zero complexity</string>
+    <string name="onboarding_step2_short_title">Choose Your Business Type</string>
+    <string name="onboarding_step3_short_title">Choose Your Preferred Interface</string>
+    <string name="onboarding_step3_short_desc">You can switch anytime from the side menu</string>
+    <string name="label_business_name">Business or Store Name</string>
+    <string name="label_base_currency">Base Currency</string>
+    <string name="btn_custom_currency_details">Customize currency name &amp; symbol</string>
+    <string name="btn_start_now">Start Now</string>
+    <string name="btn_explore_demo">Explore Demo Data</string>
+    <string name="mode_simple_short_desc">Sales, purchases, stock &amp; profits without complex accounting terms</string>
+    <string name="mode_advanced_short_desc">Shows Trial Balance, Journal Entries, Reversals &amp; Chart of Accounts</string>
+    <string name="btn_skip">Skip</string>
+    <string name="cur_short_yer">YER</string>
+    <string name="cur_short_sar">SAR</string>
+    <string name="cur_short_usd">$</string>
+    <string name="cur_short_local">Local</string>
+    <string name="tour_step_badge">Step %1$d of %2$d</string>
 </resources>
