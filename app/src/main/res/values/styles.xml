@@ -213,7 +213,9 @@
 
     <style name="Theme.AccountantPro.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
         <item name="shapeAppearanceOverlay">@style/ShapeAppearance.AccountantPro.LargeComponent</item>
-        <item name="colorSurface">?attr/colorSurface</item>
+        <item name="colorSurface">@color/colorSurface</item>
+        <item name="android:fontFamily">@font/cairo</item>
+        <item name="fontFamily">@font/cairo</item>
     </style>
 
     <style name="Theme.AccountantPro.BottomSheet" parent="ThemeOverlay.Material3.BottomSheetDialog">

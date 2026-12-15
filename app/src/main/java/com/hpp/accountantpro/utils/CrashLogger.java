@@ -3,6 +3,7 @@ package com.hpp.accountantpro.utils;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.util.Log;
 import android.widget.Toast;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -17,10 +18,11 @@ import java.util.Locale;
 
 /**
  * مسجّل أعطال داخلي يلتقط أي استثناء غير معالج ويحفظ الـ Stack Trace الكامل
- * ويعرضه عند إعادة فتح التطبيق مع زر نسخ مباشر للتشخيص الدقيق.
+ * ويعرضه عند إعادة فتح التطبيق بأمان تام (دون أن يتسبب أبداً في حلقة انهيار).
  */
 public class CrashLogger {
 
+    private static final String TAG = "CrashLogger";
     private static final String CRASH_FILE_NAME = "last_crash_trace.txt";
 
     public static void install(Context context) {
@@ -31,10 +33,10 @@ public class CrashLogger {
             try {
                 StringWriter sw = new StringWriter();
                 PrintWriter pw = new PrintWriter(sw);
-                pw.println("=== SMART ACCOUNTANT CRASH REPORT ===");
+                pw.println("=== SAFI PRO CRASH REPORT ===");
                 pw.println("Time   : " + new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(new Date()));
                 pw.println("Thread : " + thread.getName());
-                pw.println("-------------------------------------");
+                pw.println("-----------------------------");
                 throwable.printStackTrace(pw);
                 pw.flush();
                 saveCrashText(appCtx, sw.toString());
@@ -58,6 +60,7 @@ public class CrashLogger {
     }
 
     public static void showPendingCrashIfAny(Context activityContext) {
+        if (activityContext == null) return;
         File f = getCrashFile(activityContext);
         if (!f.exists() || f.length() == 0) return;
 
@@ -68,24 +71,30 @@ public class CrashLogger {
                 sb.append(line).append("\n");
             }
         } catch (Exception e) {
+            //noinspection ResultOfMethodCallIgnored
+            f.delete();
             return;
         }
-        final String trace = sb.toString();
-        // حذف الملف بعد قراءته حتى لا يتكرر ظهوره
+        // حذف الملف فوراً قبل أي عملية UI لمنع تكرار أو حلقة انهيار نهائياً
         //noinspection ResultOfMethodCallIgnored
         f.delete();
 
-        new MaterialAlertDialogBuilder(activityContext)
-                .setTitle("Crash Report (Debug)")
-                .setMessage(trace.length() > 3500 ? trace.substring(0, 3500) : trace)
-                .setPositiveButton("Copy", (d, w) -> {
-                    ClipboardManager cm = (ClipboardManager) activityContext.getSystemService(Context.CLIPBOARD_SERVICE);
-                    if (cm != null) {
-                        cm.setPrimaryClip(ClipData.newPlainText("CrashTrace", trace));
-                        Toast.makeText(activityContext, "Copied", Toast.LENGTH_SHORT).show();
-                    }
-                })
-                .setNegativeButton("Close", null)
-                .show();
+        final String trace = sb.toString();
+        try {
+            new MaterialAlertDialogBuilder(activityContext)
+                    .setTitle("Crash Report")
+                    .setMessage(trace.length() > 3500 ? trace.substring(0, 3500) : trace)
+                    .setPositiveButton("Copy", (d, w) -> {
+                        ClipboardManager cm = (ClipboardManager) activityContext.getSystemService(Context.CLIPBOARD_SERVICE);
+                        if (cm != null) {
+                            cm.setPrimaryClip(ClipData.newPlainText("CrashTrace", trace));
+                            Toast.makeText(activityContext, "Copied", Toast.LENGTH_SHORT).show();
+                        }
+                    })
+                    .setNegativeButton("Close", null)
+                    .show();
+        } catch (Throwable t) {
+            Log.e(TAG, "Unable to show crash report dialog safely", t);
+        }
     }
 }
