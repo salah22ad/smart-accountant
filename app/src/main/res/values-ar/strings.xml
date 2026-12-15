@@ -932,4 +932,7 @@
     <string name="help_interactive_placeholder_msg">سيتم تفعيل الدليل التفاعلي المتحرك (HTML) لشاشة «%s» فور اكتمال التصميمات النهائية، ليشرح لك خطوات الإضافة والتعديل والحفظ والتمرير مباشرة داخل التطبيق بدون الحاجة لفيديوهات خارجية.</string>
     <string name="tour_help_title">المساعدة التفاعلية داخل كل شاشة (4/5)</string>
     <string name="tour_help_msg">اضغط على أيقونة المساعدة (?) أعلى أي شاشة لتشغيل شرح تفاعلي متحرك مطابق لنفس الشاشة يوضح لك خطوات العمل عملياً دون الحاجة لفيديوهات خارجية.</string>
+
+    <!-- Added by Global Resource Audit Fix -->
+    <string name="role_template">قالب الدور الوظيفي</string>
 </resources>

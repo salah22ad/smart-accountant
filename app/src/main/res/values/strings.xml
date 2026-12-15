@@ -932,4 +932,7 @@
     <string name="help_interactive_placeholder_msg">The animated interactive HTML guide for \"%s\" will be enabled once final designs are completed, walking you through every action directly inside the app without needing external videos.</string>
     <string name="tour_help_title">Built-In Interactive Help (4/5)</string>
     <string name="tour_help_msg">Tap the (?) help icon at the top of any screen to launch an interactive animated guide matching that exact screen—no external videos or manuals needed.</string>
+
+    <!-- Added by Global Resource Audit Fix -->
+    <string name="role_template">Job Role Template</string>
 </resources>
