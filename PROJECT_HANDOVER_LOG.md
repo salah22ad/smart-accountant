@@ -21,7 +21,7 @@
 | **مخطط Cloud Firestore (Auth)** | • `users/{uid}`: للحسابات المسجلة (Google / Email) — `uid`, `fullName`, `email`, `authProvider`, `appVersion`, `createdAt`, `lastLoginAt`, `device{deviceId, deviceName, deviceModel, manufacturer, androidVersion, sdkInt, createdAt, lastSeenAt}`<br>• `guests/{deviceId}`: مستند وحيد فقط للضيوف (بدون أي مجموعات فرعية أو أخرى) — `deviceId`, `appVersion`, `createdAt`, `lastSeenAt`, `device{...}` |
 | **الرسوم البيانية والوسائط** | `MPAndroidChart:v3.1.0`, `Glide:4.16.0`, `Gson:2.10.1`, `WorkManager:2.11.0` |
 | **نظام التصميم والتجربة** | **Android 17 Material 3 Expressive (`1.13.0`)** + فلسفة **Sheet-First UX** + شاشة الدخول **المقترح 1 (الهيبة المصرفية العائمة)** + دعم كامل لـ `Edge-to-Edge` وحركة لوحة المفاتيح IME بدون قص |
-| **اللغات والخطوط** | العربية (`values-ar/strings.xml`) والإنجليزية (`values/strings.xml`) بتطابق تام (**`962 / 962`** مفتاح)، خط **Cairo الأصلي متعدد الأوزان** (`res/font/cairo.xml` + `cairo_variable.ttf`) + `NotoSans.ttf` في `assets/` فقط عبر `AppFontHelper` و`SmartAccountantApp` |
+| **اللغات والخطوط** | العربية (`values-ar/strings.xml`) والإنجليزية (`values/strings.xml`) بتطابق تام (**`976 / 976`** مفتاح)، خط **Cairo الأصلي متعدد الأوزان** (`res/font/cairo.xml` + `cairo_variable.ttf`) + `NotoSans.ttf` في `assets/` فقط عبر `AppFontHelper` و`SmartAccountantApp` |
 
 ---
 
@@ -214,6 +214,33 @@
     - تغليف [`sheet_onboarding.xml`](app/src/main/res/layout/sheet_onboarding.xml) و[`sheet_email_auth.xml`](app/src/main/res/layout/sheet_email_auth.xml) و[`sheet_reset_password.xml`](app/src/main/res/layout/sheet_reset_password.xml) داخل `NestedScrollView` واحد لضمان التمرير السلس فوق لوحة المفاتيح في كل الأجهزة.
   - **3. ترتيب حقل الهاتف ومحاذاة RTL/LTR في معالج التهيئة:** نقل `etBusinessPhone` من القسم المخفي للعملات ليظهر مباشرة أسفل حقل اسم الشركة في الخطوة 1 من [`sheet_onboarding.xml`](app/src/main/res/layout/sheet_onboarding.xml)، وفرض `android:gravity="center_vertical|start"` و`android:textAlignment="viewStart"` و`android:textDirection="locale"` (وبرمجياً في [`OnboardingBottomSheet.java`](app/src/main/java/com/hpp/accountantpro/ui/onboarding/OnboardingBottomSheet.java)) ليتبع العربية (يمين) والإنجليزية (يسار) بدقة، مع إغلاق لوحة المفاتيح وإرجاع التمرير للأعلى عند الانتقال بين الخطوات.
 - **التحقق:** `processDebugResources` (AAPT2) + `compileDebugJavaWithJavac` — **BUILD SUCCESSFUL** | تطابق النصوص: **`962 / 962`** | `cairo_variable.ttf` TrueType magic bytes `\x00\x01\x00\x00` | `NotoSans.ttf` في `assets/` فقط | `signingConfigs` سليم.
+- **نتيجة CI على GitHub Actions:** `Build Signed APK & AAB` — Run `#49637287448` — **SUCCESS** (4m 21s).
+
+---
+
+#### 11. الخطوة `A.10` — إزالة كافة الأكواد اليدوية للوحة المفاتيح (`IME`) وإرجاع الشيتات لسلوك Material القياسي (مطابق لتطبيق محفظتي)
+- **الكوميت:** `ccb4e2e`
+- **التاريخ:** `2026-12-15 21:40:21 UTC` (`2026-12-16 00:40 +03:00`)
+- **رسالة الكوميت:** `fix(phase-a.10): remove all manual IME/insets hacks from ExpressiveBottomSheet so Material BottomSheet lifts natively`
+- **ما تم معالجته وتطويره:**
+  - إزالة `ViewCompat.setOnApplyWindowInsetsListener` و`SOFT_INPUT_ADJUST_NOTHING` و`topMargin`/`bottomMargin` اليدوية بالكامل من [`ExpressiveBottomSheetDialogFragment.java`](app/src/main/java/com/hpp/accountantpro/ui/base/ExpressiveBottomSheetDialogFragment.java) وتنظيف `Theme.AccountantPro.ExpressiveBottomSheet` في [`styles.xml`](app/src/main/res/values/styles.xml) إلى `android:windowSoftInputMode="adjustResize"` فقط (دون كسر `paddingBottomSystemWindowInsets` القياسي في Material 1.13.0).
+  - ضبط `paddingBottom="24dp"` في [`layout_expressive_sheet_shell.xml`](app/src/main/res/layout/layout_expressive_sheet_shell.xml) و`android:fillViewport="true"` على `NestedScrollView` في شيتات التهيئة والدخول وتصفير كلمة المرور — مطابق تماماً لتصميم `bottom_sheet_account.xml` و`AccountDetailsActivity` في تطبيق محفظتي بحيث يرتفع الشيت تلقائياً فوق الكيبورد وتبقى أزراره واضحة بالكامل فوق شريط التنقل.
+
+---
+
+#### 12. الخطوة `A.11` — مطابقة منظومة الدخول وتفعيل البريد واكتشاف عملة البلد (4 طبقات) مع منطق تطبيق محفظتي
+- **الكوميت:** `ca0761e`
+- **التاريخ:** `2026-12-15 21:45:31 UTC` (`2026-12-16 00:45 +03:00`)
+- **رسالة الكوميت:** `feat(phase-a.11): align Auth, Email Verification polling & 4-layer Country Currency detection with Mahfazati`
+- **ما تم معالجته وتطويره:**
+  - **اكتشاف عملة البلد الشامل في [`CountryCurrencyResolver.java`](app/src/main/java/com/hpp/accountantpro/utils/CountryCurrencyResolver.java):**
+    - 4 طبقات متدرجة بمهلة أمان 4.5 ثوانٍ: `FusedLocationProviderClient` (`getLastLocation` ← `getCurrentLocation`) ← `LocationManager` الأصيل (يعمل حتى بدون GMS أو داخل GBox) ← `Geocoder.GeocodeListener` الحديث (Android 13+) ← `TelephonyManager` ← `TimeZone -> ISO`.
+    - دعم جميع دول العالم تلقائياً عبر `java.util.Currency.getInstance(locale)` + تنسيق عربي موحّد + إدراج **العملة الأساسية + الدولار الأمريكي (`USD`)** معاً في Room تلقائياً عند التهيئة الأولى.
+  - **منظومة التسجيل وتفعيل البريد الكاملة:**
+    - إضافة حقل «تأكيد كلمة المرور» والتحقق الكامل في [`sheet_email_auth.xml`](app/src/main/res/layout/sheet_email_auth.xml) و[`EmailAuthBottomSheet.java`](app/src/main/java/com/hpp/accountantpro/ui/auth/EmailAuthBottomSheet.java).
+    - إنشاء شيت [`EmailVerificationBottomSheet.java`](app/src/main/java/com/hpp/accountantpro/ui/auth/EmailVerificationBottomSheet.java) (`sheet_email_verification.xml`) مع فحص تلقائي كل 3 ثوانٍ (`user.reload()`) وعدّاد تنازلي 60 ثانية لإعادة الإرسال.
+    - تحديث [`LoginActivity.java`](app/src/main/java/com/hpp/accountantpro/ui/auth/LoginActivity.java) و[`CloudAuthRepository.java`](app/src/main/java/com/hpp/accountantpro/data/cloud/CloudAuthRepository.java) بفحص الشبكة قبل المصادقة السحابية، رسائل خطأ معرّبة واضحة، تسجيل `loginCount` و`devices.{deviceId}` في `users/{uid}`، وإظهار شيت الموقع دائماً في أول تشغيل.
+- **التحقق:** `mergeDebugResources` + `processDebugResources` (AAPT2) + `compileDebugJavaWithJavac` — **BUILD SUCCESSFUL** | تطابق النصوص: **`976 / 976`** (0 تكرارات، 0 مراجع مفقودة).
 
 ---
 
