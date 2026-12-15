@@ -16,7 +16,7 @@
         android:paddingTop="14dp"
         android:paddingBottom="24dp">
 
-        <!-- ترويسة الترحيب الزمردية المتدرجة (مطابقة لبطاقة الرؤية) -->
+        <!-- ترويسة الترحيب الزمردية المتدرجة مع زر اللغة السريع -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -25,8 +25,50 @@
             android:elevation="4dp"
             android:gravity="center"
             android:orientation="vertical"
-            android:paddingHorizontal="22dp"
-            android:paddingVertical="26dp">
+            android:paddingHorizontal="20dp"
+            android:paddingTop="16dp"
+            android:paddingBottom="26dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="10dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/tvGmsBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_pill_frosted"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="4dp"
+                    android:text="@string/gms_available_badge"
+                    android:textColor="#FFFFFF"
+                    android:textSize="10.5sp"
+                    android:textStyle="bold" />
+
+                <Space
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnLoginLanguage"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="10dp"
+                    android:text="@string/app_language"
+                    android:textColor="#FFFFFF"
+                    android:textSize="11.5sp"
+                    app:backgroundTint="#24FFFFFF"
+                    app:cornerRadius="18dp"
+                    app:icon="@drawable/ic_language"
+                    app:iconSize="16dp"
+                    app:iconTint="#FFFFFF" />
+            </LinearLayout>
 
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="72dp"
@@ -34,7 +76,8 @@
                 android:layout_marginBottom="14dp"
                 app:cardBackgroundColor="#FFFFFF"
                 app:cardCornerRadius="22dp"
-                app:cardElevation="0dp">
+                app:cardElevation="0dp"
+                app:strokeWidth="0dp">
 
                 <ImageView
                     android:layout_width="48dp"
@@ -64,22 +107,9 @@
                 android:text="@string/welcome_subtitle"
                 android:textColor="#FFFFFF"
                 android:textSize="13sp" />
-
-            <TextView
-                android:id="@+id/tvGmsBadge"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:background="@drawable/bg_pill_frosted"
-                android:paddingHorizontal="14dp"
-                android:paddingVertical="5dp"
-                android:text="@string/gms_available_badge"
-                android:textColor="#FFFFFF"
-                android:textSize="11sp"
-                android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- محوّل كبسولي زمردي (مالك / دخول موظف) بدون أي ألوان بنفسجية -->
+        <!-- محوّل كبسولي زمردي (مالك / دخول موظف) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="50dp"
@@ -118,7 +148,7 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- بطاقة المالك / المستخدم الجديد -->
+        <!-- بطاقة المالك / المستخدم الجديد (خيارات نظيفة تفتح شيتات تفاعلية) -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/cardOwnerAuth"
             android:layout_width="match_parent"
@@ -152,7 +182,7 @@
                     app:strokeColor="@color/card_stroke_color" />
 
                 <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnToggleEmailForm"
+                    android:id="@+id/btnOpenEmailSheet"
                     android:layout_width="match_parent"
                     android:layout_height="54dp"
                     android:layout_marginBottom="10dp"
@@ -166,127 +196,6 @@
                     app:icon="@drawable/ic_email"
                     app:iconGravity="textStart"
                     app:iconTint="@color/primary_color" />
-
-                <!-- نموذج البريد الإلكتروني -->
-                <LinearLayout
-                    android:id="@+id/layoutEmailForm"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:layout_marginBottom="10dp"
-                    android:orientation="vertical"
-                    android:visibility="gone">
-
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:id="@+id/tilOwnerName"
-                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginBottom="10dp"
-                        android:hint="@string/full_name"
-                        android:visibility="gone"
-                        app:boxBackgroundColor="@color/input_fill_soft"
-                        app:boxCornerRadiusBottomEnd="14dp"
-                        app:boxCornerRadiusBottomStart="14dp"
-                        app:boxCornerRadiusTopEnd="14dp"
-                        app:boxCornerRadiusTopStart="14dp"
-                        app:boxStrokeColor="@color/primary_color"
-                        app:startIconDrawable="@drawable/ic_person">
-
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/etOwnerName"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:inputType="textPersonName"
-                            android:maxLines="1" />
-                    </com.google.android.material.textfield.TextInputLayout>
-
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:id="@+id/tilEmail"
-                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginBottom="10dp"
-                        android:hint="@string/email_address"
-                        app:boxBackgroundColor="@color/input_fill_soft"
-                        app:boxCornerRadiusBottomEnd="14dp"
-                        app:boxCornerRadiusBottomStart="14dp"
-                        app:boxCornerRadiusTopEnd="14dp"
-                        app:boxCornerRadiusTopStart="14dp"
-                        app:boxStrokeColor="@color/primary_color"
-                        app:startIconDrawable="@drawable/ic_email">
-
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/etEmail"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:inputType="textEmailAddress"
-                            android:maxLines="1" />
-                    </com.google.android.material.textfield.TextInputLayout>
-
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:id="@+id/tilEmailPassword"
-                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginBottom="12dp"
-                        android:hint="@string/password"
-                        app:boxBackgroundColor="@color/input_fill_soft"
-                        app:boxCornerRadiusBottomEnd="14dp"
-                        app:boxCornerRadiusBottomStart="14dp"
-                        app:boxCornerRadiusTopEnd="14dp"
-                        app:boxCornerRadiusTopStart="14dp"
-                        app:boxStrokeColor="@color/primary_color"
-                        app:passwordToggleEnabled="true"
-                        app:startIconDrawable="@drawable/ic_lock">
-
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/etEmailPassword"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:inputType="textPassword"
-                            android:maxLines="1" />
-                    </com.google.android.material.textfield.TextInputLayout>
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnEmailSubmit"
-                        android:layout_width="match_parent"
-                        android:layout_height="52dp"
-                        android:text="@string/login"
-                        android:textColor="#FFFFFF"
-                        android:textSize="15sp"
-                        android:textStyle="bold"
-                        app:backgroundTint="@color/primary_color"
-                        app:cornerRadius="16dp" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnToggleRegisterMode"
-                            style="@style/Widget.Material3.Button.TextButton"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:gravity="start|center_vertical"
-                            android:text="@string/create_new_account"
-                            android:textColor="@color/primary_color"
-                            android:textSize="12sp" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnForgotPassword"
-                            style="@style/Widget.Material3.Button.TextButton"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/forgot_password"
-                            android:textColor="@color/secondary_text_color"
-                            android:textSize="12sp" />
-                    </LinearLayout>
-                </LinearLayout>
 
                 <View
                     android:layout_width="match_parent"

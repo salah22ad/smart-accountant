@@ -5,15 +5,12 @@ import android.annotation.SuppressLint;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
-import android.text.InputType;
-import android.util.Patterns;
 import android.view.View;
-import android.widget.EditText;
-import android.widget.LinearLayout;
 import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.ViewModelProvider;
@@ -27,7 +24,6 @@ import com.google.android.gms.location.FusedLocationProviderClient;
 import com.google.android.gms.location.LocationServices;
 import com.google.android.gms.location.Priority;
 import com.google.android.gms.tasks.Task;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.firebase.auth.AuthCredential;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
@@ -43,6 +39,7 @@ import com.hpp.accountantpro.ui.main.MainActivity;
 import com.hpp.accountantpro.utils.CountryCurrencyResolver;
 import com.hpp.accountantpro.utils.GmsHelper;
 import com.hpp.accountantpro.utils.PrefsManager;
+import com.hpp.accountantpro.utils.RoleManager;
 import com.hpp.accountantpro.utils.SecurityHelper;
 import com.hpp.accountantpro.utils.SessionManager;
 
@@ -59,7 +56,6 @@ public class LoginActivity extends BasicActivity {
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
 
     private boolean isGmsAvailable = false;
-    private boolean isRegisterMode = false;
 
     private final ActivityResultLauncher<Intent> googleSignInLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -109,6 +105,8 @@ public class LoginActivity extends BasicActivity {
         } catch (Throwable ignored) {
             firebaseAuth = null;
         }
+
+        binding.btnLoginLanguage.setOnClickListener(v -> showLanguagePickerDialog());
 
         checkGoogleServices();
         setupModeSwitcher();
@@ -163,22 +161,29 @@ public class LoginActivity extends BasicActivity {
             googleSignInLauncher.launch(googleSignInClient.getSignInIntent());
         });
 
-        binding.btnToggleEmailForm.setOnClickListener(v -> {
-            boolean willShow = binding.layoutEmailForm.getVisibility() != View.VISIBLE;
-            binding.layoutEmailForm.setVisibility(willShow ? View.VISIBLE : View.GONE);
-        });
-
-        binding.btnToggleRegisterMode.setOnClickListener(v -> {
-            isRegisterMode = !isRegisterMode;
-            binding.tilOwnerName.setVisibility(isRegisterMode ? View.VISIBLE : View.GONE);
-            binding.btnEmailSubmit.setText(isRegisterMode ? R.string.create_new_account : R.string.login);
-            binding.btnToggleRegisterMode.setText(isRegisterMode ? R.string.already_have_account : R.string.create_new_account);
-            binding.btnForgotPassword.setVisibility(isRegisterMode ? View.GONE : View.VISIBLE);
-        });
-
-        binding.btnForgotPassword.setOnClickListener(v -> showForgotPasswordDialog());
-        binding.btnEmailSubmit.setOnClickListener(v -> attemptEmailAuth());
+        binding.btnOpenEmailSheet.setOnClickListener(v -> openEmailAuthSheet());
         binding.btnContinueGuest.setOnClickListener(v -> loginAsGuest());
+    }
+
+    private void openEmailAuthSheet() {
+        EmailAuthBottomSheet sheet = EmailAuthBottomSheet.newInstance();
+        sheet.setEmailAuthListener(new EmailAuthBottomSheet.EmailAuthListener() {
+            @Override
+            public void onEmailSignIn(@NonNull String email, @NonNull String password) {
+                performEmailSignIn(email, password);
+            }
+
+            @Override
+            public void onEmailRegister(@NonNull String fullName, @NonNull String email, @NonNull String password) {
+                performEmailRegister(fullName, email, password);
+            }
+
+            @Override
+            public void onPasswordReset(@NonNull String email) {
+                performPasswordReset(email);
+            }
+        });
+        sheet.show(getSupportFragmentManager(), "sheet_email_auth");
     }
 
     private void setupEmployeeAuthListeners() {
@@ -209,93 +214,63 @@ public class LoginActivity extends BasicActivity {
     }
 
     // =========================================================================
-    // 2. البريد الإلكتروني (تسجيل دخول / حساب جديد / استعادة كلمة المرور)
+    // 2. البريد الإلكتروني عبر Expressive BottomSheet
     // =========================================================================
-    private void attemptEmailAuth() {
-        String email = binding.etEmail.getText() != null ? binding.etEmail.getText().toString().trim() : "";
-        String pass = binding.etEmailPassword.getText() != null ? binding.etEmailPassword.getText().toString().trim() : "";
-        String ownerName = binding.etOwnerName.getText() != null ? binding.etOwnerName.getText().toString().trim() : "";
-
-        if (email.isEmpty() || !Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
-            binding.etEmail.setError(getString(R.string.err_invalid_email));
-            return;
-        }
-        if (pass.length() < 6) {
-            binding.etEmailPassword.setError(getString(R.string.err_weak_password));
-            return;
-        }
+    private void performEmailSignIn(String email, String pass) {
         if (firebaseAuth == null) {
             Toast.makeText(this, getString(R.string.err_google_not_configured), Toast.LENGTH_LONG).show();
             return;
         }
-
         setLoading(true);
-        if (isRegisterMode) {
-            firebaseAuth.createUserWithEmailAndPassword(email, pass)
-                    .addOnSuccessListener(authResult -> {
-                        FirebaseUser fUser = authResult.getUser();
-                        String finalName = !ownerName.isEmpty() ? ownerName : email.split("@")[0];
-                        if (fUser != null && !ownerName.isEmpty()) {
-                            fUser.updateProfile(new UserProfileChangeRequest.Builder().setDisplayName(ownerName).build());
-                        }
-                        completeOwnerLocalSession(finalName, email, "EMAIL");
-                    })
-                    .addOnFailureListener(e -> {
-                        setLoading(false);
-                        Toast.makeText(this, getString(R.string.err_generic, e.getMessage()), Toast.LENGTH_LONG).show();
-                    });
-        } else {
-            firebaseAuth.signInWithEmailAndPassword(email, pass)
-                    .addOnSuccessListener(authResult -> {
-                        FirebaseUser fUser = authResult.getUser();
-                        String finalName = (fUser != null && fUser.getDisplayName() != null && !fUser.getDisplayName().isEmpty())
-                                ? fUser.getDisplayName() : email.split("@")[0];
-                        completeOwnerLocalSession(finalName, email, "EMAIL");
-                    })
-                    .addOnFailureListener(e -> {
-                        setLoading(false);
-                        Toast.makeText(this, getString(R.string.err_generic, e.getMessage()), Toast.LENGTH_LONG).show();
-                    });
-        }
+        firebaseAuth.signInWithEmailAndPassword(email, pass)
+                .addOnSuccessListener(authResult -> {
+                    FirebaseUser fUser = authResult.getUser();
+                    String finalName = (fUser != null && fUser.getDisplayName() != null && !fUser.getDisplayName().isEmpty())
+                            ? fUser.getDisplayName() : email.split("@")[0];
+                    completeOwnerLocalSession(finalName, email, "EMAIL");
+                })
+                .addOnFailureListener(e -> {
+                    setLoading(false);
+                    Toast.makeText(this, getString(R.string.err_generic, e.getMessage()), Toast.LENGTH_LONG).show();
+                });
     }
 
-    private void showForgotPasswordDialog() {
-        EditText etResetEmail = new EditText(this);
-        etResetEmail.setInputType(InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
-        etResetEmail.setHint(R.string.email_address);
-        if (binding.etEmail.getText() != null) {
-            etResetEmail.setText(binding.etEmail.getText().toString().trim());
+    private void performEmailRegister(String ownerName, String email, String pass) {
+        if (firebaseAuth == null) {
+            Toast.makeText(this, getString(R.string.err_google_not_configured), Toast.LENGTH_LONG).show();
+            return;
         }
-
-        LinearLayout wrap = new LinearLayout(this);
-        wrap.setOrientation(LinearLayout.VERTICAL);
-        wrap.setPadding(48, 24, 48, 8);
-        wrap.addView(etResetEmail);
-
-        new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.reset_password_title)
-                .setMessage(R.string.reset_password_hint)
-                .setView(wrap)
-                .setPositiveButton(R.string.send_reset_link, (d, w) -> {
-                    String targetEmail = etResetEmail.getText().toString().trim();
-                    if (targetEmail.isEmpty() || !Patterns.EMAIL_ADDRESS.matcher(targetEmail).matches()) {
-                        Toast.makeText(this, getString(R.string.err_invalid_email), Toast.LENGTH_SHORT).show();
-                        return;
+        setLoading(true);
+        firebaseAuth.createUserWithEmailAndPassword(email, pass)
+                .addOnSuccessListener(authResult -> {
+                    FirebaseUser fUser = authResult.getUser();
+                    String finalName = !ownerName.isEmpty() ? ownerName : email.split("@")[0];
+                    if (fUser != null && !ownerName.isEmpty()) {
+                        fUser.updateProfile(new UserProfileChangeRequest.Builder().setDisplayName(ownerName).build());
                     }
-                    if (firebaseAuth == null) return;
-                    setLoading(true);
-                    firebaseAuth.sendPasswordResetEmail(targetEmail)
-                            .addOnSuccessListener(unused -> {
-                                setLoading(false);
-                                Toast.makeText(this, getString(R.string.msg_reset_email_sent), Toast.LENGTH_LONG).show();
-                            })
-                            .addOnFailureListener(e -> {
-                                setLoading(false);
-                                Toast.makeText(this, getString(R.string.err_generic, e.getMessage()), Toast.LENGTH_LONG).show();
-                            });
+                    completeOwnerLocalSession(finalName, email, "EMAIL");
                 })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+                .addOnFailureListener(e -> {
+                    setLoading(false);
+                    Toast.makeText(this, getString(R.string.err_generic, e.getMessage()), Toast.LENGTH_LONG).show();
+                });
+    }
+
+    private void performPasswordReset(String targetEmail) {
+        if (firebaseAuth == null) {
+            Toast.makeText(this, getString(R.string.err_google_not_configured), Toast.LENGTH_LONG).show();
+            return;
+        }
+        setLoading(true);
+        firebaseAuth.sendPasswordResetEmail(targetEmail)
+                .addOnSuccessListener(unused -> {
+                    setLoading(false);
+                    Toast.makeText(this, getString(R.string.msg_reset_email_sent), Toast.LENGTH_LONG).show();
+                })
+                .addOnFailureListener(e -> {
+                    setLoading(false);
+                    Toast.makeText(this, getString(R.string.err_generic, e.getMessage()), Toast.LENGTH_LONG).show();
+                });
     }
 
     // =========================================================================
@@ -344,7 +319,7 @@ public class LoginActivity extends BasicActivity {
     }
 
     // =========================================================================
-    // إنشاء / ربط جلسة المالك المحلية ثم فحص الموقع للعملة التلقائية
+    // إنشاء / ربط جلسة المالك المحلية ثم فحص الموقع للعملة التلقائية عبر شيت
     // =========================================================================
     private void completeOwnerLocalSession(String fullName, String emailOrUsername, String authType) {
         executor.execute(() -> {
@@ -385,8 +360,8 @@ public class LoginActivity extends BasicActivity {
     }
 
     private void grantFullOwnerPermissions(User u) {
-        com.hpp.accountantpro.utils.RoleManager.grantAllPermissions(u);
-        u.roleCode = "ADMIN";
+        RoleManager.grantAllPermissions(u);
+        u.roleCode = RoleManager.ROLE_ADMIN;
     }
 
     private void handleFirstTimeCurrencyDetection() {
@@ -394,14 +369,19 @@ public class LoginActivity extends BasicActivity {
             applyLocalCurrencyAndProceed();
             return;
         }
-        new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.location_currency_title)
-                .setIcon(R.drawable.ic_location_on)
-                .setMessage(R.string.location_currency_message)
-                .setCancelable(false)
-                .setPositiveButton(R.string.enable_location_btn, (d, w) -> requestLocationForCurrency())
-                .setNegativeButton(R.string.use_local_currency_btn, (d, w) -> applyLocalCurrencyAndProceed())
-                .show();
+        LocationCurrencyBottomSheet sheet = LocationCurrencyBottomSheet.newInstance();
+        sheet.setOnCurrencyChoiceListener(new LocationCurrencyBottomSheet.OnCurrencyChoiceListener() {
+            @Override
+            public void onEnableLocation() {
+                requestLocationForCurrency();
+            }
+
+            @Override
+            public void onUseLocalCurrency() {
+                applyLocalCurrencyAndProceed();
+            }
+        });
+        sheet.show(getSupportFragmentManager(), "sheet_location_currency");
     }
 
     private void requestLocationForCurrency() {
@@ -475,7 +455,7 @@ public class LoginActivity extends BasicActivity {
     private void setLoading(boolean loading) {
         binding.progressBar.setVisibility(loading ? View.VISIBLE : View.GONE);
         binding.btnGoogleSignIn.setEnabled(!loading);
-        binding.btnEmailSubmit.setEnabled(!loading);
+        binding.btnOpenEmailSheet.setEnabled(!loading);
         binding.btnContinueGuest.setEnabled(!loading);
         binding.btnEmployeeLogin.setEnabled(!loading);
     }

@@ -986,4 +986,7 @@ Invoice</string>
     <string name="sheet_choose_mode_desc">Switch anytime without affecting accounting records</string>
     <string name="legend_sales">Sales</string>
     <string name="legend_profit">Profit</string>
+
+    <!-- Phase A.1: Auth Sheets -->
+    <string name="email_sheet_subtitle">Sign in or create a new owner account securely</string>
 </resources>

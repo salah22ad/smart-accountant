@@ -984,4 +984,7 @@
     <string name="sheet_choose_mode_desc">يمكنك التبديل في أي وقت دون التأثير على القيود المحاسبية</string>
     <string name="legend_sales">مبيعات</string>
     <string name="legend_profit">ربح</string>
+
+    <!-- Phase A.1: Auth Sheets -->
+    <string name="email_sheet_subtitle">سجّل دخولك أو أنشئ حساب مالك جديد بأمان</string>
 </resources>
