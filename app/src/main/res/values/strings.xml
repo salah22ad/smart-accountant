@@ -955,4 +955,25 @@
     <string name="cur_short_usd">$</string>
     <string name="cur_short_local">Local</string>
     <string name="tour_step_badge">Step %1$d of %2$d</string>
+
+    <!-- Added in UI Overhaul Batch 2 (Dashboard, Drawer & Font System) -->
+    <string name="hero_net_liquidity">Net Liquidity (Cash Box)</string>
+    <string name="hero_period_profit">Period Profit: %s</string>
+    <string name="quick_voucher_short">Receipt /
+Payment</string>
+    <string name="quick_expense_short">Quick
+Expense</string>
+    <string name="quick_sale_short">Sales
+Invoice</string>
+    <string name="quick_purchase_short">Purchase
+Invoice</string>
+    <string name="sales_profit_performance">Sales &amp; Profit Performance</string>
+    <string name="live_period_update">Live update for selected period</string>
+    <string name="mode_simple_badge">Simple Mode (Merchant)</string>
+    <string name="mode_advanced_badge">Advanced Mode (Accountant)</string>
+    <string name="menu_onboarding_wizard">First-Time Setup Wizard</string>
+    <string name="menu_sales_multitab">Sales (Multi-Tab)</string>
+    <string name="menu_financial_reports">Financial Reports</string>
+    <string name="label_items_unit">item</string>
+    <string name="label_invoices_unit">inv</string>
 </resources>

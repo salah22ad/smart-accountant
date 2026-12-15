@@ -29,7 +29,7 @@
         <item name="colorSurfaceContainerHigh">@color/colorSurfaceContainerHigh</item>
         <item name="colorSurfaceContainerHighest">@color/colorSurfaceContainerHigh</item>
         <item name="colorOnSurface">@color/colorOnSurface</item>
-        <item name="colorOnSurfaceVariant">@color/colorOnSurfaceVariant</color>
+        <item name="colorOnSurfaceVariant">@color/colorOnSurfaceVariant</item>
         <item name="colorOutline">@color/colorOutline</item>
         <item name="colorOutlineVariant">@color/colorOutlineVariant</item>
 
@@ -77,6 +77,11 @@
     <style name="ShapeAppearance.AccountantPro.LargeComponent" parent="ShapeAppearance.Material3.LargeComponent">
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">24dp</item>
+    </style>
+
+    <style name="ThemeOverlay.AccountantPro.Font.Cairo" parent="">
+        <item name="android:fontFamily">@font/cairo</item>
+        <item name="fontFamily">@font/cairo</item>
     </style>
 
 </resources>

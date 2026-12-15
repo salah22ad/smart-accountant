@@ -6,10 +6,15 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
+
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
+
+import com.google.android.material.card.MaterialCardView;
 import com.hpp.accountantpro.R;
+import com.hpp.accountantpro.utils.AppFontHelper;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -42,9 +47,11 @@ public class ExpandableDrawerAdapter extends RecyclerView.Adapter<RecyclerView.V
     public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         if (viewType == TYPE_GROUP) {
             View view = LayoutInflater.from(context).inflate(R.layout.item_drawer_group, parent, false);
+            AppFontHelper.applyFontToViewTree(context, view);
             return new GroupViewHolder(view);
         } else {
             View view = LayoutInflater.from(context).inflate(R.layout.item_drawer_child, parent, false);
+            AppFontHelper.applyFontToViewTree(context, view);
             return new ChildViewHolder(view);
         }
     }
@@ -64,13 +71,17 @@ public class ExpandableDrawerAdapter extends RecyclerView.Adapter<RecyclerView.V
                     groupHolder.ivIcon.clearColorFilter();
                 }
             }
+            if (groupHolder.cardIconBg != null) {
+                int bgRes = item.iconBgRes != 0 ? item.iconBgRes : R.color.pastel_emerald_bg;
+                groupHolder.cardIconBg.setCardBackgroundColor(ContextCompat.getColor(context, bgRes));
+            }
 
             if (item.children == null || item.children.isEmpty()) {
                 groupHolder.ivArrow.setVisibility(View.GONE);
                 groupHolder.itemView.setOnClickListener(v -> listener.onChildClick(item));
             } else {
                 groupHolder.ivArrow.setVisibility(View.VISIBLE);
-                groupHolder.ivArrow.setRotation(item.isExpanded ? 90f : 0f);
+                groupHolder.ivArrow.setRotation(item.isExpanded ? 180f : 0f);
                 groupHolder.itemView.setOnClickListener(v -> {
                     int pos = groupHolder.getBindingAdapterPosition();
                     if (pos != RecyclerView.NO_POSITION) {
@@ -106,11 +117,13 @@ public class ExpandableDrawerAdapter extends RecyclerView.Adapter<RecyclerView.V
     }
 
     static class GroupViewHolder extends RecyclerView.ViewHolder {
-        TextView tvTitle;
-        ImageView ivIcon, ivArrow;
+        final MaterialCardView cardIconBg;
+        final TextView tvTitle;
+        final ImageView ivIcon, ivArrow;
 
-        public GroupViewHolder(View itemView) {
+        GroupViewHolder(View itemView) {
             super(itemView);
+            cardIconBg = itemView.findViewById(R.id.cardGroupIconBg);
             tvTitle = itemView.findViewById(R.id.tvGroupTitle);
             ivIcon = itemView.findViewById(R.id.ivGroupIcon);
             ivArrow = itemView.findViewById(R.id.ivExpandArrow);
@@ -118,9 +131,9 @@ public class ExpandableDrawerAdapter extends RecyclerView.Adapter<RecyclerView.V
     }
 
     static class ChildViewHolder extends RecyclerView.ViewHolder {
-        TextView tvTitle;
+        final TextView tvTitle;
 
-        public ChildViewHolder(View itemView) {
+        ChildViewHolder(View itemView) {
             super(itemView);
             tvTitle = itemView.findViewById(R.id.tvChildTitle);
         }

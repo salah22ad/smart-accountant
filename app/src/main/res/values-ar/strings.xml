@@ -955,4 +955,23 @@
     <string name="cur_short_usd">$</string>
     <string name="cur_short_local">محلي</string>
     <string name="tour_step_badge">جولة %1$d من %2$d</string>
+
+    <!-- Added in UI Overhaul Batch 2 (Dashboard, Drawer & Font System) -->
+    <string name="hero_net_liquidity">صافي السيولة (الصندوق)</string>
+    <string name="hero_period_profit">ربح الفترة: %s</string>
+    <string name="quick_voucher_short">سند قبض/
+صرف</string>
+    <string name="quick_expense_short">مصروف
+سريع</string>
+    <string name="quick_sale_short">فاتورة بيع</string>
+    <string name="quick_purchase_short">فاتورة شراء</string>
+    <string name="sales_profit_performance">أداء المبيعات والأرباح</string>
+    <string name="live_period_update">تحديث مباشر حسب الفترة المختارة</string>
+    <string name="mode_simple_badge">الوضع السهل (للتاجر)</string>
+    <string name="mode_advanced_badge">الوضع المحاسبي المتقدم</string>
+    <string name="menu_onboarding_wizard">معالج التهيئة الأول</string>
+    <string name="menu_sales_multitab">المبيعات (تبويبات متعددة)</string>
+    <string name="menu_financial_reports">التقارير المالية</string>
+    <string name="label_items_unit">صنف</string>
+    <string name="label_invoices_unit">فاتورة</string>
 </resources>

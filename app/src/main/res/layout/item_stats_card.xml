@@ -2,92 +2,100 @@
 <com.google.android.material.card.MaterialCardView
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/cardStats"
-    android:layout_width="match_parent"
+    android:layout_width="172dp"
     android:layout_height="wrap_content"
-    android:layout_margin="@dimen/margin_small"
-    app:cardCornerRadius="@dimen/corner_radius_large"
-    app:cardElevation="@dimen/elevation_medium"
-    app:cardBackgroundColor="?attr/colorSurface">
+    android:layout_marginEnd="10dp"
+    android:layout_marginVertical="4dp"
+    android:clickable="true"
+    android:focusable="true"
+    app:cardBackgroundColor="@color/surface_color"
+    app:cardCornerRadius="20dp"
+    app:cardElevation="2dp"
+    app:strokeColor="@color/card_stroke_color"
+    app:strokeWidth="1dp">
 
-    <androidx.constraintlayout.widget.ConstraintLayout
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:padding="@dimen/padding_medium">
+        android:orientation="vertical"
+        android:padding="14dp">
 
-        <!-- الأيقونة -->
-        <ImageView
-            android:id="@+id/ivIcon"
-            android:layout_width="@dimen/icon_size_medium"
-            android:layout_height="@dimen/icon_size_medium"
-            android:src="@drawable/ic_trending_up"
-            app:tint="?attr/colorPrimary"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            android:contentDescription="@string/icon_description"
-            tools:ignore="UseAppTint" />
-
-        <!-- العنوان -->
-        <TextView
-            android:id="@+id/tvTitle"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/margin_small"
-            android:text="@string/total_sales"
-            android:textAppearance="@style/TextAppearance.AccountantPro.Stats.Title"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toEndOf="@id/ivIcon"
-            app:layout_constraintTop_toTopOf="@id/ivIcon" />
-
-        <!-- القيمة -->
-        <TextView
-            android:id="@+id/tvValue"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/margin_small"
-            android:text="0.00"
-            android:textAppearance="@style/TextAppearance.AccountantPro.Stats.Value"
-            android:textSize="@dimen/text_size_headline"
-            android:textStyle="bold"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/tvTitle"
-            tools:text="12,345.00" />
-
-        <!-- مؤشر التغير (اختياري) -->
         <LinearLayout
-            android:id="@+id/llChangeIndicator"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/margin_small"
             android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:visibility="gone"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/tvValue"
-            tools:visibility="visible">
-
-            <ImageView
-                android:id="@+id/ivChangeArrow"
-                android:layout_width="@dimen/icon_size_tiny"
-                android:layout_height="@dimen/icon_size_tiny"
-                android:src="@drawable/ic_arrow_up"
-                app:tint="@color/colorPositive"
-                android:contentDescription="@string/change_indicator"
-                tools:ignore="UseAppTint" />
+            android:orientation="horizontal">
 
             <TextView
-                android:id="@+id/tvChangePercent"
+                android:id="@+id/tvTitle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/total_sales"
+                android:textColor="@color/secondary_text_color"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:id="@+id/llChangeIndicator"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/margin_tiny"
-                android:text="+5%"
-                android:textColor="@color/colorPositive"
-                android:textSize="@dimen/text_size_caption"
-                tools:text="+12.5%" />
+                android:background="@drawable/bg_pill_emerald_soft"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="6dp"
+                android:paddingVertical="2dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/tvChangePercent"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="+0%"
+                    android:textColor="@color/colorPositive"
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
         </LinearLayout>
 
-    </androidx.constraintlayout.widget.ConstraintLayout>
+        <TextView
+            android:id="@+id/tvValue"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="0.00"
+            android:textColor="@color/primary_text_color"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tvUnitLabel"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:textColor="@color/secondary_text_color"
+                android:textSize="11sp" />
+
+            <ImageView
+                android:id="@+id/ivIcon"
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:contentDescription="@string/icon_description"
+                android:src="@drawable/ic_trending_up"
+                app:tint="@color/primary_color" />
+        </LinearLayout>
+    </LinearLayout>
 
 </com.google.android.material.card.MaterialCardView>

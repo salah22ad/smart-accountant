@@ -57,6 +57,7 @@ public class ActivityAdapter extends RecyclerView.Adapter<ActivityAdapter.Activi
     public ActivityViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         ItemActivityBinding binding = ItemActivityBinding.inflate(
                 LayoutInflater.from(parent.getContext()), parent, false);
+        com.hpp.accountantpro.utils.AppFontHelper.applyFontToViewTree(parent.getContext(), binding.getRoot());
         return new ActivityViewHolder(binding);
     }
 

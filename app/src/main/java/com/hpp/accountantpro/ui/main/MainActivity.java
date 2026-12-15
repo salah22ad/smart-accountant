@@ -1,11 +1,13 @@
 package com.hpp.accountantpro.ui.main;
 
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 import androidx.core.view.GravityCompat;
 import androidx.lifecycle.ViewModelProvider;
@@ -36,6 +38,7 @@ import com.hpp.accountantpro.ui.inventory.AddProductActivity;
 import com.hpp.accountantpro.ui.inventory.ProductListActivity;
 import com.hpp.accountantpro.ui.main.nav.ExpandableDrawerAdapter;
 import com.hpp.accountantpro.ui.main.nav.NavMenuItem;
+import com.hpp.accountantpro.ui.onboarding.OnboardingActivity;
 import com.hpp.accountantpro.ui.partners.PartnersListActivity;
 import com.hpp.accountantpro.ui.purchases.PurchasesActivity;
 import com.hpp.accountantpro.ui.reports.ReportsActivity;
@@ -43,12 +46,20 @@ import com.hpp.accountantpro.ui.sales.SalesActivity;
 import com.hpp.accountantpro.ui.settings.SettingsActivity;
 import com.hpp.accountantpro.ui.settings.UsersActivity;
 import com.hpp.accountantpro.ui.vouchers.VoucherActivity;
+import com.hpp.accountantpro.utils.AppFontHelper;
+import com.hpp.accountantpro.utils.CrashLogger;
+import com.hpp.accountantpro.utils.DemoDataSeeder;
+import com.hpp.accountantpro.utils.GuidedTourHelper;
 import com.hpp.accountantpro.utils.PrefsManager;
 import com.hpp.accountantpro.utils.SessionManager;
+import com.hpp.accountantpro.utils.UIHelper;
 
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.Executors;
 
 public class MainActivity extends BasicActivity {
 
@@ -61,6 +72,9 @@ public class MainActivity extends BasicActivity {
     private ActivityAdapter activityAdapter;
     private boolean isPrivacyMode = false;
     private List<AppNotification> latestNotifications = new ArrayList<>();
+
+    private double latestCashBalance = 0.0;
+    private double latestPeriodProfit = 0.0;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -80,34 +94,79 @@ public class MainActivity extends BasicActivity {
 
         viewModel = new ViewModelProvider(this).get(MainViewModel.class);
 
+        setupEdgeToEdge(binding.mainCoordinator, binding.floatingTopBarCard, binding.bottomNav);
+        setupFloatingTopBar();
         setupCustomDrawer();
-        initFloatingToolbar(binding.mainCoordinator, binding.topBar.getRoot(), binding.bottomNav, binding.topBar.toolbar,
-                getToolbarShopTitle(), R.drawable.ic_menu,
-                v -> binding.drawerLayout.openDrawer(GravityCompat.START));
         setupBottomNavigation();
-
-        if (binding.content.tvUserName != null && currentUser != null) {
-            binding.content.tvUserName.setText(currentUser.fullName);
-        }
-
         setupDashboard();
         setupEnhancedDashboard();
         setupQuickActions();
-        setupPrivacyAndNotifications();
         setupDemoBanner();
-        com.hpp.accountantpro.utils.CrashLogger.showPendingCrashIfAny(this);
-        com.hpp.accountantpro.utils.GuidedTourHelper.showIfNeeded(this);
+
+        CrashLogger.showPendingCrashIfAny(this);
+        GuidedTourHelper.showIfNeeded(this);
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        if (binding != null && binding.bottomNav != null) {
+        if (binding != null) {
             binding.bottomNav.setSelectedItemId(R.id.nav_home);
+            binding.tvTopShopTitle.setText(getToolbarShopTitle());
+            updateThemeToggleIcon();
+            updateHeroCardDisplay();
         }
         if (viewModel != null) {
             viewModel.refreshCurrentFilter();
         }
+    }
+
+    private void setupFloatingTopBar() {
+        binding.tvTopShopTitle.setText(getToolbarShopTitle());
+        binding.tvTopModeSubtitle.setText(isAdvancedMode(this)
+                ? R.string.mode_advanced_badge : R.string.mode_simple_badge);
+
+        binding.btnMenu.setOnClickListener(v -> binding.drawerLayout.openDrawer(GravityCompat.START));
+
+        updatePrivacyIcon();
+        binding.btnPrivacyToggle.setOnClickListener(v -> {
+            isPrivacyMode = !isPrivacyMode;
+            prefsManager.saveBoolean(PrefsManager.KEY_PRIVACY_MODE, isPrivacyMode);
+            updatePrivacyIcon();
+            updateHeroCardDisplay();
+            if (statsCardAdapter != null) statsCardAdapter.setPrivacyMode(isPrivacyMode);
+            if (activityAdapter != null) activityAdapter.setPrivacyMode(isPrivacyMode);
+            updateBarChartWithData(binding.content.chartSalesComparison, viewModel.getSalesChartData().getValue());
+            updateLineChartWithData(binding.content.chartProfitTrend, viewModel.getProfitChartData().getValue());
+            Toast.makeText(this, getString(isPrivacyMode ? R.string.privacy_mode_on : R.string.privacy_mode_off), Toast.LENGTH_SHORT).show();
+        });
+
+        updateThemeToggleIcon();
+        binding.btnThemeToggle.setOnClickListener(v -> {
+            boolean currentlyDark = isNightModeActive();
+            setThemeMode(this, currentlyDark ? THEME_LIGHT : THEME_DARK);
+        });
+
+        viewModel.getNotifications().observe(this, list -> {
+            latestNotifications = list != null ? list : new ArrayList<>();
+            binding.viewNotifDot.setVisibility(latestNotifications.isEmpty() ? View.GONE : View.VISIBLE);
+        });
+        binding.btnNotifications.setOnClickListener(v -> showNotificationsDialog());
+
+        setupScreenHelpButton(binding.floatingTopBarCard, getToolbarShopTitle());
+    }
+
+    private boolean isNightModeActive() {
+        int uiMode = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+        return uiMode == Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    private void updateThemeToggleIcon() {
+        binding.btnThemeToggle.setImageResource(isNightModeActive() ? R.drawable.ic_light_mode : R.drawable.ic_dark_mode);
+    }
+
+    private void updatePrivacyIcon() {
+        binding.btnPrivacyToggle.setImageResource(isPrivacyMode ? R.drawable.ic_visibility_off : R.drawable.ic_visibility);
     }
 
     private void setupCustomDrawer() {
@@ -116,72 +175,70 @@ public class MainActivity extends BasicActivity {
             handleNavigation(item.actionId);
             binding.drawerLayout.closeDrawer(GravityCompat.START);
         });
-        RecyclerView rvDrawer = findViewById(R.id.rvDrawer);
-        if (rvDrawer != null) {
-            rvDrawer.setLayoutManager(new LinearLayoutManager(this));
-            rvDrawer.setAdapter(adapter);
-        }
+        binding.rvDrawer.setLayoutManager(new LinearLayoutManager(this));
+        binding.rvDrawer.setAdapter(adapter);
 
-        TextView tvUser = findViewById(R.id.tvHeaderName);
-        if (tvUser != null && currentUser != null) tvUser.setText(currentUser.fullName);
-        TextView tvRole = findViewById(R.id.tvHeaderRole);
-        if (tvRole != null && currentUser != null) tvRole.setText(currentUser.roleTitle);
+        binding.navHeader.tvHeaderName.setText(getToolbarShopTitle());
+        if (currentUser != null) {
+            String role = (currentUser.roleTitle != null && !currentUser.roleTitle.isEmpty())
+                    ? " (" + currentUser.roleTitle + ")" : "";
+            binding.navHeader.tvHeaderRole.setText((currentUser.fullName != null ? currentUser.fullName : currentUser.username) + role);
+        }
+        binding.navHeader.btnCloseDrawer.setOnClickListener(v -> binding.drawerLayout.closeDrawer(GravityCompat.START));
+
+        boolean adv = isAdvancedMode(this);
+        binding.navHeader.tvDrawerModeLabel.setText(adv ? R.string.mode_advanced_badge : R.string.mode_simple_badge);
+        binding.navHeader.btnDrawerModeSwitch.setOnClickListener(v -> {
+            binding.drawerLayout.closeDrawer(GravityCompat.START);
+            setExperienceMode(this, adv ? MODE_SIMPLE : MODE_ADVANCED);
+        });
     }
 
     private List<NavMenuItem> buildMenuBasedOnPermissions() {
         List<NavMenuItem> list = new ArrayList<>();
 
-        boolean advancedMode = isAdvancedMode(this);
-        NavMenuItem accounts = new NavMenuItem(getString(R.string.menu_accounts), R.drawable.ic_account_tree, R.color.icon_accounts);
+        NavMenuItem accounts = new NavMenuItem(getString(R.string.menu_accounts), R.drawable.ic_account_tree, R.color.icon_accounts, R.color.pastel_indigo_bg);
         accounts.children.add(new NavMenuItem(getString(R.string.accounts_chart), "ACT_ACCOUNTS"));
         accounts.children.add(new NavMenuItem(getString(R.string.menu_customers_suppliers), "ACT_CUSTOMERS_LIST"));
         list.add(accounts);
 
         if (currentUser.canOpenPOS || currentUser.isSuperAdmin) {
-            NavMenuItem sales = new NavMenuItem(getString(R.string.sales), R.drawable.ic_point_of_sale, R.color.icon_sales);
-            sales.children.add(new NavMenuItem(getString(R.string.add_invoice), "ACT_POS"));
-            sales.children.add(new NavMenuItem(getString(R.string.menu_sales_list), "ACT_SALES_LIST"));
-            list.add(sales);
+            list.add(new NavMenuItem(getString(R.string.menu_sales_multitab), R.drawable.ic_point_of_sale, R.color.icon_sales, R.color.pastel_emerald_bg, "ACT_POS"));
         }
 
         if (currentUser.canAccessPurchases || currentUser.isSuperAdmin) {
-            NavMenuItem purchases = new NavMenuItem(getString(R.string.purchases), R.drawable.ic_shopping_cart, R.color.icon_purchases);
-            purchases.children.add(new NavMenuItem(getString(R.string.add_invoice), "ACT_PURCHASE_NEW"));
-            purchases.children.add(new NavMenuItem(getString(R.string.menu_purchases_list), "ACT_PURCHASE_LIST"));
-            list.add(purchases);
+            list.add(new NavMenuItem(getString(R.string.purchases), R.drawable.ic_shopping_cart, R.color.icon_purchases, R.color.pastel_amber_bg, "ACT_PURCHASE_NEW"));
         }
 
         if (currentUser.canAccessInventory || currentUser.isSuperAdmin) {
-            NavMenuItem inventory = new NavMenuItem(getString(R.string.menu_items_warehouses), R.drawable.ic_inventory, R.color.icon_inventory);
-            inventory.children.add(new NavMenuItem(getString(R.string.add_item), "ACT_ADD_PRODUCT"));
+            NavMenuItem inventory = new NavMenuItem(getString(R.string.menu_items_warehouses), R.drawable.ic_inventory, R.color.icon_inventory, R.color.pastel_teal_bg);
             inventory.children.add(new NavMenuItem(getString(R.string.manage_items), "ACT_PRODUCT_LIST"));
+            inventory.children.add(new NavMenuItem(getString(R.string.add_item), "ACT_ADD_PRODUCT"));
             list.add(inventory);
         }
 
         if (currentUser.canCreateReceipt || currentUser.canCreatePayment || currentUser.isSuperAdmin) {
-            NavMenuItem finance = new NavMenuItem(getString(R.string.menu_finance), R.drawable.ic_account_balance_wallet, R.color.icon_finance);
+            NavMenuItem finance = new NavMenuItem(getString(R.string.menu_finance), R.drawable.ic_account_balance_wallet, R.color.icon_finance, R.color.pastel_rose_bg);
             finance.children.add(new NavMenuItem(getString(R.string.menu_receipt_payment_voucher), "ACT_VOUCHER"));
-            if (advancedMode && (currentUser.canViewCapital || currentUser.isSuperAdmin)) {
-                finance.children.add(new NavMenuItem(getString(R.string.accounts_chart), "ACT_ACCOUNTS"));
-            }
+            finance.children.add(new NavMenuItem(getString(R.string.accounts_chart), "ACT_ACCOUNTS"));
             list.add(finance);
         }
 
         if (currentUser.canViewReports || currentUser.isSuperAdmin) {
-            list.add(new NavMenuItem(getString(R.string.reports), R.drawable.ic_assessment, R.color.icon_reports, "ACT_REPORTS"));
+            list.add(new NavMenuItem(getString(R.string.menu_financial_reports), R.drawable.ic_assessment, R.color.icon_reports, R.color.pastel_indigo_bg, "ACT_REPORTS"));
         }
 
         if (currentUser.canAccessSettings || currentUser.isSuperAdmin) {
-            NavMenuItem settings = new NavMenuItem(getString(R.string.settings), R.drawable.ic_settings, R.color.icon_settings);
+            NavMenuItem settings = new NavMenuItem(getString(R.string.settings), R.drawable.ic_settings, R.color.icon_settings, R.color.pastel_slate_bg);
             settings.children.add(new NavMenuItem(getString(R.string.general_settings), "ACT_SETTINGS"));
             settings.children.add(new NavMenuItem(getString(R.string.menu_users), "ACT_USERS"));
             list.add(settings);
         }
 
-        list.add(new NavMenuItem(getString(R.string.experience_mode_title), R.drawable.ic_account_tree, R.color.icon_accounts, "ACT_EXPERIENCE_MODE"));
-        list.add(new NavMenuItem(getString(R.string.app_language), R.drawable.ic_language, R.color.icon_language, "ACT_LANGUAGE"));
-        list.add(new NavMenuItem(getString(R.string.app_theme), R.drawable.ic_theme, R.color.icon_theme, "ACT_THEME"));
-        list.add(new NavMenuItem(getString(R.string.menu_logout), R.drawable.ic_logout, R.color.icon_danger, "ACT_LOGOUT"));
+        list.add(new NavMenuItem(getString(R.string.menu_onboarding_wizard), R.drawable.ic_play_arrow, R.color.icon_sales, R.color.pastel_emerald_bg, "ACT_ONBOARDING"));
+        list.add(new NavMenuItem(getString(R.string.app_language), R.drawable.ic_language, R.color.icon_language, R.color.pastel_teal_bg, "ACT_LANGUAGE"));
+        list.add(new NavMenuItem(getString(R.string.app_theme), R.drawable.ic_theme, R.color.icon_theme, R.color.pastel_amber_bg, "ACT_THEME"));
+        list.add(new NavMenuItem(getString(R.string.menu_logout), R.drawable.ic_logout, R.color.icon_danger, R.color.pastel_rose_bg, "ACT_LOGOUT"));
 
         return list;
     }
@@ -221,9 +278,9 @@ public class MainActivity extends BasicActivity {
             case "ACT_USERS":
                 intent = new Intent(this, UsersActivity.class);
                 break;
-            case "ACT_EXPERIENCE_MODE":
-                showExperienceModeDialog();
-                return;
+            case "ACT_ONBOARDING":
+                intent = new Intent(this, OnboardingActivity.class);
+                break;
             case "ACT_LANGUAGE":
                 showLanguagePickerDialog();
                 return;
@@ -237,45 +294,9 @@ public class MainActivity extends BasicActivity {
                 finish();
                 return;
             default:
-                Toast.makeText(this, getString(R.string.msg_feature_under_dev, actionId), Toast.LENGTH_SHORT).show();
                 return;
         }
         if (intent != null) startActivity(intent);
-    }
-
-    private void setupPrivacyAndNotifications() {
-        updatePrivacyIcon();
-        if (binding.content.ivPrivacyToggle != null) {
-            binding.content.ivPrivacyToggle.setOnClickListener(v -> {
-                isPrivacyMode = !isPrivacyMode;
-                prefsManager.saveBoolean(PrefsManager.KEY_PRIVACY_MODE, isPrivacyMode);
-                updatePrivacyIcon();
-                if (statsCardAdapter != null) statsCardAdapter.setPrivacyMode(isPrivacyMode);
-                if (activityAdapter != null) activityAdapter.setPrivacyMode(isPrivacyMode);
-                updateBarChartWithData(binding.content.chartSalesComparison, viewModel.getSalesChartData().getValue());
-                updateLineChartWithData(binding.content.chartProfitTrend, viewModel.getProfitChartData().getValue());
-                Toast.makeText(this, getString(isPrivacyMode ? R.string.privacy_mode_on : R.string.privacy_mode_off), Toast.LENGTH_SHORT).show();
-            });
-        }
-
-        viewModel.getNotifications().observe(this, list ->
-                latestNotifications = list != null ? list : new ArrayList<>());
-
-        if (binding.content.ivNotifications != null) {
-            binding.content.ivNotifications.setOnClickListener(v -> showNotificationsDialog());
-        }
-
-        if (binding.content.btnSeeAll != null) {
-            binding.content.btnSeeAll.setOnClickListener(v ->
-                    startActivity(new Intent(this, ReportsActivity.class)));
-        }
-    }
-
-    private void updatePrivacyIcon() {
-        if (binding.content.ivPrivacyToggle != null) {
-            binding.content.ivPrivacyToggle.setImageResource(
-                    isPrivacyMode ? R.drawable.ic_visibility_off : R.drawable.ic_visibility);
-        }
     }
 
     private void showNotificationsDialog() {
@@ -295,23 +316,54 @@ public class MainActivity extends BasicActivity {
             }
             builder.setItems(items, null);
         }
-        builder.show();
+        AlertDialog dialog = builder.show();
+        AppFontHelper.applyFontToDialog(this, dialog);
     }
 
     private void setupDashboard() {
         viewModel.getSalesChartData().observe(this, dataPoints ->
                 updateBarChartWithData(binding.content.chartSalesComparison, dataPoints));
-
         viewModel.getProfitChartData().observe(this, dataPoints ->
                 updateLineChartWithData(binding.content.chartProfitTrend, dataPoints));
 
-        binding.content.chipGroupFilter.setOnCheckedStateChangeListener((group, checkedIds) -> {
-            if (checkedIds.isEmpty()) return;
-            int id = checkedIds.get(0);
-            if (id == R.id.chip_today) viewModel.setFilterToday();
-            else if (id == R.id.chip_week) viewModel.setFilterWeek();
-            else if (id == R.id.chip_month) viewModel.setFilterMonth();
+        binding.content.btnPeriodToday.setOnClickListener(v -> {
+            highlightHeroPeriod(binding.content.btnPeriodToday);
+            viewModel.setFilterToday();
         });
+        binding.content.btnPeriodWeek.setOnClickListener(v -> {
+            highlightHeroPeriod(binding.content.btnPeriodWeek);
+            viewModel.setFilterWeek();
+        });
+        binding.content.btnPeriodMonth.setOnClickListener(v -> {
+            highlightHeroPeriod(binding.content.btnPeriodMonth);
+            viewModel.setFilterMonth();
+        });
+
+        binding.content.btnSeeAll.setOnClickListener(v ->
+                startActivity(new Intent(this, ReportsActivity.class)));
+    }
+
+    private void highlightHeroPeriod(TextView active) {
+        TextView[] pills = {binding.content.btnPeriodToday, binding.content.btnPeriodWeek, binding.content.btnPeriodMonth};
+        int darkEmerald = ContextCompat.getColor(this, R.color.primary_dark_color);
+        int white = ContextCompat.getColor(this, android.R.color.white);
+        for (TextView p : pills) {
+            boolean sel = (p == active);
+            p.setBackgroundResource(sel ? R.drawable.bg_pill_white : R.drawable.bg_pill_frosted);
+            p.setTextColor(sel ? darkEmerald : white);
+        }
+    }
+
+    private void updateHeroCardDisplay() {
+        String sym = prefsManager.getString(PrefsManager.KEY_CURRENCY_SYMBOL, "");
+        if (sym.isEmpty()) sym = getString(R.string.local_currency_symbol);
+        binding.content.tvHeroCurrencySymbol.setText(isPrivacyMode ? "" : sym);
+
+        DecimalFormat df = new DecimalFormat("#,##0.00", new DecimalFormatSymbols(Locale.US));
+        binding.content.tvHeroCashBalance.setText(isPrivacyMode ? "••••••" : df.format(latestCashBalance));
+
+        String profitFormatted = isPrivacyMode ? "••••" : UIHelper.formatCurrency(latestPeriodProfit, prefsManager);
+        binding.content.tvHeroProfitBadge.setText(getString(R.string.hero_period_profit, profitFormatted));
     }
 
     private void setupEnhancedDashboard() {
@@ -323,8 +375,6 @@ public class MainActivity extends BasicActivity {
 
     private void setupStatsCards() {
         RecyclerView rvStatsCards = binding.content.rvStatsCards;
-        if (rvStatsCards == null) return;
-
         statsCardAdapter = new StatsCardAdapter();
         statsCardAdapter.setPrefsManager(prefsManager);
         statsCardAdapter.setPrivacyMode(isPrivacyMode);
@@ -356,16 +406,22 @@ public class MainActivity extends BasicActivity {
         });
 
         viewModel.getTotalSales().observe(this, v -> updateStatsCardsData());
-        viewModel.getProfitLossData().observe(this, v -> updateStatsCardsData());
+        viewModel.getProfitLossData().observe(this, v -> {
+            latestPeriodProfit = v != null ? v.netProfit() : 0.0;
+            updateHeroCardDisplay();
+            updateStatsCardsData();
+        });
         viewModel.getLowStockCount().observe(this, v -> updateStatsCardsData());
         viewModel.getInvoiceCount().observe(this, v -> updateStatsCardsData());
-        viewModel.getCurrentCashBalance().observe(this, v -> updateStatsCardsData());
+        viewModel.getCurrentCashBalance().observe(this, v -> {
+            latestCashBalance = v != null ? v : 0.0;
+            updateHeroCardDisplay();
+            updateStatsCardsData();
+        });
     }
 
     private void setupRecentActivities() {
         RecyclerView rvRecentActivities = binding.content.rvRecentActivities;
-        if (rvRecentActivities == null) return;
-
         activityAdapter = new ActivityAdapter(activityItem -> {
             if (activityItem.type == MainViewModel.ActivityItem.TYPE_INVOICE) {
                 startActivity(new Intent(this, SalesActivity.class));
@@ -383,24 +439,18 @@ public class MainActivity extends BasicActivity {
         viewModel.getRecentActivities().observe(this, activities -> {
             boolean empty = (activities == null || activities.isEmpty());
             activityAdapter.setActivities(activities);
-            if (binding.content.tvNoActivities != null) {
-                binding.content.tvNoActivities.setVisibility(empty ? View.VISIBLE : View.GONE);
-            }
+            binding.content.tvNoActivities.setVisibility(empty ? View.VISIBLE : View.GONE);
             rvRecentActivities.setVisibility(empty ? View.GONE : View.VISIBLE);
         });
     }
 
     private void setupChart() {
-        if (binding.content.chartSalesComparison != null) {
-            setupBarChart(binding.content.chartSalesComparison);
-        }
-        if (binding.content.chartProfitTrend != null) {
-            setupLineChart(binding.content.chartProfitTrend);
-        }
+        setupBarChart(binding.content.chartSalesComparison);
+        setupLineChart(binding.content.chartProfitTrend);
     }
 
     private void setupBarChart(BarChart chart) {
-        int textColor = ContextCompat.getColor(this, R.color.primary_text_color);
+        int textColor = ContextCompat.getColor(this, R.color.secondary_text_color);
         chart.getDescription().setEnabled(false);
         chart.setDrawGridBackground(false);
         chart.setDrawBarShadow(false);
@@ -408,7 +458,7 @@ public class MainActivity extends BasicActivity {
         chart.setPinchZoom(false);
         chart.setScaleEnabled(false);
         chart.setNoDataText(getString(R.string.no_chart_data));
-        chart.setNoDataTextColor(ContextCompat.getColor(this, R.color.secondary_text_color));
+        chart.setNoDataTextColor(textColor);
 
         XAxis xAxis = chart.getXAxis();
         xAxis.setPosition(XAxis.XAxisPosition.BOTTOM);
@@ -418,6 +468,7 @@ public class MainActivity extends BasicActivity {
 
         YAxis leftAxis = chart.getAxisLeft();
         leftAxis.setDrawGridLines(true);
+        leftAxis.setGridColor(ContextCompat.getColor(this, R.color.divider_color));
         leftAxis.setAxisMinimum(0f);
         leftAxis.setTextColor(textColor);
 
@@ -427,13 +478,13 @@ public class MainActivity extends BasicActivity {
     }
 
     private void setupLineChart(LineChart chart) {
-        int textColor = ContextCompat.getColor(this, R.color.primary_text_color);
+        int textColor = ContextCompat.getColor(this, R.color.secondary_text_color);
         chart.getDescription().setEnabled(false);
         chart.setDrawGridBackground(false);
         chart.setPinchZoom(false);
         chart.setScaleEnabled(false);
         chart.setNoDataText(getString(R.string.no_chart_data));
-        chart.setNoDataTextColor(ContextCompat.getColor(this, R.color.secondary_text_color));
+        chart.setNoDataTextColor(textColor);
 
         XAxis xAxis = chart.getXAxis();
         xAxis.setPosition(XAxis.XAxisPosition.BOTTOM);
@@ -443,6 +494,7 @@ public class MainActivity extends BasicActivity {
 
         YAxis leftAxis = chart.getAxisLeft();
         leftAxis.setDrawGridLines(true);
+        leftAxis.setGridColor(ContextCompat.getColor(this, R.color.divider_color));
         leftAxis.setTextColor(textColor);
 
         chart.getAxisRight().setEnabled(false);
@@ -457,25 +509,20 @@ public class MainActivity extends BasicActivity {
             chart.invalidate();
             return;
         }
-
         List<BarEntry> entries = new ArrayList<>();
         List<String> labels = new ArrayList<>();
         for (int i = 0; i < dataPoints.size(); i++) {
-            MainViewModel.ChartDataPoint point = dataPoints.get(i);
-            entries.add(new BarEntry(i, (float) point.value));
-            labels.add(point.label);
+            entries.add(new BarEntry(i, (float) dataPoints.get(i).value));
+            labels.add(dataPoints.get(i).label);
         }
 
         BarDataSet dataSet = new BarDataSet(entries, getString(R.string.sales));
-        dataSet.setColors(Arrays.asList(
-                ContextCompat.getColor(this, R.color.colorPrimary),
-                ContextCompat.getColor(this, R.color.icon_purchases),
-                ContextCompat.getColor(this, R.color.colorSuccess)
-        ));
+        dataSet.setColor(ContextCompat.getColor(this, R.color.primary_color));
         dataSet.setValueTextColor(ContextCompat.getColor(this, R.color.primary_text_color));
         dataSet.setDrawValues(!isPrivacyMode);
 
         BarData barData = new BarData(dataSet);
+        barData.setBarWidth(0.55f);
         barData.setValueTextSize(10f);
 
         chart.getAxisLeft().setDrawLabels(!isPrivacyMode);
@@ -491,29 +538,26 @@ public class MainActivity extends BasicActivity {
             chart.invalidate();
             return;
         }
-
         List<Entry> entries = new ArrayList<>();
         List<String> labels = new ArrayList<>();
         for (int i = 0; i < dataPoints.size(); i++) {
-            MainViewModel.ChartDataPoint point = dataPoints.get(i);
-            entries.add(new Entry(i, (float) point.value));
-            labels.add(point.label);
+            entries.add(new Entry(i, (float) dataPoints.get(i).value));
+            labels.add(dataPoints.get(i).label);
         }
 
         LineDataSet dataSet = new LineDataSet(entries, getString(R.string.profit));
-        int profitColor = ContextCompat.getColor(this, R.color.colorSuccess);
-        dataSet.setColor(profitColor);
-        dataSet.setCircleColor(profitColor);
-        dataSet.setLineWidth(2f);
+        int amberColor = ContextCompat.getColor(this, R.color.chartProfit);
+        dataSet.setColor(amberColor);
+        dataSet.setCircleColor(amberColor);
+        dataSet.setLineWidth(2.4f);
         dataSet.setCircleRadius(4f);
-        dataSet.setDrawCircleHole(true);
-        dataSet.setCircleHoleRadius(2f);
+        dataSet.setMode(LineDataSet.Mode.CUBIC_BEZIER);
         dataSet.setValueTextSize(10f);
         dataSet.setValueTextColor(ContextCompat.getColor(this, R.color.primary_text_color));
         dataSet.setDrawValues(!isPrivacyMode);
         dataSet.setDrawFilled(true);
-        dataSet.setFillColor(profitColor);
-        dataSet.setFillAlpha(45);
+        dataSet.setFillColor(amberColor);
+        dataSet.setFillAlpha(35);
 
         LineData lineData = new LineData(dataSet);
         chart.getAxisLeft().setDrawLabels(!isPrivacyMode);
@@ -523,17 +567,29 @@ public class MainActivity extends BasicActivity {
     }
 
     private void setupChartPeriodButtons() {
-        binding.content.chartPeriodGroup.setOnCheckedStateChangeListener((group, checkedIds) -> {
-            if (checkedIds.isEmpty()) return;
-            int checkedId = checkedIds.get(0);
-            if (checkedId == R.id.chip_daily) {
-                viewModel.setChartPeriod(MainViewModel.CHART_PERIOD_DAILY);
-            } else if (checkedId == R.id.chip_weekly) {
-                viewModel.setChartPeriod(MainViewModel.CHART_PERIOD_WEEKLY);
-            } else if (checkedId == R.id.chip_monthly) {
-                viewModel.setChartPeriod(MainViewModel.CHART_PERIOD_MONTHLY);
-            }
+        binding.content.btnChartDaily.setOnClickListener(v -> {
+            highlightChartPeriod(binding.content.btnChartDaily);
+            viewModel.setChartPeriod(MainViewModel.CHART_PERIOD_DAILY);
         });
+        binding.content.btnChartWeekly.setOnClickListener(v -> {
+            highlightChartPeriod(binding.content.btnChartWeekly);
+            viewModel.setChartPeriod(MainViewModel.CHART_PERIOD_WEEKLY);
+        });
+        binding.content.btnChartMonthly.setOnClickListener(v -> {
+            highlightChartPeriod(binding.content.btnChartMonthly);
+            viewModel.setChartPeriod(MainViewModel.CHART_PERIOD_MONTHLY);
+        });
+    }
+
+    private void highlightChartPeriod(TextView active) {
+        TextView[] pills = {binding.content.btnChartDaily, binding.content.btnChartWeekly, binding.content.btnChartMonthly};
+        int white = ContextCompat.getColor(this, android.R.color.white);
+        int muted = ContextCompat.getColor(this, R.color.secondary_text_color);
+        for (TextView p : pills) {
+            boolean sel = (p == active);
+            p.setBackgroundResource(sel ? R.drawable.bg_currency_pill_selected : android.R.color.transparent);
+            p.setTextColor(sel ? white : muted);
+        }
     }
 
     private void updateStatsCardsData() {
@@ -554,23 +610,37 @@ public class MainActivity extends BasicActivity {
     }
 
     private void setupQuickActions() {
-        if (binding.content.cardQuickSale != null) {
-            if (!currentUser.canOpenPOS && !currentUser.isSuperAdmin) {
-                binding.content.cardQuickSale.setVisibility(View.GONE);
+        binding.content.cardQuickSale.setOnClickListener(v -> {
+            if (currentUser.canOpenPOS || currentUser.isSuperAdmin) {
+                startActivity(new Intent(this, SalesActivity.class));
             } else {
-                binding.content.cardQuickSale.setOnClickListener(v -> startActivity(new Intent(this, SalesActivity.class)));
+                Toast.makeText(this, getString(R.string.err_no_permission), Toast.LENGTH_SHORT).show();
             }
-        }
+        });
 
-        if (binding.content.cardQuickPurchase != null) {
-            binding.content.cardQuickPurchase.setOnClickListener(v -> {
-                if (currentUser.canAddPurchaseInvoice || currentUser.isSuperAdmin) {
-                    startActivity(new Intent(this, PurchasesActivity.class));
-                } else {
-                    Toast.makeText(this, getString(R.string.err_no_purchases_permission), Toast.LENGTH_SHORT).show();
-                }
-            });
-        }
+        binding.content.cardQuickPurchase.setOnClickListener(v -> {
+            if (currentUser.canAccessPurchases || currentUser.canAddPurchaseInvoice || currentUser.isSuperAdmin) {
+                startActivity(new Intent(this, PurchasesActivity.class));
+            } else {
+                Toast.makeText(this, getString(R.string.err_no_purchases_permission), Toast.LENGTH_SHORT).show();
+            }
+        });
+
+        binding.content.cardQuickVoucher.setOnClickListener(v -> {
+            if (currentUser.canCreateReceipt || currentUser.canCreatePayment || currentUser.isSuperAdmin) {
+                startActivity(new Intent(this, VoucherActivity.class));
+            } else {
+                Toast.makeText(this, getString(R.string.err_no_permission), Toast.LENGTH_SHORT).show();
+            }
+        });
+
+        binding.content.cardQuickExpense.setOnClickListener(v -> {
+            if (currentUser.canAddExpense || currentUser.canCreatePayment || currentUser.isSuperAdmin) {
+                startActivity(new Intent(this, VoucherActivity.class));
+            } else {
+                Toast.makeText(this, getString(R.string.err_no_permission), Toast.LENGTH_SHORT).show();
+            }
+        });
 
         binding.fabAdd.setOnClickListener(v -> {
             if (currentUser.canAccessInventory || currentUser.isSuperAdmin) {
@@ -582,14 +652,12 @@ public class MainActivity extends BasicActivity {
     }
 
     private void setupBottomNavigation() {
-        if (binding.bottomNav == null) return;
         binding.bottomNav.setSelectedItemId(R.id.nav_home);
+        AppFontHelper.applyFontToMenu(this, binding.bottomNav.getMenu());
         binding.bottomNav.setOnItemSelectedListener(item -> {
             int id = item.getItemId();
             if (id == R.id.nav_home) {
-                if (binding.mainScrollView != null) {
-                    binding.mainScrollView.smoothScrollTo(0, 0);
-                }
+                binding.mainScrollView.smoothScrollTo(0, 0);
                 return true;
             } else if (id == R.id.nav_sales) {
                 if (currentUser.canOpenPOS || currentUser.isSuperAdmin) {
@@ -617,33 +685,30 @@ public class MainActivity extends BasicActivity {
         });
     }
 
-
     private String getToolbarShopTitle() {
         String shopName = prefsManager != null ? prefsManager.getString(PrefsManager.KEY_SHOP_NAME_AR, "").trim() : "";
         return !shopName.isEmpty() ? shopName : getString(R.string.app_name);
     }
 
     private void setupDemoBanner() {
-        if (binding.content.cardDemoBanner == null) return;
         boolean isDemo = prefsManager.getBoolean(PrefsManager.KEY_IS_DEMO_MODE, false);
         binding.content.cardDemoBanner.setVisibility(isDemo ? View.VISIBLE : View.GONE);
-        if (binding.content.btnClearDemoData != null) {
-            binding.content.btnClearDemoData.setOnClickListener(v ->
-                    new MaterialAlertDialogBuilder(this)
-                            .setTitle(R.string.confirm_clear_demo_title)
-                            .setMessage(R.string.confirm_clear_demo_msg)
-                            .setPositiveButton(R.string.btn_clear_demo_data, (d, w) ->
-                                    java.util.concurrent.Executors.newSingleThreadExecutor().execute(() -> {
-                                        com.hpp.accountantpro.utils.DemoDataSeeder.clearDemoDataSync(this);
-                                        runOnUiThread(() -> {
-                                            binding.content.cardDemoBanner.setVisibility(View.GONE);
-                                            Toast.makeText(this, getString(R.string.msg_demo_cleared), Toast.LENGTH_LONG).show();
-                                            if (viewModel != null) viewModel.refreshCurrentFilter();
-                                        });
-                                    }))
-                            .setNegativeButton(R.string.cancel, null)
-                            .show());
-        }
+        binding.content.btnClearDemoData.setOnClickListener(v -> {
+            AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.confirm_clear_demo_title)
+                    .setMessage(R.string.confirm_clear_demo_msg)
+                    .setPositiveButton(R.string.btn_clear_demo_data, (d, w) ->
+                            Executors.newSingleThreadExecutor().execute(() -> {
+                                DemoDataSeeder.clearDemoDataSync(this);
+                                runOnUiThread(() -> {
+                                    binding.content.cardDemoBanner.setVisibility(View.GONE);
+                                    Toast.makeText(this, getString(R.string.msg_demo_cleared), Toast.LENGTH_LONG).show();
+                                    if (viewModel != null) viewModel.refreshCurrentFilter();
+                                });
+                            }))
+                    .setNegativeButton(R.string.cancel, null)
+                    .show();
+            AppFontHelper.applyFontToDialog(this, dialog);
+        });
     }
-
 }

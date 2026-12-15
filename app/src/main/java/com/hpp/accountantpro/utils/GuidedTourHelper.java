@@ -54,6 +54,7 @@ public class GuidedTourHelper {
         boolean isLast = (step == titles.length - 1);
 
         View view = LayoutInflater.from(activity).inflate(R.layout.dialog_guided_tour, null);
+        AppFontHelper.applyFontToViewTree(activity, view);
         TextView tvBadge = view.findViewById(R.id.tvTourBadge);
         ImageView ivIcon = view.findViewById(R.id.ivTourIcon);
         TextView tvTitle = view.findViewById(R.id.tvTourTitle);

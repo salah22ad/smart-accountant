@@ -9,28 +9,32 @@ import android.view.ViewGroup;
 
 import androidx.activity.EdgeToEdge;
 import androidx.annotation.DrawableRes;
+import androidx.annotation.LayoutRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentManager;
 
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.hpp.accountantpro.R;
+import com.hpp.accountantpro.utils.AppFontHelper;
 import com.hpp.accountantpro.utils.PrefsManager;
 
 import java.util.Locale;
 
 /**
  * الكلاس الأساسي المشترك لجميع شاشات التطبيق (BasicActivity).
- * يتولى بشكل مركزي:
- * 1. دعم Edge-to-Edge الحقيقي وتوزيع حواف النظام بدون أي APIs متوقفة.
- * 2. إدارة الكارد العائم الثابت بالأعلى (بديل AppBarLayout).
- * 3. تبديل اللغة (العربية / الإنجليزية / تلقائي) مع ضبط اتجاه RTL/LTR.
- * 4. تبديل الوضع (فاتح / داكن / تلقائي حسب النظام).
+ * يتولى مركزياً:
+ * 1. توريث الخطوط الذكي (AppFontHelper) لكل Activity و Fragment و BottomSheet و Dialog.
+ * 2. دعم Edge-to-Edge الحقيقي والكارد العائم وزر المساعدة التفاعلية.
+ * 3. تبديل اللغة (عربي / إنجليزي / تلقائي) والوضع (فاتح / داكن) ووضع الاستخدام (سهل / متقدم).
  */
 public abstract class BasicActivity extends AppCompatActivity {
 
@@ -45,21 +49,53 @@ public abstract class BasicActivity extends AppCompatActivity {
     public static final int MODE_SIMPLE = 0;
     public static final int MODE_ADVANCED = 1;
 
+    private String appliedLanguage;
+    private int appliedExperienceMode;
+
     @Override
     protected void attachBaseContext(Context newBase) {
         super.attachBaseContext(wrapContextWithLanguage(newBase));
     }
 
-    private String appliedLanguage;
-    private int appliedExperienceMode;
-
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         applySavedThemeMode(this);
+        AppFontHelper.applyThemeFontOverlay(this);
         appliedLanguage = getSavedLanguage(this);
         appliedExperienceMode = getSavedExperienceMode(this);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
+
+        // توريث الخطوط تلقائياً لجميع الـ Fragments و الـ BottomSheetDialogFragments
+        getSupportFragmentManager().registerFragmentLifecycleCallbacks(
+                new FragmentManager.FragmentLifecycleCallbacks() {
+                    @Override
+                    public void onFragmentViewCreated(@NonNull FragmentManager fm,
+                                                      @NonNull Fragment f,
+                                                      @NonNull View v,
+                                                      @Nullable Bundle savedInstanceState) {
+                        AppFontHelper.applyFontToViewTree(BasicActivity.this, v);
+                    }
+                }, true
+        );
+    }
+
+    @Override
+    public void setContentView(@LayoutRes int layoutResID) {
+        super.setContentView(layoutResID);
+        AppFontHelper.applyFontToViewTree(this, getWindow().getDecorView());
+    }
+
+    @Override
+    public void setContentView(View view) {
+        super.setContentView(view);
+        AppFontHelper.applyFontToViewTree(this, view);
+    }
+
+    @Override
+    public void setContentView(View view, ViewGroup.LayoutParams params) {
+        super.setContentView(view, params);
+        AppFontHelper.applyFontToViewTree(this, view);
     }
 
     @Override
@@ -73,16 +109,12 @@ public abstract class BasicActivity extends AppCompatActivity {
         }
     }
 
-    /**
-     * ربط حواف الشاشة (Edge-to-Edge) بالكارد العائم العلوي وحاوية المحتوى السفلية.
-     */
     protected void setupEdgeToEdge(@NonNull View rootView, @Nullable View floatingTopBar, @Nullable View bottomInsetView) {
         final int topBaseMargin = getTopMargin(floatingTopBar);
         final int rootBaseTop = rootView.getPaddingTop();
         final int rootBaseLeft = rootView.getPaddingLeft();
         final int rootBaseRight = rootView.getPaddingRight();
         final int rootBaseBottom = rootView.getPaddingBottom();
-
         final int bottomBasePad = bottomInsetView != null ? bottomInsetView.getPaddingBottom() : rootBaseBottom;
 
         ViewCompat.setOnApplyWindowInsetsListener(rootView, (v, windowInsets) -> {
@@ -135,9 +167,6 @@ public abstract class BasicActivity extends AppCompatActivity {
         return 0;
     }
 
-    /**
-     * تهيئة الكارد العائم الثابت بالأعلى بشكل موحد لجميع الشاشات.
-     */
     protected void initFloatingToolbar(@NonNull View rootView,
                                        @NonNull View floatingCard,
                                        @NonNull MaterialToolbar toolbar,
@@ -170,10 +199,6 @@ public abstract class BasicActivity extends AppCompatActivity {
         }
         setupEdgeToEdge(rootView, floatingCard, bottomInsetView);
     }
-
-    // =========================================================================
-    // إدارة اللغة (عربي / إنجليزي / تلقائي)
-    // =========================================================================
 
     public static Context wrapContextWithLanguage(Context base) {
         String lang = PrefsManager.getInstance(base).getString(PrefsManager.KEY_APP_LANGUAGE, LANG_SYSTEM);
@@ -212,22 +237,19 @@ public abstract class BasicActivity extends AppCompatActivity {
                 break;
             }
         }
-        new MaterialAlertDialogBuilder(this)
+        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.app_language)
                 .setIcon(R.drawable.ic_language)
-                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
-                    dialog.dismiss();
+                .setSingleChoiceItems(labels, checked, (d, which) -> {
+                    d.dismiss();
                     if (!codes[which].equals(current)) {
                         setAppLanguage(this, codes[which]);
                     }
                 })
                 .setNegativeButton(R.string.cancel, null)
                 .show();
+        AppFontHelper.applyFontToDialog(this, dialog);
     }
-
-    // =========================================================================
-    // إدارة الوضع (فاتح / داكن / تلقائي)
-    // =========================================================================
 
     public static int getSavedThemeMode(Context context) {
         return PrefsManager.getInstance(context).getInt(PrefsManager.KEY_THEME_MODE, THEME_SYSTEM);
@@ -263,25 +285,22 @@ public abstract class BasicActivity extends AppCompatActivity {
                 getString(R.string.theme_dark)
         };
         int current = getSavedThemeMode(this);
-        new MaterialAlertDialogBuilder(this)
+        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.app_theme)
                 .setIcon(R.drawable.ic_theme)
-                .setSingleChoiceItems(labels, current, (dialog, which) -> {
-                    dialog.dismiss();
+                .setSingleChoiceItems(labels, current, (d, which) -> {
+                    d.dismiss();
                     if (which != current) {
                         setThemeMode(this, which);
                     }
                 })
                 .setNegativeButton(R.string.cancel, null)
                 .show();
+        AppFontHelper.applyFontToDialog(this, dialog);
     }
 
-    // =========================================================================
-    // إدارة وضع الاستخدام (الوضع السهل / الوضع المحاسبي المتقدم)
-    // =========================================================================
-
     public static int getSavedExperienceMode(Context context) {
-        return PrefsManager.getInstance(context).getInt(PrefsManager.KEY_EXPERIENCE_MODE, MODE_ADVANCED);
+        return PrefsManager.getInstance(context).getInt(PrefsManager.KEY_EXPERIENCE_MODE, MODE_SIMPLE);
     }
 
     public static boolean isAdvancedMode(Context context) {
@@ -299,23 +318,19 @@ public abstract class BasicActivity extends AppCompatActivity {
                 getString(R.string.mode_advanced_label)
         };
         int current = getSavedExperienceMode(this);
-        new MaterialAlertDialogBuilder(this)
+        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.experience_mode_title)
                 .setIcon(R.drawable.ic_account_tree)
-                .setSingleChoiceItems(labels, current, (dialog, which) -> {
-                    dialog.dismiss();
+                .setSingleChoiceItems(labels, current, (d, which) -> {
+                    d.dismiss();
                     if (which != current) {
                         setExperienceMode(this, which);
                     }
                 })
                 .setNegativeButton(R.string.cancel, null)
                 .show();
+        AppFontHelper.applyFontToDialog(this, dialog);
     }
-
-
-    // =========================================================================
-    // زر المساعدة التفاعلية الموحد في الكارد العائم لجميع الشاشات
-    // =========================================================================
 
     protected String getHelpScreenKey() {
         return getClass().getSimpleName();
@@ -329,5 +344,4 @@ public abstract class BasicActivity extends AppCompatActivity {
                     com.hpp.accountantpro.utils.ScreenHelpHelper.showHelpForScreen(this, getHelpScreenKey(), screenTitle));
         }
     }
-
 }
