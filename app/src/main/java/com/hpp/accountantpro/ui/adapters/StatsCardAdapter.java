@@ -1,5 +1,6 @@
 package com.hpp.accountantpro.ui.adapters;
 
+import android.content.Context;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -10,9 +11,11 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.hpp.accountantpro.R;
 import com.hpp.accountantpro.databinding.ItemStatsCardBinding;
+import com.hpp.accountantpro.utils.AppFontHelper;
 import com.hpp.accountantpro.utils.PrefsManager;
-import com.hpp.accountantpro.utils.UIHelper;
 
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -24,12 +27,7 @@ public class StatsCardAdapter extends RecyclerView.Adapter<StatsCardAdapter.Stat
     private PrefsManager prefsManager;
     private boolean privacyMode = false;
 
-    public enum CardType {
-        CURRENCY,
-        COUNT,
-        PERCENTAGE,
-        DECIMAL
-    }
+    public enum CardType { CURRENCY, COUNT, PERCENTAGE, DECIMAL }
 
     public interface OnStatsClickListener {
         void onStatsClick(StatsCardData card);
@@ -46,9 +44,7 @@ public class StatsCardAdapter extends RecyclerView.Adapter<StatsCardAdapter.Stat
         public boolean isPositiveChange;
         public CardType cardType;
 
-        public StatsCardData() {
-            this.cardType = CardType.CURRENCY;
-        }
+        public StatsCardData() { this.cardType = CardType.CURRENCY; }
 
         public StatsCardData(String id, String title, double value, int iconRes) {
             this.id = id;
@@ -61,14 +57,7 @@ public class StatsCardAdapter extends RecyclerView.Adapter<StatsCardAdapter.Stat
 
         public StatsCardData(String id, String title, double value, int iconRes,
                              double changePercent, boolean isPositiveChange) {
-            this.id = id;
-            this.title = title;
-            this.value = value;
-            this.iconRes = iconRes;
-            this.changePercent = changePercent;
-            this.showChange = true;
-            this.isPositiveChange = isPositiveChange;
-            this.cardType = CardType.CURRENCY;
+            this(id, title, value, iconRes, changePercent, isPositiveChange, CardType.CURRENCY);
         }
 
         public StatsCardData(String id, String title, double value, int iconRes,
@@ -100,6 +89,7 @@ public class StatsCardAdapter extends RecyclerView.Adapter<StatsCardAdapter.Stat
     public StatsViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         ItemStatsCardBinding binding = ItemStatsCardBinding.inflate(
                 LayoutInflater.from(parent.getContext()), parent, false);
+        AppFontHelper.applyFontToViewTree(parent.getContext(), binding.getRoot());
         return new StatsViewHolder(binding);
     }
 
@@ -109,9 +99,7 @@ public class StatsCardAdapter extends RecyclerView.Adapter<StatsCardAdapter.Stat
     }
 
     @Override
-    public int getItemCount() {
-        return cards.size();
-    }
+    public int getItemCount() { return cards.size(); }
 
     public void setCards(List<StatsCardData> newCards) {
         cards.clear();
@@ -123,21 +111,26 @@ public class StatsCardAdapter extends RecyclerView.Adapter<StatsCardAdapter.Stat
         this.listener = listener;
     }
 
-    private String formatValue(double value, CardType type) {
-        if (privacyMode && type == CardType.CURRENCY) {
-            return "••••••";
-        }
+    private String formatNumericOnly(double value, CardType type) {
+        if (privacyMode && type == CardType.CURRENCY) return "••••••";
+        DecimalFormat df = new DecimalFormat("#,##0.00", new DecimalFormatSymbols(Locale.US));
         switch (type) {
-            case COUNT:
-                return String.format(Locale.US, "%,d", (int) Math.round(value));
-            case PERCENTAGE:
-                return String.format(Locale.US, "%.1f%%", value);
+            case COUNT: return String.format(Locale.US, "%,d", (int) Math.round(value));
+            case PERCENTAGE: return String.format(Locale.US, "%.1f%%", value);
             case DECIMAL:
-                return String.format(Locale.US, "%,.2f", value);
             case CURRENCY:
-            default:
-                return UIHelper.formatCurrency(value, prefsManager);
+            default: return df.format(value);
         }
+    }
+
+    private String resolveUnitLabel(Context ctx, StatsCardData card) {
+        if (card.cardType == CardType.CURRENCY) {
+            String sym = prefsManager != null ? prefsManager.getString(PrefsManager.KEY_CURRENCY_SYMBOL, "") : "";
+            return sym.isEmpty() ? ctx.getString(R.string.local_currency_symbol) : sym;
+        }
+        if ("inventory".equals(card.id)) return ctx.getString(R.string.label_items_unit);
+        if ("orders".equals(card.id)) return ctx.getString(R.string.label_invoices_unit);
+        return "";
     }
 
     class StatsViewHolder extends RecyclerView.ViewHolder {
@@ -149,31 +142,34 @@ public class StatsCardAdapter extends RecyclerView.Adapter<StatsCardAdapter.Stat
         }
 
         void bind(StatsCardData card) {
+            Context ctx = itemView.getContext();
             binding.tvTitle.setText(card.title);
-            binding.tvValue.setText(formatValue(card.value, card.cardType));
+            binding.tvValue.setText(formatNumericOnly(card.value, card.cardType));
+            binding.tvUnitLabel.setText(resolveUnitLabel(ctx, card));
 
+            int valueColor = ContextCompat.getColor(ctx, R.color.primary_text_color);
+            int iconColor = ContextCompat.getColor(ctx, R.color.primary_color);
+            if ("profit".equals(card.id)) {
+                valueColor = ContextCompat.getColor(ctx, R.color.primary_color);
+                iconColor = ContextCompat.getColor(ctx, R.color.primary_color);
+            } else if ("inventory".equals(card.id)) {
+                valueColor = ContextCompat.getColor(ctx, R.color.warning_color);
+                iconColor = ContextCompat.getColor(ctx, R.color.warning_color);
+            }
+            binding.tvValue.setTextColor(valueColor);
             if (card.iconRes != 0) {
                 binding.ivIcon.setImageResource(card.iconRes);
+                binding.ivIcon.setColorFilter(iconColor);
             }
 
             if (card.showChange && !privacyMode) {
                 binding.llChangeIndicator.setVisibility(View.VISIBLE);
-                binding.tvChangePercent.setText(String.format(Locale.US,
-                        "%s%.1f%%",
-                        card.isPositiveChange ? "+" : "-",
-                        Math.abs(card.changePercent)));
-                int color = card.isPositiveChange
-                        ? ContextCompat.getColor(itemView.getContext(), R.color.colorPositive)
-                        : ContextCompat.getColor(itemView.getContext(), R.color.colorNegative);
+                binding.tvChangePercent.setText(String.format(Locale.US, "%s%.1f%%",
+                        card.isPositiveChange ? "+" : "-", Math.abs(card.changePercent)));
+                int color = ContextCompat.getColor(ctx, card.isPositiveChange ? R.color.colorPositive : R.color.colorNegative);
                 binding.tvChangePercent.setTextColor(color);
-                binding.ivChangeArrow.setColorFilter(color);
-                binding.ivChangeArrow.setRotation(card.isPositiveChange ? 0f : 180f);
             } else {
                 binding.llChangeIndicator.setVisibility(View.GONE);
-            }
-
-            if (card.backgroundColor != 0) {
-                binding.cardStats.setCardBackgroundColor(card.backgroundColor);
             }
 
             binding.cardStats.setOnClickListener(v -> {

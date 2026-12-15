@@ -21,11 +21,10 @@
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="12dp"
             android:background="@android:color/transparent"
-            app:tabGravity="fill"
-            app:tabMode="fixed"
-            app:tabSelectedTextColor="@color/primary_color"
+            app:tabMode="scrollable"
+            app:tabSelectedTextColor="@color/icon_purchases"
             app:tabTextColor="@color/tab_unselected_color"
-            app:tabIndicatorColor="@color/primary_color"
+            app:tabIndicatorColor="@color/icon_purchases"
             app:tabIndicatorHeight="3dp" />
 
         <androidx.viewpager2.widget.ViewPager2
@@ -41,7 +40,8 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"
-        android:layout_margin="16dp"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="92dp"
         android:src="@drawable/ic_add"
         app:backgroundTint="@color/icon_purchases"
         app:tint="@android:color/white"

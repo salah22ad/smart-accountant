@@ -5,41 +5,43 @@
     <!-- أنماط البطاقات -->
     <!-- ========================================= -->
 
-    <!-- البطاقة الأساسية -->
+    <!-- البطاقة الأساسية (M3 Expressive Squircle — بدون contentPadding إجباري) -->
     <style name="Widget.AccountantPro.CardView" parent="Widget.Material3.CardView.Elevated">
-        <item name="cardCornerRadius">12dp</item>
-        <item name="cardElevation">4dp</item>
-        <item name="contentPadding">16dp</item>
+        <item name="cardCornerRadius">22dp</item>
+        <item name="cardElevation">2dp</item>
+        <item name="contentPadding">0dp</item>
         <item name="cardBackgroundColor">?attr/colorSurface</item>
+        <item name="strokeColor">@color/card_stroke_color</item>
+        <item name="strokeWidth">1dp</item>
     </style>
 
     <!-- البطاقة المسطحة بدون ظل -->
     <style name="Widget.AccountantPro.CardView.Flat" parent="Widget.Material3.CardView.Filled">
-        <item name="cardCornerRadius">12dp</item>
+        <item name="cardCornerRadius">20dp</item>
         <item name="cardElevation">0dp</item>
-        <item name="contentPadding">16dp</item>
+        <item name="contentPadding">0dp</item>
         <item name="cardBackgroundColor">?attr/colorSurfaceVariant</item>
     </style>
 
     <!-- بطاقة الإحصائيات في الداشبورد -->
     <style name="Widget.AccountantPro.CardView.Stats" parent="Widget.AccountantPro.CardView">
-        <item name="cardCornerRadius">16dp</item>
-        <item name="cardElevation">6dp</item>
-        <item name="contentPadding">20dp</item>
+        <item name="cardCornerRadius">24dp</item>
+        <item name="cardElevation">2dp</item>
+        <item name="contentPadding">0dp</item>
     </style>
 
     <!-- بطاقة المنتج في نقطة البيع -->
     <style name="Widget.AccountantPro.CardView.Product" parent="Widget.AccountantPro.CardView">
-        <item name="cardCornerRadius">12dp</item>
+        <item name="cardCornerRadius">20dp</item>
         <item name="cardElevation">2dp</item>
-        <item name="contentPadding">12dp</item>
+        <item name="contentPadding">0dp</item>
     </style>
 
     <!-- بطاقة صنف في القائمة -->
     <style name="Widget.AccountantPro.CardView.CartItem" parent="Widget.AccountantPro.CardView">
-        <item name="cardCornerRadius">8dp</item>
-        <item name="cardElevation">2dp</item>
-        <item name="contentPadding">12dp</item>
+        <item name="cardCornerRadius">18dp</item>
+        <item name="cardElevation">1dp</item>
+        <item name="contentPadding">0dp</item>
     </style>
 
     <!-- ========================================= -->
@@ -49,7 +51,7 @@
     <!-- الزر الأساسي -->
     <style name="Widget.AccountantPro.Button" parent="Widget.Material3.Button">
         <item name="android:textAllCaps">false</item>
-        <item name="cornerRadius">8dp</item>
+        <item name="cornerRadius">16dp</item>
         <item name="android:paddingTop">12dp</item>
         <item name="android:paddingBottom">12dp</item>
         <item name="android:paddingStart">24dp</item>
@@ -59,13 +61,13 @@
     <!-- الزر بدون خلفية -->
     <style name="Widget.AccountantPro.Button.Text" parent="Widget.Material3.Button.TextButton">
         <item name="android:textAllCaps">false</item>
-        <item name="cornerRadius">8dp</item>
+        <item name="cornerRadius">14dp</item>
     </style>
 
     <!-- الزر بالحافة فقط -->
     <style name="Widget.AccountantPro.Button.Outlined" parent="Widget.Material3.Button.OutlinedButton">
         <item name="android:textAllCaps">false</item>
-        <item name="cornerRadius">8dp</item>
+        <item name="cornerRadius">16dp</item>
     </style>
 
     <!-- الزر الكبير للحفظ -->
@@ -83,7 +85,7 @@
     <!-- زر الإجراء العائم FAB -->
     <style name="Widget.AccountantPro.FloatingActionButton" parent="Widget.Material3.FloatingActionButton.Primary">
         <item name="fabSize">normal</item>
-        <item name="elevation">8dp</item>
+        <item name="elevation">6dp</item>
     </style>
 
     <!-- ========================================= -->
@@ -92,14 +94,14 @@
 
     <!-- TextInputLayout الأساسي -->
     <style name="Widget.AccountantPro.TextInputLayout" parent="Widget.Material3.TextInputLayout.OutlinedBox">
-        <item name="boxCornerRadiusTopStart">8dp</item>
-        <item name="boxCornerRadiusTopEnd">8dp</item>
-        <item name="boxCornerRadiusBottomStart">8dp</item>
-        <item name="boxCornerRadiusBottomEnd">8dp</item>
+        <item name="boxCornerRadiusTopStart">14dp</item>
+        <item name="boxCornerRadiusTopEnd">14dp</item>
+        <item name="boxCornerRadiusBottomStart">14dp</item>
+        <item name="boxCornerRadiusBottomEnd">14dp</item>
         <item name="boxStrokeColor">@color/primary_color</item>
         <item name="hintTextColor">@color/primary_color</item>
-        <item name="android:layout_marginTop">8dp</item>
-        <item name="android:layout_marginBottom">8dp</item>
+        <item name="android:layout_marginTop">6dp</item>
+        <item name="android:layout_marginBottom">6dp</item>
     </style>
 
     <!-- TextInputLayout بدون حدود -->
@@ -177,12 +179,17 @@
     <!-- أنماط Bottom Navigation -->
     <!-- ========================================= -->
 
+    <style name="Widget.AccountantPro.BottomNav.Indicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+        <item name="android:color">@color/colorSecondaryContainer</item>
+    </style>
+
     <style name="Widget.AccountantPro.BottomNavigationView" parent="Widget.Material3.BottomNavigationView">
         <item name="labelVisibilityMode">labeled</item>
         <item name="itemIconTint">@color/bottom_nav_item_color</item>
         <item name="itemTextColor">@color/bottom_nav_item_color</item>
+        <item name="itemActiveIndicatorStyle">@style/Widget.AccountantPro.BottomNav.Indicator</item>
         <item name="android:background">?attr/colorSurface</item>
-        <item name="elevation">8dp</item>
+        <item name="elevation">6dp</item>
     </style>
 
     <!-- ========================================= -->
@@ -214,8 +221,22 @@
     </style>
 
     <style name="Widget.AccountantPro.BottomSheet" parent="Widget.Material3.BottomSheet">
-        <item name="shapeAppearance">@style/ShapeAppearance.AccountantPro.LargeComponent</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.Material3.Corner.Top</item>
         <item name="backgroundTint">?attr/colorSurface</item>
+    </style>
+
+    <style name="Theme.AccountantPro.ExpressiveBottomSheet" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/Widget.AccountantPro.ExpressiveBottomSheet</item>
+        <item name="android:windowIsFloating">false</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="enableEdgeToEdge">true</item>
+    </style>
+
+    <style name="Widget.AccountantPro.ExpressiveBottomSheet" parent="Widget.Material3.BottomSheet.Modal">
+        <item name="android:background">@android:color/transparent</item>
+        <item name="backgroundTint">@android:color/transparent</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.Material3.Corner.Top</item>
     </style>
 
     <!-- ========================================= -->

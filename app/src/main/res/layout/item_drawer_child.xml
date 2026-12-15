@@ -2,48 +2,36 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="horizontal"
-    android:paddingStart="56dp"
-    android:paddingTop="12dp"
-    android:paddingBottom="12dp"
-    android:paddingEnd="16dp"
-    android:background="?android:attr/selectableItemBackground"
+    android:background="?attr/selectableItemBackground"
     android:clickable="true"
-    android:focusable="true">
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="70dp"
+    android:paddingTop="10dp"
+    android:paddingEnd="18dp"
+    android:paddingBottom="10dp">
 
-    <!-- نقطة ملونة -->
-    <View
-        android:layout_width="4dp"
-        android:layout_height="4dp"
-        android:layout_gravity="center_vertical"
-        android:layout_marginEnd="16dp"
-        android:background="@color/primary_color"
-        android:contentDescription="@string/child_indicator" />
-
-    <!-- عنوان العنصر الفرعي -->
     <TextView
         android:id="@+id/tvChildTitle"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
-        android:layout_gravity="center_vertical"
         android:text="@string/point_of_sale"
-        android:textSize="14sp"
-        android:textColor="@color/navigation_item_color" />
+        android:textColor="@color/secondary_text_color"
+        android:textSize="13sp"
+        android:textStyle="bold" />
 
-    <!-- عدد الإشعارات (اختياري) -->
     <TextView
         android:id="@+id/tvNotificationCount"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_gravity="center_vertical"
         android:background="@drawable/notification_badge_background"
         android:paddingHorizontal="8dp"
         android:paddingVertical="2dp"
-        android:text="3"
-        android:textColor="@android:color/white"
+        android:text="0"
+        android:textColor="#FFFFFF"
         android:textSize="10sp"
         android:textStyle="bold"
         android:visibility="gone" />
-
 </LinearLayout>

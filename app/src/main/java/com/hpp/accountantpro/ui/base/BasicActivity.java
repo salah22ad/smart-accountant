@@ -9,28 +9,32 @@ import android.view.ViewGroup;
 
 import androidx.activity.EdgeToEdge;
 import androidx.annotation.DrawableRes;
+import androidx.annotation.LayoutRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentManager;
 
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.hpp.accountantpro.R;
+import com.hpp.accountantpro.utils.AppFontHelper;
 import com.hpp.accountantpro.utils.PrefsManager;
 
 import java.util.Locale;
 
 /**
  * الكلاس الأساسي المشترك لجميع شاشات التطبيق (BasicActivity).
- * يتولى بشكل مركزي:
- * 1. دعم Edge-to-Edge الحقيقي وتوزيع حواف النظام بدون أي APIs متوقفة.
- * 2. إدارة الكارد العائم الثابت بالأعلى (بديل AppBarLayout).
- * 3. تبديل اللغة (العربية / الإنجليزية / تلقائي) مع ضبط اتجاه RTL/LTR.
- * 4. تبديل الوضع (فاتح / داكن / تلقائي حسب النظام).
+ * يتولى مركزياً:
+ * 1. توريث الخطوط الذكي (AppFontHelper) لكل Activity و Fragment و BottomSheet و Dialog.
+ * 2. دعم Edge-to-Edge الحقيقي والكارد العائم وزر المساعدة التفاعلية.
+ * 3. تبديل اللغة (عربي / إنجليزي / تلقائي) والوضع (فاتح / داكن) ووضع الاستخدام (سهل / متقدم).
  */
 public abstract class BasicActivity extends AppCompatActivity {
 
@@ -42,40 +46,75 @@ public abstract class BasicActivity extends AppCompatActivity {
     public static final int THEME_LIGHT = 1;
     public static final int THEME_DARK = 2;
 
+    public static final int MODE_SIMPLE = 0;
+    public static final int MODE_ADVANCED = 1;
+
+    private String appliedLanguage;
+    private int appliedExperienceMode;
+
     @Override
     protected void attachBaseContext(Context newBase) {
         super.attachBaseContext(wrapContextWithLanguage(newBase));
     }
 
-    private String appliedLanguage;
-
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         applySavedThemeMode(this);
+        AppFontHelper.applyThemeFontOverlay(this);
         appliedLanguage = getSavedLanguage(this);
+        appliedExperienceMode = getSavedExperienceMode(this);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
+
+        // توريث الخطوط تلقائياً لجميع الـ Fragments و الـ BottomSheetDialogFragments
+        getSupportFragmentManager().registerFragmentLifecycleCallbacks(
+                new FragmentManager.FragmentLifecycleCallbacks() {
+                    @Override
+                    public void onFragmentViewCreated(@NonNull FragmentManager fm,
+                                                      @NonNull Fragment f,
+                                                      @NonNull View v,
+                                                      @Nullable Bundle savedInstanceState) {
+                        AppFontHelper.applyFontToViewTree(BasicActivity.this, v);
+                    }
+                }, true
+        );
+    }
+
+    @Override
+    public void setContentView(@LayoutRes int layoutResID) {
+        super.setContentView(layoutResID);
+        AppFontHelper.applyFontToViewTree(this, getWindow().getDecorView());
+    }
+
+    @Override
+    public void setContentView(View view) {
+        super.setContentView(view);
+        AppFontHelper.applyFontToViewTree(this, view);
+    }
+
+    @Override
+    public void setContentView(View view, ViewGroup.LayoutParams params) {
+        super.setContentView(view, params);
+        AppFontHelper.applyFontToViewTree(this, view);
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         String currentLang = getSavedLanguage(this);
-        if (appliedLanguage != null && !appliedLanguage.equals(currentLang)) {
+        int currentMode = getSavedExperienceMode(this);
+        if ((appliedLanguage != null && !appliedLanguage.equals(currentLang))
+                || appliedExperienceMode != currentMode) {
             recreate();
         }
     }
 
-    /**
-     * ربط حواف الشاشة (Edge-to-Edge) بالكارد العائم العلوي وحاوية المحتوى السفلية.
-     */
     protected void setupEdgeToEdge(@NonNull View rootView, @Nullable View floatingTopBar, @Nullable View bottomInsetView) {
         final int topBaseMargin = getTopMargin(floatingTopBar);
         final int rootBaseTop = rootView.getPaddingTop();
         final int rootBaseLeft = rootView.getPaddingLeft();
         final int rootBaseRight = rootView.getPaddingRight();
         final int rootBaseBottom = rootView.getPaddingBottom();
-
         final int bottomBasePad = bottomInsetView != null ? bottomInsetView.getPaddingBottom() : rootBaseBottom;
 
         ViewCompat.setOnApplyWindowInsetsListener(rootView, (v, windowInsets) -> {
@@ -121,6 +160,47 @@ public abstract class BasicActivity extends AppCompatActivity {
         ViewCompat.requestApplyInsets(rootView);
     }
 
+    protected void setupEdgeToEdgeFloating(@NonNull View rootView,
+                                           @Nullable View floatingTopBar,
+                                           @Nullable View floatingBottomDock,
+                                           @Nullable View floatingDrawerCard) {
+        final int topBaseMargin = getTopMargin(floatingTopBar);
+        final int dockBaseBottomMargin = getBottomMargin(floatingBottomDock);
+        final int drawerBaseTopMargin = getTopMargin(floatingDrawerCard);
+        final int drawerBaseBottomMargin = getBottomMargin(floatingDrawerCard);
+        final int rootBaseLeft = rootView.getPaddingLeft();
+        final int rootBaseRight = rootView.getPaddingRight();
+
+        ViewCompat.setOnApplyWindowInsetsListener(rootView, (v, windowInsets) -> {
+            Insets sysBars = windowInsets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
+            );
+
+            if (floatingTopBar != null && floatingTopBar.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+                ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) floatingTopBar.getLayoutParams();
+                mlp.topMargin = topBaseMargin + sysBars.top;
+                floatingTopBar.setLayoutParams(mlp);
+            }
+
+            if (floatingBottomDock != null && floatingBottomDock.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+                ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) floatingBottomDock.getLayoutParams();
+                mlp.bottomMargin = dockBaseBottomMargin + sysBars.bottom;
+                floatingBottomDock.setLayoutParams(mlp);
+            }
+
+            if (floatingDrawerCard != null && floatingDrawerCard.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+                ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) floatingDrawerCard.getLayoutParams();
+                mlp.topMargin = drawerBaseTopMargin + sysBars.top;
+                mlp.bottomMargin = drawerBaseBottomMargin + sysBars.bottom;
+                floatingDrawerCard.setLayoutParams(mlp);
+            }
+
+            v.setPadding(rootBaseLeft + sysBars.left, v.getPaddingTop(), rootBaseRight + sysBars.right, v.getPaddingBottom());
+            return windowInsets;
+        });
+        ViewCompat.requestApplyInsets(rootView);
+    }
+
     private int getTopMargin(@Nullable View view) {
         if (view != null && view.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
             return ((ViewGroup.MarginLayoutParams) view.getLayoutParams()).topMargin;
@@ -128,9 +208,13 @@ public abstract class BasicActivity extends AppCompatActivity {
         return 0;
     }
 
-    /**
-     * تهيئة الكارد العائم الثابت بالأعلى بشكل موحد لجميع الشاشات.
-     */
+    private int getBottomMargin(@Nullable View view) {
+        if (view != null && view.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+            return ((ViewGroup.MarginLayoutParams) view.getLayoutParams()).bottomMargin;
+        }
+        return 0;
+    }
+
     protected void initFloatingToolbar(@NonNull View rootView,
                                        @NonNull View floatingCard,
                                        @NonNull MaterialToolbar toolbar,
@@ -152,6 +236,7 @@ public abstract class BasicActivity extends AppCompatActivity {
             toolbar.setNavigationIcon(navIconRes);
         }
         setSupportActionBar(toolbar);
+        setupScreenHelpButton((toolbar != null && toolbar.getParent() instanceof View) ? (View) toolbar.getParent() : toolbar, title);
         if (getSupportActionBar() != null) {
             getSupportActionBar().setTitle(title);
         }
@@ -162,10 +247,6 @@ public abstract class BasicActivity extends AppCompatActivity {
         }
         setupEdgeToEdge(rootView, floatingCard, bottomInsetView);
     }
-
-    // =========================================================================
-    // إدارة اللغة (عربي / إنجليزي / تلقائي)
-    // =========================================================================
 
     public static Context wrapContextWithLanguage(Context base) {
         String lang = PrefsManager.getInstance(base).getString(PrefsManager.KEY_APP_LANGUAGE, LANG_SYSTEM);
@@ -190,11 +271,6 @@ public abstract class BasicActivity extends AppCompatActivity {
     }
 
     public void showLanguagePickerDialog() {
-        String[] labels = {
-                getString(R.string.lang_system),
-                getString(R.string.lang_arabic),
-                getString(R.string.lang_english)
-        };
         String[] codes = {LANG_SYSTEM, LANG_AR, LANG_EN};
         String current = getSavedLanguage(this);
         int checked = 0;
@@ -204,22 +280,32 @@ public abstract class BasicActivity extends AppCompatActivity {
                 break;
             }
         }
-        new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.app_language)
-                .setIcon(R.drawable.ic_language)
-                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
-                    dialog.dismiss();
-                    if (!codes[which].equals(current)) {
-                        setAppLanguage(this, codes[which]);
-                    }
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
-    }
+        java.util.ArrayList<com.hpp.accountantpro.ui.common.OptionPickerBottomSheet.OptionItem> items = new java.util.ArrayList<>();
+        items.add(new com.hpp.accountantpro.ui.common.OptionPickerBottomSheet.OptionItem(
+                LANG_SYSTEM, getString(R.string.lang_system), null,
+                R.drawable.ic_language, R.color.pastel_teal_bg, R.color.icon_language));
+        items.add(new com.hpp.accountantpro.ui.common.OptionPickerBottomSheet.OptionItem(
+                LANG_AR, getString(R.string.lang_arabic), "العربية — Cairo",
+                R.drawable.ic_language, R.color.pastel_emerald_bg, R.color.primary_color));
+        items.add(new com.hpp.accountantpro.ui.common.OptionPickerBottomSheet.OptionItem(
+                LANG_EN, getString(R.string.lang_english), "English — Cairo",
+                R.drawable.ic_language, R.color.pastel_indigo_bg, R.color.icon_accounts));
 
-    // =========================================================================
-    // إدارة الوضع (فاتح / داكن / تلقائي)
-    // =========================================================================
+        com.hpp.accountantpro.ui.common.OptionPickerBottomSheet sheet =
+                com.hpp.accountantpro.ui.common.OptionPickerBottomSheet.newInstance(
+                        getString(R.string.app_language),
+                        getString(R.string.sheet_choose_language_desc),
+                        R.drawable.ic_language,
+                        items,
+                        checked
+                );
+        sheet.setOnOptionSelectedListener((index, key) -> {
+            if (!key.equals(current)) {
+                setAppLanguage(this, key);
+            }
+        });
+        sheet.show(getSupportFragmentManager(), "sheet_language_picker");
+    }
 
     public static int getSavedThemeMode(Context context) {
         return PrefsManager.getInstance(context).getInt(PrefsManager.KEY_THEME_MODE, THEME_SYSTEM);
@@ -249,22 +335,87 @@ public abstract class BasicActivity extends AppCompatActivity {
     }
 
     public void showThemePickerDialog() {
-        String[] labels = {
-                getString(R.string.theme_system),
-                getString(R.string.theme_light),
-                getString(R.string.theme_dark)
-        };
         int current = getSavedThemeMode(this);
-        new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.app_theme)
-                .setIcon(R.drawable.ic_theme)
-                .setSingleChoiceItems(labels, current, (dialog, which) -> {
-                    dialog.dismiss();
-                    if (which != current) {
-                        setThemeMode(this, which);
-                    }
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+        java.util.ArrayList<com.hpp.accountantpro.ui.common.OptionPickerBottomSheet.OptionItem> items = new java.util.ArrayList<>();
+        items.add(new com.hpp.accountantpro.ui.common.OptionPickerBottomSheet.OptionItem(
+                String.valueOf(THEME_SYSTEM), getString(R.string.theme_system), null,
+                R.drawable.ic_theme, R.color.pastel_slate_bg, R.color.icon_settings));
+        items.add(new com.hpp.accountantpro.ui.common.OptionPickerBottomSheet.OptionItem(
+                String.valueOf(THEME_LIGHT), getString(R.string.theme_light), null,
+                R.drawable.ic_light_mode, R.color.pastel_amber_bg, R.color.icon_theme));
+        items.add(new com.hpp.accountantpro.ui.common.OptionPickerBottomSheet.OptionItem(
+                String.valueOf(THEME_DARK), getString(R.string.theme_dark), "OLED Dark",
+                R.drawable.ic_dark_mode, R.color.pastel_indigo_bg, R.color.icon_accounts));
+
+        com.hpp.accountantpro.ui.common.OptionPickerBottomSheet sheet =
+                com.hpp.accountantpro.ui.common.OptionPickerBottomSheet.newInstance(
+                        getString(R.string.app_theme),
+                        getString(R.string.sheet_choose_theme_desc),
+                        R.drawable.ic_theme,
+                        items,
+                        current
+                );
+        sheet.setOnOptionSelectedListener((index, key) -> {
+            if (index != current) {
+                setThemeMode(this, index);
+            }
+        });
+        sheet.show(getSupportFragmentManager(), "sheet_theme_picker");
+    }
+
+    public static int getSavedExperienceMode(Context context) {
+        return PrefsManager.getInstance(context).getInt(PrefsManager.KEY_EXPERIENCE_MODE, MODE_SIMPLE);
+    }
+
+    public static boolean isAdvancedMode(Context context) {
+        return getSavedExperienceMode(context) == MODE_ADVANCED;
+    }
+
+    public static void setExperienceMode(@NonNull Activity activity, int mode) {
+        PrefsManager.getInstance(activity).saveInt(PrefsManager.KEY_EXPERIENCE_MODE, mode);
+        activity.recreate();
+    }
+
+    public void showExperienceModeDialog() {
+        int current = getSavedExperienceMode(this);
+        java.util.ArrayList<com.hpp.accountantpro.ui.common.OptionPickerBottomSheet.OptionItem> items = new java.util.ArrayList<>();
+        items.add(new com.hpp.accountantpro.ui.common.OptionPickerBottomSheet.OptionItem(
+                String.valueOf(MODE_SIMPLE),
+                getString(R.string.mode_simple_label),
+                getString(R.string.mode_simple_short_desc),
+                R.drawable.ic_point_of_sale, R.color.pastel_emerald_bg, R.color.primary_color));
+        items.add(new com.hpp.accountantpro.ui.common.OptionPickerBottomSheet.OptionItem(
+                String.valueOf(MODE_ADVANCED),
+                getString(R.string.mode_advanced_label),
+                getString(R.string.mode_advanced_short_desc),
+                R.drawable.ic_account_tree, R.color.pastel_indigo_bg, R.color.icon_accounts));
+
+        com.hpp.accountantpro.ui.common.OptionPickerBottomSheet sheet =
+                com.hpp.accountantpro.ui.common.OptionPickerBottomSheet.newInstance(
+                        getString(R.string.experience_mode_title),
+                        getString(R.string.sheet_choose_mode_desc),
+                        R.drawable.ic_account_tree,
+                        items,
+                        current
+                );
+        sheet.setOnOptionSelectedListener((index, key) -> {
+            if (index != current) {
+                setExperienceMode(this, index);
+            }
+        });
+        sheet.show(getSupportFragmentManager(), "sheet_experience_mode");
+    }
+
+    protected String getHelpScreenKey() {
+        return getClass().getSimpleName();
+    }
+
+    protected void setupScreenHelpButton(@Nullable View topBarContainer, @Nullable CharSequence screenTitle) {
+        View btnHelp = (topBarContainer != null) ? topBarContainer.findViewById(R.id.btnScreenHelp) : null;
+        if (btnHelp == null) btnHelp = findViewById(R.id.btnScreenHelp);
+        if (btnHelp != null) {
+            btnHelp.setOnClickListener(v ->
+                    com.hpp.accountantpro.utils.ScreenHelpHelper.showHelpForScreen(this, getHelpScreenKey(), screenTitle));
+        }
     }
 }

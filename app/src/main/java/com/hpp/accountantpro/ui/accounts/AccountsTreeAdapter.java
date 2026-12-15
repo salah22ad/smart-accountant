@@ -1,7 +1,6 @@
 package com.hpp.accountantpro.ui.accounts;
 
 import android.content.Context;
-import android.graphics.Color;
 import android.graphics.Typeface;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -15,20 +14,103 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.hpp.accountantpro.R;
 import com.hpp.accountantpro.data.entities.Account;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 
 public class AccountsTreeAdapter extends RecyclerView.Adapter<AccountsTreeAdapter.ViewHolder> {
 
-    private List<Account> accountsList = new ArrayList<>();
+    private List<Account> sourceAccounts = new ArrayList<>();
+    private final List<Account> displayedAccounts = new ArrayList<>();
+    private final Set<String> collapsedParentIds = new HashSet<>();
+    private String currentQuery = "";
+    private boolean showBalances = true;
     private final Context context;
+    private OnAccountClickListener clickListener;
+
+    public interface OnAccountClickListener {
+        void onAccountClick(Account account);
+    }
 
     public AccountsTreeAdapter(Context context) {
         this.context = context;
     }
 
-    public void setAccounts(List<Account> accounts) {
-        this.accountsList = accounts;
+    public void setOnAccountClickListener(OnAccountClickListener listener) {
+        this.clickListener = listener;
+    }
+
+    public void setShowBalances(boolean show) {
+        this.showBalances = show;
         notifyDataSetChanged();
+    }
+
+    public void setAccounts(List<Account> accounts) {
+        this.sourceAccounts = accounts != null ? accounts : new ArrayList<>();
+        rebuildVisibleList();
+    }
+
+    public void filter(String query) {
+        this.currentQuery = query != null ? query.trim().toLowerCase(Locale.ROOT) : "";
+        rebuildVisibleList();
+    }
+
+    public void toggleExpand(Account account) {
+        if (account == null || account.isLeaf) return;
+        if (collapsedParentIds.contains(account.id)) {
+            collapsedParentIds.remove(account.id);
+        } else {
+            collapsedParentIds.add(account.id);
+        }
+        rebuildVisibleList();
+    }
+
+    private void rebuildVisibleList() {
+        displayedAccounts.clear();
+        Map<String, Account> byId = new HashMap<>();
+        Set<String> parentIdsWithChildren = new HashSet<>();
+
+        for (Account a : sourceAccounts) {
+            byId.put(a.id, a);
+            if (a.parentId != null) {
+                parentIdsWithChildren.add(a.parentId);
+            }
+        }
+
+        for (Account a : sourceAccounts) {
+            if (!currentQuery.isEmpty()) {
+                boolean matchName = a.name != null && a.name.toLowerCase(Locale.ROOT).contains(currentQuery);
+                boolean matchCode = a.code != null && a.code.toLowerCase(Locale.ROOT).contains(currentQuery);
+                if (matchName || matchCode) {
+                    displayedAccounts.add(a);
+                }
+                continue;
+            }
+
+            // إخفاء الحساب إذا كان أحد أسلافه مطوياً
+            if (isAnyAncestorCollapsed(a, byId)) {
+                continue;
+            }
+            displayedAccounts.add(a);
+        }
+        notifyDataSetChanged();
+    }
+
+    private boolean isAnyAncestorCollapsed(Account account, Map<String, Account> byId) {
+        String pid = account.parentId;
+        int guard = 0;
+        while (pid != null && !pid.isEmpty() && guard < 12) {
+            if (collapsedParentIds.contains(pid)) {
+                return true;
+            }
+            Account parent = byId.get(pid);
+            pid = parent != null ? parent.parentId : null;
+            guard++;
+        }
+        return false;
     }
 
     @NonNull
@@ -40,42 +122,56 @@ public class AccountsTreeAdapter extends RecyclerView.Adapter<AccountsTreeAdapte
 
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
-        Account account = accountsList.get(position);
+        Account account = displayedAccounts.get(position);
 
         holder.tvName.setText(account.name);
         holder.tvCode.setText(account.code);
-        holder.tvBalance.setText(String.format("%,.2f", account.currentBalance));
 
-        // 1. عمل الإزاحة (Indentation) بناءً على المستوى
-        // المستوى 1 (الأصول) = 0dp، المستوى 2 = 16dp، وهكذا
-        int indent = (account.level - 1) * 32;
-        // نطبق الإزاحة على الـ Layout الداخلي أو الـ SpaceIndent
+        if (showBalances) {
+            holder.tvBalance.setVisibility(View.VISIBLE);
+            holder.tvBalance.setText(String.format(Locale.US, "%,.2f", account.currentBalance));
+        } else {
+            holder.tvBalance.setVisibility(View.GONE);
+        }
+
+        int indent = Math.max(0, (account.level - 1) * 24);
         LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) holder.spaceIndent.getLayoutParams();
         params.width = (int) (indent * context.getResources().getDisplayMetrics().density);
         holder.spaceIndent.setLayoutParams(params);
 
-        // 2. تنسيق الألوان والأيقونات
+        boolean isCollapsed = collapsedParentIds.contains(account.id);
+
         if (!account.isLeaf) {
-            // حساب رئيسي
             holder.tvName.setTypeface(null, Typeface.BOLD);
             holder.ivIcon.setImageResource(R.drawable.ic_folder);
             holder.ivIcon.setColorFilter(ContextCompat.getColor(context, R.color.icon_accounts));
             holder.layoutRow.setBackgroundColor(ContextCompat.getColor(context, R.color.table_header_bg));
+            holder.ivExpand.setVisibility(View.VISIBLE);
+            holder.ivExpand.setRotation(isCollapsed ? -90f : 0f);
         } else {
-            // حساب فرعي
             holder.tvName.setTypeface(null, Typeface.NORMAL);
             holder.ivIcon.setImageResource(R.drawable.ic_assignment);
             holder.ivIcon.setColorFilter(ContextCompat.getColor(context, R.color.primary_color));
             holder.layoutRow.setBackgroundColor(ContextCompat.getColor(context, R.color.card_surface_bg));
+            holder.ivExpand.setVisibility(View.INVISIBLE);
         }
+
+        holder.layoutRow.setOnClickListener(v -> {
+            if (!account.isLeaf) {
+                toggleExpand(account);
+            }
+            if (clickListener != null) {
+                clickListener.onAccountClick(account);
+            }
+        });
     }
 
     @Override
-    public int getItemCount() { return accountsList.size(); }
+    public int getItemCount() { return displayedAccounts.size(); }
 
     static class ViewHolder extends RecyclerView.ViewHolder {
         TextView tvName, tvCode, tvBalance;
-        ImageView ivIcon;
+        ImageView ivIcon, ivExpand;
         View spaceIndent;
         LinearLayout layoutRow;
 
@@ -85,6 +181,7 @@ public class AccountsTreeAdapter extends RecyclerView.Adapter<AccountsTreeAdapte
             tvCode = itemView.findViewById(R.id.tvAccountCode);
             tvBalance = itemView.findViewById(R.id.tvAccountBalance);
             ivIcon = itemView.findViewById(R.id.ivAccountIcon);
+            ivExpand = itemView.findViewById(R.id.ivExpandCollapse);
             spaceIndent = itemView.findViewById(R.id.spaceIndent);
             layoutRow = itemView.findViewById(R.id.layout_account_row);
         }

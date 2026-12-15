@@ -65,9 +65,25 @@ public class PrefsManager {
     public static final String KEY_APP_LANGUAGE = "app_language"; // system, ar, en
     public static final String KEY_THEME_MODE = "theme_mode";     // 0=System, 1=Light, 2=Dark
     public static final String KEY_PRIVACY_MODE = "privacy_mode";
+    public static final String KEY_EXPERIENCE_MODE = "experience_mode"; // 0=Simple, 1=Advanced
     public static final String KEY_LOCAL_SERVER_IP = "local_server_ip";
     public static final String KEY_ENABLE_CLOUD_SYNC = "enable_cloud_sync";
     public static final String KEY_ENABLE_LOCAL_SYNC = "enable_local_sync";
+
+    // --- مفاتيح التهيئة والدخول والعملة ---
+    public static final String KEY_ONBOARDING_DONE = "onboarding_done";
+    public static final String KEY_TOUR_DONE = "tour_done";
+    public static final String KEY_IS_DEMO_MODE = "is_demo_mode";
+    public static final String KEY_AUTH_TYPE = "auth_type"; // GUEST, EMAIL, GOOGLE, EMPLOYEE
+    public static final String KEY_AUTH_EMAIL = "auth_email";
+    public static final String KEY_CURRENCY_NAME = "currency_name";
+    public static final String KEY_CURRENCY_CODE = "currency_code";
+    public static final String KEY_CURRENCY_SYMBOL = "currency_symbol";
+    public static final String KEY_BUSINESS_TEMPLATE = "business_template";
+    public static final String KEY_GMS_AVAILABLE = "gms_available";
+    public static final String KEY_DEVICE_ID = "device_id";
+    public static final String KEY_DEVICE_CREATED_AT = "device_created_at";
+    public static final String KEY_CLOUD_UID = "cloud_uid";
 
     public PrefsManager(Context context) {
         pref = context.getApplicationContext().getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
@@ -100,6 +116,10 @@ public class PrefsManager {
     public void saveInt(String key, int value) { editor.putInt(key, value).apply(); }
     public void setInt(String key, int value) { saveInt(key, value); }
     public int getInt(String key, int defValue) { return pref.getInt(key, defValue); }
+
+    // Long
+    public void saveLong(String key, long value) { editor.putLong(key, value).apply(); }
+    public long getLong(String key, long defValue) { return pref.getLong(key, defValue); }
 
     public void clear() { editor.clear().apply(); }
 }

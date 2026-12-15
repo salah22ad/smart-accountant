@@ -37,7 +37,7 @@ import java.util.concurrent.Executors;
         JournalEntryLine.class,
         StockMovement.class,
         DocumentSequence.class
-}, version = 2, exportSchema = true)
+}, version = 3, exportSchema = true)
 public abstract class AppDatabase extends RoomDatabase {
 
     public abstract UserDao userDao();
@@ -158,13 +158,42 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
 
+
+    /**
+     * ترقية آمنة من الإصدار 2 إلى الإصدار 3: إضافة حقول الضوابط التشغيلية وصلاحيات RBAC المتقدمة للموظفين.
+     */
+    public static final Migration MIGRATION_2_3 = new Migration(2, 3) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("ALTER TABLE `users` ADD COLUMN `phone` TEXT");
+            db.execSQL("ALTER TABLE `users` ADD COLUMN `email` TEXT");
+            db.execSQL("ALTER TABLE `users` ADD COLUMN `role_code` TEXT");
+            db.execSQL("ALTER TABLE `users` ADD COLUMN `default_box_id` TEXT");
+            db.execSQL("ALTER TABLE `users` ADD COLUMN `default_store_id` TEXT");
+            db.execSQL("ALTER TABLE `users` ADD COLUMN `max_discount_percent` REAL NOT NULL DEFAULT 0.0");
+            db.execSQL("ALTER TABLE `users` ADD COLUMN `perm_pos_view_others` INTEGER NOT NULL DEFAULT 0");
+            db.execSQL("ALTER TABLE `users` ADD COLUMN `perm_pur_return` INTEGER NOT NULL DEFAULT 0");
+            db.execSQL("ALTER TABLE `users` ADD COLUMN `perm_fin_transfer` INTEGER NOT NULL DEFAULT 0");
+            db.execSQL("ALTER TABLE `users` ADD COLUMN `perm_fin_close_shift` INTEGER NOT NULL DEFAULT 0");
+            db.execSQL("ALTER TABLE `users` ADD COLUMN `perm_acc_chart` INTEGER NOT NULL DEFAULT 0");
+            db.execSQL("ALTER TABLE `users` ADD COLUMN `perm_acc_journal` INTEGER NOT NULL DEFAULT 0");
+            db.execSQL("ALTER TABLE `users` ADD COLUMN `perm_rep_export` INTEGER NOT NULL DEFAULT 0");
+            db.execSQL("ALTER TABLE `users` ADD COLUMN `perm_admin_backup` INTEGER NOT NULL DEFAULT 0");
+
+            db.execSQL("UPDATE `users` SET `role_code` = 'ADMIN', `max_discount_percent` = 100.0, " +
+                    "`perm_pos_view_others` = 1, `perm_pur_return` = 1, `perm_fin_transfer` = 1, " +
+                    "`perm_fin_close_shift` = 1, `perm_acc_chart` = 1, `perm_acc_journal` = 1, " +
+                    "`perm_rep_export` = 1, `perm_admin_backup` = 1 WHERE `is_super_admin` = 1");
+        }
+    };
+
     public static AppDatabase getDatabase(final Context context) {
         if (INSTANCE == null) {
             synchronized (AppDatabase.class) {
                 if (INSTANCE == null) {
                     INSTANCE = Room.databaseBuilder(context.getApplicationContext(),
                                     AppDatabase.class, "accountant_pro_db")
-                            .addMigrations(MIGRATION_1_2)
+                            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                             .addCallback(createCallback(context.getApplicationContext()))
                             .build();
                 }
@@ -217,6 +246,8 @@ public abstract class AppDatabase extends RoomDatabase {
             admin.canAddExpense = true;
             admin.canCreateReceipt = true;
             admin.canCreatePayment = true;
+            com.hpp.accountantpro.utils.RoleManager.grantAllPermissions(admin);
+            admin.roleCode = "ADMIN";
             userDao.insert(admin);
         }
 

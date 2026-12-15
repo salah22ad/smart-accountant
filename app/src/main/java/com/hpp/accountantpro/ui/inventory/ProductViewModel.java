@@ -27,6 +27,7 @@ public class ProductViewModel extends AndroidViewModel {
     private final StockDao stockDao;
 
     private final StoreDao storeDao;
+    private final com.hpp.accountantpro.data.dao.PartnerDao partnerDao;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final MutableLiveData<String> statusMessage = new MutableLiveData<>();
     private final AppRepository repository;
@@ -36,6 +37,7 @@ public class ProductViewModel extends AndroidViewModel {
         productDao = db.productDao();
         stockDao = db.stockDao();
         storeDao = db.storeDao();
+        partnerDao = db.partnerDao();
         repository = new AppRepository(application);
     }
 
@@ -52,7 +54,8 @@ public class ProductViewModel extends AndroidViewModel {
             }
 
             // 2. حفظ الصنف
-            productDao.insert(product);
+            normalizeProductForeignKeys(product);
+                    productDao.insert(product);
 
             // 3. حفظ الرصيد الافتتاحي (إذا وجد)
             if (openingStock > 0 && storeId != null) {
@@ -81,7 +84,8 @@ public class ProductViewModel extends AndroidViewModel {
                         return;
                     }
                 }
-                productDao.insert(product);
+                normalizeProductForeignKeys(product);
+                    productDao.insert(product);
 
                 if (openingStock > 0) {
                     // إذا لم يحدد مخزن، نضع مخزن افتراضي (يجب أن يكون لديك مخزن ID حقيقي في DB)
@@ -93,7 +97,8 @@ public class ProductViewModel extends AndroidViewModel {
                 }
                 statusMessage.postValue("ADDED");
             } else {
-                productDao.update(product);
+                normalizeProductForeignKeys(product);
+                    productDao.update(product);
                 statusMessage.postValue("UPDATED");
             }
         });
@@ -109,6 +114,7 @@ public class ProductViewModel extends AndroidViewModel {
                             return;
                         }
                     }
+                    normalizeProductForeignKeys(product);
                     productDao.insert(product);
 
                     // إضافة الرصيد الافتتاحي (فقط إذا وجد رصيد)
@@ -137,6 +143,7 @@ public class ProductViewModel extends AndroidViewModel {
                     }
                     statusMessage.postValue("ADDED");
                 } else {
+                    normalizeProductForeignKeys(product);
                     productDao.update(product);
                     statusMessage.postValue("UPDATED");
                 }
@@ -165,7 +172,8 @@ public class ProductViewModel extends AndroidViewModel {
                         return;
                     }
                 }
-                productDao.insert(product);
+                normalizeProductForeignKeys(product);
+                    productDao.insert(product);
 
                 // إضافة رصيد افتتاحي فقط عند الإنشاء الجديد
                 if (openingStock > 0 && storeId != null) {
@@ -175,11 +183,32 @@ public class ProductViewModel extends AndroidViewModel {
                 statusMessage.postValue("ADDED");
             } else {
                 // وضع التعديل
-                productDao.update(product);
+                normalizeProductForeignKeys(product);
+                    productDao.update(product);
                 // لا نعدل الرصيد من هنا، الرصيد يعدل عبر فواتير أو تسوية جردية
                 statusMessage.postValue("UPDATED");
             }
         });
+    }
+
+
+    private void normalizeProductForeignKeys(Product product) {
+        if (product == null) return;
+        if (product.barcode != null && product.barcode.trim().isEmpty()) {
+            product.barcode = null;
+        }
+        if (product.defaultStoreId != null) {
+            String sid = product.defaultStoreId.trim();
+            if (sid.isEmpty() || "DEFAULT".equals(sid) || "DEFAULT_STORE_ID".equals(sid) || "MAIN_STORE_UUID".equals(sid)) {
+                product.defaultStoreId = null;
+            }
+        }
+        if (product.defaultSupplierId != null) {
+            String supId = product.defaultSupplierId.trim();
+            if (supId.isEmpty() || partnerDao.getPartnerByIdSync(supId) == null) {
+                product.defaultSupplierId = null;
+            }
+        }
     }
 
 }

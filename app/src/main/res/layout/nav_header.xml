@@ -2,88 +2,106 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="200dp"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_drawer_header_gradient"
     android:orientation="vertical"
-    android:background="@drawable/navigation_header_background"
-    android:padding="24dp"
-    android:gravity="bottom">
+    android:paddingHorizontal="20dp"
+    android:paddingTop="28dp"
+    android:paddingBottom="18dp">
 
-    <!-- الشعار -->
-    <com.google.android.material.card.MaterialCardView
-        android:layout_width="64dp"
-        android:layout_height="64dp"
-        android:layout_gravity="center_horizontal"
-        android:layout_marginBottom="16dp"
-        app:cardCornerRadius="16dp"
-        app:cardElevation="4dp"
-        app:cardBackgroundColor="@android:color/white">
+    <!-- الصف العلوي: أيقونة المتجر + زر الإغلاق الدائري -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
-        <ImageView
-            android:layout_width="32dp"
-            android:layout_height="32dp"
-            android:layout_gravity="center"
-            android:src="@drawable/ic_app_logo"
-            android:contentDescription="@string/app_logo" />
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="46dp"
+            android:layout_height="46dp"
+            app:cardBackgroundColor="#26FFFFFF"
+            app:cardCornerRadius="15dp"
+            app:cardElevation="0dp"
+            app:strokeWidth="0dp">
 
-    </com.google.android.material.card.MaterialCardView>
+            <ImageView
+                android:layout_width="26dp"
+                android:layout_height="26dp"
+                android:layout_gravity="center"
+                android:contentDescription="@string/app_logo"
+                android:src="@drawable/ic_account_balance"
+                app:tint="#FFFFFF" />
+        </com.google.android.material.card.MaterialCardView>
 
-    <!-- معلومات المستخدم -->
+        <Space
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1" />
+
+        <ImageButton
+            android:id="@+id/btnCloseDrawer"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:background="@drawable/bg_pill_frosted"
+            android:contentDescription="@string/close"
+            android:padding="8dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_close" />
+    </LinearLayout>
+
     <TextView
         android:id="@+id/tvHeaderName"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_gravity="center_horizontal"
-        android:text="@string/user"
+        android:layout_marginTop="16dp"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:text="@string/app_name"
+        android:textColor="#FFFFFF"
         android:textSize="18sp"
-        android:textStyle="bold"
-        android:textColor="@android:color/white"
-        android:layout_marginBottom="4dp" />
+        android:textStyle="bold" />
 
     <TextView
         android:id="@+id/tvHeaderRole"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="2dp"
+        android:alpha="0.82"
+        android:ellipsize="end"
+        android:maxLines="1"
         android:text="@string/system_admin"
-        android:textSize="14sp"
-        android:textColor="@android:color/white"
-        android:alpha="0.8"
-        android:layout_marginBottom="8dp" />
+        android:textColor="#FFFFFF"
+        android:textSize="12sp" />
 
-    <!-- معلومات إضافية -->
+    <!-- محوّل الوضع المدمج داخل الترويسة (مطابق للقطة 12) -->
     <LinearLayout
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center_horizontal"
+        android:id="@+id/btnDrawerModeSwitch"
+        android:layout_width="match_parent"
+        android:layout_height="42dp"
+        android:layout_marginTop="14dp"
+        android:background="@drawable/bg_pill_frosted"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:layout_marginBottom="8dp">
-
-        <ImageView
-            android:layout_width="16dp"
-            android:layout_height="16dp"
-            android:src="@drawable/ic_verified_user"
-            android:alpha="0.7"
-            android:layout_marginEnd="4dp"
-            android:contentDescription="@string/verified_user"
-            app:tint="@android:color/white" />
+        android:paddingHorizontal="14dp">
 
         <TextView
-            android:id="@+id/tvHeaderStatus"
-            android:layout_width="wrap_content"
+            android:id="@+id/tvDrawerModeLabel"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:text="@string/online"
-            android:textSize="12sp"
-            android:textColor="@android:color/white"
-            android:alpha="0.7" />
+            android:layout_weight="1"
+            android:text="@string/mode_simple_badge"
+            android:textColor="#FFFFFF"
+            android:textSize="13sp"
+            android:textStyle="bold" />
 
+        <ImageView
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:contentDescription="@string/experience_mode_title"
+            android:src="@drawable/ic_swap_horiz"
+            app:tint="#FFFFFF" />
     </LinearLayout>
-
-    <!-- خط فاصل -->
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="@android:color/white"
-        android:alpha="0.2"
-        android:layout_marginTop="8dp" />
 
 </LinearLayout>

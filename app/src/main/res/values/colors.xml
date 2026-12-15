@@ -1,210 +1,150 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- ========================================= -->
-    <!-- الألوان الأساسية للعلامة التجارية -->
-    <!-- ========================================= -->
-    <!-- اللون الأساسي الأخضر الداكن يمثل الاستقرار والمالية -->
-    <color name="primary_color">#006C50</color>
-    <color name="primary_light_color">#E0F2F1</color>
-    <color name="primary_dark_color">#004A35</color>
+    <!-- الهوية الزمردية المعتمدة من الرؤية -->
+    <color name="primary_color">#006B4F</color>
+    <color name="primary_light_color">#E4F2EC</color>
+    <color name="primary_dark_color">#004D38</color>
+    <color name="primary_gradient_start">#007A59</color>
+    <color name="primary_gradient_end">#004B36</color>
 
-    <!-- اللون الأساسي البديل للأزرق يمثل التقنية -->
-    <color name="accent_color">#2196F3</color>
+    <color name="accent_color">#0D9488</color>
+    <color name="secondary_color">#D97706</color>
 
-    <!-- اللون البرتقالي للإجراءات الثانوية -->
-    <color name="secondary_color">#FF9800</color>
+    <!-- ألوان Material 3 الكاملة (تقضي على اللون البنفسجي الافتراضي نهائياً) -->
+    <color name="colorPrimary">#006B4F</color>
+    <color name="colorPrimaryDark">#004D38</color>
+    <color name="colorPrimaryLight">#E4F2EC</color>
+    <color name="colorOnPrimary">#FFFFFF</color>
+    <color name="colorPrimaryContainer">#E4F2EC</color>
+    <color name="colorOnPrimaryContainer">#004D38</color>
 
-    <!-- ========================================= -->
+    <color name="colorSecondary">#006B4F</color>
+    <color name="colorOnSecondary">#FFFFFF</color>
+    <color name="colorSecondaryContainer">#E4F2EC</color>
+    <color name="colorOnSecondaryContainer">#00523C</color>
+
+    <color name="colorTertiary">#D97706</color>
+    <color name="colorOnTertiary">#FFFFFF</color>
+    <color name="colorTertiaryContainer">#FEF3C7</color>
+    <color name="colorOnTertiaryContainer">#92400E</color>
+
+    <color name="colorSurface">#FFFFFF</color>
+    <color name="colorBackground">#F2F6F4</color>
+    <color name="colorSurfaceVariant">#EDF3F0</color>
+    <color name="colorSurfaceContainerLow">#F6F9F8</color>
+    <color name="colorSurfaceContainer">#EFF4F2</color>
+    <color name="colorSurfaceContainerHigh">#E8F0EC</color>
+    <color name="colorOnSurface">#14201C</color>
+    <color name="colorOnSurfaceVariant">#5F706A</color>
+    <color name="colorOnBackground">#14201C</color>
+    <color name="colorOutline">#C8D5D0</color>
+    <color name="colorOutlineVariant">#E1E9E6</color>
+
+    <color name="colorAccent">#0D9488</color>
+    <color name="colorPositive">#059669</color>
+    <color name="colorNegative">#DC2626</color>
+    <color name="colorNeutral">#7A8B85</color>
+    <color name="colorWarning">#D97706</color>
+    <color name="colorError">#DC2626</color>
+    <color name="colorSuccess">#059669</color>
+
     <!-- ألوان حالات العمليات -->
-    <!-- ========================================= -->
-    <!-- لون النجاح للأحداث الإيجابية والمبيعات -->
-    <color name="success_color">#4CAF50</color>
-    <color name="green_accounting">#4CAF50</color>
+    <color name="success_color">#059669</color>
+    <color name="green_accounting">#059669</color>
+    <color name="error_color">#DC2626</color>
+    <color name="red_accounting">#DC2626</color>
+    <color name="warning_color">#D97706</color>
+    <color name="info_color">#0284C7</color>
 
-    <!-- لون الخطأ للتحذيرات والأخطاء -->
-    <color name="error_color">#C62828</color>
-    <color name="red_accounting">#C62828</color>
+    <!-- ألوان البطاقات الإحصائية -->
+    <color name="sales_card_color">#006B4F</color>
+    <color name="cash_card_color">#0F766E</color>
+    <color name="inventory_card_color">#D97706</color>
+    <color name="profit_color">#059669</color>
 
-    <!-- لون التحذير -->
-    <color name="warning_color">#F57F17</color>
-
-    <!-- لون المعلومات -->
-    <color name="info_color">#2196F3</color>
-
-    <!-- ========================================= -->
-    <!-- ألوان البطاقات الإحصائية في الداشبورد -->
-    <!-- ========================================= -->
-    <!-- بطاقة المبيعات - الأخضر -->
-    <color name="sales_card_color">#2E7D32</color>
-
-    <!-- بطاقة الصندوق - الأزرق -->
-    <color name="cash_card_color">#1565C0</color>
-
-    <!-- بطاقة المخزون - البرتقالي -->
-    <color name="inventory_card_color">#FF9800</color>
-
-    <!-- بطاقة الأرباح - الأخضر الداكن -->
-    <color name="profit_color">#2E7D32</color>
-
-    <!-- ========================================= -->
     <!-- ألوان الحسابات المالية -->
-    <!-- ========================================= -->
-    <!-- اللون للعمليات المدينة (المصروفات) -->
-    <color name="debit_color">#F44336</color>
+    <color name="debit_color">#DC2626</color>
+    <color name="credit_color">#059669</color>
 
-    <!-- اللون للعمليات الدائنة (الإيرادات) -->
-    <color name="credit_color">#4CAF50</color>
-
-    <!-- ========================================= -->
-    <!-- ألوان النصوص -->
-    <!-- ========================================= -->
-    <color name="primary_text_color">#212121</color>
-    <color name="secondary_text_color">#757575</color>
-
-    <!-- ========================================= -->
-    <!-- ألوان واجهة المستخدم -->
-    <!-- ========================================= -->
-    <!-- لون عناصر التنقل -->
-    <color name="navigation_item_color">#424242</color>
-
-    <!-- لون التبويبات غير المحددة -->
-    <color name="tab_unselected_color">#757575</color>
-
-    <!-- ألوان الفواصل -->
-    <color name="divider_color">#E0E0E0</color>
-
-    <!-- ألوان الخلفيات -->
-    <color name="background_color">#FAFAFA</color>
+    <!-- النصوص والفواصل والخلفيات -->
+    <color name="primary_text_color">#14201C</color>
+    <color name="secondary_text_color">#63736D</color>
+    <color name="navigation_item_color">#1D2C27</color>
+    <color name="tab_unselected_color">#63736D</color>
+    <color name="divider_color">#E4ECE9</color>
+    <color name="background_color">#F2F6F4</color>
     <color name="surface_color">#FFFFFF</color>
-
-    <!-- خلفية رأس القائمة الجانبية -->
-    <color name="navigation_header_background">#006C50</color>
-
-    <!-- ========================================= -->
-    <!-- ألوان إضافية -->
-    <!-- ========================================= -->
-    <!-- لون شارات الإشعارات -->
-    <color name="notification_badge_color">#F44336</color>
-
-    <!-- ========================================= -->
-    <!-- ألوان جديدة للمحسنات -->
-    <!-- ========================================= -->
-    <!-- لون صافي الربح -->
-    <color name="colorNetProfit">#006C50</color>
+    <color name="navigation_header_background">#006B4F</color>
+    <color name="notification_badge_color">#EF4444</color>
+    <color name="colorNetProfit">#006B4F</color>
 
     <!-- ألوان الرسوم البيانية -->
-    <color name="chartRevenue">#4CAF50</color>
-    <color name="chartCost">#F44336</color>
-    <color name="chartProfit">#2196F3</color>
-    <color name="chartGrid">#E0E0E0</color>
+    <color name="chartRevenue">#006B4F</color>
+    <color name="chartCost">#DC2626</color>
+    <color name="chartProfit">#D97706</color>
+    <color name="chartGrid">#E4ECE9</color>
 
-    <!-- ألوان حالة المخزون -->
-    <color name="stockAvailable">#4CAF50</color>
-    <color name="stockLow">#FF9800</color>
-    <color name="stockOut">#F44336</color>
+    <!-- ألوان حالة المخزون والفواتير -->
+    <color name="stockAvailable">#059669</color>
+    <color name="stockLow">#D97706</color>
+    <color name="stockOut">#DC2626</color>
+    <color name="invoiceDraft">#7A8B85</color>
+    <color name="invoicePaid">#059669</color>
+    <color name="invoicePending">#D97706</color>
+    <color name="invoiceOverdue">#DC2626</color>
 
-    <!-- ألوان حالة الفواتير -->
-    <color name="invoiceDraft">#9E9E9E</color>
-    <color name="invoicePaid">#4CAF50</color>
-    <color name="invoicePending">#FF9800</color>
-    <color name="invoiceOverdue">#F44336</color>
-
-    <!-- ألوان واجهة نقطة البيع -->
+    <!-- نقطة البيع -->
     <color name="cartItemBackground">#FFFFFF</color>
-    <color name="cartItemSelected">#E3F2FD</color>
-    <color name="totalAmountBackground">#006C50</color>
+    <color name="cartItemSelected">#E4F2EC</color>
+    <color name="totalAmountBackground">#006B4F</color>
     <color name="totalAmountText">#FFFFFF</color>
 
-    <!-- ========================================= -->
-    <!-- ألوان الوضع الداكن -->
-    <!-- ========================================= -->
-    <!-- ألوان السطح والخلفية - الوضع الداكن -->
-    <color name="colorSurfaceDark">#1E1E1E</color>
-    <color name="colorBackgroundDark">#121212</color>
-    <color name="colorOnSurfaceDark">#E1E1E1</color>
-    <color name="colorOnBackgroundDark">#E1E1E1</color>
-
-    <!-- ألوان النصوص في الوضع الداكن -->
+    <!-- توافق قديم للداكن -->
+    <color name="colorSurfaceDark">#141C19</color>
+    <color name="colorBackgroundDark">#0B100E</color>
+    <color name="colorOnSurfaceDark">#EDF4F1</color>
+    <color name="colorOnBackgroundDark">#EDF4F1</color>
     <color name="textPrimaryDark">#FFFFFF</color>
-    <color name="textSecondaryDark">#B3B3B3</color>
-    <color name="textDisabledDark">#808080</color>
-    <color name="dividerColorDark">#333333</color>
+    <color name="textSecondaryDark">#94A69F</color>
+    <color name="textDisabledDark">#667670</color>
+    <color name="dividerColorDark">#222E2A</color>
+    <color name="textSecondary">#63736D</color>
+    <color name="textDisabled">#9AA8A3</color>
+    <color name="cardBackgroundDark">#1A2420</color>
+    <color name="rippleColor">#1A006B4F</color>
 
-    <!-- ألوان النصوص الإضافية -->
-    <color name="textSecondary">#757575</color>
-    <color name="textDisabled">#9E9E9E</color>
-
-    <!-- ألوان البطاقات في الوضع الداكن -->
-    <color name="cardBackgroundDark">#2D2D2D</color>
-
-    <!-- ========================================= -->
-    <!-- ألوان Material Design 3 المطلوبة للثيم -->
-    <!-- ========================================= -->
-    <!-- لون أساسي (بديل للـ primary_color للتوافق مع Material 3) -->
-    <color name="colorPrimary">#006C50</color>
-
-    <!-- لون أساسي داكن -->
-    <color name="colorPrimaryDark">#004A35</color>
-
-    <!-- لون أساسي فاتح -->
-    <color name="colorPrimaryLight">#E0F2F1</color>
-
-    <!-- لون التفعيل على الأساسي -->
-    <color name="colorOnPrimary">#FFFFFF</color>
-    <color name="colorOnSecondary">#000000</color>
-    <color name="colorOnSurface">#212121</color>
-    <color name="colorOnBackground">#212121</color>
-
-    <!-- ألوان السطح -->
-    <color name="colorSurface">#FFFFFF</color>
-    <color name="colorBackground">#FAFAFA</color>
-
-    <!-- لون ثانوي بديل -->
-    <color name="colorSecondary">#FF9800</color>
-    <color name="colorAccent">#2196F3</color>
-
-    <!-- ألوان الحالات -->
-    <color name="colorPositive">#4CAF50</color>
-    <color name="colorNegative">#F44336</color>
-    <color name="colorNeutral">#9E9E9E</color>
-
-    <!-- ألوان إضافية للتوافق -->
-    <color name="colorWarning">#F57F17</color>
-    <color name="colorError">#C62828</color>
-    <color name="colorSuccess">#4CAF50</color>
-
-    <!-- لون تأثير اللمس (Ripple) -->
-    <color name="rippleColor">#1F000000</color>
-
-    <!-- ألوان عنصر التنقل السفلي -->
-
-    <!-- ألوان الـ Switch -->
-
-    <!-- ========================================= -->
-    <!-- ألوان الكارد العائم والألوان الدلالية للأيقونات -->
-    <!-- ========================================= -->
+    <!-- الكارد العائم والبطاقات -->
     <color name="floating_bar_bg">#FFFFFF</color>
-    <color name="floating_bar_stroke">#E0E7E5</color>
+    <color name="floating_bar_stroke">#E2EBE7</color>
     <color name="card_surface_bg">#FFFFFF</color>
-    <color name="card_stroke_color">#E5E7EB</color>
-    <color name="table_header_bg">#EEF3F1</color>
-    <color name="soft_highlight_bg">#E8F5E9</color>
+    <color name="card_stroke_color">#E2EBE7</color>
+    <color name="table_header_bg">#EDF4F1</color>
+    <color name="soft_highlight_bg">#E4F2EC</color>
+    <color name="input_fill_soft">#F3F7F5</color>
 
-    <!-- ألوان دلالية موحدة للأيقونات حسب منطق القسم -->
-    <color name="icon_sales">#2E7D32</color>
-    <color name="icon_purchases">#1565C0</color>
-    <color name="icon_inventory">#E65100</color>
-    <color name="icon_finance">#006C50</color>
-    <color name="icon_accounts">#00838F</color>
-    <color name="icon_partners">#5E35B1</color>
-    <color name="icon_reports">#1976D2</color>
-    <color name="icon_settings">#546E7A</color>
+    <!-- حاويات باستيل للأيقونات (مطابقة للرؤية) -->
+    <color name="pastel_emerald_bg">#E3F3EC</color>
+    <color name="pastel_amber_bg">#FEF3C7</color>
+    <color name="pastel_indigo_bg">#E0E7FF</color>
+    <color name="pastel_rose_bg">#FEE2E2</color>
+    <color name="pastel_teal_bg">#CCFBF1</color>
+    <color name="pastel_slate_bg">#EEF2F6</color>
+
+    <!-- ألوان دلالية للأيقونات -->
+    <color name="icon_sales">#006B4F</color>
+    <color name="icon_purchases">#D97706</color>
+    <color name="icon_inventory">#0D9488</color>
+    <color name="icon_finance">#DC2626</color>
+    <color name="icon_accounts">#4F46E5</color>
+    <color name="icon_partners">#4F46E5</color>
+    <color name="icon_reports">#2563EB</color>
+    <color name="icon_settings">#475569</color>
     <color name="icon_users">#3949AB</color>
-    <color name="icon_print">#0277BD</color>
-    <color name="icon_language">#00897B</color>
-    <color name="icon_theme">#F9A825</color>
-    <color name="icon_danger">#C62828</color>
-    <color name="icon_success">#2E7D32</color>
-    <color name="icon_warning">#EF6C00</color>
-    <color name="icon_info">#0288D1</color>
+    <color name="icon_print">#0284C7</color>
+    <color name="icon_language">#006B4F</color>
+    <color name="icon_theme">#D97706</color>
+    <color name="icon_danger">#DC2626</color>
+    <color name="icon_success">#059669</color>
+    <color name="icon_warning">#D97706</color>
+    <color name="icon_info">#0284C7</color>
 </resources>

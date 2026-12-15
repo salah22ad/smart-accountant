@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Smart Accountant</string>
+    <string name="app_name">Safi Pro</string>
     <string name="app_logo">App Logo</string>
     <string name="ic_app_logo">ic_app_logo</string>
     <string name="ic_menu">ic_menu</string>
@@ -743,4 +743,283 @@
     <string name="total_expenses_label">Total Expenses</string>
     <string name="net_income_label">Net Profit / (Loss)</string>
     <string name="col_account">Account</string>
+
+    <!-- Added in Step 3.4 (Users Permissions, Accounts Tree & Thermal Print) -->
+    <string name="perm_group_sales">Sales Permissions</string>
+    <string name="perm_group_purchases_inv">Purchases &amp; Inventory Permissions</string>
+    <string name="perm_group_finance">Finance Permissions</string>
+    <string name="perm_group_admin">Administration Permissions</string>
+    <string name="perm_pos_discount_label">Apply Discount</string>
+    <string name="perm_pos_change_price_label">Change Selling Price</string>
+    <string name="perm_pos_delete_item_label">Delete Invoice Item</string>
+    <string name="perm_pos_return_label">Process Sales/Purchase Returns</string>
+    <string name="perm_pos_view_sales_label">View My Sales</string>
+    <string name="perm_pur_access_label">Access Purchases</string>
+    <string name="perm_pur_add_label">Create Purchase Invoices</string>
+    <string name="perm_view_cost_label">View Cost Prices</string>
+    <string name="perm_inv_access_label">Access Inventory &amp; Items</string>
+    <string name="perm_inv_edit_stock_label">Adjust / Edit Stock</string>
+    <string name="perm_fin_capital_label">View Capital &amp; Profit</string>
+    <string name="perm_view_reports_label">View Reports</string>
+    <string name="perm_fin_expense_label">Add Expenses</string>
+    <string name="perm_fin_receipt_label">Create Receipt Vouchers</string>
+    <string name="perm_fin_payment_label">Create Payment Vouchers</string>
+    <string name="perm_admin_users_label">Manage Users &amp; Permissions</string>
+    <string name="perm_admin_settings_label">Access System Settings</string>
+    <string name="err_username_required">Username is required</string>
+    <string name="err_no_bluetooth_permission">Bluetooth permission is required</string>
+    <string name="err_no_paired_bluetooth_printer">No paired Bluetooth printer found</string>
+    <string name="err_printer_connection_failed">Printer connection failed: %s</string>
+    <string name="msg_print_sent">Receipt sent to thermal printer</string>
+    <string name="csv_header_accounts">Code,Name,Type,Nature,Balance</string>
+    <string name="msg_accounts_exported">Chart of accounts exported: %s</string>
+
+    <!-- Added in Step 4.1 (BottomNav & Experience Mode) -->
+    <string name="experience_mode_title">Usage Mode</string>
+    <string name="experience_mode_desc">Switch between Simple (Merchant) &amp; Advanced (Accountant)</string>
+    <string name="mode_simple_label">Simple Mode (Merchant &amp; Shops)</string>
+    <string name="mode_advanced_label">Advanced Mode (Accountants &amp; Companies)</string>
+
+    <!-- Added in Functional Fix 1 -->
+    <string name="err_username_exists">Username already exists</string>
+    <string name="title_edit_user">Edit User &amp; Permissions</string>
+    <string name="msg_user_updated_successfully">User updated successfully</string>
+
+    <!-- Added in Functional Fix 2 (Purchases) -->
+    <string name="select_supplier">Select Supplier</string>
+    <string name="cash_supplier">Cash Supplier</string>
+    <string name="empty_purchase_invoice">No items added yet. Tap + to add items.</string>
+    <string name="confirm_post_purchase_msg">The purchase invoice will be posted, inventory increased, and weighted average cost updated. Continue?</string>
+    <string name="purchase_unit_cost">Purchase Unit Cost</string>
+
+    <!-- Added in Restore Section 1/3 -->
+    <string name="msg_edit_mode_enabled">Invoice ready for editing</string>
+    <string name="msg_already_posted_readonly">Posted invoice cannot be modified directly</string>
+
+    <!-- Added in Phase A.1 (Welcome, Auth, GMS & Country Currency) -->
+    <string name="welcome_headline">Welcome to Safi Pro</string>
+    <string name="welcome_subtitle">Manage sales, inventory, and accounts with clarity and zero complexity</string>
+    <string name="tab_owner_new">Owner / New User</string>
+    <string name="tab_employee_login">Employee Login</string>
+    <string name="continue_with_google">Continue with Google</string>
+    <string name="continue_with_email">Sign in with Email</string>
+    <string name="continue_as_guest">Continue as Guest</string>
+    <string name="email_address">Email Address</string>
+    <string name="create_new_account">Create New Account</string>
+    <string name="already_have_account">Already have an account? Sign In</string>
+    <string name="forgot_password">Forgot Password?</string>
+    <string name="reset_password_title">Reset Password</string>
+    <string name="reset_password_hint">Enter your registered email to receive a password reset link</string>
+    <string name="send_reset_link">Send Link</string>
+    <string name="msg_reset_email_sent">Password reset link sent to your email</string>
+    <string name="err_invalid_email">Please enter a valid email address</string>
+    <string name="err_weak_password">Password must be at least 6 characters</string>
+    <string name="err_google_not_configured">Google Sign-In is not configured for this build yet. You can sign in with Email or continue as Guest.</string>
+    <string name="gms_available_badge">Google Services Active</string>
+    <string name="gms_unavailable_badge">Offline / No GMS Mode</string>
+    <string name="employee_login_hint">Use the username and password provided by your system administrator</string>
+    <string name="guest_owner_name">Business Owner</string>
+    <string name="location_currency_title">Auto-Detect Local Currency</string>
+    <string name="location_currency_message">Would you like to enable location to automatically add your country\'s default currency (name, code &amp; symbol)? If declined, a default \'Local\' currency will be used.</string>
+    <string name="enable_location_btn">Enable Location</string>
+    <string name="use_local_currency_btn">Use Local Currency</string>
+    <string name="local_currency_name">Local</string>
+    <string name="local_currency_code">LOC</string>
+    <string name="local_currency_symbol">LOC</string>
+    <string name="msg_currency_detected">Default currency set: %1$s (%2$s)</string>
+    <string name="msg_local_currency_set">Default currency set to Local</string>
+    <string name="detecting_location_currency">Detecting country currency...</string>
+
+    <!-- Added in Phase A.2 (Onboarding, Demo Sandbox & Guided Tour) -->
+    <string name="onboarding_step_indicator">Step %1$d of %2$d</string>
+    <string name="onboarding_step1_title">Business Identity &amp; Currency</string>
+    <string name="onboarding_step1_desc">Enter your business name and verify your default currency</string>
+    <string name="onboarding_step2_title">Choose Business Activity</string>
+    <string name="onboarding_step2_desc">We prepare tailored categories and defaults for your store</string>
+    <string name="onboarding_step3_title">Experience Mode &amp; Start</string>
+    <string name="onboarding_step3_desc">Choose your preferred interface complexity; you can switch anytime</string>
+    <string name="business_name_hint">Business / Shop Name</string>
+    <string name="currency_name_hint">Currency Name (e.g. Yemeni Rial)</string>
+    <string name="currency_code_hint">Currency Code (e.g. YER)</string>
+    <string name="currency_symbol_hint">Symbol (e.g. ﷼)</string>
+    <string name="quick_currency_presets">Quick Currency Presets</string>
+    <string name="preset_yer">Yemeni Rial (﷼)</string>
+    <string name="preset_sar">Saudi Riyal (﷼)</string>
+    <string name="preset_usd">US Dollar ($)</string>
+    <string name="preset_local">Local</string>
+    <string name="tpl_supermarket">Supermarket &amp; Grocery</string>
+    <string name="tpl_electronics">Mobiles &amp; Electronics</string>
+    <string name="tpl_hardware">Spare Parts &amp; Building Materials</string>
+    <string name="tpl_services">Services &amp; Maintenance</string>
+    <string name="tpl_general">General Trade</string>
+    <string name="mode_simple_desc">Clean merchant view: Sales, Purchases, Stock, Customers &amp; Profit (double-entry runs automatically in background)</string>
+    <string name="mode_advanced_desc">Full accounting view: Chart of Accounts, Trial Balance, Journal Entries &amp; Reversals</string>
+    <string name="enable_demo_data_title">Explore with Sample Demo Data</string>
+    <string name="enable_demo_data_desc">Adds sample items, customers, and a posted invoice so you can test charts and statements immediately. Removable in one tap.</string>
+    <string name="btn_next">Next</string>
+    <string name="btn_previous">Back</string>
+    <string name="btn_finish_start">Start Now</string>
+    <string name="demo_banner_title">Demo Sandbox Mode Active</string>
+    <string name="demo_banner_desc">You are browsing sample data. Clear it anytime to start real work.</string>
+    <string name="btn_clear_demo_data">Clear &amp; Start Real</string>
+    <string name="confirm_clear_demo_title">Clear Demo Data</string>
+    <string name="confirm_clear_demo_msg">All sample items, invoices, vouchers, and partner balances will be cleared while keeping your shop settings and currency. Continue?</string>
+    <string name="msg_demo_cleared">Demo data cleared. Ready for real operations!</string>
+    <string name="msg_demo_seeded">Sample demo data loaded successfully</string>
+    <string name="tour_welcome_title">Quick Guided Tour (1/5)</string>
+    <string name="tour_welcome_msg">The Dashboard gives you live sales, profit, cash balance, and alerts. Tap the eye icon anytime to hide financial amounts (Privacy Mode).</string>
+    <string name="tour_sales_title">Multi-Tab Sales &amp; Purchases (2/5)</string>
+    <string name="tour_sales_msg">Open Sales or Purchases to serve multiple customers simultaneously—each tap on (+) opens a new invoice tab with automatic stock &amp; double-entry posting.</string>
+    <string name="tour_partners_title">Customers, Suppliers &amp; Statements (3/5)</string>
+    <string name="tour_partners_msg">From the side menu you can access Chart of Accounts, Customers/Suppliers, Vouchers, and share detailed PDF/WhatsApp statements in one tap.</string>
+    <string name="tour_ready_title">Switch Mode &amp; Settings Anytime (5/5)</string>
+    <string name="tour_ready_msg">Switch between Simple/Advanced mode, Dark/Light theme, Arabic/English, and manage employee permissions anytime from Settings or the side menu.</string>
+    <string name="btn_skip_tour">Skip</string>
+    <string name="btn_finish_tour">Got It!</string>
+    <string name="demo_customer_name">Al-Noor Trading Co.</string>
+    <string name="demo_supplier_name">Al-Amana Wholesale</string>
+    <string name="demo_prod_1">Premium Basmati Rice 5kg</string>
+    <string name="demo_prod_2">Pure Olive Oil 1L</string>
+    <string name="demo_prod_3">Arabica Coffee 500g</string>
+    <string name="demo_unit_piece">Piece</string>
+    <string name="demo_cat_general">General</string>
+    <string name="demo_voucher_note">Partial payment from customer</string>
+
+    <!-- Added in Phase A.3 (Enterprise Staff & RBAC) -->
+    <string name="users_total_label">Total Staff</string>
+    <string name="users_active_label">Active</string>
+    <string name="users_suspended_label">Suspended</string>
+    <string name="search_users_hint">Search by name, username, or role...</string>
+    <string name="filter_active">Active</string>
+    <string name="filter_suspended">Suspended</string>
+    <string name="role_sales_rep">Sales Representative</string>
+    <string name="role_auditor">Auditor (Read Only)</string>
+    <string name="sec_employee_identity">Employee Identity &amp; Credentials</string>
+    <string name="sec_operational_controls">Role &amp; Operational Controls</string>
+    <string name="sec_permissions_matrix">Detailed Permissions Matrix</string>
+    <string name="default_box_hint">Default Cash Box</string>
+    <string name="default_store_hint">Default Warehouse / Store</string>
+    <string name="max_discount_hint">Max Allowed Discount (%)</string>
+    <string name="not_assigned_option">Not Assigned (System Default)</string>
+    <string name="perm_group_purchases">Purchases Permissions</string>
+    <string name="perm_group_inventory">Inventory &amp; Warehouses</string>
+    <string name="perm_group_accounting">Accounting &amp; Reports</string>
+    <string name="perm_pos_view_others_label">View Other Staff Sales</string>
+    <string name="perm_pur_return_label">Process Purchase Returns</string>
+    <string name="perm_fin_transfer_label">Transfer Between Cash Boxes</string>
+    <string name="perm_fin_close_shift_label">Daily Shift &amp; Cash Closing</string>
+    <string name="perm_acc_chart_label">Manage Chart of Accounts</string>
+    <string name="perm_acc_journal_label">Journal Entries &amp; Reversals</string>
+    <string name="perm_rep_export_label">Export &amp; Share PDF/Excel Reports</string>
+    <string name="perm_admin_backup_label">Backup &amp; Restore Data</string>
+    <string name="btn_select_all_perms">Grant All</string>
+    <string name="btn_clear_all_perms">Clear All</string>
+    <string name="action_reset_password">Reset Password</string>
+    <string name="action_activity_log">Activity Log</string>
+    <string name="new_password_hint">Enter new password (min 6 chars)</string>
+    <string name="msg_password_reset_done">Password updated successfully</string>
+    <string name="err_cannot_disable_self">You cannot suspend your own administrator account</string>
+    <string name="msg_user_status_active">Account activated</string>
+    <string name="msg_user_status_suspended">Account suspended</string>
+    <string name="audit_log_title">Recent Activity: %s</string>
+    <string name="no_audit_logs_user">No recorded operations for this employee yet</string>
+    <string name="discount_cap_badge">Max Discount: %s%%</string>
+    <string name="password_leave_blank_hint">Leave blank to keep current password</string>
+    <string name="err_invalid_discount_range">Discount must be between 0 and 100</string>
+
+    <!-- Added in Phase A.4 (Interactive Screen Help Icon & Tour Step) -->
+    <string name="help_interactive_title">Interactive Screen Guide</string>
+    <string name="help_interactive_placeholder_msg">The animated interactive HTML guide for \"%s\" will be enabled once final designs are completed, walking you through every action directly inside the app without needing external videos.</string>
+    <string name="tour_help_title">Built-In Interactive Help (4/5)</string>
+    <string name="tour_help_msg">Tap the (?) help icon at the top of any screen to launch an interactive animated guide matching that exact screen—no external videos or manuals needed.</string>
+
+    <!-- Added by Global Resource Audit Fix -->
+    <string name="role_template">Job Role Template</string>
+
+    <!-- Added in UI Overhaul Batch 1 (Vision Expressive Design) -->
+    <string name="onboarding_step1_short_title">Welcome to Safi Pro</string>
+    <string name="onboarding_step1_short_desc">Set up your store in 30 seconds with zero complexity</string>
+    <string name="onboarding_step2_short_title">Choose Your Business Type</string>
+    <string name="onboarding_step3_short_title">Choose Your Preferred Interface</string>
+    <string name="onboarding_step3_short_desc">You can switch anytime from the side menu</string>
+    <string name="label_business_name">Business or Store Name</string>
+    <string name="label_base_currency">Base Currency</string>
+    <string name="btn_custom_currency_details">Customize currency name &amp; symbol</string>
+    <string name="btn_start_now">Start Now</string>
+    <string name="btn_explore_demo">Explore Demo Data</string>
+    <string name="mode_simple_short_desc">Sales, purchases, stock &amp; profits without complex accounting terms</string>
+    <string name="mode_advanced_short_desc">Shows Trial Balance, Journal Entries, Reversals &amp; Chart of Accounts</string>
+    <string name="btn_skip">Skip</string>
+    <string name="cur_short_yer">YER</string>
+    <string name="cur_short_sar">SAR</string>
+    <string name="cur_short_usd">$</string>
+    <string name="cur_short_local">Local</string>
+    <string name="tour_step_badge">Step %1$d of %2$d</string>
+
+    <!-- Added in UI Overhaul Batch 2 (Dashboard, Drawer & Font System) -->
+    <string name="hero_net_liquidity">Net Liquidity (Cash Box)</string>
+    <string name="hero_period_profit">Period Profit: %s</string>
+    <string name="quick_voucher_short">Receipt /
+Payment</string>
+    <string name="quick_expense_short">Quick
+Expense</string>
+    <string name="quick_sale_short">Sales
+Invoice</string>
+    <string name="quick_purchase_short">Purchase
+Invoice</string>
+    <string name="sales_profit_performance">Sales &amp; Profit Performance</string>
+    <string name="live_period_update">Live update for selected period</string>
+    <string name="mode_simple_badge">Simple Mode (Merchant)</string>
+    <string name="mode_advanced_badge">Advanced Mode (Accountant)</string>
+    <string name="menu_onboarding_wizard">First-Time Setup Wizard</string>
+    <string name="menu_sales_multitab">Sales (Multi-Tab)</string>
+    <string name="menu_financial_reports">Financial Reports</string>
+    <string name="label_items_unit">item</string>
+    <string name="label_invoices_unit">inv</string>
+
+    <!-- Phase A.0: Expressive Sheets & Floating Dashboard -->
+    <string name="notifications_sheet_title">Notifications &amp; Alerts</string>
+    <string name="notifications_sheet_subtitle">Latest stock, backup, and financial updates</string>
+    <string name="notifications_empty_desc">All caught up! Any stock or system alerts will appear here.</string>
+    <string name="sheet_choose_language_desc">Instant switch across all screens and sheets</string>
+    <string name="sheet_choose_theme_desc">Choose Light, OLED Dark, or follow system</string>
+    <string name="sheet_choose_mode_desc">Switch anytime without affecting accounting records</string>
+    <string name="legend_sales">Sales</string>
+    <string name="legend_profit">Profit</string>
+
+    <!-- Phase A.1: Auth Sheets -->
+    <string name="email_sheet_subtitle">Sign in or create a new owner account securely</string>
+
+    <!-- Phase A.3: Staff RBAC Sheets -->
+    <string name="audit_log_sheet_subtitle">Chronological record of staff operations</string>
+    <string name="user_editor_sheet_subtitle">Configure employee identity, limits, and 26 RBAC permissions</string>
+
+    <!-- Phase A.4: Interactive Help & Confirmation Sheets -->
+    <string name="confirm">Confirm</string>
+    <string name="help_offline_guide_badge">Offline Interactive Guide • Phase E Ready</string>
+    <string name="help_screen_id_label">Screen ID: %s</string>
+    <string name="btn_replay_tour">Replay Tour</string>
+
+    <!-- Phase A.6: Concept 1 Login & Cloud Firestore Sync -->
+    <string name="login_hero_headline">Safi Pro — Financial OS</string>
+    <string name="login_hero_subtitle">POS, inventory &amp; double-entry accounting in one blazing-fast app</string>
+    <string name="login_pill_pos">Multi-Tab POS</string>
+    <string name="login_pill_offline">Offline-First</string>
+    <string name="login_pill_sync">Secure Cloud</string>
+    <string name="login_or_try_instantly">Or try instantly</string>
+    <string name="login_footer_security">Version %s • Encrypted protection for your store data</string>
+    <string name="login_syncing_cloud">Syncing your cloud profile…</string>
+    <string name="gms_cloud_ready_badge">● Cloud + Local</string>
+    <string name="gms_local_only_badge">● Local Mode</string>
+    <string name="err_gms_update_needed">Google Play Services needs an update to sign in with Google</string>
+    <string name="err_google_signin_cancelled">Google sign-in was cancelled</string>
+
+    <!-- Phase A.7: Onboarding 2-Currency Pills & 10 Business Activities -->
+    <string name="cur_pill_usd_label">US Dollar ($)</string>
+    <string name="onboarding_more_currencies_hint">You can add more currencies and manage exchange rates anytime from Settings.</string>
+    <string name="tpl_clothing">Clothing, Shoes &amp; Fashion</string>
+    <string name="tpl_pharmacy">Pharmacy &amp; Medical Supplies</string>
+    <string name="tpl_restaurant">Restaurant, Cafe &amp; Bakery</string>
+    <string name="tpl_cosmetics">Perfumes &amp; Cosmetics</string>
+    <string name="tpl_stationery">Bookstore &amp; Stationery</string>
 </resources>
