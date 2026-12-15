@@ -1,52 +1,26 @@
 {
   "project_info": {
-    "project_number": "787150471534",
-    "project_id": "smart-accountant-hpp",
-    "storage_bucket": "smart-accountant-hpp.firebasestorage.app"
+    "project_number": "764534466617",
+    "project_id": "safi-hpp",
+    "storage_bucket": "safi-hpp.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:787150471534:android:9e778a1e07727e05db417f",
+        "mobilesdk_app_id": "1:764534466617:android:bb53f2a3bb219fda9ac5e8",
         "android_client_info": {
-          "package_name": "com.hpp.accountantpro"
+          "package_name": "com.hpp.safi.accounting"
         }
       },
-      "oauth_client": [
-        {
-          "client_id": "787150471534-4q2osbm9sqpjk6n3peldvgvpcnarhk1c.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.hpp.accountantpro",
-            "certificate_hash": "1f94f6dd5c3b4b97f075b2fec1c1c98a4119ee40"
-          }
-        },
-        {
-          "client_id": "787150471534-ah7hn0rjcm7nsr3ukp8c1245l45h6v9m.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.hpp.accountantpro",
-            "certificate_hash": "6b8935bdfe309fe89e9562b77435d1e5b273d2c9"
-          }
-        },
-        {
-          "client_id": "787150471534-ojliq16sh5skru2106tkbfo015v1m5bs.apps.googleusercontent.com",
-          "client_type": 3
-        }
-      ],
+      "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyDqld3QwMjczZGNsHfV_flvV7UUYgX32Fo"
+          "current_key": "AIzaSyBCyaiwzBfZFEZ-Y2DXqtGyYn_-iibDwxE"
         }
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": [
-            {
-              "client_id": "787150471534-ojliq16sh5skru2106tkbfo015v1m5bs.apps.googleusercontent.com",
-              "client_type": 3
-            }
-          ]
+          "other_platform_oauth_client": []
         }
       }
     }
