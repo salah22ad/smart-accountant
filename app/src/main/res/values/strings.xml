@@ -1022,4 +1022,20 @@ Invoice</string>
     <string name="tpl_restaurant">Restaurant, Cafe &amp; Bakery</string>
     <string name="tpl_cosmetics">Perfumes &amp; Cosmetics</string>
     <string name="tpl_stationery">Bookstore &amp; Stationery</string>
+
+    <!-- Phase A.11: Email Verification, Confirm Password & Auth Errors -->
+    <string name="err_password_mismatch">Passwords do not match</string>
+    <string name="err_no_internet">No internet connection. Please connect to continue or use Guest mode.</string>
+    <string name="err_email_already_in_use">This email is already registered. Please sign in instead.</string>
+    <string name="err_wrong_email_or_password">Incorrect email or password.</string>
+    <string name="err_user_not_found">No account found with this email.</string>
+    <string name="verify_email_title">Verify Your Email</string>
+    <string name="verify_email_subtitle">We sent a verification link to:\n%s\nOpen the link in your inbox and we will complete your setup automatically.</string>
+    <string name="verify_email_waiting">Checking verification status automatically…</string>
+    <string name="btn_check_verification_now">I Verified — Continue</string>
+    <string name="btn_resend_verification">Resend Link</string>
+    <string name="resend_countdown_label">Resend in %ds</string>
+    <string name="msg_verification_resent">Verification link resent to your email.</string>
+    <string name="msg_email_not_verified_yet">Email is not verified yet. Please check your inbox or Spam folder.</string>
+    <string name="msg_email_verified_success">Email verified successfully!</string>
 </resources>

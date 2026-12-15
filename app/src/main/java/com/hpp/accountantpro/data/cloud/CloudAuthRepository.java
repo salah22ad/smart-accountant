@@ -23,11 +23,12 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * مستودع المصادقة والملف السحابي عبر Cloud Firestore:
+ * مستودع المصادقة والملف السحابي عبر Cloud Firestore (متوافق مع هيكلية تطبيق محفظتي):
  * 1) الحسابات المسجلة (Google أو Email): مجموعة `users/{uid}` — عند أول دخول يُنشأ المستند
- *    ويُعاد `isNewAccount = true` لإظهار معالج تجهيز المشروع، وعند العودة يُحدَّث آخر ظهور فقط.
- * 2) الضيوف (Guest): مجموعة `guests/{deviceId}` — مستند واحد فقط لتسجيل الجهاز وتاريخ الإنشاء
- *    وإصدار التطبيق وآخر ظهور دون إنشاء أي مجموعات فرعية أو حسابات سحابية أخرى.
+ *    مع `createdAt`, `appVersion`, `fullName`, `email`, `authProvider`, `loginCount: 1`, `isActive: true`,
+ *    وخريطة الجهاز `device` (وكذلك `devices.{deviceId}` للتوسع المستقبلي) ويُعاد `isNewAccount = true`.
+ *    وعند العودة يُحدَّث `lastLoginAt`, `loginCount + 1`, `appVersion`, و`device.lastSeenAt`.
+ * 2) الضيوف (Guest): مجموعة `guests/{deviceId}` — مستند وحيد فقط للضيف دون إنشاء أي مجموعات أخرى.
  */
 public class CloudAuthRepository {
 
@@ -40,16 +41,13 @@ public class CloudAuthRepository {
         void onComplete(boolean isNewAccount, boolean syncedWithCloud);
     }
 
-    /**
-     * فحص/إنشاء/تحديث مستند المستخدم في `users/{uid}` مع مهلة زمنية ذكية
-     * بحيث لا يتعطل الدخول أبداً عند انقطاع الإنترنت أو ضعف الشبكة.
-     */
     public static void syncRegisteredUser(
             @NonNull Context context,
             @Nullable FirebaseUser firebaseUser,
             @NonNull String fullName,
             @NonNull String email,
             @NonNull String authProvider,
+            boolean hintIsNewUser,
             @NonNull UserSyncCallback callback
     ) {
         Context appCtx = context.getApplicationContext();
@@ -57,7 +55,7 @@ public class CloudAuthRepository {
         boolean localOnboardingDone = prefs.getBoolean(PrefsManager.KEY_ONBOARDING_DONE, false);
 
         if (firebaseUser == null) {
-            callback.onComplete(!localOnboardingDone, false);
+            callback.onComplete(hintIsNewUser || !localOnboardingDone, false);
             return;
         }
 
@@ -69,7 +67,7 @@ public class CloudAuthRepository {
             db = FirebaseFirestore.getInstance();
         } catch (Throwable t) {
             Log.w(TAG, "Firestore unavailable, proceeding offline", t);
-            callback.onComplete(!localOnboardingDone, false);
+            callback.onComplete(hintIsNewUser || !localOnboardingDone, false);
             return;
         }
 
@@ -78,7 +76,7 @@ public class CloudAuthRepository {
         final Runnable timeoutFallback = () -> {
             if (callbackDispatched.compareAndSet(false, true)) {
                 Log.w(TAG, "Firestore check timed out; continuing smoothly offline");
-                callback.onComplete(!localOnboardingDone, false);
+                callback.onComplete(hintIsNewUser || !localOnboardingDone, false);
             }
         };
         mainHandler.postDelayed(timeoutFallback, CLOUD_CHECK_TIMEOUT_MS);
@@ -86,9 +84,15 @@ public class CloudAuthRepository {
         DocumentReference userRef = db.collection(COLLECTION_USERS).document(uid);
         userRef.get()
                 .addOnSuccessListener(snapshot -> {
-                    boolean isNewAccount = (snapshot == null || !snapshot.exists());
+                    boolean docExists = (snapshot != null && snapshot.exists());
+                    boolean isNewAccount = !docExists || hintIsNewUser;
+
                     String appVersion = DeviceInfoHelper.getAppVersionName(appCtx);
+                    String deviceId = DeviceInfoHelper.getOrCreateDeviceId(appCtx);
                     Map<String, Object> deviceMap = DeviceInfoHelper.buildDeviceMap(appCtx);
+
+                    Map<String, Object> devicesContainer = new HashMap<>();
+                    devicesContainer.put(deviceId, deviceMap);
 
                     Map<String, Object> payload = new HashMap<>();
                     payload.put("uid", uid);
@@ -96,14 +100,18 @@ public class CloudAuthRepository {
                     payload.put("email", email);
                     payload.put("authProvider", authProvider);
                     payload.put("appVersion", appVersion);
+                    payload.put("isActive", true);
                     payload.put("lastLoginAt", FieldValue.serverTimestamp());
                     payload.put("device", deviceMap);
+                    payload.put("devices", devicesContainer);
 
-                    if (isNewAccount) {
+                    if (!docExists) {
                         payload.put("createdAt", FieldValue.serverTimestamp());
+                        payload.put("loginCount", 1);
+                    } else {
+                        payload.put("loginCount", FieldValue.increment(1));
                     }
 
-                    // حفظ غير معطِّل في الخلفية (يعمل مع ذاكرة Firestore المؤقتة أوفلاين أيضاً)
                     userRef.set(payload, SetOptions.merge())
                             .addOnFailureListener(e -> Log.w(TAG, "Failed writing users/" + uid, e));
 
@@ -113,31 +121,37 @@ public class CloudAuthRepository {
                     }
                 })
                 .addOnFailureListener(e -> {
-                    Log.w(TAG, "Failed reading users/" + uid + ", writing optimistically", e);
-                    // نكتب التحديث محلياً في طابور Firestore ليُرفع فور عودة الشبكة
+                    Log.w(TAG, "Failed reading users/" + uid + ", queueing optimistic write", e);
+                    String deviceId = DeviceInfoHelper.getOrCreateDeviceId(appCtx);
+                    Map<String, Object> deviceMap = DeviceInfoHelper.buildDeviceMap(appCtx);
+                    Map<String, Object> devicesContainer = new HashMap<>();
+                    devicesContainer.put(deviceId, deviceMap);
+
                     Map<String, Object> fallbackPayload = new HashMap<>();
                     fallbackPayload.put("uid", uid);
                     fallbackPayload.put("fullName", fullName);
                     fallbackPayload.put("email", email);
                     fallbackPayload.put("authProvider", authProvider);
                     fallbackPayload.put("appVersion", DeviceInfoHelper.getAppVersionName(appCtx));
+                    fallbackPayload.put("isActive", true);
                     fallbackPayload.put("lastLoginAt", FieldValue.serverTimestamp());
-                    fallbackPayload.put("device", DeviceInfoHelper.buildDeviceMap(appCtx));
-                    if (!localOnboardingDone) {
+                    fallbackPayload.put("device", deviceMap);
+                    fallbackPayload.put("devices", devicesContainer);
+                    if (hintIsNewUser || !localOnboardingDone) {
                         fallbackPayload.put("createdAt", FieldValue.serverTimestamp());
                     }
                     userRef.set(fallbackPayload, SetOptions.merge());
 
                     mainHandler.removeCallbacks(timeoutFallback);
                     if (callbackDispatched.compareAndSet(false, true)) {
-                        callback.onComplete(!localOnboardingDone, false);
+                        callback.onComplete(hintIsNewUser || !localOnboardingDone, false);
                     }
                 });
     }
 
     /**
      * تسجيل الضيف في مستند وحيد ضمن مجموعة `guests/{deviceId}` فقط
-     * بدون إنشاء أي مجموعات أخرى للضيوف، وبأسلوب غير معطّل (Offline-First).
+     * دون إنشاء أي مجموعات أخرى للضيوف، وبأسلوب غير معطّل للأوفلاين.
      */
     public static void syncGuestDevice(@NonNull Context context) {
         Context appCtx = context.getApplicationContext();

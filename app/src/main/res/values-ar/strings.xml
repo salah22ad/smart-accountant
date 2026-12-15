@@ -1020,4 +1020,20 @@
     <string name="tpl_restaurant">مطعم وكافيه ومخبز</string>
     <string name="tpl_cosmetics">عطور ومستحضرات تجميل</string>
     <string name="tpl_stationery">مكتبة وقرطاسية</string>
+
+    <!-- Phase A.11: Email Verification, Confirm Password & Auth Errors -->
+    <string name="err_password_mismatch">كلمتا المرور غير متطابقتين</string>
+    <string name="err_no_internet">لا يوجد اتصال بالإنترنت. يرجى الاتصال للمتابعة أو الدخول كضيف.</string>
+    <string name="err_email_already_in_use">هذا البريد الإلكتروني مسجل مسبقاً. يرجى تسجيل الدخول بدلاً من ذلك.</string>
+    <string name="err_wrong_email_or_password">البريد الإلكتروني أو كلمة المرور غير صحيحة.</string>
+    <string name="err_user_not_found">لا يوجد حساب مسجل بهذا البريد الإلكتروني.</string>
+    <string name="verify_email_title">تفعيل البريد الإلكتروني</string>
+    <string name="verify_email_subtitle">أرسلنا رابط التفعيل إلى بريدك:\n%s\nافتح الرابط من بريدك الوارد وسيتم إكمال التسجيل تلقائياً.</string>
+    <string name="verify_email_waiting">جارٍ التحقق تلقائياً من تفعيل البريد…</string>
+    <string name="btn_check_verification_now">تم التفعيل — متابعة</string>
+    <string name="btn_resend_verification">إعادة إرسال الرابط</string>
+    <string name="resend_countdown_label">إعادة الإرسال بعد %d ث</string>
+    <string name="msg_verification_resent">تم إعادة إرسال رابط التفعيل إلى بريدك الإلكتروني.</string>
+    <string name="msg_email_not_verified_yet">لم يتم تفعيل البريد بعد. يرجى مراجعة البريد الوارد أو الرسائل غير المرغوب فيها.</string>
+    <string name="msg_email_verified_success">تم تفعيل البريد الإلكتروني بنجاح!</string>
 </resources>

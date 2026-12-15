@@ -1,10 +1,13 @@
 package com.hpp.accountantpro.ui.auth;
 
 import android.Manifest;
-import android.annotation.SuppressLint;
 import android.app.Dialog;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Toast;
@@ -27,12 +30,13 @@ import com.google.android.gms.auth.api.signin.GoogleSignInStatusCodes;
 import com.google.android.gms.common.ConnectionResult;
 import com.google.android.gms.common.GoogleApiAvailability;
 import com.google.android.gms.common.api.ApiException;
-import com.google.android.gms.location.FusedLocationProviderClient;
-import com.google.android.gms.location.LocationServices;
-import com.google.android.gms.location.Priority;
 import com.google.android.gms.tasks.Task;
+import com.google.firebase.FirebaseNetworkException;
 import com.google.firebase.auth.AuthCredential;
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException;
+import com.google.firebase.auth.FirebaseAuthInvalidUserException;
+import com.google.firebase.auth.FirebaseAuthUserCollisionException;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.auth.GoogleAuthProvider;
 import com.google.firebase.auth.UserProfileChangeRequest;
@@ -57,11 +61,13 @@ import java.util.concurrent.Executors;
 
 /**
  * شاشة تسجيل الدخول — المقترح 1 المعتمد (الهيبة المصرفية العائمة).
- * تدعم:
- * 1) تسجيل الدخول بحساب Google عبر Firebase Auth + مزامنة Cloud Firestore (`users/{uid}` + `device`).
- * 2) تسجيل الدخول أو إنشاء حساب بالبريد الإلكتروني عبر `EmailAuthBottomSheet` + مزامنة `users/{uid}`.
- * 3) المتابعة كضيف (Offline-First) مع تسجيل مستند وحيد فقط في `guests/{deviceId}` + `device`.
- * 4) دخول الموظف ببيانات مدير النظام وصلاحياته.
+ * تطبق المنطق الكامل المعتمد في تطبيق محفظتي:
+ * 1) فحص الشبكة قبل أي عملية سحابية (مع استثناء الضيف الذي يعمل أوفلاين بالكامل).
+ * 2) الدخول بحساب Google عبر Firebase Auth + مزامنة `users/{uid}` في Firestore.
+ * 3) التسجيل والدخول بالبريد الإلكتروني عبر `EmailAuthBottomSheet` + تفعيل البريد التلقائي
+ *    عبر `EmailVerificationBottomSheet` (فحص كل 3 ثوانٍ) قبل إنشاء مستند `users/{uid}`.
+ * 4) المتابعة كضيف بمستند وحيد فقط في `guests/{deviceId}` دون أي مجموعات أخرى.
+ * 5) اكتشاف عملة البلد بـ 4 طبقات (FusedLocation + LocationManager + API 33+ Geocoder + Telephony/TimeZone).
  */
 public class LoginActivity extends BasicActivity {
 
@@ -117,7 +123,6 @@ public class LoginActivity extends BasicActivity {
         setContentView(binding.getRoot());
         setupEdgeToEdge(binding.getRoot(), binding.loginTopSection, binding.loginBottomSheetSurface);
 
-        // أيقونات شريط الحالة باللون الأبيض لتباين ناصع فوق الخلفية الزمردية
         WindowInsetsControllerCompat insetsCtrl = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
         if (insetsCtrl != null) {
             insetsCtrl.setAppearanceLightStatusBars(false);
@@ -131,7 +136,6 @@ public class LoginActivity extends BasicActivity {
         prefs = PrefsManager.getInstance(this);
         viewModel = new ViewModelProvider(this).get(AuthViewModel.class);
 
-        // عرض رقم الإصدار الفعلي في التذييل
         binding.tvVersionFooter.setText(getString(R.string.login_footer_security, DeviceInfoHelper.getAppVersionName(this)));
 
         try {
@@ -169,6 +173,41 @@ public class LoginActivity extends BasicActivity {
         }
     }
 
+    private boolean isNetworkAvailable() {
+        try {
+            ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm == null) return false;
+            Network active = cm.getActiveNetwork();
+            if (active == null) return false;
+            NetworkCapabilities caps = cm.getNetworkCapabilities(active);
+            return caps != null && (
+                    caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+                            || caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)
+                            || caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
+                            || caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+            );
+        } catch (Throwable t) {
+            return true;
+        }
+    }
+
+    private String formatAuthError(@Nullable Exception e) {
+        if (e instanceof FirebaseNetworkException) {
+            return getString(R.string.err_no_internet);
+        }
+        if (e instanceof FirebaseAuthUserCollisionException) {
+            return getString(R.string.err_email_already_in_use);
+        }
+        if (e instanceof FirebaseAuthInvalidUserException) {
+            return getString(R.string.err_user_not_found);
+        }
+        if (e instanceof FirebaseAuthInvalidCredentialsException) {
+            return getString(R.string.err_wrong_email_or_password);
+        }
+        String raw = (e != null && e.getMessage() != null) ? e.getMessage() : "Unknown";
+        return getString(R.string.err_generic, raw);
+    }
+
     private void setupModeSwitcher() {
         applyAuthTabSelection(false);
         binding.btnTabOwner.setOnClickListener(v -> applyAuthTabSelection(false));
@@ -196,6 +235,11 @@ public class LoginActivity extends BasicActivity {
     }
 
     private void startGoogleSignInFlow() {
+        if (!isNetworkAvailable()) {
+            Toast.makeText(this, getString(R.string.err_no_internet), Toast.LENGTH_LONG).show();
+            return;
+        }
+
         gmsStatusCode = GmsHelper.getGmsStatusCode(this);
         isGmsAvailable = (gmsStatusCode == ConnectionResult.SUCCESS);
 
@@ -220,7 +264,6 @@ public class LoginActivity extends BasicActivity {
         }
 
         setLoading(true, getString(R.string.login_syncing_cloud));
-        // تسجيل الخروج السريع من جلسة منتقي الحسابات لإتاحة اختيار أي حساب جوجل بوضوح
         googleSignInClient.signOut().addOnCompleteListener(this, task ->
                 googleSignInLauncher.launch(googleSignInClient.getSignInIntent()));
     }
@@ -263,6 +306,8 @@ public class LoginActivity extends BasicActivity {
         firebaseAuth.signInWithCredential(credential)
                 .addOnSuccessListener(authResult -> {
                     FirebaseUser fUser = authResult.getUser();
+                    boolean isAdditionalNew = authResult.getAdditionalUserInfo() != null
+                            && authResult.getAdditionalUserInfo().isNewUser();
                     String name = (fUser != null && fUser.getDisplayName() != null && !fUser.getDisplayName().isEmpty())
                             ? fUser.getDisplayName()
                             : (account.getDisplayName() != null && !account.getDisplayName().isEmpty()
@@ -271,18 +316,22 @@ public class LoginActivity extends BasicActivity {
                             ? fUser.getEmail()
                             : (account.getEmail() != null ? account.getEmail() : "google_owner");
 
-                    syncRegisteredUserAndFinish(fUser, name, email, "GOOGLE");
+                    syncRegisteredUserAndFinish(fUser, name, email, "GOOGLE", isAdditionalNew);
                 })
                 .addOnFailureListener(e -> {
                     setLoading(false, null);
-                    Toast.makeText(this, getString(R.string.err_generic, e.getMessage()), Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, formatAuthError(e), Toast.LENGTH_LONG).show();
                 });
     }
 
     // =========================================================================
-    // 2. البريد الإلكتروني عبر Expressive BottomSheet + Firestore users/{uid}
+    // 2. البريد الإلكتروني (دخول + تسجيل + تفعيل تلقائي بالرابط كما في محفظتي)
     // =========================================================================
     private void performEmailSignIn(String email, String pass) {
+        if (!isNetworkAvailable()) {
+            Toast.makeText(this, getString(R.string.err_no_internet), Toast.LENGTH_LONG).show();
+            return;
+        }
         if (firebaseAuth == null) {
             Toast.makeText(this, getString(R.string.err_google_not_configured), Toast.LENGTH_LONG).show();
             return;
@@ -291,17 +340,36 @@ public class LoginActivity extends BasicActivity {
         firebaseAuth.signInWithEmailAndPassword(email, pass)
                 .addOnSuccessListener(authResult -> {
                     FirebaseUser fUser = authResult.getUser();
-                    String finalName = (fUser != null && fUser.getDisplayName() != null && !fUser.getDisplayName().isEmpty())
+                    if (fUser == null) {
+                        setLoading(false, null);
+                        return;
+                    }
+                    String finalName = (fUser.getDisplayName() != null && !fUser.getDisplayName().isEmpty())
                             ? fUser.getDisplayName() : email.split("@")[0];
-                    syncRegisteredUserAndFinish(fUser, finalName, email, "EMAIL");
+
+                    // التحقق من تفعيل البريد الإلكتروني كما في تطبيق محفظتي
+                    if (!fUser.isEmailVerified()) {
+                        fUser.sendEmailVerification();
+                        setLoading(false, null);
+                        showEmailVerificationSheet(email, finalName, false);
+                        return;
+                    }
+
+                    boolean isAdditionalNew = authResult.getAdditionalUserInfo() != null
+                            && authResult.getAdditionalUserInfo().isNewUser();
+                    syncRegisteredUserAndFinish(fUser, finalName, email, "EMAIL", isAdditionalNew);
                 })
                 .addOnFailureListener(e -> {
                     setLoading(false, null);
-                    Toast.makeText(this, getString(R.string.err_generic, e.getMessage()), Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, formatAuthError(e), Toast.LENGTH_LONG).show();
                 });
     }
 
     private void performEmailRegister(String ownerName, String email, String pass) {
+        if (!isNetworkAvailable()) {
+            Toast.makeText(this, getString(R.string.err_no_internet), Toast.LENGTH_LONG).show();
+            return;
+        }
         if (firebaseAuth == null) {
             Toast.makeText(this, getString(R.string.err_google_not_configured), Toast.LENGTH_LONG).show();
             return;
@@ -310,23 +378,50 @@ public class LoginActivity extends BasicActivity {
         firebaseAuth.createUserWithEmailAndPassword(email, pass)
                 .addOnSuccessListener(authResult -> {
                     FirebaseUser fUser = authResult.getUser();
-                    String finalName = !ownerName.isEmpty() ? ownerName : email.split("@")[0];
-                    if (fUser != null && !ownerName.isEmpty()) {
-                        fUser.updateProfile(new UserProfileChangeRequest.Builder().setDisplayName(ownerName).build());
+                    if (fUser == null) {
+                        setLoading(false, null);
+                        return;
                     }
-                    syncRegisteredUserAndFinish(fUser, finalName, email, "EMAIL");
+                    String finalName = !ownerName.isEmpty() ? ownerName : email.split("@")[0];
+                    fUser.updateProfile(new UserProfileChangeRequest.Builder().setDisplayName(finalName).build());
+                    fUser.sendEmailVerification()
+                            .addOnCompleteListener(verifyTask -> {
+                                setLoading(false, null);
+                                showEmailVerificationSheet(email, finalName, true);
+                            });
                 })
                 .addOnFailureListener(e -> {
                     setLoading(false, null);
-                    Toast.makeText(this, getString(R.string.err_generic, e.getMessage()), Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, formatAuthError(e), Toast.LENGTH_LONG).show();
                 });
+    }
+
+    private void showEmailVerificationSheet(@NonNull String email, @NonNull String ownerName, boolean isNewAccount) {
+        EmailVerificationBottomSheet sheet = EmailVerificationBottomSheet.newInstance(email);
+        sheet.setVerificationListener(new EmailVerificationBottomSheet.VerificationListener() {
+            @Override
+            public void onEmailVerified(@NonNull FirebaseUser verifiedUser) {
+                setLoading(true, getString(R.string.login_syncing_cloud));
+                syncRegisteredUserAndFinish(verifiedUser, ownerName, email, "EMAIL", isNewAccount);
+            }
+
+            @Override
+            public void onVerificationCancelled() {
+                if (firebaseAuth != null) {
+                    firebaseAuth.signOut();
+                }
+                setLoading(false, null);
+            }
+        });
+        sheet.show(getSupportFragmentManager(), "sheet_email_verification");
     }
 
     private void syncRegisteredUserAndFinish(
             @Nullable FirebaseUser fUser,
             @NonNull String fullName,
             @NonNull String email,
-            @NonNull String authProvider
+            @NonNull String authProvider,
+            boolean hintIsNewUser
     ) {
         CloudAuthRepository.syncRegisteredUser(
                 this,
@@ -334,8 +429,8 @@ public class LoginActivity extends BasicActivity {
                 fullName,
                 email,
                 authProvider,
+                hintIsNewUser,
                 (isNewAccount, syncedWithCloud) -> {
-                    // الحساب الجديد (سواء Google أو Email) يعرض معالج تجهيز المشروع دائماً
                     boolean forceShowOnboarding = isNewAccount || !prefs.getBoolean(PrefsManager.KEY_ONBOARDING_DONE, false);
                     if (!isNewAccount && syncedWithCloud) {
                         prefs.saveBoolean(PrefsManager.KEY_ONBOARDING_DONE, true);
@@ -347,6 +442,10 @@ public class LoginActivity extends BasicActivity {
     }
 
     private void performPasswordReset(String targetEmail) {
+        if (!isNetworkAvailable()) {
+            Toast.makeText(this, getString(R.string.err_no_internet), Toast.LENGTH_LONG).show();
+            return;
+        }
         if (firebaseAuth == null) {
             Toast.makeText(this, getString(R.string.err_google_not_configured), Toast.LENGTH_LONG).show();
             return;
@@ -359,7 +458,7 @@ public class LoginActivity extends BasicActivity {
                 })
                 .addOnFailureListener(e -> {
                     setLoading(false, null);
-                    Toast.makeText(this, getString(R.string.err_generic, e.getMessage()), Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, formatAuthError(e), Toast.LENGTH_LONG).show();
                 });
     }
 
@@ -411,7 +510,7 @@ public class LoginActivity extends BasicActivity {
     }
 
     // =========================================================================
-    // إنشاء / ربط جلسة المالك المحلية ثم إطلاق خطوات التجهيز للمستخدم الجديد
+    // إنشاء / ربط جلسة المالك المحلية ثم إطلاق شيت عملة البلد ومعالج التهيئة
     // =========================================================================
     private void completeOwnerLocalSession(String fullName, String emailOrUsername, String authType, boolean showSetupWizard) {
         executor.execute(() -> {
@@ -457,10 +556,6 @@ public class LoginActivity extends BasicActivity {
     }
 
     private void handleFirstTimeCurrencyDetection() {
-        if (!isGmsAvailable) {
-            applyLocalCurrencyAndProceed();
-            return;
-        }
         LocationCurrencyBottomSheet sheet = LocationCurrencyBottomSheet.newInstance();
         sheet.setOnCurrencyChoiceListener(new LocationCurrencyBottomSheet.OnCurrencyChoiceListener() {
             @Override
@@ -489,39 +584,18 @@ public class LoginActivity extends BasicActivity {
         }
     }
 
-    @SuppressLint("MissingPermission")
     private void detectCurrencyFromLocationAndProceed() {
         setLoading(true, getString(R.string.detecting_location_currency));
-        try {
-            FusedLocationProviderClient client = LocationServices.getFusedLocationProviderClient(this);
-            client.getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, null)
-                    .addOnSuccessListener(location -> executor.execute(() -> {
-                        String iso = CountryCurrencyResolver.extractCountryIsoFromLocation(this, location);
-                        CountryCurrencyResolver.CurrencySpec spec = CountryCurrencyResolver.resolveByCountryIso(this, iso);
-                        CountryCurrencyResolver.applyBaseCurrencySync(this, spec);
-                        runOnUiThread(() -> {
-                            setLoading(false, null);
-                            Toast.makeText(this, getString(R.string.msg_currency_detected, spec.getDisplayName(this), spec.symbol), Toast.LENGTH_LONG).show();
-                            proceedAfterCurrencySetup();
-                        });
-                    }))
-                    .addOnFailureListener(e -> fallbackViaNetworkOrLocal());
-        } catch (Throwable t) {
-            fallbackViaNetworkOrLocal();
-        }
-    }
+        Toast.makeText(this, getString(R.string.detecting_location_currency), Toast.LENGTH_SHORT).show();
 
-    private void fallbackViaNetworkOrLocal() {
-        executor.execute(() -> {
-            String iso = CountryCurrencyResolver.extractCountryIsoFromLocation(this, null);
-            CountryCurrencyResolver.CurrencySpec spec = CountryCurrencyResolver.resolveByCountryIso(this, iso);
+        CountryCurrencyResolver.detectCountryCurrencyAsync(this, spec -> executor.execute(() -> {
             CountryCurrencyResolver.applyBaseCurrencySync(this, spec);
             runOnUiThread(() -> {
                 setLoading(false, null);
                 Toast.makeText(this, getString(R.string.msg_currency_detected, spec.getDisplayName(this), spec.symbol), Toast.LENGTH_LONG).show();
                 proceedAfterCurrencySetup();
             });
-        });
+        }));
     }
 
     private void applyLocalCurrencyAndProceed() {
