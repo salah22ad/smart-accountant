@@ -4,37 +4,61 @@
     android:id="@+id/rootLogin"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/background_color"
-    android:fillViewport="true">
+    android:background="@drawable/bg_login_hero_gradient"
+    android:fillViewport="true"
+    android:overScrollMode="never">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center_horizontal"
-        android:orientation="vertical"
-        android:paddingHorizontal="20dp"
-        android:paddingTop="14dp"
-        android:paddingBottom="24dp">
+        android:orientation="vertical">
 
-        <!-- ترويسة الترحيب الزمردية المتدرجة مع زر اللغة السريع -->
+        <!-- =============================================================== -->
+        <!-- النصف العلوي الفاخر: شريط اللغة والحالة + الشعار المركزي والهوية -->
+        <!-- (المقترح 1 المعتمد: الهيبة المصرفية العائمة — Android 17 M3E)   -->
+        <!-- =============================================================== -->
         <LinearLayout
+            android:id="@+id/loginTopSection"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="18dp"
-            android:background="@drawable/bg_hero_emerald_gradient"
-            android:elevation="4dp"
-            android:gravity="center"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center_horizontal"
             android:orientation="vertical"
             android:paddingHorizontal="20dp"
-            android:paddingTop="16dp"
+            android:paddingTop="14dp"
             android:paddingBottom="26dp">
 
+            <!-- شريط الأدوات الشفاف العلوي -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="10dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnLoginLanguage"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="12dp"
+                    android:text="@string/app_language"
+                    android:textColor="#FFFFFF"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold"
+                    app:backgroundTint="#28FFFFFF"
+                    app:cornerRadius="18dp"
+                    app:icon="@drawable/ic_language"
+                    app:iconPadding="6dp"
+                    app:iconSize="15dp"
+                    app:iconTint="#FFFFFF" />
+
+                <Space
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1" />
 
                 <TextView
                     android:id="@+id/tvGmsBadge"
@@ -42,150 +66,209 @@
                     android:layout_height="wrap_content"
                     android:background="@drawable/bg_pill_frosted"
                     android:paddingHorizontal="12dp"
-                    android:paddingVertical="4dp"
-                    android:text="@string/gms_available_badge"
-                    android:textColor="#FFFFFF"
-                    android:textSize="10.5sp"
+                    android:paddingVertical="6dp"
+                    android:text="@string/gms_cloud_ready_badge"
+                    android:textColor="#E6FFF7"
+                    android:textSize="11sp"
                     android:textStyle="bold" />
-
-                <Space
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnLoginLanguage"
-                    style="@style/Widget.Material3.Button.TextButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="36dp"
-                    android:minWidth="0dp"
-                    android:paddingHorizontal="10dp"
-                    android:text="@string/app_language"
-                    android:textColor="#FFFFFF"
-                    android:textSize="11.5sp"
-                    app:backgroundTint="#24FFFFFF"
-                    app:cornerRadius="18dp"
-                    app:icon="@drawable/ic_language"
-                    app:iconSize="16dp"
-                    app:iconTint="#FFFFFF" />
             </LinearLayout>
 
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="72dp"
-                android:layout_height="72dp"
-                android:layout_marginBottom="14dp"
-                app:cardBackgroundColor="#FFFFFF"
-                app:cardCornerRadius="22dp"
-                app:cardElevation="0dp"
-                app:strokeWidth="0dp">
-
-                <ImageView
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:layout_gravity="center"
-                    android:contentDescription="@string/app_logo"
-                    android:src="@drawable/ic_app_logo" />
-            </com.google.android.material.card.MaterialCardView>
-
-            <TextView
-                android:id="@+id/tvWelcomeTitle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:gravity="center"
-                android:text="@string/welcome_headline"
-                android:textColor="#FFFFFF"
-                android:textSize="22sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tvWelcomeSubtitle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:alpha="0.88"
-                android:gravity="center"
-                android:text="@string/welcome_subtitle"
-                android:textColor="#FFFFFF"
-                android:textSize="13sp" />
-        </LinearLayout>
-
-        <!-- محوّل كبسولي زمردي (مالك / دخول موظف) -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="50dp"
-            android:layout_marginBottom="16dp"
-            android:background="@drawable/bg_segment_container"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:padding="4dp">
-
-            <TextView
-                android:id="@+id/btnTabOwner"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:background="@drawable/bg_currency_pill_selected"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center"
-                android:text="@string/tab_owner_new"
-                android:textColor="#FFFFFF"
-                android:textSize="13sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/btnTabEmployee"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:background="@android:color/transparent"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center"
-                android:text="@string/tab_employee_login"
-                android:textColor="@color/secondary_text_color"
-                android:textSize="13sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-
-        <!-- بطاقة المالك / المستخدم الجديد (خيارات نظيفة تفتح شيتات تفاعلية) -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/cardOwnerAuth"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:cardBackgroundColor="@color/surface_color"
-            app:cardCornerRadius="24dp"
-            app:cardElevation="2dp"
-            app:strokeColor="@color/card_stroke_color"
-            app:strokeWidth="1dp">
-
+            <!-- محتوى الهيرو المتوسّط -->
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:gravity="center"
                 android:orientation="vertical"
-                android:padding="18dp">
+                android:paddingTop="18dp"
+                android:paddingBottom="8dp">
 
+                <!-- حاوية الشعار المربعة المقوّسة البيضاء -->
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="74dp"
+                    android:layout_height="74dp"
+                    android:layout_marginBottom="16dp"
+                    app:cardBackgroundColor="#FFFFFF"
+                    app:cardCornerRadius="23dp"
+                    app:cardElevation="8dp"
+                    app:strokeWidth="0dp">
+
+                    <ImageView
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:layout_gravity="center"
+                        android:contentDescription="@string/app_logo"
+                        android:src="@drawable/ic_app_logo" />
+                </com.google.android.material.card.MaterialCardView>
+
+                <TextView
+                    android:id="@+id/tvWelcomeTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:text="@string/login_hero_headline"
+                    android:textColor="#FFFFFF"
+                    android:textSize="22sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvWelcomeSubtitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="12dp"
+                    android:layout_marginTop="7dp"
+                    android:alpha="0.88"
+                    android:gravity="center"
+                    android:lineSpacingExtra="3dp"
+                    android:text="@string/login_hero_subtitle"
+                    android:textColor="#FFFFFF"
+                    android:textSize="12.5sp" />
+
+                <!-- شريط شارات المزايا الزجاجية الثلاث -->
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:gravity="center"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="6dp"
+                        android:background="@drawable/bg_pill_frosted"
+                        android:paddingHorizontal="10dp"
+                        android:paddingVertical="5dp"
+                        android:text="@string/login_pill_pos"
+                        android:textColor="#FFFFFF"
+                        android:textSize="10.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="6dp"
+                        android:background="@drawable/bg_pill_frosted"
+                        android:paddingHorizontal="10dp"
+                        android:paddingVertical="5dp"
+                        android:text="@string/login_pill_offline"
+                        android:textColor="#FFFFFF"
+                        android:textSize="10.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_pill_frosted"
+                        android:paddingHorizontal="10dp"
+                        android:paddingVertical="5dp"
+                        android:text="@string/login_pill_sync"
+                        android:textColor="#FFFFFF"
+                        android:textSize="10.5sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- =============================================================== -->
+        <!-- الشيت السفلي المرتكز بزاوية 32dp (يدعم الفاتح والداكن OLED)     -->
+        <!-- =============================================================== -->
+        <LinearLayout
+            android:id="@+id/loginBottomSheetSurface"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_login_sheet_top"
+            android:elevation="16dp"
+            android:orientation="vertical"
+            android:paddingHorizontal="22dp"
+            android:paddingTop="12dp"
+            android:paddingBottom="22dp">
+
+            <!-- مقبض الشيت الرمزي -->
+            <View
+                android:layout_width="42dp"
+                android:layout_height="4dp"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginBottom="16dp"
+                android:background="@drawable/bg_sheet_handle" />
+
+            <!-- محوّل كبسولي زمردي: مالك / جديد  |  دخول موظف -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginBottom="16dp"
+                android:background="@drawable/bg_segment_container"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="4dp">
+
+                <TextView
+                    android:id="@+id/btnTabOwner"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_currency_pill_selected"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:text="@string/tab_owner_new"
+                    android:textColor="#FFFFFF"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/btnTabEmployee"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="@android:color/transparent"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:text="@string/tab_employee_login"
+                    android:textColor="@color/secondary_text_color"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- ========== قسم المالك / المستخدم الجديد ========== -->
+            <LinearLayout
+                android:id="@+id/cardOwnerAuth"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <!-- زر المتابعة بحساب Google -->
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnGoogleSignIn"
                     style="@style/Widget.Material3.Button.OutlinedButton"
                     android:layout_width="match_parent"
                     android:layout_height="54dp"
                     android:layout_marginBottom="10dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
                     android:text="@string/continue_with_google"
                     android:textColor="@color/primary_text_color"
                     android:textSize="14sp"
                     android:textStyle="bold"
+                    app:backgroundTint="@color/card_surface_bg"
                     app:cornerRadius="16dp"
                     app:icon="@drawable/ic_google"
                     app:iconGravity="textStart"
+                    app:iconPadding="10dp"
+                    app:iconSize="20dp"
                     app:iconTint="@null"
-                    app:strokeColor="@color/card_stroke_color" />
+                    app:strokeColor="@color/card_stroke_color"
+                    app:strokeWidth="1.2dp" />
 
+                <!-- زر البريد الإلكتروني (يفتح شيت EmailAuthBottomSheet) -->
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnOpenEmailSheet"
                     android:layout_width="match_parent"
                     android:layout_height="54dp"
                     android:layout_marginBottom="10dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
                     android:text="@string/continue_with_email"
                     android:textColor="@color/colorOnPrimaryContainer"
                     android:textSize="14sp"
@@ -195,19 +278,48 @@
                     app:elevation="0dp"
                     app:icon="@drawable/ic_email"
                     app:iconGravity="textStart"
+                    app:iconPadding="10dp"
+                    app:iconSize="19dp"
                     app:iconTint="@color/primary_color" />
 
-                <View
+                <!-- فاصل: أو جرّب فوراً -->
+                <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="1dp"
+                    android:layout_height="wrap_content"
                     android:layout_marginVertical="8dp"
-                    android:background="@color/divider_color" />
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
+                    <View
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1"
+                        android:background="@color/divider_color" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:paddingHorizontal="12dp"
+                        android:text="@string/login_or_try_instantly"
+                        android:textColor="@color/secondary_text_color"
+                        android:textSize="11.5sp"
+                        android:textStyle="bold" />
+
+                    <View
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1"
+                        android:background="@color/divider_color" />
+                </LinearLayout>
+
+                <!-- زر المتابعة كضيف (مستند وحيد في guests فقط) -->
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnContinueGuest"
                     style="@style/Widget.Material3.Button.OutlinedButton"
                     android:layout_width="match_parent"
                     android:layout_height="52dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
                     android:text="@string/continue_as_guest"
                     android:textColor="@color/primary_color"
                     android:textSize="14sp"
@@ -215,43 +327,35 @@
                     app:cornerRadius="16dp"
                     app:icon="@drawable/ic_person"
                     app:iconGravity="textStart"
+                    app:iconPadding="10dp"
+                    app:iconSize="19dp"
                     app:iconTint="@color/primary_color"
-                    app:strokeColor="@color/primary_color" />
+                    app:strokeColor="@color/primary_color"
+                    app:strokeWidth="1.5dp" />
             </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
 
-        <!-- بطاقة دخول الموظف -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/cardEmployeeAuth"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:visibility="gone"
-            app:cardBackgroundColor="@color/surface_color"
-            app:cardCornerRadius="24dp"
-            app:cardElevation="2dp"
-            app:strokeColor="@color/card_stroke_color"
-            app:strokeWidth="1dp">
-
+            <!-- ========== قسم دخول الموظف ========== -->
             <LinearLayout
+                android:id="@+id/cardEmployeeAuth"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="18dp">
+                android:visibility="gone">
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="14dp"
+                    android:layout_marginBottom="12dp"
                     android:text="@string/employee_login_hint"
                     android:textColor="@color/secondary_text_color"
-                    android:textSize="13sp" />
+                    android:textSize="12.5sp" />
 
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/tilUsername"
                     style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="12dp"
+                    android:layout_marginBottom="10dp"
                     android:hint="@string/username"
                     app:boxBackgroundColor="@color/input_fill_soft"
                     app:boxCornerRadiusBottomEnd="14dp"
@@ -274,7 +378,7 @@
                     style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="18dp"
+                    android:layout_marginBottom="16dp"
                     android:hint="@string/password"
                     app:boxBackgroundColor="@color/input_fill_soft"
                     app:boxCornerRadiusBottomEnd="14dp"
@@ -297,6 +401,8 @@
                     android:id="@+id/btnEmployeeLogin"
                     android:layout_width="match_parent"
                     android:layout_height="54dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
                     android:text="@string/login"
                     android:textColor="#FFFFFF"
                     android:textSize="15sp"
@@ -304,22 +410,44 @@
                     app:backgroundTint="@color/primary_color"
                     app:cornerRadius="16dp" />
             </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
 
-        <ProgressBar
-            android:id="@+id/progressBar"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:indeterminateTint="@color/primary_color"
-            android:visibility="gone" />
+            <!-- مؤشر التحميل والمزامنة السحابية -->
+            <LinearLayout
+                android:id="@+id/layoutLoadingStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:gravity="center"
+                android:orientation="horizontal"
+                android:visibility="gone">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:text="@string/version_info"
-            android:textColor="@color/secondary_text_color"
-            android:textSize="12sp" />
+                <ProgressBar
+                    android:id="@+id/progressBar"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_marginEnd="10dp"
+                    android:indeterminateTint="@color/primary_color" />
+
+                <TextView
+                    android:id="@+id/tvLoginStatus"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/login_syncing_cloud"
+                    android:textColor="@color/secondary_text_color"
+                    android:textSize="12.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- تذييل الإصدار والأمان -->
+            <TextView
+                android:id="@+id/tvVersionFooter"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:gravity="center"
+                android:text="@string/version_info"
+                android:textColor="@color/secondary_text_color"
+                android:textSize="11sp" />
+        </LinearLayout>
     </LinearLayout>
 </ScrollView>

@@ -81,6 +81,9 @@ public class PrefsManager {
     public static final String KEY_CURRENCY_SYMBOL = "currency_symbol";
     public static final String KEY_BUSINESS_TEMPLATE = "business_template";
     public static final String KEY_GMS_AVAILABLE = "gms_available";
+    public static final String KEY_DEVICE_ID = "device_id";
+    public static final String KEY_DEVICE_CREATED_AT = "device_created_at";
+    public static final String KEY_CLOUD_UID = "cloud_uid";
 
     public PrefsManager(Context context) {
         pref = context.getApplicationContext().getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
@@ -113,6 +116,10 @@ public class PrefsManager {
     public void saveInt(String key, int value) { editor.putInt(key, value).apply(); }
     public void setInt(String key, int value) { saveInt(key, value); }
     public int getInt(String key, int defValue) { return pref.getInt(key, defValue); }
+
+    // Long
+    public void saveLong(String key, long value) { editor.putLong(key, value).apply(); }
+    public long getLong(String key, long defValue) { return pref.getLong(key, defValue); }
 
     public void clear() { editor.clear().apply(); }
 }

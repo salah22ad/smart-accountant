@@ -999,4 +999,18 @@ Invoice</string>
     <string name="help_offline_guide_badge">Offline Interactive Guide • Phase E Ready</string>
     <string name="help_screen_id_label">Screen ID: %s</string>
     <string name="btn_replay_tour">Replay Tour</string>
+
+    <!-- Phase A.6: Concept 1 Login & Cloud Firestore Sync -->
+    <string name="login_hero_headline">Safi Pro — Financial OS</string>
+    <string name="login_hero_subtitle">POS, inventory &amp; double-entry accounting in one blazing-fast app</string>
+    <string name="login_pill_pos">Multi-Tab POS</string>
+    <string name="login_pill_offline">Offline-First</string>
+    <string name="login_pill_sync">Secure Cloud</string>
+    <string name="login_or_try_instantly">Or try instantly</string>
+    <string name="login_footer_security">Version %s • Encrypted protection for your store data</string>
+    <string name="login_syncing_cloud">Syncing your cloud profile…</string>
+    <string name="gms_cloud_ready_badge">● Cloud + Local</string>
+    <string name="gms_local_only_badge">● Local Mode</string>
+    <string name="err_gms_update_needed">Google Play Services needs an update to sign in with Google</string>
+    <string name="err_google_signin_cancelled">Google sign-in was cancelled</string>
 </resources>

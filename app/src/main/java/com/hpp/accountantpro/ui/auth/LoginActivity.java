@@ -2,6 +2,7 @@ package com.hpp.accountantpro.ui.auth;
 
 import android.Manifest;
 import android.annotation.SuppressLint;
+import android.app.Dialog;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
@@ -11,7 +12,10 @@ import android.widget.Toast;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.ViewModelProvider;
 
@@ -19,6 +23,9 @@ import com.google.android.gms.auth.api.signin.GoogleSignIn;
 import com.google.android.gms.auth.api.signin.GoogleSignInAccount;
 import com.google.android.gms.auth.api.signin.GoogleSignInClient;
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions;
+import com.google.android.gms.auth.api.signin.GoogleSignInStatusCodes;
+import com.google.android.gms.common.ConnectionResult;
+import com.google.android.gms.common.GoogleApiAvailability;
 import com.google.android.gms.common.api.ApiException;
 import com.google.android.gms.location.FusedLocationProviderClient;
 import com.google.android.gms.location.LocationServices;
@@ -31,12 +38,14 @@ import com.google.firebase.auth.GoogleAuthProvider;
 import com.google.firebase.auth.UserProfileChangeRequest;
 import com.hpp.accountantpro.R;
 import com.hpp.accountantpro.data.AppDatabase;
+import com.hpp.accountantpro.data.cloud.CloudAuthRepository;
 import com.hpp.accountantpro.data.dao.UserDao;
 import com.hpp.accountantpro.data.entities.User;
 import com.hpp.accountantpro.databinding.ActivityLoginBinding;
 import com.hpp.accountantpro.ui.base.BasicActivity;
 import com.hpp.accountantpro.ui.main.MainActivity;
 import com.hpp.accountantpro.utils.CountryCurrencyResolver;
+import com.hpp.accountantpro.utils.DeviceInfoHelper;
 import com.hpp.accountantpro.utils.GmsHelper;
 import com.hpp.accountantpro.utils.PrefsManager;
 import com.hpp.accountantpro.utils.RoleManager;
@@ -46,7 +55,17 @@ import com.hpp.accountantpro.utils.SessionManager;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+/**
+ * شاشة تسجيل الدخول — المقترح 1 المعتمد (الهيبة المصرفية العائمة).
+ * تدعم:
+ * 1) تسجيل الدخول بحساب Google عبر Firebase Auth + مزامنة Cloud Firestore (`users/{uid}` + `device`).
+ * 2) تسجيل الدخول أو إنشاء حساب بالبريد الإلكتروني عبر `EmailAuthBottomSheet` + مزامنة `users/{uid}`.
+ * 3) المتابعة كضيف (Offline-First) مع تسجيل مستند وحيد فقط في `guests/{deviceId}` + `device`.
+ * 4) دخول الموظف ببيانات مدير النظام وصلاحياته.
+ */
 public class LoginActivity extends BasicActivity {
+
+    private static final int REQ_GMS_RESOLUTION = 9001;
 
     private ActivityLoginBinding binding;
     private AuthViewModel viewModel;
@@ -56,6 +75,7 @@ public class LoginActivity extends BasicActivity {
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
 
     private boolean isGmsAvailable = false;
+    private int gmsStatusCode = ConnectionResult.SERVICE_MISSING;
 
     private final ActivityResultLauncher<Intent> googleSignInLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -65,12 +85,17 @@ public class LoginActivity extends BasicActivity {
                     if (account != null && account.getIdToken() != null) {
                         firebaseAuthWithGoogle(account);
                     } else {
-                        setLoading(false);
+                        setLoading(false, null);
                         Toast.makeText(this, getString(R.string.err_google_not_configured), Toast.LENGTH_LONG).show();
                     }
                 } catch (ApiException e) {
-                    setLoading(false);
-                    Toast.makeText(this, getString(R.string.err_generic, String.valueOf(e.getStatusCode())), Toast.LENGTH_SHORT).show();
+                    setLoading(false, null);
+                    int code = e.getStatusCode();
+                    if (code == GoogleSignInStatusCodes.SIGN_IN_CANCELLED || code == 12501) {
+                        Toast.makeText(this, getString(R.string.err_google_signin_cancelled), Toast.LENGTH_SHORT).show();
+                    } else {
+                        Toast.makeText(this, getString(R.string.err_generic, String.valueOf(code)), Toast.LENGTH_LONG).show();
+                    }
                 }
             });
 
@@ -90,7 +115,13 @@ public class LoginActivity extends BasicActivity {
         super.onCreate(savedInstanceState);
         binding = ActivityLoginBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
-        setupEdgeToEdge(binding.getRoot(), null, null);
+        setupEdgeToEdge(binding.getRoot(), binding.loginTopSection, binding.loginBottomSheetSurface);
+
+        // أيقونات شريط الحالة باللون الأبيض لتباين ناصع فوق الخلفية الزمردية
+        WindowInsetsControllerCompat insetsCtrl = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+        if (insetsCtrl != null) {
+            insetsCtrl.setAppearanceLightStatusBars(false);
+        }
 
         if (SessionManager.getInstance(this).isLoggedIn()) {
             goToMain();
@@ -99,6 +130,9 @@ public class LoginActivity extends BasicActivity {
 
         prefs = PrefsManager.getInstance(this);
         viewModel = new ViewModelProvider(this).get(AuthViewModel.class);
+
+        // عرض رقم الإصدار الفعلي في التذييل
+        binding.tvVersionFooter.setText(getString(R.string.login_footer_security, DeviceInfoHelper.getAppVersionName(this)));
 
         try {
             firebaseAuth = FirebaseAuth.getInstance();
@@ -115,16 +149,20 @@ public class LoginActivity extends BasicActivity {
     }
 
     private void checkGoogleServices() {
+        gmsStatusCode = GmsHelper.getGmsStatusCode(this);
         isGmsAvailable = GmsHelper.isGmsAvailable(this);
-        binding.tvGmsBadge.setText(isGmsAvailable ? R.string.gms_available_badge : R.string.gms_unavailable_badge);
-        binding.btnGoogleSignIn.setVisibility(isGmsAvailable ? View.VISIBLE : View.GONE);
+        boolean canShowGoogle = GmsHelper.canShowGoogleSignIn(this);
 
-        if (isGmsAvailable) {
+        binding.tvGmsBadge.setText(isGmsAvailable ? R.string.gms_cloud_ready_badge : R.string.gms_local_only_badge);
+        binding.btnGoogleSignIn.setVisibility(canShowGoogle ? View.VISIBLE : View.GONE);
+
+        if (canShowGoogle) {
             int webClientIdRes = getResources().getIdentifier("default_web_client_id", "string", getPackageName());
             if (webClientIdRes != 0) {
                 GoogleSignInOptions gso = new GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
                         .requestIdToken(getString(webClientIdRes))
                         .requestEmail()
+                        .requestProfile()
                         .build();
                 googleSignInClient = GoogleSignIn.getClient(this, gso);
             }
@@ -152,17 +190,39 @@ public class LoginActivity extends BasicActivity {
     }
 
     private void setupOwnerAuthListeners() {
-        binding.btnGoogleSignIn.setOnClickListener(v -> {
-            if (!isGmsAvailable || googleSignInClient == null || firebaseAuth == null) {
-                Toast.makeText(this, getString(R.string.err_google_not_configured), Toast.LENGTH_LONG).show();
-                return;
-            }
-            setLoading(true);
-            googleSignInLauncher.launch(googleSignInClient.getSignInIntent());
-        });
-
+        binding.btnGoogleSignIn.setOnClickListener(v -> startGoogleSignInFlow());
         binding.btnOpenEmailSheet.setOnClickListener(v -> openEmailAuthSheet());
         binding.btnContinueGuest.setOnClickListener(v -> loginAsGuest());
+    }
+
+    private void startGoogleSignInFlow() {
+        gmsStatusCode = GmsHelper.getGmsStatusCode(this);
+        isGmsAvailable = (gmsStatusCode == ConnectionResult.SUCCESS);
+
+        if (!isGmsAvailable) {
+            if (GmsHelper.isUserResolvable(this)) {
+                Dialog errDialog = GoogleApiAvailability.getInstance()
+                        .getErrorDialog(this, gmsStatusCode, REQ_GMS_RESOLUTION);
+                if (errDialog != null) {
+                    errDialog.show();
+                } else {
+                    Toast.makeText(this, getString(R.string.err_gms_update_needed), Toast.LENGTH_LONG).show();
+                }
+            } else {
+                Toast.makeText(this, getString(R.string.err_google_not_configured), Toast.LENGTH_LONG).show();
+            }
+            return;
+        }
+
+        if (googleSignInClient == null || firebaseAuth == null) {
+            Toast.makeText(this, getString(R.string.err_google_not_configured), Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        setLoading(true, getString(R.string.login_syncing_cloud));
+        // تسجيل الخروج السريع من جلسة منتقي الحسابات لإتاحة اختيار أي حساب جوجل بوضوح
+        googleSignInClient.signOut().addOnCompleteListener(this, task ->
+                googleSignInLauncher.launch(googleSignInClient.getSignInIntent()));
     }
 
     private void openEmailAuthSheet() {
@@ -191,46 +251,52 @@ public class LoginActivity extends BasicActivity {
     }
 
     // =========================================================================
-    // 1. الدخول بجوجل (Firebase Auth + GoogleSignIn)
+    // 1. الدخول بحساب Google (Firebase Auth + Firestore users/{uid})
     // =========================================================================
     private void firebaseAuthWithGoogle(GoogleSignInAccount account) {
         if (firebaseAuth == null) {
-            setLoading(false);
+            setLoading(false, null);
             return;
         }
+        setLoading(true, getString(R.string.login_syncing_cloud));
         AuthCredential credential = GoogleAuthProvider.getCredential(account.getIdToken(), null);
         firebaseAuth.signInWithCredential(credential)
                 .addOnSuccessListener(authResult -> {
                     FirebaseUser fUser = authResult.getUser();
                     String name = (fUser != null && fUser.getDisplayName() != null && !fUser.getDisplayName().isEmpty())
-                            ? fUser.getDisplayName() : getString(R.string.guest_owner_name);
-                    String email = (fUser != null && fUser.getEmail() != null) ? fUser.getEmail() : "google_owner";
-                    completeOwnerLocalSession(name, email, "GOOGLE");
+                            ? fUser.getDisplayName()
+                            : (account.getDisplayName() != null && !account.getDisplayName().isEmpty()
+                            ? account.getDisplayName() : getString(R.string.guest_owner_name));
+                    String email = (fUser != null && fUser.getEmail() != null)
+                            ? fUser.getEmail()
+                            : (account.getEmail() != null ? account.getEmail() : "google_owner");
+
+                    syncRegisteredUserAndFinish(fUser, name, email, "GOOGLE");
                 })
                 .addOnFailureListener(e -> {
-                    setLoading(false);
+                    setLoading(false, null);
                     Toast.makeText(this, getString(R.string.err_generic, e.getMessage()), Toast.LENGTH_LONG).show();
                 });
     }
 
     // =========================================================================
-    // 2. البريد الإلكتروني عبر Expressive BottomSheet
+    // 2. البريد الإلكتروني عبر Expressive BottomSheet + Firestore users/{uid}
     // =========================================================================
     private void performEmailSignIn(String email, String pass) {
         if (firebaseAuth == null) {
             Toast.makeText(this, getString(R.string.err_google_not_configured), Toast.LENGTH_LONG).show();
             return;
         }
-        setLoading(true);
+        setLoading(true, getString(R.string.login_syncing_cloud));
         firebaseAuth.signInWithEmailAndPassword(email, pass)
                 .addOnSuccessListener(authResult -> {
                     FirebaseUser fUser = authResult.getUser();
                     String finalName = (fUser != null && fUser.getDisplayName() != null && !fUser.getDisplayName().isEmpty())
                             ? fUser.getDisplayName() : email.split("@")[0];
-                    completeOwnerLocalSession(finalName, email, "EMAIL");
+                    syncRegisteredUserAndFinish(fUser, finalName, email, "EMAIL");
                 })
                 .addOnFailureListener(e -> {
-                    setLoading(false);
+                    setLoading(false, null);
                     Toast.makeText(this, getString(R.string.err_generic, e.getMessage()), Toast.LENGTH_LONG).show();
                 });
     }
@@ -240,7 +306,7 @@ public class LoginActivity extends BasicActivity {
             Toast.makeText(this, getString(R.string.err_google_not_configured), Toast.LENGTH_LONG).show();
             return;
         }
-        setLoading(true);
+        setLoading(true, getString(R.string.login_syncing_cloud));
         firebaseAuth.createUserWithEmailAndPassword(email, pass)
                 .addOnSuccessListener(authResult -> {
                     FirebaseUser fUser = authResult.getUser();
@@ -248,12 +314,36 @@ public class LoginActivity extends BasicActivity {
                     if (fUser != null && !ownerName.isEmpty()) {
                         fUser.updateProfile(new UserProfileChangeRequest.Builder().setDisplayName(ownerName).build());
                     }
-                    completeOwnerLocalSession(finalName, email, "EMAIL");
+                    syncRegisteredUserAndFinish(fUser, finalName, email, "EMAIL");
                 })
                 .addOnFailureListener(e -> {
-                    setLoading(false);
+                    setLoading(false, null);
                     Toast.makeText(this, getString(R.string.err_generic, e.getMessage()), Toast.LENGTH_LONG).show();
                 });
+    }
+
+    private void syncRegisteredUserAndFinish(
+            @Nullable FirebaseUser fUser,
+            @NonNull String fullName,
+            @NonNull String email,
+            @NonNull String authProvider
+    ) {
+        CloudAuthRepository.syncRegisteredUser(
+                this,
+                fUser,
+                fullName,
+                email,
+                authProvider,
+                (isNewAccount, syncedWithCloud) -> {
+                    // الحساب الجديد (سواء Google أو Email) يعرض معالج تجهيز المشروع دائماً
+                    boolean forceShowOnboarding = isNewAccount || !prefs.getBoolean(PrefsManager.KEY_ONBOARDING_DONE, false);
+                    if (!isNewAccount && syncedWithCloud) {
+                        prefs.saveBoolean(PrefsManager.KEY_ONBOARDING_DONE, true);
+                        forceShowOnboarding = false;
+                    }
+                    completeOwnerLocalSession(fullName, email, authProvider, forceShowOnboarding);
+                }
+        );
     }
 
     private void performPasswordReset(String targetEmail) {
@@ -261,24 +351,26 @@ public class LoginActivity extends BasicActivity {
             Toast.makeText(this, getString(R.string.err_google_not_configured), Toast.LENGTH_LONG).show();
             return;
         }
-        setLoading(true);
+        setLoading(true, null);
         firebaseAuth.sendPasswordResetEmail(targetEmail)
                 .addOnSuccessListener(unused -> {
-                    setLoading(false);
+                    setLoading(false, null);
                     Toast.makeText(this, getString(R.string.msg_reset_email_sent), Toast.LENGTH_LONG).show();
                 })
                 .addOnFailureListener(e -> {
-                    setLoading(false);
+                    setLoading(false, null);
                     Toast.makeText(this, getString(R.string.err_generic, e.getMessage()), Toast.LENGTH_LONG).show();
                 });
     }
 
     // =========================================================================
-    // 3. المتابعة كضيف (Offline-First Owner)
+    // 3. المتابعة كضيف (Offline-First + مستند وحيد في guests/{deviceId} فقط)
     // =========================================================================
     private void loginAsGuest() {
-        setLoading(true);
-        completeOwnerLocalSession(getString(R.string.guest_owner_name), "admin", "GUEST");
+        setLoading(true, null);
+        CloudAuthRepository.syncGuestDevice(this);
+        boolean shouldShowOnboarding = !prefs.getBoolean(PrefsManager.KEY_ONBOARDING_DONE, false);
+        completeOwnerLocalSession(getString(R.string.guest_owner_name), "admin", "GUEST", shouldShowOnboarding);
     }
 
     // =========================================================================
@@ -297,12 +389,12 @@ public class LoginActivity extends BasicActivity {
             return;
         }
 
-        setLoading(true);
+        setLoading(true, null);
         String passwordHash = SecurityHelper.hashPassword(password);
         LiveData<User> loginLive = viewModel.login(username, passwordHash);
         loginLive.removeObservers(this);
         loginLive.observe(this, user -> {
-            setLoading(false);
+            setLoading(false, null);
             if (user != null) {
                 if (!user.isActive) {
                     Toast.makeText(this, getString(R.string.err_account_disabled), Toast.LENGTH_LONG).show();
@@ -319,9 +411,9 @@ public class LoginActivity extends BasicActivity {
     }
 
     // =========================================================================
-    // إنشاء / ربط جلسة المالك المحلية ثم فحص الموقع للعملة التلقائية عبر شيت
+    // إنشاء / ربط جلسة المالك المحلية ثم إطلاق خطوات التجهيز للمستخدم الجديد
     // =========================================================================
-    private void completeOwnerLocalSession(String fullName, String emailOrUsername, String authType) {
+    private void completeOwnerLocalSession(String fullName, String emailOrUsername, String authType, boolean showSetupWizard) {
         executor.execute(() -> {
             AppDatabase db = AppDatabase.getDatabase(this);
             UserDao userDao = db.userDao();
@@ -349,8 +441,8 @@ public class LoginActivity extends BasicActivity {
             SessionManager.getInstance(this).loginUser(owner);
 
             runOnUiThread(() -> {
-                setLoading(false);
-                if (!prefs.getBoolean(PrefsManager.KEY_ONBOARDING_DONE, false)) {
+                setLoading(false, null);
+                if (showSetupWizard) {
                     handleFirstTimeCurrencyDetection();
                 } else {
                     goToMain();
@@ -399,8 +491,7 @@ public class LoginActivity extends BasicActivity {
 
     @SuppressLint("MissingPermission")
     private void detectCurrencyFromLocationAndProceed() {
-        setLoading(true);
-        Toast.makeText(this, getString(R.string.detecting_location_currency), Toast.LENGTH_SHORT).show();
+        setLoading(true, getString(R.string.detecting_location_currency));
         try {
             FusedLocationProviderClient client = LocationServices.getFusedLocationProviderClient(this);
             client.getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, null)
@@ -409,7 +500,7 @@ public class LoginActivity extends BasicActivity {
                         CountryCurrencyResolver.CurrencySpec spec = CountryCurrencyResolver.resolveByCountryIso(this, iso);
                         CountryCurrencyResolver.applyBaseCurrencySync(this, spec);
                         runOnUiThread(() -> {
-                            setLoading(false);
+                            setLoading(false, null);
                             Toast.makeText(this, getString(R.string.msg_currency_detected, spec.getDisplayName(this), spec.symbol), Toast.LENGTH_LONG).show();
                             proceedAfterCurrencySetup();
                         });
@@ -426,7 +517,7 @@ public class LoginActivity extends BasicActivity {
             CountryCurrencyResolver.CurrencySpec spec = CountryCurrencyResolver.resolveByCountryIso(this, iso);
             CountryCurrencyResolver.applyBaseCurrencySync(this, spec);
             runOnUiThread(() -> {
-                setLoading(false);
+                setLoading(false, null);
                 Toast.makeText(this, getString(R.string.msg_currency_detected, spec.getDisplayName(this), spec.symbol), Toast.LENGTH_LONG).show();
                 proceedAfterCurrencySetup();
             });
@@ -434,12 +525,12 @@ public class LoginActivity extends BasicActivity {
     }
 
     private void applyLocalCurrencyAndProceed() {
-        setLoading(true);
+        setLoading(true, null);
         executor.execute(() -> {
             CountryCurrencyResolver.CurrencySpec localSpec = CountryCurrencyResolver.getLocalFallbackSpec(this);
             CountryCurrencyResolver.applyBaseCurrencySync(this, localSpec);
             runOnUiThread(() -> {
-                setLoading(false);
+                setLoading(false, null);
                 Toast.makeText(this, getString(R.string.msg_local_currency_set), Toast.LENGTH_SHORT).show();
                 proceedAfterCurrencySetup();
             });
@@ -454,8 +545,13 @@ public class LoginActivity extends BasicActivity {
         finish();
     }
 
-    private void setLoading(boolean loading) {
-        binding.progressBar.setVisibility(loading ? View.VISIBLE : View.GONE);
+    private void setLoading(boolean loading, @Nullable String statusMessage) {
+        binding.layoutLoadingStatus.setVisibility(loading ? View.VISIBLE : View.GONE);
+        if (statusMessage != null && !statusMessage.isEmpty()) {
+            binding.tvLoginStatus.setText(statusMessage);
+        } else {
+            binding.tvLoginStatus.setText(R.string.login_syncing_cloud);
+        }
         binding.btnGoogleSignIn.setEnabled(!loading);
         binding.btnOpenEmailSheet.setEnabled(!loading);
         binding.btnContinueGuest.setEnabled(!loading);

@@ -997,4 +997,18 @@
     <string name="help_offline_guide_badge">دليل تفاعلي بدون إنترنت • جاهز للمرحلة E</string>
     <string name="help_screen_id_label">معرّف الشاشة: %s</string>
     <string name="btn_replay_tour">إعادة الجولة</string>
+
+    <!-- Phase A.6: Concept 1 Login & Cloud Firestore Sync -->
+    <string name="login_hero_headline">صافي برو — نظامك المالي</string>
+    <string name="login_hero_subtitle">مبيعات ومخزون ومحاسبة بقيد مزدوج في تطبيق واحد فائق السرعة</string>
+    <string name="login_pill_pos">كاشير متعدد</string>
+    <string name="login_pill_offline">يعمل أوفلاين</string>
+    <string name="login_pill_sync">مزامنة آمنة</string>
+    <string name="login_or_try_instantly">أو جرّب فوراً</string>
+    <string name="login_footer_security">الإصدار %s • حماية وتشفير لبيانات متجرك</string>
+    <string name="login_syncing_cloud">جارٍ مزامنة بيانات حسابك السحابي…</string>
+    <string name="gms_cloud_ready_badge">● سحابي + محلي</string>
+    <string name="gms_local_only_badge">● وضع محلي</string>
+    <string name="err_gms_update_needed">يلزم تحديث خدمات Google Play لتسجيل الدخول بحساب جوجل</string>
+    <string name="err_google_signin_cancelled">تم إلغاء تسجيل الدخول عبر جوجل</string>
 </resources>
