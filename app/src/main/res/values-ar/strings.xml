@@ -866,13 +866,13 @@
     <string name="confirm_clear_demo_msg">سيتم مسح جميع الأصناف والفواتير والسندات التجريبية مع الاحتفاظ بإعدادات محلك وعملتك ودليل الحسابات. متابعة؟</string>
     <string name="msg_demo_cleared">تم مسح البيانات التجريبية بنجاح. تطبيقك جاهز للعمل الفعلي!</string>
     <string name="msg_demo_seeded">تم تجهيز البيانات التجريبية بنجاح</string>
-    <string name="tour_welcome_title">جولة تعريفية سريعة (1/4)</string>
+    <string name="tour_welcome_title">جولة تعريفية سريعة (1/5)</string>
     <string name="tour_welcome_msg">تعرض لوحة التحكم مبيعاتك وأرباحك والسيولة والتنبيهات مباشرة. يمكنك الضغط على أيقونة العين لإخفاء الأرقام (وضع الخصوصية).</string>
-    <string name="tour_sales_title">المبيعات والمشتريات متعددة التبويبات (2/4)</string>
+    <string name="tour_sales_title">المبيعات والمشتريات متعددة التبويبات (2/5)</string>
     <string name="tour_sales_msg">افتح المبيعات أو المشتريات لخدمة عدة عملاء بوقت واحد؛ كل نقرة على (+) تفتح تابة فاتورة جديدة مع خصم المخزون والترحيل المحاسبي الآلي.</string>
-    <string name="tour_partners_title">العملاء والموردون وكشوف الحساب (3/4)</string>
+    <string name="tour_partners_title">العملاء والموردون وكشوف الحساب (3/5)</string>
     <string name="tour_partners_msg">من القائمة الجانبية يمكنك الوصول لدليل الحسابات، العملاء والموردين، السندات، ومشاركة كشوف الحساب بصيغة PDF أو عبر واتساب بنقرة واحدة.</string>
-    <string name="tour_ready_title">مرونة كاملة في أي وقت (4/4)</string>
+    <string name="tour_ready_title">مرونة كاملة في أي وقت (5/5)</string>
     <string name="tour_ready_msg">بدّل بين الوضع السهل والمتقدم، المظهر الفاتح والداكن، اللغة، وإدارة الموظفين والصلاحيات في أي وقت من الإعدادات أو القائمة الجانبية.</string>
     <string name="btn_skip_tour">تخطي</string>
     <string name="btn_finish_tour">فهمت، لنبدأ!</string>
@@ -926,4 +926,10 @@
     <string name="discount_cap_badge">سقف الخصم: %s%%</string>
     <string name="password_leave_blank_hint">اتركه فارغاً للإبقاء على كلمة المرور الحالية</string>
     <string name="err_invalid_discount_range">يجب أن تكون نسبة الخصم بين 0 و 100</string>
+
+    <!-- Added in Phase A.4 (Interactive Screen Help Icon & Tour Step) -->
+    <string name="help_interactive_title">الدليل التفاعلي للشاشة</string>
+    <string name="help_interactive_placeholder_msg">سيتم تفعيل الدليل التفاعلي المتحرك (HTML) لشاشة «%s» فور اكتمال التصميمات النهائية، ليشرح لك خطوات الإضافة والتعديل والحفظ والتمرير مباشرة داخل التطبيق بدون الحاجة لفيديوهات خارجية.</string>
+    <string name="tour_help_title">المساعدة التفاعلية داخل كل شاشة (4/5)</string>
+    <string name="tour_help_msg">اضغط على أيقونة المساعدة (?) أعلى أي شاشة لتشغيل شرح تفاعلي متحرك مطابق لنفس الشاشة يوضح لك خطوات العمل عملياً دون الحاجة لفيديوهات خارجية.</string>
 </resources>

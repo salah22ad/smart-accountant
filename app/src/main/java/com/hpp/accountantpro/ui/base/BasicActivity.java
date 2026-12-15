@@ -159,6 +159,7 @@ public abstract class BasicActivity extends AppCompatActivity {
             toolbar.setNavigationIcon(navIconRes);
         }
         setSupportActionBar(toolbar);
+        setupScreenHelpButton(topBarContainer, title);
         if (getSupportActionBar() != null) {
             getSupportActionBar().setTitle(title);
         }
@@ -309,6 +310,24 @@ public abstract class BasicActivity extends AppCompatActivity {
                 })
                 .setNegativeButton(R.string.cancel, null)
                 .show();
+    }
+
+
+    // =========================================================================
+    // زر المساعدة التفاعلية الموحد في الكارد العائم لجميع الشاشات
+    // =========================================================================
+
+    protected String getHelpScreenKey() {
+        return getClass().getSimpleName();
+    }
+
+    protected void setupScreenHelpButton(@Nullable View topBarContainer, @Nullable CharSequence screenTitle) {
+        if (topBarContainer == null) return;
+        View btnHelp = topBarContainer.findViewById(R.id.btnScreenHelp);
+        if (btnHelp != null) {
+            btnHelp.setOnClickListener(v ->
+                    com.hpp.accountantpro.utils.ScreenHelpHelper.showHelpForScreen(this, getHelpScreenKey(), screenTitle));
+        }
     }
 
 }

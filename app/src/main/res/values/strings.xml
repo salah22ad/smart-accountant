@@ -866,13 +866,13 @@
     <string name="confirm_clear_demo_msg">All sample items, invoices, vouchers, and partner balances will be cleared while keeping your shop settings and currency. Continue?</string>
     <string name="msg_demo_cleared">Demo data cleared. Ready for real operations!</string>
     <string name="msg_demo_seeded">Sample demo data loaded successfully</string>
-    <string name="tour_welcome_title">Quick Guided Tour (1/4)</string>
+    <string name="tour_welcome_title">Quick Guided Tour (1/5)</string>
     <string name="tour_welcome_msg">The Dashboard gives you live sales, profit, cash balance, and alerts. Tap the eye icon anytime to hide financial amounts (Privacy Mode).</string>
-    <string name="tour_sales_title">Multi-Tab Sales &amp; Purchases (2/4)</string>
+    <string name="tour_sales_title">Multi-Tab Sales &amp; Purchases (2/5)</string>
     <string name="tour_sales_msg">Open Sales or Purchases to serve multiple customers simultaneously—each tap on (+) opens a new invoice tab with automatic stock &amp; double-entry posting.</string>
-    <string name="tour_partners_title">Customers, Suppliers &amp; Statements (3/4)</string>
+    <string name="tour_partners_title">Customers, Suppliers &amp; Statements (3/5)</string>
     <string name="tour_partners_msg">From the side menu you can access Chart of Accounts, Customers/Suppliers, Vouchers, and share detailed PDF/WhatsApp statements in one tap.</string>
-    <string name="tour_ready_title">Switch Mode &amp; Settings Anytime (4/4)</string>
+    <string name="tour_ready_title">Switch Mode &amp; Settings Anytime (5/5)</string>
     <string name="tour_ready_msg">Switch between Simple/Advanced mode, Dark/Light theme, Arabic/English, and manage employee permissions anytime from Settings or the side menu.</string>
     <string name="btn_skip_tour">Skip</string>
     <string name="btn_finish_tour">Got It!</string>
@@ -926,4 +926,10 @@
     <string name="discount_cap_badge">Max Discount: %s%%</string>
     <string name="password_leave_blank_hint">Leave blank to keep current password</string>
     <string name="err_invalid_discount_range">Discount must be between 0 and 100</string>
+
+    <!-- Added in Phase A.4 (Interactive Screen Help Icon & Tour Step) -->
+    <string name="help_interactive_title">Interactive Screen Guide</string>
+    <string name="help_interactive_placeholder_msg">The animated interactive HTML guide for \"%s\" will be enabled once final designs are completed, walking you through every action directly inside the app without needing external videos.</string>
+    <string name="tour_help_title">Built-In Interactive Help (4/5)</string>
+    <string name="tour_help_msg">Tap the (?) help icon at the top of any screen to launch an interactive animated guide matching that exact screen—no external videos or manuals needed.</string>
 </resources>

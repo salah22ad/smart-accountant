@@ -6,7 +6,8 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.hpp.accountantpro.R;
 
 /**
- * جولة تعريفية تفاعلية خفيفة من 4 خطوات تظهر مرة واحدة فقط عند أول وصول للرئيسية.
+ * جولة تعريفية تفاعلية خفيفة من 5 خطوات تظهر مرة واحدة فقط عند أول وصول للرئيسية،
+ * وتتضمن التعريف بأيقونة المساعدة التفاعلية الموجودة أعلى كل شاشة.
  */
 public class GuidedTourHelper {
 
@@ -24,18 +25,21 @@ public class GuidedTourHelper {
                 R.string.tour_welcome_title,
                 R.string.tour_sales_title,
                 R.string.tour_partners_title,
+                R.string.tour_help_title,
                 R.string.tour_ready_title
         };
         int[] messages = {
                 R.string.tour_welcome_msg,
                 R.string.tour_sales_msg,
                 R.string.tour_partners_msg,
+                R.string.tour_help_msg,
                 R.string.tour_ready_msg
         };
         int[] icons = {
                 R.drawable.ic_app_logo,
                 R.drawable.ic_point_of_sale,
                 R.drawable.ic_group,
+                R.drawable.ic_help_interactive,
                 R.drawable.ic_verified_user
         };
 
