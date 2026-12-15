@@ -1,4 +1,4 @@
-# مفكرة التطوير ووثيقة التسليم الحية — مشروع «المحاسب الذكي» (Smart Accountant Pro)
+# مفكرة التطوير ووثيقة التسليم الحية — مشروع «صافي برو» (Safi Pro)
 
 > **الغرض من هذا الملف:** يعمل هذا الملف في جذر المستودع كمفكرة تطوير زمنية رسمية (**Development & Commit Journal**) و**وثيقة تسليم جاهزة ومحدّثة باستمرار** (**Live Handover Document**). يتم تحديثه تلقائياً مع كل مرحلة وكل كوميت لإثبات التاريخ، التعديلات التقنية التفصيلية، الملفات المضافة/المعدّلة/المحذوفة، نتائج البناء، وحالة خارطة الطريق.
 
@@ -8,18 +8,20 @@
 
 | البند | التفاصيل التقنية المعتمدة |
 | :--- | :--- |
-| **اسم التطبيق** | المحاسب الذكي (`Smart Accountant Pro`) |
-| **معرّف الحزمة (`applicationId`)** | `com.hpp.accountantpro` |
+| **اسم التطبيق المعتمد (Brand)** | **صافي برو** (`Safi Pro`) |
+| **عنوان المتاجر (ASO Title)** | `صافي برو: محاسبة ومخزون وكاشير` / `Safi Pro: POS, Stock & Accounting` |
+| **معرّف الحزمة (`applicationId`)** | **الحالي:** `com.hpp.accountantpro` ← **المعتمد للتحويل:** `com.hpp.safi.accounting` *(بانتظار رفع ملف `google-services.json` المحدّث من Firebase Console لحماية CI)* |
 | **المستودع الرسمي** | `https://github.com/salah22ad/smart-accountant` |
 | **الفرع الرئيسي** | `main` |
 | **لغة البرمجة و SDK** | Java 11، `minSdk = 26`، `compileSdk = 36`، `targetSdk = 36` |
 | **أداة البناء والتوزيع** | Gradle `9.5.0` (Kotlin DSL `build.gradle.kts`) + GitHub Actions (Signed APK / AAB / R8) |
 | **النمط المعماري** | MVVM (`ViewModel` + `LiveData` + `ViewBinding`) + **Offline-First Room DB** |
 | **قاعدة البيانات المحلية** | Room `2.8.4` — الإصدار الحالي **`version = 3`** (17 جدولاً، `MIGRATION_1_2`, `MIGRATION_2_3`, schema exported at `app/schemas/.../3.json`) |
-| **الخدمات السحابية و GMS** | Firebase BOM `33.14.0` (`auth`, `database`, `messaging`, `crashlytics`) + `play-services-auth:21.3.0` + `play-services-location:21.3.0` + `play-services-code-scanner:16.1.0` (كلها محمية عبر `GmsHelper`) |
+| **الخدمات السحابية و GMS** | Firebase BOM `33.14.0` (`auth`, `firestore`, `database`, `messaging`, `crashlytics`) + `play-services-auth:21.3.0` + `play-services-location:21.3.0` + `play-services-code-scanner:16.1.0` (كلها محمية عبر `GmsHelper`) |
+| **مخطط Cloud Firestore (Auth)** | • `users/{uid}`: للحسابات المسجلة (Google / Email) — `uid`, `fullName`, `email`, `authProvider`, `appVersion`, `createdAt`, `lastLoginAt`, `device{deviceId, deviceName, deviceModel, manufacturer, androidVersion, sdkInt, createdAt, lastSeenAt}`<br>• `guests/{deviceId}`: مستند وحيد فقط للضيوف (بدون أي مجموعات فرعية أو أخرى) — `deviceId`, `appVersion`, `createdAt`, `lastSeenAt`, `device{...}` |
 | **الرسوم البيانية والوسائط** | `MPAndroidChart:v3.1.0`, `Glide:4.16.0`, `Gson:2.10.1`, `WorkManager:2.11.0` |
-| **نظام التصميم والتجربة** | **Android 17 Material 3 Expressive (`1.13.0`)** + فلسفة **Sheet-First UX** + دعم كامل لـ `Edge-to-Edge` |
-| **اللغات والخطوط** | العربية (`values-ar/strings.xml`) والإنجليزية (`values/strings.xml`) بتطابق تام (**`943 / 943`** مفتاح)، خط `Cairo` (`res/font/cairo.ttf`) + `NotoSans.ttf` في `assets/` فقط عبر `AppFontHelper` |
+| **نظام التصميم والتجربة** | **Android 17 Material 3 Expressive (`1.13.0`)** + فلسفة **Sheet-First UX** + شاشة الدخول **المقترح 1 (الهيبة المصرفية العائمة)** + دعم كامل لـ `Edge-to-Edge` |
+| **اللغات والخطوط** | العربية (`values-ar/strings.xml`) والإنجليزية (`values/strings.xml`) بتطابق تام (**`962 / 962`** مفتاح)، خط `Cairo` (`res/font/cairo.ttf`) + `NotoSans.ttf` في `assets/` فقط عبر `AppFontHelper` |
 
 ---
 
@@ -55,7 +57,7 @@
 | المرحلة | النطاق | الحالة | الكوميتات المرتبطة |
 | :--- | :--- | :---: | :--- |
 | **النواة الأساسية (Pre-A)** | محرك القيد المزدوج `AccountingEngine`، قاعدة Room v3، المبيعات/المشتريات متعددة التبويبات، دليل الحسابات، التقارير والطباعة الحرارية/PDF | ✅ مكتملة | حتى `8e63fd2` |
-| **المرحلة A (مُعاد بناؤها وفق الرؤية)** | أساس الشيتات التعبيرية، الدوك والقائمة العائمان، بوابة الدخول والعملة بالشيتات، معالج التهيئة الأول والجولة التعريفية كشيتات، إدارة الموظفين RBAC بالشيتات، وشيت المساعدة التفاعلية | ✅ مكتملة | `1d16e2c` ← `012415b` |
+| **المرحلة A (مُعاد بناؤها + تنقيحات التجربة)** | أساس الشيتات التعبيرية، الدوك والقائمة العائمان، هوية «صافي برو»، شاشة الدخول (المقترح 1) + Google Sign-In و Firestore (`users`/`guests` + خريطة الجهاز)، معالج التهيئة (عملتان + 10 أنشطة)، إدارة الموظفين RBAC، وشيت المساعدة | ✅ مكتملة | `1d16e2c` ← `5b6c63e` |
 | **المرحلة B** | استكمال الدورة المالية اليومية (شيت سند قبض/صرف سريع، شيت مصروف تشغيلي سريع، شيت مرتجعات المبيعات والمشتريات، التحويل بين الصناديق، العملات وأسعار الصرف، وتحسين POS بوضع الشبكة السريعة وتفعيل قيود `InvoiceSettings`) | 🔜 المرحلة التالية | — |
 | **المرحلة C** | الرقابة والجرد وتحصيل الديون (شيت إغلاق الوردية `Z-Report`، جرد وتسوية المخزون وتنبيهات الصلاحية، شيت متابعة الديون وتذكير واتساب) | ⏳ قادمة | — |
 | **المرحلة D** | الأمان والاستمرارية وحواجز المنع المحاسبي (النسخ الاحتياطي محلي + Google Drive عبر WorkManager، حواجز منع الحذف وتجاوز رصيد الصندوق، إقفال السنة المالية) | ⏳ قادمة | — |
@@ -138,10 +140,66 @@
   - إنشاء شيت التأكيد القابل لإعادة الاستخدام [`ConfirmActionBottomSheet.java`](app/src/main/java/com/hpp/accountantpro/ui/common/ConfirmActionBottomSheet.java) (`sheet_confirm_action.xml`) وربطه بإجراء مسح البيانات التجريبية في [`MainActivity.java`](app/src/main/java/com/hpp/accountantpro/ui/main/MainActivity.java) (لإزالة آخر `AlertDialog` من الرئيسية).
   - توحيد تقوّس الشريط العائم [`layout_floating_appbar.xml`](app/src/main/res/layout/layout_floating_appbar.xml) إلى `22dp`.
 - **التحقق:** `compileDebugJavaWithJavac` — **BUILD SUCCESSFUL** | تطابق النصوص: **`943 / 943`** | تدقيق الموارد الكامل (`@string`, `@color`, `@drawable`): **0 مراجع مفقودة** | `app/build.gradle.kts` سليم ولم يُعدّل | `NotoSans.ttf` في `assets/` فقط.
+- **نتيجة CI على GitHub Actions:** `Build Signed APK & AAB` — Run `#49554256499` — **SUCCESS** (2m 42s).
 
 ---
 
-## 6. نقطة الانطلاق التالية (Next Up — Phase B)
+### ✅ تنقيحات المرحلة A بعد التجربة الفعلية على الهاتف (Phase A Revisions: A.5 – A.7)
+
+#### 6. الخطوة `A.5` — إصلاح حشو البطاقات والقائمة الجانبية والبطاقات السريعة وهوية «صافي برو»
+- **الكوميت:** `97dab86`
+- **التاريخ:** `2026-12-15 17:13:31 UTC` (`20:13 +03:00`)
+- **رسالة الكوميت:** `fix(phase-a.5): remove global CardView contentPadding, fix drawer & quick action cards, crisp icons & Safi Pro branding`
+- **ما تم معالجته وتطويره:**
+  - **حل جذر الخلل البصري في `values/styles.xml`:** كان النمط العام `Widget.AccountantPro.CardView` يفرض `<item name="contentPadding">16dp</item>` على جميع بطاقات `MaterialCardView` بالتطبيق؛ مما تسبّب في فراغات بيضاء حول ترويسة القائمة الجانبية الزمردية، وسحق أيقونات القائمة الجانبية داخل حاويات `40dp`، وإخفاء مسمّيات البطاقات السريعة الأربع في الرئيسية، وتضخيم الشريطين العائمين. تم ضبط `contentPadding` إلى `0dp` وإزالة الحواف الزائدة (`strokeWidth="0dp"`) من جميع حاويات الباستيل.
+  - تحديث البطاقات السريعة الأربع في [`content_dashboard_enhanced.xml`](app/src/main/res/layout/content_dashboard_enhanced.xml) (`96dp` ارتفاع، زوايا `22dp`، وحاويات باستيل `42dp`) لتطابق الرؤية البصرية بكامل مسمّياتها وأيقوناتها.
+  - تحديث [`item_drawer_group.xml`](app/src/main/res/layout/item_drawer_group.xml)، [`nav_header.xml`](app/src/main/res/layout/nav_header.xml)، [`item_activity.xml`](app/src/main/res/layout/item_activity.xml)، وإضافة أيقونات Expressive حديثة: `ic_space_dashboard.xml` (لزر الرئيسية في الدوك العائم) و`ic_rocket_launch.xml` (لمعالج التهيئة في القائمة الجانبية).
+  - اعتماد الهوية التجارية الجديدة **«صافي برو» (`Safi Pro`)** في `values/strings.xml` و`values-ar/strings.xml` (بناءً على دراسة متاجر التطبيقات ASO).
+- **التحقق:** `compileDebugJavaWithJavac` — **BUILD SUCCESSFUL** | تطابق النصوص: `943 / 943`.
+
+---
+
+#### 7. الخطوة `A.6` — شاشة الدخول بالمقترح 1 + منطق Google Sign-In و Cloud Firestore (`users` / `guests` + خريطة الجهاز)
+- **الكوميت:** `139e113`
+- **التاريخ:** `2026-12-15 17:17:35 UTC` (`20:17 +03:00`)
+- **رسالة الكوميت:** `feat(phase-a.6): implement Concept 1 Login UI, full Google Sign-In & Cloud Firestore users/guests sync with device map`
+- **ما تم معالجته وتطويره:**
+  - إضافة تبعية `com.google.firebase:firebase-firestore` داخل `dependencies` في [`app/build.gradle.kts`](app/build.gradle.kts) مع الإبقاء التام على `signingConfigs` وتعليق `sed` دون أي مساس.
+  - إنشاء [`DeviceInfoHelper.java`](app/src/main/java/com/hpp/accountantpro/utils/DeviceInfoHelper.java) لتوليد وحفظ `deviceId` فريد وثابت وتاريخ الإنشاء `device_created_at` وبناء خريطة الجهاز الكاملة (`device`: `deviceId`, `deviceName`, `deviceModel`, `manufacturer`, `androidVersion`, `sdkInt`, `createdAt`, `lastSeenAt`) وإرجاع رقم إصدار التطبيق الفعلي.
+  - إنشاء [`CloudAuthRepository.java`](app/src/main/java/com/hpp/accountantpro/data/cloud/CloudAuthRepository.java):
+    - **للحسابات المسجلة (Google أو البريد الإلكتروني):** فحص `users/{uid}` في Firestore مع مهلة أمان 6 ثوانٍ للأوفلاين؛ إذا كان الحساب جديداً يتم إنشاء مستند المستخدم (`uid`, `fullName`, `email`, `authProvider`, `appVersion`, `createdAt`, `lastLoginAt`, `device`) وإطلاق خطوات تجهيز المشروع، وإذا كان عائداً يتم تحديث آخر ظهور والإصدار وبيانات الجهاز والدخول مباشرة.
+    - **للضيوف (Guest):** إنشاء/تحديث مستند وحيد فقط في مجموعة `guests/{deviceId}` (`deviceId`, `appVersion`, `createdAt`, `lastSeenAt`, `device`) دون إنشاء أي مجموعات فرعية أو حسابات أخرى للضيوف، وبأسلوب غير معطّل للأوفلاين.
+  - ترقية [`GmsHelper.java`](app/src/main/java/com/hpp/accountantpro/utils/GmsHelper.java) للتمييز الدقيق بين الأجهزة التي تحتاج تحديث خدمات Google Play والأجهزة الخالية تماماً من GMS.
+  - إعادة تصميم [`activity_login.xml`](app/src/main/res/layout/activity_login.xml) و[`LoginActivity.java`](app/src/main/java/com/hpp/accountantpro/ui/auth/LoginActivity.java) بالكامل وفق **المقترح 1 المعتمد («الهيبة المصرفية العائمة»)** بخلفية زمردية متدرجة كاملة (`bg_login_hero_gradient.xml`) وشيت سفلي مرتكز بزاوية `32dp` (`bg_login_sheet_top.xml`) يدعم الوضع الفاتح والداكن OLED، مع ربط كامل لتسجيل الدخول بحساب جوجل والبريد والضيف والموظف.
+- **التحقق:** `processDebugResources` (AAPT2) + `compileDebugJavaWithJavac` — **BUILD SUCCESSFUL** | تطابق النصوص: `955 / 955`.
+
+---
+
+#### 8. الخطوة `A.7` — تنقيح معالج التهيئة (`OnboardingBottomSheet`): عملتان + تنبيه + 10 أنشطة تجارية
+- **الكوميت:** `5b6c63e`
+- **التاريخ:** `2026-12-15 17:21:44 UTC` (`20:21 +03:00`)
+- **رسالة الكوميت:** `feat(phase-a.7): refine OnboardingBottomSheet to 2 smart currency pills with notice & 10 business activities`
+- **ما تم معالجته وتطويره:**
+  - **الخطوة 1 (العملة الأساسية):** الاكتفاء بخيارين كبسوليين ذكيين فقط في [`sheet_onboarding.xml`](app/src/main/res/layout/sheet_onboarding.xml) و[`OnboardingBottomSheet.java`](app/src/main/java/com/hpp/accountantpro/ui/onboarding/OnboardingBottomSheet.java):
+    1. **العملة الافتراضية** (مختارة افتراضياً دائماً): تعرض اسم عملة البلد المكتشفة إذا فعّل المستخدم الموقع، أو «محلي» في حال عدم تفعيله.
+    2. **دولار أمريكي ($)**.
+    - إضافة بطاقة تنبيه واضحة أسفل العملتين (*«يمكنك إضافة أي عملات أخرى وتعديل أسعار الصرف لاحقاً من الإعدادات»*) مع الإبقاء على زر إظهار وتعديل تفاصيل العملة بالبداية.
+  - **الخطوة 2 (الأنشطة التجارية):** توسعة الأنشطة التجارية من 5 إلى **10 أنشطة تجارية** داخل `NestedScrollView` مضبوط الارتفاع (`340dp`) ليبقى زر «التالي» مثبتاً وواضحاً: سوبرماركت وبقالة، جوالات وإلكترونيات، قطع غيار ومواد بناء، ملابس وأحذية وإكسسوارات، صيدلية ومستلزمات طبية، مطعم وكافيه ومخبز، عطور ومستحضرات تجميل، مكتبة وقرطاسية، خدمات وصيانة وورش، وتجارة عامة وجملة — مع إنشاء 7 أيقونات متجهة جديدة (`ic_build`, `ic_checkroom`, `ic_medical_services`, `ic_restaurant`, `ic_spa`, `ic_menu_book`, `ic_storefront`).
+- **التحقق:** `processDebugResources` (AAPT2) + `compileDebugJavaWithJavac` — **BUILD SUCCESSFUL** | تطابق النصوص: **`962 / 962`** | تدقيق الموارد الكامل: **0 مراجع مفقودة** | `signingConfigs` سليم | `NotoSans.ttf` في `assets/` فقط.
+
+---
+
+## 6. ملاحظة تحويل معرّف الحزمة إلى `com.hpp.safi.accounting` (Firebase Action Required)
+
+للحفاظ على استمرار نجاح البناء السحابي (GitHub Actions) وعدم فشل مهمة `:app:processReleaseGoogleServices`، تم الإبقاء مؤقتاً على `applicationId = "com.hpp.accountantpro"` لأن ملف [`app/google-services.json`](app/google-services.json) الحالي يحتوي فقط على `com.hpp.accountantpro` ضمن مشروع Firebase `smart-accountant-hpp`.
+بمجرد تنفيذ الخطوات التالية وإرسال ملف `google-services.json` الجديد سيتم قلب `applicationId` إلى `com.hpp.safi.accounting` في كوميت واحد نظيف:
+1. الدخول إلى Firebase Console ← مشروع `smart-accountant-hpp` ← إضافة تطبيق Android جديد بالمعرّف `com.hpp.safi.accounting` وإضافة بصمتي **SHA-1** و **SHA-256** لمفتاح التوقيع.
+2. التأكد من تفعيل **Authentication (Google + Email/Password)** وتفعيل قاعدة **Cloud Firestore** في نفس المشروع.
+3. تنزيل ملف `google-services.json` المحدّث وإرفاقه لتحديثه وقلب `applicationId`.
+
+---
+
+## 7. نقطة الانطلاق التالية (Next Up — Phase B)
 
 عند بدء **المرحلة B — استكمال الدورة المالية اليومية (Sheet-First)**، سيتم تقسيمها إلى كوميتات منفصلة وموثقة هنا:
 1. **`Phase B.1` — الشيتات المالية السريعة من الرئيسية (`QuickVoucherBottomSheet` + `QuickExpenseBottomSheet`):** ربط بطاقتي «سند قبض/صرف» و«مصروف سريع» في الداشبورد بشيتات ترحّل قيداً مزدوجاً حقيقياً عبر `AccountingEngine` وتحدّث السيولة والنشاطات لحظياً (مطابقة لـ `openVoucherSheet` و`openExpenseSheet` في الرؤية).
