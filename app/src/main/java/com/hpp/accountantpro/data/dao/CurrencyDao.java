@@ -34,4 +34,10 @@ public interface CurrencyDao {
     // جلب العملة بالكود (مثلاً عند قراءة Excel)
     @Query("SELECT * FROM currencies WHERE code = :code LIMIT 1")
     Currency getCurrencyByCode(String code);
+
+    @Query("SELECT * FROM currencies WHERE code = :code LIMIT 1")
+    Currency getCurrencyByCodeSync(String code);
+
+    @Query("UPDATE currencies SET is_base_currency = 0")
+    void clearBaseCurrencyFlags();
 }

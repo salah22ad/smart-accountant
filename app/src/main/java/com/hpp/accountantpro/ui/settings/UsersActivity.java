@@ -217,7 +217,7 @@ public class UsersActivity extends BasicActivity {
                 for (AuditLog l : logs) {
                     long ts = l.createdAt != null ? l.createdAt : System.currentTimeMillis();
                     sb.append("• ").append(sdf.format(new Date(ts))).append("\n")
-                            .append("  ").append(l.action != null ? l.action : "-")
+                            .append("  ").append(l.actionType != null ? l.actionType : "-")
                             .append(" — ").append(l.details != null ? l.details : "")
                             .append("\n\n");
                 }

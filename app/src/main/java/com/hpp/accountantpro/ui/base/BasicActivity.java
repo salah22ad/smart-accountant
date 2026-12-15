@@ -159,7 +159,7 @@ public abstract class BasicActivity extends AppCompatActivity {
             toolbar.setNavigationIcon(navIconRes);
         }
         setSupportActionBar(toolbar);
-        setupScreenHelpButton(topBarContainer, title);
+        setupScreenHelpButton((toolbar != null && toolbar.getParent() instanceof View) ? (View) toolbar.getParent() : toolbar, title);
         if (getSupportActionBar() != null) {
             getSupportActionBar().setTitle(title);
         }
@@ -322,8 +322,8 @@ public abstract class BasicActivity extends AppCompatActivity {
     }
 
     protected void setupScreenHelpButton(@Nullable View topBarContainer, @Nullable CharSequence screenTitle) {
-        if (topBarContainer == null) return;
-        View btnHelp = topBarContainer.findViewById(R.id.btnScreenHelp);
+        View btnHelp = (topBarContainer != null) ? topBarContainer.findViewById(R.id.btnScreenHelp) : null;
+        if (btnHelp == null) btnHelp = findViewById(R.id.btnScreenHelp);
         if (btnHelp != null) {
             btnHelp.setOnClickListener(v ->
                     com.hpp.accountantpro.utils.ScreenHelpHelper.showHelpForScreen(this, getHelpScreenKey(), screenTitle));
