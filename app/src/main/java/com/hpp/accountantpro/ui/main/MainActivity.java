@@ -249,7 +249,7 @@ public class MainActivity extends BasicActivity {
             list.add(settings);
         }
 
-        list.add(new NavMenuItem(getString(R.string.menu_onboarding_wizard), R.drawable.ic_play_arrow, R.color.icon_sales, R.color.pastel_emerald_bg, "ACT_ONBOARDING"));
+        list.add(new NavMenuItem(getString(R.string.menu_onboarding_wizard), R.drawable.ic_rocket_launch, R.color.icon_sales, R.color.pastel_emerald_bg, "ACT_ONBOARDING"));
         list.add(new NavMenuItem(getString(R.string.app_language), R.drawable.ic_language, R.color.icon_language, R.color.pastel_teal_bg, "ACT_LANGUAGE"));
         list.add(new NavMenuItem(getString(R.string.app_theme), R.drawable.ic_theme, R.color.icon_theme, R.color.pastel_amber_bg, "ACT_THEME"));
         list.add(new NavMenuItem(getString(R.string.menu_logout), R.drawable.ic_logout, R.color.icon_danger, R.color.pastel_rose_bg, "ACT_LOGOUT"));

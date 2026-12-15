@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Smart Accountant</string>
+    <string name="app_name">Safi Pro</string>
     <string name="app_logo">App Logo</string>
     <string name="ic_app_logo">ic_app_logo</string>
     <string name="ic_menu">ic_menu</string>
@@ -797,7 +797,7 @@
     <string name="msg_already_posted_readonly">Posted invoice cannot be modified directly</string>
 
     <!-- Added in Phase A.1 (Welcome, Auth, GMS & Country Currency) -->
-    <string name="welcome_headline">Welcome to Smart Accountant</string>
+    <string name="welcome_headline">Welcome to Safi Pro</string>
     <string name="welcome_subtitle">Manage sales, inventory, and accounts with clarity and zero complexity</string>
     <string name="tab_owner_new">Owner / New User</string>
     <string name="tab_employee_login">Employee Login</string>
@@ -937,7 +937,7 @@
     <string name="role_template">Job Role Template</string>
 
     <!-- Added in UI Overhaul Batch 1 (Vision Expressive Design) -->
-    <string name="onboarding_step1_short_title">Welcome to Smart Accountant</string>
+    <string name="onboarding_step1_short_title">Welcome to Safi Pro</string>
     <string name="onboarding_step1_short_desc">Set up your store in 30 seconds with zero complexity</string>
     <string name="onboarding_step2_short_title">Choose Your Business Type</string>
     <string name="onboarding_step3_short_title">Choose Your Preferred Interface</string>

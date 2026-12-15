@@ -5,11 +5,11 @@
     <!-- أنماط البطاقات -->
     <!-- ========================================= -->
 
-    <!-- البطاقة الأساسية (M3 Expressive Squircle) -->
+    <!-- البطاقة الأساسية (M3 Expressive Squircle — بدون contentPadding إجباري) -->
     <style name="Widget.AccountantPro.CardView" parent="Widget.Material3.CardView.Elevated">
         <item name="cardCornerRadius">22dp</item>
         <item name="cardElevation">2dp</item>
-        <item name="contentPadding">16dp</item>
+        <item name="contentPadding">0dp</item>
         <item name="cardBackgroundColor">?attr/colorSurface</item>
         <item name="strokeColor">@color/card_stroke_color</item>
         <item name="strokeWidth">1dp</item>
@@ -19,7 +19,7 @@
     <style name="Widget.AccountantPro.CardView.Flat" parent="Widget.Material3.CardView.Filled">
         <item name="cardCornerRadius">20dp</item>
         <item name="cardElevation">0dp</item>
-        <item name="contentPadding">16dp</item>
+        <item name="contentPadding">0dp</item>
         <item name="cardBackgroundColor">?attr/colorSurfaceVariant</item>
     </style>
 
@@ -27,21 +27,21 @@
     <style name="Widget.AccountantPro.CardView.Stats" parent="Widget.AccountantPro.CardView">
         <item name="cardCornerRadius">24dp</item>
         <item name="cardElevation">2dp</item>
-        <item name="contentPadding">16dp</item>
+        <item name="contentPadding">0dp</item>
     </style>
 
     <!-- بطاقة المنتج في نقطة البيع -->
     <style name="Widget.AccountantPro.CardView.Product" parent="Widget.AccountantPro.CardView">
         <item name="cardCornerRadius">20dp</item>
         <item name="cardElevation">2dp</item>
-        <item name="contentPadding">12dp</item>
+        <item name="contentPadding">0dp</item>
     </style>
 
     <!-- بطاقة صنف في القائمة -->
     <style name="Widget.AccountantPro.CardView.CartItem" parent="Widget.AccountantPro.CardView">
         <item name="cardCornerRadius">18dp</item>
         <item name="cardElevation">1dp</item>
-        <item name="contentPadding">12dp</item>
+        <item name="contentPadding">0dp</item>
     </style>
 
     <!-- ========================================= -->

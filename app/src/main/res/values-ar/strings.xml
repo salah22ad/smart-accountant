@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">المحاسب الذكي</string>
+    <string name="app_name">صافي برو</string>
     <string name="app_logo">شعار التطبيق</string>
     <string name="ic_app_logo">ic_app_logo</string>
     <string name="ic_menu">ic_menu</string>
@@ -797,7 +797,7 @@
     <string name="msg_already_posted_readonly">الفاتورة مرحّلة ولا يمكن تعديلها مباشرة</string>
 
     <!-- Added in Phase A.1 (Welcome, Auth, GMS & Country Currency) -->
-    <string name="welcome_headline">مرحباً بك في المحاسب الذكي</string>
+    <string name="welcome_headline">مرحباً بك في صافي برو</string>
     <string name="welcome_subtitle">أدر مبيعاتك ومخزونك وحساباتك بسهولة واحترافية بدون أي تعقيد</string>
     <string name="tab_owner_new">مالك / مستخدم جديد</string>
     <string name="tab_employee_login">دخول موظف</string>
@@ -937,7 +937,7 @@
     <string name="role_template">قالب الدور الوظيفي</string>
 
     <!-- Added in UI Overhaul Batch 1 (Vision Expressive Design) -->
-    <string name="onboarding_step1_short_title">أهلاً بك في المحاسب الذكي</string>
+    <string name="onboarding_step1_short_title">أهلاً بك في صافي برو</string>
     <string name="onboarding_step1_short_desc">جهّز متجرك في 30 ثانية بدون أي تعقيد</string>
     <string name="onboarding_step2_short_title">اختر نوع نشاطك التجاري</string>
     <string name="onboarding_step3_short_title">اختر أسلوب الواجهة المفضل</string>

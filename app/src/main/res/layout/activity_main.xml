@@ -198,7 +198,7 @@
                         android:layout_width="22dp"
                         android:layout_height="22dp"
                         android:contentDescription="@string/nav_home"
-                        android:src="@drawable/ic_home_marker"
+                        android:src="@drawable/ic_space_dashboard"
                         app:tint="@color/primary_color" />
 
                     <TextView
