@@ -976,4 +976,14 @@ Invoice</string>
     <string name="menu_financial_reports">Financial Reports</string>
     <string name="label_items_unit">item</string>
     <string name="label_invoices_unit">inv</string>
+
+    <!-- Phase A.0: Expressive Sheets & Floating Dashboard -->
+    <string name="notifications_sheet_title">Notifications &amp; Alerts</string>
+    <string name="notifications_sheet_subtitle">Latest stock, backup, and financial updates</string>
+    <string name="notifications_empty_desc">All caught up! Any stock or system alerts will appear here.</string>
+    <string name="sheet_choose_language_desc">Instant switch across all screens and sheets</string>
+    <string name="sheet_choose_theme_desc">Choose Light, OLED Dark, or follow system</string>
+    <string name="sheet_choose_mode_desc">Switch anytime without affecting accounting records</string>
+    <string name="legend_sales">Sales</string>
+    <string name="legend_profit">Profit</string>
 </resources>

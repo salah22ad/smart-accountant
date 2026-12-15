@@ -45,6 +45,7 @@
         <item name="materialButtonStyle">@style/Widget.AccountantPro.Button</item>
         <item name="bottomNavigationStyle">@style/Widget.AccountantPro.BottomNavigationView</item>
         <item name="materialAlertDialogTheme">@style/Theme.AccountantPro.Dialog</item>
+        <item name="bottomSheetDialogTheme">@style/Theme.AccountantPro.ExpressiveBottomSheet</item>
     </style>
 
     <style name="Theme.AccountantPro" parent="Base.Theme.AccountantPro" />

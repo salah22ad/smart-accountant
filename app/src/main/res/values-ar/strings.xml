@@ -974,4 +974,14 @@
     <string name="menu_financial_reports">التقارير المالية</string>
     <string name="label_items_unit">صنف</string>
     <string name="label_invoices_unit">فاتورة</string>
+
+    <!-- Phase A.0: Expressive Sheets & Floating Dashboard -->
+    <string name="notifications_sheet_title">الإشعارات والتنبيهات</string>
+    <string name="notifications_sheet_subtitle">آخر تنبيهات المخزون والنسخ الاحتياطي والعمليات</string>
+    <string name="notifications_empty_desc">كل شيء على ما يرام! ستظهر هنا أي تنبيهات مهمة للمخزون أو النظام.</string>
+    <string name="sheet_choose_language_desc">تبديل فوري عبر جميع الشاشات والشيتات</string>
+    <string name="sheet_choose_theme_desc">اختر الوضع الفاتح أو الداكن OLED أو حسب النظام</string>
+    <string name="sheet_choose_mode_desc">يمكنك التبديل في أي وقت دون التأثير على القيود المحاسبية</string>
+    <string name="legend_sales">مبيعات</string>
+    <string name="legend_profit">ربح</string>
 </resources>

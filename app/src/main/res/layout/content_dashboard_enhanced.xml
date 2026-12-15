@@ -8,7 +8,7 @@
     android:orientation="vertical"
     android:paddingHorizontal="14dp"
     android:paddingTop="8dp"
-    android:paddingBottom="90dp">
+    android:paddingBottom="112dp">
 
     <!-- شريط تنبيه وضع البيانات التجريبية -->
     <com.google.android.material.card.MaterialCardView
@@ -434,7 +434,7 @@
         tools:listitem="@layout/item_stats_card" />
 
     <!-- =========================================================== -->
-    <!-- 4. بطاقة الرسوم البيانية (أداء المبيعات والأرباح)           -->
+    <!-- 4. بطاقة الرسم البياني الموحدة (أداء المبيعات والأرباح)     -->
     <!-- =========================================================== -->
     <com.google.android.material.card.MaterialCardView
         android:layout_width="match_parent"
@@ -469,7 +469,7 @@
                         android:layout_height="wrap_content"
                         android:text="@string/sales_profit_performance"
                         android:textColor="@color/primary_text_color"
-                        android:textSize="15sp"
+                        android:textSize="14.5sp"
                         android:textStyle="bold" />
 
                     <TextView
@@ -480,52 +480,40 @@
                         android:textSize="11sp" />
                 </LinearLayout>
 
-                <!-- محوّل فترة الرسم البياني الكبسولي -->
+                <!-- مفتاح الألوان المطابق للرؤية (زمردي مبيعات + عنبري ربح) -->
                 <LinearLayout
                     android:layout_width="wrap_content"
-                    android:layout_height="30dp"
-                    android:background="@drawable/bg_segment_container"
-                    android:orientation="horizontal"
-                    android:padding="2dp">
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <View
+                        android:layout_width="9dp"
+                        android:layout_height="9dp"
+                        android:layout_marginEnd="4dp"
+                        android:background="@drawable/bg_dot_emerald" />
 
                     <TextView
-                        android:id="@+id/btnChartDaily"
                         android:layout_width="wrap_content"
-                        android:layout_height="match_parent"
-                        android:background="@drawable/bg_currency_pill_selected"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:gravity="center"
-                        android:paddingHorizontal="9dp"
-                        android:text="@string/daily"
-                        android:textColor="#FFFFFF"
-                        android:textSize="10sp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="10dp"
+                        android:text="@string/legend_sales"
+                        android:textColor="@color/primary_text_color"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
 
-                    <TextView
-                        android:id="@+id/btnChartWeekly"
-                        android:layout_width="wrap_content"
-                        android:layout_height="match_parent"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:gravity="center"
-                        android:paddingHorizontal="9dp"
-                        android:text="@string/weekly"
-                        android:textColor="@color/secondary_text_color"
-                        android:textSize="10sp"
-                        android:textStyle="bold" />
+                    <View
+                        android:layout_width="9dp"
+                        android:layout_height="9dp"
+                        android:layout_marginEnd="4dp"
+                        android:background="@drawable/bg_dot_amber" />
 
                     <TextView
-                        android:id="@+id/btnChartMonthly"
                         android:layout_width="wrap_content"
-                        android:layout_height="match_parent"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:gravity="center"
-                        android:paddingHorizontal="9dp"
-                        android:text="@string/monthly"
-                        android:textColor="@color/secondary_text_color"
-                        android:textSize="10sp"
+                        android:layout_height="wrap_content"
+                        android:text="@string/legend_profit"
+                        android:textColor="@color/primary_text_color"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
                 </LinearLayout>
             </LinearLayout>
@@ -533,23 +521,9 @@
             <com.github.mikephil.charting.charts.BarChart
                 android:id="@+id/chart_sales_comparison"
                 android:layout_width="match_parent"
-                android:layout_height="190dp"
-                android:layout_marginTop="12dp"
-                android:layout_marginBottom="12dp" />
+                android:layout_height="168dp"
+                android:layout_marginTop="12dp" />
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="6dp"
-                android:text="@string/profit_trend"
-                android:textColor="@color/primary_text_color"
-                android:textSize="13sp"
-                android:textStyle="bold" />
-
-            <com.github.mikephil.charting.charts.LineChart
-                android:id="@+id/chart_profit_trend"
-                android:layout_width="match_parent"
-                android:layout_height="170dp" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 

@@ -4,6 +4,7 @@ import android.content.Intent;
 import android.content.res.Configuration;
 import android.os.Bundle;
 import android.view.View;
+import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -15,15 +16,11 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.github.mikephil.charting.charts.BarChart;
-import com.github.mikephil.charting.charts.LineChart;
 import com.github.mikephil.charting.components.XAxis;
 import com.github.mikephil.charting.components.YAxis;
 import com.github.mikephil.charting.data.BarData;
 import com.github.mikephil.charting.data.BarDataSet;
 import com.github.mikephil.charting.data.BarEntry;
-import com.github.mikephil.charting.data.Entry;
-import com.github.mikephil.charting.data.LineData;
-import com.github.mikephil.charting.data.LineDataSet;
 import com.github.mikephil.charting.formatter.IndexAxisValueFormatter;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.hpp.accountantpro.R;
@@ -94,10 +91,15 @@ public class MainActivity extends BasicActivity {
 
         viewModel = new ViewModelProvider(this).get(MainViewModel.class);
 
-        setupEdgeToEdge(binding.mainCoordinator, binding.floatingTopBarCard, binding.bottomNav);
+        setupEdgeToEdgeFloating(
+                binding.mainCoordinator,
+                binding.floatingTopBarCard,
+                binding.floatingDockCard,
+                binding.floatingDrawerCard
+        );
         setupFloatingTopBar();
         setupCustomDrawer();
-        setupBottomNavigation();
+        setupFloatingBottomDock();
         setupDashboard();
         setupEnhancedDashboard();
         setupQuickActions();
@@ -111,7 +113,7 @@ public class MainActivity extends BasicActivity {
     protected void onResume() {
         super.onResume();
         if (binding != null) {
-            binding.bottomNav.setSelectedItemId(R.id.nav_home);
+            highlightFloatingDockHome();
             binding.tvTopShopTitle.setText(getToolbarShopTitle());
             updateThemeToggleIcon();
             updateHeroCardDisplay();
@@ -136,8 +138,11 @@ public class MainActivity extends BasicActivity {
             updateHeroCardDisplay();
             if (statsCardAdapter != null) statsCardAdapter.setPrivacyMode(isPrivacyMode);
             if (activityAdapter != null) activityAdapter.setPrivacyMode(isPrivacyMode);
-            updateBarChartWithData(binding.content.chartSalesComparison, viewModel.getSalesChartData().getValue());
-            updateLineChartWithData(binding.content.chartProfitTrend, viewModel.getProfitChartData().getValue());
+            updateGroupedChart(
+                    binding.content.chartSalesComparison,
+                    viewModel.getSalesChartData().getValue(),
+                    viewModel.getProfitChartData().getValue()
+            );
             Toast.makeText(this, getString(isPrivacyMode ? R.string.privacy_mode_on : R.string.privacy_mode_off), Toast.LENGTH_SHORT).show();
         });
 
@@ -151,7 +156,8 @@ public class MainActivity extends BasicActivity {
             latestNotifications = list != null ? list : new ArrayList<>();
             binding.viewNotifDot.setVisibility(latestNotifications.isEmpty() ? View.GONE : View.VISIBLE);
         });
-        binding.btnNotifications.setOnClickListener(v -> showNotificationsDialog());
+        binding.btnNotifications.setOnClickListener(v ->
+                NotificationsBottomSheet.newInstance().show(getSupportFragmentManager(), "sheet_notifications"));
 
         setupScreenHelpButton(binding.floatingTopBarCard, getToolbarShopTitle());
     }
@@ -299,44 +305,26 @@ public class MainActivity extends BasicActivity {
         if (intent != null) startActivity(intent);
     }
 
-    private void showNotificationsDialog() {
-        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.notifications)
-                .setIcon(R.drawable.ic_notifications)
-                .setPositiveButton(R.string.close, null);
-
-        if (latestNotifications == null || latestNotifications.isEmpty()) {
-            builder.setMessage(R.string.no_notifications);
-        } else {
-            int count = Math.min(latestNotifications.size(), 10);
-            String[] items = new String[count];
-            for (int i = 0; i < count; i++) {
-                AppNotification n = latestNotifications.get(i);
-                items[i] = n.title + "\n" + n.message;
-            }
-            builder.setItems(items, null);
-        }
-        AlertDialog dialog = builder.show();
-        AppFontHelper.applyFontToDialog(this, dialog);
-    }
-
     private void setupDashboard() {
-        viewModel.getSalesChartData().observe(this, dataPoints ->
-                updateBarChartWithData(binding.content.chartSalesComparison, dataPoints));
-        viewModel.getProfitChartData().observe(this, dataPoints ->
-                updateLineChartWithData(binding.content.chartProfitTrend, dataPoints));
+        viewModel.getSalesChartData().observe(this, salesPoints ->
+                updateGroupedChart(binding.content.chartSalesComparison, salesPoints, viewModel.getProfitChartData().getValue()));
+        viewModel.getProfitChartData().observe(this, profitPoints ->
+                updateGroupedChart(binding.content.chartSalesComparison, viewModel.getSalesChartData().getValue(), profitPoints));
 
         binding.content.btnPeriodToday.setOnClickListener(v -> {
             highlightHeroPeriod(binding.content.btnPeriodToday);
             viewModel.setFilterToday();
+            viewModel.setChartPeriod(MainViewModel.CHART_PERIOD_DAILY);
         });
         binding.content.btnPeriodWeek.setOnClickListener(v -> {
             highlightHeroPeriod(binding.content.btnPeriodWeek);
             viewModel.setFilterWeek();
+            viewModel.setChartPeriod(MainViewModel.CHART_PERIOD_WEEKLY);
         });
         binding.content.btnPeriodMonth.setOnClickListener(v -> {
             highlightHeroPeriod(binding.content.btnPeriodMonth);
             viewModel.setFilterMonth();
+            viewModel.setChartPeriod(MainViewModel.CHART_PERIOD_MONTHLY);
         });
 
         binding.content.btnSeeAll.setOnClickListener(v ->
@@ -369,8 +357,7 @@ public class MainActivity extends BasicActivity {
     private void setupEnhancedDashboard() {
         setupStatsCards();
         setupRecentActivities();
-        setupChart();
-        setupChartPeriodButtons();
+        setupGroupedBarChart(binding.content.chartSalesComparison);
     }
 
     private void setupStatsCards() {
@@ -444,152 +431,89 @@ public class MainActivity extends BasicActivity {
         });
     }
 
-    private void setupChart() {
-        setupBarChart(binding.content.chartSalesComparison);
-        setupLineChart(binding.content.chartProfitTrend);
-    }
-
-    private void setupBarChart(BarChart chart) {
+    private void setupGroupedBarChart(BarChart chart) {
         int textColor = ContextCompat.getColor(this, R.color.secondary_text_color);
         chart.getDescription().setEnabled(false);
         chart.setDrawGridBackground(false);
         chart.setDrawBarShadow(false);
-        chart.setDrawValueAboveBar(true);
+        chart.setDrawValueAboveBar(false);
         chart.setPinchZoom(false);
         chart.setScaleEnabled(false);
+        chart.setExtraBottomOffset(4f);
         chart.setNoDataText(getString(R.string.no_chart_data));
         chart.setNoDataTextColor(textColor);
 
         XAxis xAxis = chart.getXAxis();
         xAxis.setPosition(XAxis.XAxisPosition.BOTTOM);
         xAxis.setGranularity(1f);
+        xAxis.setCenterAxisLabels(true);
         xAxis.setDrawGridLines(false);
+        xAxis.setDrawAxisLine(false);
         xAxis.setTextColor(textColor);
+        xAxis.setTextSize(10f);
 
         YAxis leftAxis = chart.getAxisLeft();
         leftAxis.setDrawGridLines(true);
         leftAxis.setGridColor(ContextCompat.getColor(this, R.color.divider_color));
+        leftAxis.setDrawAxisLine(false);
         leftAxis.setAxisMinimum(0f);
         leftAxis.setTextColor(textColor);
+        leftAxis.setTextSize(10f);
 
         chart.getAxisRight().setEnabled(false);
-        chart.getLegend().setEnabled(true);
-        chart.getLegend().setTextColor(textColor);
+        chart.getLegend().setEnabled(false);
     }
 
-    private void setupLineChart(LineChart chart) {
-        int textColor = ContextCompat.getColor(this, R.color.secondary_text_color);
-        chart.getDescription().setEnabled(false);
-        chart.setDrawGridBackground(false);
-        chart.setPinchZoom(false);
-        chart.setScaleEnabled(false);
-        chart.setNoDataText(getString(R.string.no_chart_data));
-        chart.setNoDataTextColor(textColor);
+    private void updateGroupedChart(BarChart chart,
+                                    List<MainViewModel.ChartDataPoint> salesPoints,
+                                    List<MainViewModel.ChartDataPoint> profitPoints) {
+        if (chart == null) return;
+        if (salesPoints == null || salesPoints.isEmpty()) {
+            chart.clear();
+            chart.invalidate();
+            return;
+        }
 
+        int count = salesPoints.size();
+        List<BarEntry> salesEntries = new ArrayList<>();
+        List<BarEntry> profitEntries = new ArrayList<>();
+        List<String> labels = new ArrayList<>();
+
+        for (int i = 0; i < count; i++) {
+            float sVal = (float) Math.max(0.0, salesPoints.get(i).value);
+            float pVal = (profitPoints != null && i < profitPoints.size())
+                    ? (float) Math.max(0.0, profitPoints.get(i).value)
+                    : 0f;
+            salesEntries.add(new BarEntry(i, sVal));
+            profitEntries.add(new BarEntry(i, pVal));
+            labels.add(salesPoints.get(i).label);
+        }
+
+        BarDataSet salesSet = new BarDataSet(salesEntries, getString(R.string.legend_sales));
+        salesSet.setColor(ContextCompat.getColor(this, R.color.primary_color));
+        salesSet.setDrawValues(false);
+
+        BarDataSet profitSet = new BarDataSet(profitEntries, getString(R.string.legend_profit));
+        profitSet.setColor(ContextCompat.getColor(this, R.color.chartProfit));
+        profitSet.setDrawValues(false);
+
+        float groupSpace = 0.28f;
+        float barSpace = 0.06f;
+        float barWidth = 0.30f;
+
+        BarData data = new BarData(salesSet, profitSet);
+        data.setBarWidth(barWidth);
+
+        chart.getAxisLeft().setDrawLabels(!isPrivacyMode);
         XAxis xAxis = chart.getXAxis();
-        xAxis.setPosition(XAxis.XAxisPosition.BOTTOM);
-        xAxis.setGranularity(1f);
-        xAxis.setDrawGridLines(false);
-        xAxis.setTextColor(textColor);
+        xAxis.setValueFormatter(new IndexAxisValueFormatter(labels));
+        xAxis.setAxisMinimum(0f);
+        xAxis.setAxisMaximum(count);
 
-        YAxis leftAxis = chart.getAxisLeft();
-        leftAxis.setDrawGridLines(true);
-        leftAxis.setGridColor(ContextCompat.getColor(this, R.color.divider_color));
-        leftAxis.setTextColor(textColor);
-
-        chart.getAxisRight().setEnabled(false);
-        chart.getLegend().setEnabled(true);
-        chart.getLegend().setTextColor(textColor);
-    }
-
-    private void updateBarChartWithData(BarChart chart, List<MainViewModel.ChartDataPoint> dataPoints) {
-        if (chart == null) return;
-        if (dataPoints == null || dataPoints.isEmpty()) {
-            chart.clear();
-            chart.invalidate();
-            return;
-        }
-        List<BarEntry> entries = new ArrayList<>();
-        List<String> labels = new ArrayList<>();
-        for (int i = 0; i < dataPoints.size(); i++) {
-            entries.add(new BarEntry(i, (float) dataPoints.get(i).value));
-            labels.add(dataPoints.get(i).label);
-        }
-
-        BarDataSet dataSet = new BarDataSet(entries, getString(R.string.sales));
-        dataSet.setColor(ContextCompat.getColor(this, R.color.primary_color));
-        dataSet.setValueTextColor(ContextCompat.getColor(this, R.color.primary_text_color));
-        dataSet.setDrawValues(!isPrivacyMode);
-
-        BarData barData = new BarData(dataSet);
-        barData.setBarWidth(0.55f);
-        barData.setValueTextSize(10f);
-
-        chart.getAxisLeft().setDrawLabels(!isPrivacyMode);
-        chart.getXAxis().setValueFormatter(new IndexAxisValueFormatter(labels));
-        chart.setData(barData);
+        chart.setData(data);
+        chart.groupBars(0f, groupSpace, barSpace);
+        chart.animateY(320);
         chart.invalidate();
-    }
-
-    private void updateLineChartWithData(LineChart chart, List<MainViewModel.ChartDataPoint> dataPoints) {
-        if (chart == null) return;
-        if (dataPoints == null || dataPoints.isEmpty()) {
-            chart.clear();
-            chart.invalidate();
-            return;
-        }
-        List<Entry> entries = new ArrayList<>();
-        List<String> labels = new ArrayList<>();
-        for (int i = 0; i < dataPoints.size(); i++) {
-            entries.add(new Entry(i, (float) dataPoints.get(i).value));
-            labels.add(dataPoints.get(i).label);
-        }
-
-        LineDataSet dataSet = new LineDataSet(entries, getString(R.string.profit));
-        int amberColor = ContextCompat.getColor(this, R.color.chartProfit);
-        dataSet.setColor(amberColor);
-        dataSet.setCircleColor(amberColor);
-        dataSet.setLineWidth(2.4f);
-        dataSet.setCircleRadius(4f);
-        dataSet.setMode(LineDataSet.Mode.CUBIC_BEZIER);
-        dataSet.setValueTextSize(10f);
-        dataSet.setValueTextColor(ContextCompat.getColor(this, R.color.primary_text_color));
-        dataSet.setDrawValues(!isPrivacyMode);
-        dataSet.setDrawFilled(true);
-        dataSet.setFillColor(amberColor);
-        dataSet.setFillAlpha(35);
-
-        LineData lineData = new LineData(dataSet);
-        chart.getAxisLeft().setDrawLabels(!isPrivacyMode);
-        chart.getXAxis().setValueFormatter(new IndexAxisValueFormatter(labels));
-        chart.setData(lineData);
-        chart.invalidate();
-    }
-
-    private void setupChartPeriodButtons() {
-        binding.content.btnChartDaily.setOnClickListener(v -> {
-            highlightChartPeriod(binding.content.btnChartDaily);
-            viewModel.setChartPeriod(MainViewModel.CHART_PERIOD_DAILY);
-        });
-        binding.content.btnChartWeekly.setOnClickListener(v -> {
-            highlightChartPeriod(binding.content.btnChartWeekly);
-            viewModel.setChartPeriod(MainViewModel.CHART_PERIOD_WEEKLY);
-        });
-        binding.content.btnChartMonthly.setOnClickListener(v -> {
-            highlightChartPeriod(binding.content.btnChartMonthly);
-            viewModel.setChartPeriod(MainViewModel.CHART_PERIOD_MONTHLY);
-        });
-    }
-
-    private void highlightChartPeriod(TextView active) {
-        TextView[] pills = {binding.content.btnChartDaily, binding.content.btnChartWeekly, binding.content.btnChartMonthly};
-        int white = ContextCompat.getColor(this, android.R.color.white);
-        int muted = ContextCompat.getColor(this, R.color.secondary_text_color);
-        for (TextView p : pills) {
-            boolean sel = (p == active);
-            p.setBackgroundResource(sel ? R.drawable.bg_currency_pill_selected : android.R.color.transparent);
-            p.setTextColor(sel ? white : muted);
-        }
     }
 
     private void updateStatsCardsData() {
@@ -641,48 +565,57 @@ public class MainActivity extends BasicActivity {
                 Toast.makeText(this, getString(R.string.err_no_permission), Toast.LENGTH_SHORT).show();
             }
         });
+    }
 
-        binding.fabAdd.setOnClickListener(v -> {
+    private void setupFloatingBottomDock() {
+        highlightFloatingDockHome();
+
+        binding.dockHome.setOnClickListener(v -> {
+            highlightFloatingDockHome();
+            binding.mainScrollView.smoothScrollTo(0, 0);
+        });
+
+        binding.dockSales.setOnClickListener(v -> {
+            if (currentUser.canOpenPOS || currentUser.isSuperAdmin) {
+                startActivity(new Intent(this, SalesActivity.class));
+            } else {
+                Toast.makeText(this, getString(R.string.err_no_permission), Toast.LENGTH_SHORT).show();
+            }
+        });
+
+        binding.dockProducts.setOnClickListener(v -> {
             if (currentUser.canAccessInventory || currentUser.isSuperAdmin) {
-                startActivity(new Intent(this, AddProductActivity.class));
+                startActivity(new Intent(this, ProductListActivity.class));
+            } else {
+                Toast.makeText(this, getString(R.string.err_no_permission), Toast.LENGTH_SHORT).show();
+            }
+        });
+
+        binding.dockReports.setOnClickListener(v -> {
+            if (currentUser.canViewReports || currentUser.isSuperAdmin) {
+                startActivity(new Intent(this, ReportsActivity.class));
             } else {
                 Toast.makeText(this, getString(R.string.err_no_permission), Toast.LENGTH_SHORT).show();
             }
         });
     }
 
-    private void setupBottomNavigation() {
-        binding.bottomNav.setSelectedItemId(R.id.nav_home);
-        AppFontHelper.applyFontToMenu(this, binding.bottomNav.getMenu());
-        binding.bottomNav.setOnItemSelectedListener(item -> {
-            int id = item.getItemId();
-            if (id == R.id.nav_home) {
-                binding.mainScrollView.smoothScrollTo(0, 0);
-                return true;
-            } else if (id == R.id.nav_sales) {
-                if (currentUser.canOpenPOS || currentUser.isSuperAdmin) {
-                    startActivity(new Intent(this, SalesActivity.class));
-                } else {
-                    Toast.makeText(this, getString(R.string.err_no_permission), Toast.LENGTH_SHORT).show();
-                }
-                return true;
-            } else if (id == R.id.nav_products) {
-                if (currentUser.canAccessInventory || currentUser.isSuperAdmin) {
-                    startActivity(new Intent(this, ProductListActivity.class));
-                } else {
-                    Toast.makeText(this, getString(R.string.err_no_permission), Toast.LENGTH_SHORT).show();
-                }
-                return true;
-            } else if (id == R.id.nav_reports) {
-                if (currentUser.canViewReports || currentUser.isSuperAdmin) {
-                    startActivity(new Intent(this, ReportsActivity.class));
-                } else {
-                    Toast.makeText(this, getString(R.string.err_no_permission), Toast.LENGTH_SHORT).show();
-                }
-                return true;
-            }
-            return false;
-        });
+    private void highlightFloatingDockHome() {
+        int activeColor = ContextCompat.getColor(this, R.color.primary_color);
+        int mutedColor = ContextCompat.getColor(this, R.color.secondary_text_color);
+
+        binding.dockHome.setBackgroundResource(R.drawable.bg_dock_item_active);
+        binding.ivDockHome.setColorFilter(activeColor);
+        binding.tvDockHome.setTextColor(activeColor);
+
+        View[] others = {binding.dockSales, binding.dockProducts, binding.dockReports};
+        ImageView[] icons = {binding.ivDockSales, binding.ivDockProducts, binding.ivDockReports};
+        TextView[] labels = {binding.tvDockSales, binding.tvDockProducts, binding.tvDockReports};
+        for (int i = 0; i < others.length; i++) {
+            others[i].setBackgroundResource(0);
+            icons[i].setColorFilter(mutedColor);
+            labels[i].setTextColor(mutedColor);
+        }
     }
 
     private String getToolbarShopTitle() {

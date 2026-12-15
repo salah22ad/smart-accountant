@@ -160,9 +160,57 @@ public abstract class BasicActivity extends AppCompatActivity {
         ViewCompat.requestApplyInsets(rootView);
     }
 
+    protected void setupEdgeToEdgeFloating(@NonNull View rootView,
+                                           @Nullable View floatingTopBar,
+                                           @Nullable View floatingBottomDock,
+                                           @Nullable View floatingDrawerCard) {
+        final int topBaseMargin = getTopMargin(floatingTopBar);
+        final int dockBaseBottomMargin = getBottomMargin(floatingBottomDock);
+        final int drawerBaseTopMargin = getTopMargin(floatingDrawerCard);
+        final int drawerBaseBottomMargin = getBottomMargin(floatingDrawerCard);
+        final int rootBaseLeft = rootView.getPaddingLeft();
+        final int rootBaseRight = rootView.getPaddingRight();
+
+        ViewCompat.setOnApplyWindowInsetsListener(rootView, (v, windowInsets) -> {
+            Insets sysBars = windowInsets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
+            );
+
+            if (floatingTopBar != null && floatingTopBar.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+                ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) floatingTopBar.getLayoutParams();
+                mlp.topMargin = topBaseMargin + sysBars.top;
+                floatingTopBar.setLayoutParams(mlp);
+            }
+
+            if (floatingBottomDock != null && floatingBottomDock.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+                ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) floatingBottomDock.getLayoutParams();
+                mlp.bottomMargin = dockBaseBottomMargin + sysBars.bottom;
+                floatingBottomDock.setLayoutParams(mlp);
+            }
+
+            if (floatingDrawerCard != null && floatingDrawerCard.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+                ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) floatingDrawerCard.getLayoutParams();
+                mlp.topMargin = drawerBaseTopMargin + sysBars.top;
+                mlp.bottomMargin = drawerBaseBottomMargin + sysBars.bottom;
+                floatingDrawerCard.setLayoutParams(mlp);
+            }
+
+            v.setPadding(rootBaseLeft + sysBars.left, v.getPaddingTop(), rootBaseRight + sysBars.right, v.getPaddingBottom());
+            return windowInsets;
+        });
+        ViewCompat.requestApplyInsets(rootView);
+    }
+
     private int getTopMargin(@Nullable View view) {
         if (view != null && view.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
             return ((ViewGroup.MarginLayoutParams) view.getLayoutParams()).topMargin;
+        }
+        return 0;
+    }
+
+    private int getBottomMargin(@Nullable View view) {
+        if (view != null && view.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+            return ((ViewGroup.MarginLayoutParams) view.getLayoutParams()).bottomMargin;
         }
         return 0;
     }
@@ -223,11 +271,6 @@ public abstract class BasicActivity extends AppCompatActivity {
     }
 
     public void showLanguagePickerDialog() {
-        String[] labels = {
-                getString(R.string.lang_system),
-                getString(R.string.lang_arabic),
-                getString(R.string.lang_english)
-        };
         String[] codes = {LANG_SYSTEM, LANG_AR, LANG_EN};
         String current = getSavedLanguage(this);
         int checked = 0;
@@ -237,18 +280,31 @@ public abstract class BasicActivity extends AppCompatActivity {
                 break;
             }
         }
-        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.app_language)
-                .setIcon(R.drawable.ic_language)
-                .setSingleChoiceItems(labels, checked, (d, which) -> {
-                    d.dismiss();
-                    if (!codes[which].equals(current)) {
-                        setAppLanguage(this, codes[which]);
-                    }
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
-        AppFontHelper.applyFontToDialog(this, dialog);
+        java.util.ArrayList<com.hpp.accountantpro.ui.common.OptionPickerBottomSheet.OptionItem> items = new java.util.ArrayList<>();
+        items.add(new com.hpp.accountantpro.ui.common.OptionPickerBottomSheet.OptionItem(
+                LANG_SYSTEM, getString(R.string.lang_system), null,
+                R.drawable.ic_language, R.color.pastel_teal_bg, R.color.icon_language));
+        items.add(new com.hpp.accountantpro.ui.common.OptionPickerBottomSheet.OptionItem(
+                LANG_AR, getString(R.string.lang_arabic), "العربية — Cairo",
+                R.drawable.ic_language, R.color.pastel_emerald_bg, R.color.primary_color));
+        items.add(new com.hpp.accountantpro.ui.common.OptionPickerBottomSheet.OptionItem(
+                LANG_EN, getString(R.string.lang_english), "English — Cairo",
+                R.drawable.ic_language, R.color.pastel_indigo_bg, R.color.icon_accounts));
+
+        com.hpp.accountantpro.ui.common.OptionPickerBottomSheet sheet =
+                com.hpp.accountantpro.ui.common.OptionPickerBottomSheet.newInstance(
+                        getString(R.string.app_language),
+                        getString(R.string.sheet_choose_language_desc),
+                        R.drawable.ic_language,
+                        items,
+                        checked
+                );
+        sheet.setOnOptionSelectedListener((index, key) -> {
+            if (!key.equals(current)) {
+                setAppLanguage(this, key);
+            }
+        });
+        sheet.show(getSupportFragmentManager(), "sheet_language_picker");
     }
 
     public static int getSavedThemeMode(Context context) {
@@ -279,24 +335,32 @@ public abstract class BasicActivity extends AppCompatActivity {
     }
 
     public void showThemePickerDialog() {
-        String[] labels = {
-                getString(R.string.theme_system),
-                getString(R.string.theme_light),
-                getString(R.string.theme_dark)
-        };
         int current = getSavedThemeMode(this);
-        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.app_theme)
-                .setIcon(R.drawable.ic_theme)
-                .setSingleChoiceItems(labels, current, (d, which) -> {
-                    d.dismiss();
-                    if (which != current) {
-                        setThemeMode(this, which);
-                    }
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
-        AppFontHelper.applyFontToDialog(this, dialog);
+        java.util.ArrayList<com.hpp.accountantpro.ui.common.OptionPickerBottomSheet.OptionItem> items = new java.util.ArrayList<>();
+        items.add(new com.hpp.accountantpro.ui.common.OptionPickerBottomSheet.OptionItem(
+                String.valueOf(THEME_SYSTEM), getString(R.string.theme_system), null,
+                R.drawable.ic_theme, R.color.pastel_slate_bg, R.color.icon_settings));
+        items.add(new com.hpp.accountantpro.ui.common.OptionPickerBottomSheet.OptionItem(
+                String.valueOf(THEME_LIGHT), getString(R.string.theme_light), null,
+                R.drawable.ic_light_mode, R.color.pastel_amber_bg, R.color.icon_theme));
+        items.add(new com.hpp.accountantpro.ui.common.OptionPickerBottomSheet.OptionItem(
+                String.valueOf(THEME_DARK), getString(R.string.theme_dark), "OLED Dark",
+                R.drawable.ic_dark_mode, R.color.pastel_indigo_bg, R.color.icon_accounts));
+
+        com.hpp.accountantpro.ui.common.OptionPickerBottomSheet sheet =
+                com.hpp.accountantpro.ui.common.OptionPickerBottomSheet.newInstance(
+                        getString(R.string.app_theme),
+                        getString(R.string.sheet_choose_theme_desc),
+                        R.drawable.ic_theme,
+                        items,
+                        current
+                );
+        sheet.setOnOptionSelectedListener((index, key) -> {
+            if (index != current) {
+                setThemeMode(this, index);
+            }
+        });
+        sheet.show(getSupportFragmentManager(), "sheet_theme_picker");
     }
 
     public static int getSavedExperienceMode(Context context) {
@@ -313,23 +377,33 @@ public abstract class BasicActivity extends AppCompatActivity {
     }
 
     public void showExperienceModeDialog() {
-        String[] labels = {
-                getString(R.string.mode_simple_label),
-                getString(R.string.mode_advanced_label)
-        };
         int current = getSavedExperienceMode(this);
-        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.experience_mode_title)
-                .setIcon(R.drawable.ic_account_tree)
-                .setSingleChoiceItems(labels, current, (d, which) -> {
-                    d.dismiss();
-                    if (which != current) {
-                        setExperienceMode(this, which);
-                    }
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
-        AppFontHelper.applyFontToDialog(this, dialog);
+        java.util.ArrayList<com.hpp.accountantpro.ui.common.OptionPickerBottomSheet.OptionItem> items = new java.util.ArrayList<>();
+        items.add(new com.hpp.accountantpro.ui.common.OptionPickerBottomSheet.OptionItem(
+                String.valueOf(MODE_SIMPLE),
+                getString(R.string.mode_simple_label),
+                getString(R.string.mode_simple_short_desc),
+                R.drawable.ic_point_of_sale, R.color.pastel_emerald_bg, R.color.primary_color));
+        items.add(new com.hpp.accountantpro.ui.common.OptionPickerBottomSheet.OptionItem(
+                String.valueOf(MODE_ADVANCED),
+                getString(R.string.mode_advanced_label),
+                getString(R.string.mode_advanced_short_desc),
+                R.drawable.ic_account_tree, R.color.pastel_indigo_bg, R.color.icon_accounts));
+
+        com.hpp.accountantpro.ui.common.OptionPickerBottomSheet sheet =
+                com.hpp.accountantpro.ui.common.OptionPickerBottomSheet.newInstance(
+                        getString(R.string.experience_mode_title),
+                        getString(R.string.sheet_choose_mode_desc),
+                        R.drawable.ic_account_tree,
+                        items,
+                        current
+                );
+        sheet.setOnOptionSelectedListener((index, key) -> {
+            if (index != current) {
+                setExperienceMode(this, index);
+            }
+        });
+        sheet.show(getSupportFragmentManager(), "sheet_experience_mode");
     }
 
     protected String getHelpScreenKey() {
