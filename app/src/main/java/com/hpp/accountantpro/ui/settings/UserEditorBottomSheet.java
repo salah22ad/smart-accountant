@@ -1,24 +1,31 @@
 package com.hpp.accountantpro.ui.settings;
 
+import android.content.Context;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.ArrayAdapter;
+import android.widget.AutoCompleteTextView;
 import android.widget.CheckBox;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 
+import com.google.android.material.materialswitch.MaterialSwitch;
+import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
 import com.hpp.accountantpro.R;
 import com.hpp.accountantpro.data.AppDatabase;
 import com.hpp.accountantpro.data.dao.UserDao;
 import com.hpp.accountantpro.data.entities.Box;
 import com.hpp.accountantpro.data.entities.Store;
 import com.hpp.accountantpro.data.entities.User;
-import com.hpp.accountantpro.databinding.ActivityAddUserBinding;
-import com.hpp.accountantpro.ui.base.BasicActivity;
+import com.hpp.accountantpro.ui.base.ExpressiveBottomSheetDialogFragment;
+import com.hpp.accountantpro.utils.AppFontHelper;
 import com.hpp.accountantpro.utils.RoleManager;
 import com.hpp.accountantpro.utils.SecurityHelper;
 
@@ -29,11 +36,14 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.Executors;
 
-public class AddUserActivity extends BasicActivity {
+/**
+ * شيت إضافة وتعديل الموظف وصلاحياته (Enterprise RBAC BottomSheet)
+ * بديل عصري عن شاشة AddUserActivity المنفصلة.
+ */
+public class UserEditorBottomSheet extends ExpressiveBottomSheetDialogFragment {
 
-    public static final String EXTRA_USER_ID = "USER_ID";
+    private static final String ARG_USER_ID = "arg_user_id";
 
-    private ActivityAddUserBinding binding;
     private User tempUser = new User();
     private boolean isEditMode = false;
 
@@ -54,48 +64,77 @@ public class AddUserActivity extends BasicActivity {
 
     private final Map<String, CheckBox> permissionBoxes = new LinkedHashMap<>();
 
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        binding = ActivityAddUserBinding.inflate(getLayoutInflater());
-        setContentView(binding.getRoot());
+    private TextView tvEditorTitle;
+    private TextInputLayout tilPassword;
+    private TextInputEditText etFullName, etUsername, etPassword, etPhone, etEmail, etMaxDiscount;
+    private MaterialSwitch swIsActive;
+    private AutoCompleteTextView actRoleTemplate, actDefaultBox, actDefaultStore;
+    private View btnSaveUser;
 
-        String editId = getIntent().getStringExtra(EXTRA_USER_ID);
+    public static UserEditorBottomSheet newInstance(@Nullable String editUserId) {
+        UserEditorBottomSheet sheet = new UserEditorBottomSheet();
+        Bundle args = new Bundle();
+        if (editUserId != null && !editUserId.trim().isEmpty()) {
+            args.putString(ARG_USER_ID, editUserId);
+        }
+        sheet.setArguments(args);
+        return sheet;
+    }
+
+    @Override
+    protected int getContentLayoutRes() {
+        return R.layout.sheet_user_editor;
+    }
+
+    @Override
+    protected void onSheetViewCreated(@NonNull View v, @Nullable Bundle savedInstanceState) {
+        String editId = getArguments() != null ? getArguments().getString(ARG_USER_ID) : null;
         isEditMode = editId != null && !editId.trim().isEmpty();
 
-        initFloatingToolbar(binding.getRoot(), binding.topBar.getRoot(), binding.topBar.toolbar,
-                getString(isEditMode ? R.string.title_edit_user : R.string.user_details),
-                R.drawable.ic_back_arrow, null);
+        tvEditorTitle = v.findViewById(R.id.tvEditorTitle);
+        tilPassword = v.findViewById(R.id.tilPassword);
+        etFullName = v.findViewById(R.id.etFullName);
+        etUsername = v.findViewById(R.id.etUsername);
+        etPassword = v.findViewById(R.id.etPassword);
+        etPhone = v.findViewById(R.id.etPhone);
+        etEmail = v.findViewById(R.id.etEmail);
+        etMaxDiscount = v.findViewById(R.id.etMaxDiscount);
+        swIsActive = v.findViewById(R.id.swIsActive);
+        actRoleTemplate = v.findViewById(R.id.actRoleTemplate);
+        actDefaultBox = v.findViewById(R.id.actDefaultBox);
+        actDefaultStore = v.findViewById(R.id.actDefaultStore);
+        btnSaveUser = v.findViewById(R.id.btnSaveUser);
 
+        tvEditorTitle.setText(isEditMode ? R.string.title_edit_user : R.string.user_details);
         if (isEditMode) {
-            binding.tilPassword.setHelperText(getString(R.string.password_leave_blank_hint));
+            tilPassword.setHelperText(getString(R.string.password_leave_blank_hint));
         }
 
         setupRoleDropdown();
         setupOperationalSpinners();
-        buildPermissionGroups();
+        buildPermissionGroups(v);
 
-        binding.btnSelectAllPerms.setOnClickListener(v -> {
+        v.findViewById(R.id.btnSelectAllPerms).setOnClickListener(btn -> {
             RoleManager.grantAllPermissions(tempUser);
-            binding.etMaxDiscount.setText("100");
+            etMaxDiscount.setText("100");
             refreshCheckboxesState();
         });
-        binding.btnClearAllPerms.setOnClickListener(v -> {
+        v.findViewById(R.id.btnClearAllPerms).setOnClickListener(btn -> {
             RoleManager.resetPermissions(tempUser);
-            binding.etMaxDiscount.setText("0");
+            etMaxDiscount.setText("0");
             refreshCheckboxesState();
         });
 
         if (isEditMode) {
             loadExistingUser(editId);
         } else {
-            RoleManager.applyTemplate(this, tempUser, RoleManager.ROLE_CASHIER);
-            binding.actRoleTemplate.setText(rolesDisplay[0], false);
-            binding.etMaxDiscount.setText(String.format(Locale.US, "%.0f", tempUser.maxDiscountPercent));
+            RoleManager.applyTemplate(requireContext(), tempUser, RoleManager.ROLE_CASHIER);
+            actRoleTemplate.setText(rolesDisplay[0], false);
+            etMaxDiscount.setText(String.format(Locale.US, "%.0f", tempUser.maxDiscountPercent));
             refreshCheckboxesState();
         }
 
-        binding.btnSaveUser.setOnClickListener(v -> saveUserToDb());
+        btnSaveUser.setOnClickListener(btn -> saveUserToDb());
     }
 
     private void setupRoleDropdown() {
@@ -108,21 +147,21 @@ public class AddUserActivity extends BasicActivity {
                 getString(R.string.system_admin)
         };
 
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line, rolesDisplay);
-        binding.actRoleTemplate.setAdapter(adapter);
-        binding.actRoleTemplate.setOnItemClickListener((parent, view, position, id) -> {
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(requireContext(), android.R.layout.simple_dropdown_item_1line, rolesDisplay);
+        actRoleTemplate.setAdapter(adapter);
+        actRoleTemplate.setOnItemClickListener((parent, view, position, id) -> {
             String roleCode = rolesCodes[position];
-            RoleManager.applyTemplate(this, tempUser, roleCode);
+            RoleManager.applyTemplate(requireContext(), tempUser, roleCode);
             tempUser.roleTitle = rolesDisplay[position];
-            binding.etMaxDiscount.setText(String.format(Locale.US, "%.0f", tempUser.maxDiscountPercent));
+            etMaxDiscount.setText(String.format(Locale.US, "%.0f", tempUser.maxDiscountPercent));
             refreshCheckboxesState();
         });
     }
 
     private void setupOperationalSpinners() {
-        AppDatabase db = AppDatabase.getDatabase(this);
+        AppDatabase db = AppDatabase.getDatabase(requireContext());
 
-        db.boxDao().getAllBoxes().observe(this, boxes -> {
+        db.boxDao().getAllBoxes().observe(getViewLifecycleOwner(), boxes -> {
             boxesList = boxes != null ? boxes : new ArrayList<>();
             List<String> names = new ArrayList<>();
             names.add(getString(R.string.not_assigned_option));
@@ -134,13 +173,13 @@ public class AddUserActivity extends BasicActivity {
                     selectedIdx = i + 1;
                 }
             }
-            binding.actDefaultBox.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line, names));
-            binding.actDefaultBox.setText(names.get(selectedIdx), false);
-            binding.actDefaultBox.setOnItemClickListener((p, v, pos, id) ->
+            actDefaultBox.setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_dropdown_item_1line, names));
+            actDefaultBox.setText(names.get(selectedIdx), false);
+            actDefaultBox.setOnItemClickListener((p, v, pos, id) ->
                     selectedBoxId = (pos == 0) ? null : boxesList.get(pos - 1).id);
         });
 
-        db.storeDao().getAllStores().observe(this, stores -> {
+        db.storeDao().getAllStores().observe(getViewLifecycleOwner(), stores -> {
             storesList = stores != null ? stores : new ArrayList<>();
             List<String> names = new ArrayList<>();
             names.add(getString(R.string.not_assigned_option));
@@ -152,38 +191,39 @@ public class AddUserActivity extends BasicActivity {
                     selectedIdx = i + 1;
                 }
             }
-            binding.actDefaultStore.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line, names));
-            binding.actDefaultStore.setText(names.get(selectedIdx), false);
-            binding.actDefaultStore.setOnItemClickListener((p, v, pos, id) ->
+            actDefaultStore.setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_dropdown_item_1line, names));
+            actDefaultStore.setText(names.get(selectedIdx), false);
+            actDefaultStore.setOnItemClickListener((p, v, pos, id) ->
                     selectedStoreId = (pos == 0) ? null : storesList.get(pos - 1).id);
         });
     }
 
     private void loadExistingUser(String userId) {
+        Context appCtx = requireContext().getApplicationContext();
         Executors.newSingleThreadExecutor().execute(() -> {
-            User found = AppDatabase.getDatabase(this).userDao().getUserByIdSync(userId);
-            if (found != null) {
+            User found = AppDatabase.getDatabase(appCtx).userDao().getUserByIdSync(userId);
+            if (found != null && isAdded() && getActivity() != null) {
                 tempUser = found;
                 selectedBoxId = found.defaultBoxId;
                 selectedStoreId = found.defaultStoreId;
-                runOnUiThread(() -> {
-                    binding.etFullName.setText(tempUser.fullName);
-                    binding.etUsername.setText(tempUser.username);
-                    binding.etPhone.setText(tempUser.phone != null ? tempUser.phone : "");
-                    binding.etEmail.setText(tempUser.email != null ? tempUser.email : "");
-                    binding.etMaxDiscount.setText(String.format(Locale.US, "%.0f", tempUser.maxDiscountPercent));
+                getActivity().runOnUiThread(() -> {
+                    etFullName.setText(tempUser.fullName);
+                    etUsername.setText(tempUser.username);
+                    etPhone.setText(tempUser.phone != null ? tempUser.phone : "");
+                    etEmail.setText(tempUser.email != null ? tempUser.email : "");
+                    etMaxDiscount.setText(String.format(Locale.US, "%.0f", tempUser.maxDiscountPercent));
                     if (tempUser.roleTitle != null && !tempUser.roleTitle.isEmpty()) {
-                        binding.actRoleTemplate.setText(tempUser.roleTitle, false);
+                        actRoleTemplate.setText(tempUser.roleTitle, false);
                     }
-                    binding.swIsActive.setChecked(tempUser.isActive);
+                    swIsActive.setChecked(tempUser.isActive);
                     refreshCheckboxesState();
                 });
             }
         });
     }
 
-    private void buildPermissionGroups() {
-        populateGroup(binding.groupSales.getRoot(), R.string.perm_group_sales, R.drawable.ic_point_of_sale,
+    private void buildPermissionGroups(@NonNull View root) {
+        populateGroup(root.findViewById(R.id.groupSales), R.string.perm_group_sales, R.drawable.ic_point_of_sale,
                 new String[][]{
                         {"POS_OPEN", String.valueOf(R.string.can_open_pos)},
                         {"POS_DISCOUNT", String.valueOf(R.string.perm_pos_discount_label)},
@@ -194,7 +234,7 @@ public class AddUserActivity extends BasicActivity {
                         {"POS_VIEW_OTHERS", String.valueOf(R.string.perm_pos_view_others_label)}
                 });
 
-        populateGroup(binding.groupPurchases.getRoot(), R.string.perm_group_purchases, R.drawable.ic_shopping_cart,
+        populateGroup(root.findViewById(R.id.groupPurchases), R.string.perm_group_purchases, R.drawable.ic_shopping_cart,
                 new String[][]{
                         {"PUR_ACCESS", String.valueOf(R.string.perm_pur_access_label)},
                         {"PUR_ADD", String.valueOf(R.string.perm_pur_add_label)},
@@ -202,13 +242,13 @@ public class AddUserActivity extends BasicActivity {
                         {"VIEW_COST", String.valueOf(R.string.perm_view_cost_label)}
                 });
 
-        populateGroup(binding.groupInventory.getRoot(), R.string.perm_group_inventory, R.drawable.ic_inventory,
+        populateGroup(root.findViewById(R.id.groupInventory), R.string.perm_group_inventory, R.drawable.ic_inventory,
                 new String[][]{
                         {"INV_ACCESS", String.valueOf(R.string.perm_inv_access_label)},
                         {"INV_EDIT_STOCK", String.valueOf(R.string.perm_inv_edit_stock_label)}
                 });
 
-        populateGroup(binding.groupFinance.getRoot(), R.string.perm_group_finance, R.drawable.ic_account_balance_wallet,
+        populateGroup(root.findViewById(R.id.groupFinance), R.string.perm_group_finance, R.drawable.ic_account_balance_wallet,
                 new String[][]{
                         {"FIN_RECEIPT", String.valueOf(R.string.perm_fin_receipt_label)},
                         {"FIN_PAYMENT", String.valueOf(R.string.perm_fin_payment_label)},
@@ -217,7 +257,7 @@ public class AddUserActivity extends BasicActivity {
                         {"FIN_CLOSE_SHIFT", String.valueOf(R.string.perm_fin_close_shift_label)}
                 });
 
-        populateGroup(binding.groupAccounting.getRoot(), R.string.perm_group_accounting, R.drawable.ic_account_tree,
+        populateGroup(root.findViewById(R.id.groupAccounting), R.string.perm_group_accounting, R.drawable.ic_account_tree,
                 new String[][]{
                         {"ACC_CHART", String.valueOf(R.string.perm_acc_chart_label)},
                         {"ACC_JOURNAL", String.valueOf(R.string.perm_acc_journal_label)},
@@ -226,7 +266,7 @@ public class AddUserActivity extends BasicActivity {
                         {"REP_EXPORT", String.valueOf(R.string.perm_rep_export_label)}
                 });
 
-        populateGroup(binding.groupAdmin.getRoot(), R.string.perm_group_admin, R.drawable.ic_security,
+        populateGroup(root.findViewById(R.id.groupAdmin), R.string.perm_group_admin, R.drawable.ic_security,
                 new String[][]{
                         {"ADMIN_USERS", String.valueOf(R.string.perm_admin_users_label)},
                         {"ADMIN_SETTINGS", String.valueOf(R.string.perm_admin_settings_label)},
@@ -245,8 +285,8 @@ public class AddUserActivity extends BasicActivity {
         tvTitle.setText(groupTitleRes);
         ivIcon.setImageResource(iconRes);
 
-        listContainer.setVisibility(View.VISIBLE);
-        ivExpand.setRotation(180f);
+        listContainer.setVisibility(View.GONE);
+        ivExpand.setRotation(0f);
         listContainer.removeAllViews();
 
         final CheckBox[] groupBoxes = new CheckBox[items.length];
@@ -254,7 +294,7 @@ public class AddUserActivity extends BasicActivity {
             String key = items[i][0];
             int labelRes = Integer.parseInt(items[i][1]);
 
-            CheckBox cb = new CheckBox(this);
+            CheckBox cb = new CheckBox(requireContext());
             cb.setText(getString(labelRes));
             cb.setTag(key);
             cb.setOnCheckedChangeListener((btn, checked) -> updateGroupCount(tvCount, groupBoxes));
@@ -268,6 +308,9 @@ public class AddUserActivity extends BasicActivity {
             boolean willShow = listContainer.getVisibility() != View.VISIBLE;
             listContainer.setVisibility(willShow ? View.VISIBLE : View.GONE);
             ivExpand.setRotation(willShow ? 180f : 0f);
+            if (willShow) {
+                AppFontHelper.applyFontToViewTree(requireContext(), listContainer);
+            }
         });
 
         updateGroupCount(tvCount, groupBoxes);
@@ -327,23 +370,23 @@ public class AddUserActivity extends BasicActivity {
     }
 
     private void saveUserToDb() {
-        String fullName = binding.etFullName.getText() != null ? binding.etFullName.getText().toString().trim() : "";
-        String username = binding.etUsername.getText() != null ? binding.etUsername.getText().toString().trim() : "";
-        String rawPass = binding.etPassword.getText() != null ? binding.etPassword.getText().toString().trim() : "";
-        String phone = binding.etPhone.getText() != null ? binding.etPhone.getText().toString().trim() : "";
-        String email = binding.etEmail.getText() != null ? binding.etEmail.getText().toString().trim() : "";
-        String maxDiscStr = binding.etMaxDiscount.getText() != null ? binding.etMaxDiscount.getText().toString().trim() : "0";
+        String fullName = etFullName.getText() != null ? etFullName.getText().toString().trim() : "";
+        String username = etUsername.getText() != null ? etUsername.getText().toString().trim() : "";
+        String rawPass = etPassword.getText() != null ? etPassword.getText().toString().trim() : "";
+        String phone = etPhone.getText() != null ? etPhone.getText().toString().trim() : "";
+        String email = etEmail.getText() != null ? etEmail.getText().toString().trim() : "";
+        String maxDiscStr = etMaxDiscount.getText() != null ? etMaxDiscount.getText().toString().trim() : "0";
 
         if (username.isEmpty()) {
-            binding.etUsername.setError(getString(R.string.err_username_required));
+            etUsername.setError(getString(R.string.err_username_required));
             return;
         }
         if (!isEditMode && rawPass.length() < 6) {
-            binding.etPassword.setError(getString(R.string.err_weak_password));
+            etPassword.setError(getString(R.string.err_weak_password));
             return;
         }
         if (isEditMode && !rawPass.isEmpty() && rawPass.length() < 6) {
-            binding.etPassword.setError(getString(R.string.err_weak_password));
+            etPassword.setError(getString(R.string.err_weak_password));
             return;
         }
 
@@ -352,7 +395,7 @@ public class AddUserActivity extends BasicActivity {
             maxDiscount = Double.parseDouble(maxDiscStr.replace(",", "."));
         } catch (Exception ignored) {}
         if (maxDiscount < 0.0 || maxDiscount > 100.0) {
-            binding.etMaxDiscount.setError(getString(R.string.err_invalid_discount_range));
+            etMaxDiscount.setError(getString(R.string.err_invalid_discount_range));
             return;
         }
 
@@ -366,8 +409,8 @@ public class AddUserActivity extends BasicActivity {
         if (!rawPass.isEmpty()) {
             tempUser.passwordHash = SecurityHelper.hashPassword(rawPass);
         }
-        tempUser.isActive = binding.swIsActive.isChecked();
-        String roleInput = binding.actRoleTemplate.getText() != null ? binding.actRoleTemplate.getText().toString().trim() : "";
+        tempUser.isActive = swIsActive.isChecked();
+        String roleInput = actRoleTemplate.getText() != null ? actRoleTemplate.getText().toString().trim() : "";
         if (!roleInput.isEmpty()) {
             tempUser.roleTitle = roleInput;
         }
@@ -405,13 +448,18 @@ public class AddUserActivity extends BasicActivity {
         tempUser.canManageBackup = isBoxChecked("ADMIN_BACKUP");
         tempUser.updatedAt = System.currentTimeMillis();
 
+        btnSaveUser.setEnabled(false);
+        Context appCtx = requireContext().getApplicationContext();
         Executors.newSingleThreadExecutor().execute(() -> {
-            UserDao dao = AppDatabase.getDatabase(this).userDao();
+            UserDao dao = AppDatabase.getDatabase(appCtx).userDao();
             if (dao.countByUsername(username, tempUser.id) > 0) {
-                runOnUiThread(() -> {
-                    binding.etUsername.setError(getString(R.string.err_username_exists));
-                    Toast.makeText(this, getString(R.string.err_username_exists), Toast.LENGTH_SHORT).show();
-                });
+                if (isAdded() && getActivity() != null) {
+                    getActivity().runOnUiThread(() -> {
+                        btnSaveUser.setEnabled(true);
+                        etUsername.setError(getString(R.string.err_username_exists));
+                        Toast.makeText(appCtx, appCtx.getString(R.string.err_username_exists), Toast.LENGTH_SHORT).show();
+                    });
+                }
                 return;
             }
             if (isEditMode) {
@@ -419,10 +467,14 @@ public class AddUserActivity extends BasicActivity {
             } else {
                 dao.insert(tempUser);
             }
-            runOnUiThread(() -> {
-                Toast.makeText(this, getString(isEditMode ? R.string.msg_user_updated_successfully : R.string.msg_user_added_successfully), Toast.LENGTH_SHORT).show();
-                finish();
-            });
+            if (isAdded() && getActivity() != null) {
+                getActivity().runOnUiThread(() -> {
+                    Toast.makeText(appCtx,
+                            appCtx.getString(isEditMode ? R.string.msg_user_updated_successfully : R.string.msg_user_added_successfully),
+                            Toast.LENGTH_SHORT).show();
+                    dismissAllowingStateLoss();
+                });
+            }
         });
     }
 }

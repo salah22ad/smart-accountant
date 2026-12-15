@@ -1,35 +1,27 @@
 package com.hpp.accountantpro.ui.settings;
 
-import android.content.Intent;
 import android.os.Bundle;
 import android.text.Editable;
-import android.text.InputType;
 import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.EditText;
-import android.widget.LinearLayout;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.hpp.accountantpro.R;
 import com.hpp.accountantpro.data.AppDatabase;
-import com.hpp.accountantpro.data.entities.AuditLog;
 import com.hpp.accountantpro.data.entities.User;
 import com.hpp.accountantpro.databinding.ActivityUsersListBinding;
 import com.hpp.accountantpro.databinding.ItemUserCardBinding;
 import com.hpp.accountantpro.ui.base.BasicActivity;
-import com.hpp.accountantpro.utils.SecurityHelper;
+import com.hpp.accountantpro.utils.AppFontHelper;
 import com.hpp.accountantpro.utils.SessionManager;
 
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
@@ -42,7 +34,6 @@ public class UsersActivity extends BasicActivity {
     private User currentUser;
     private boolean canManage = false;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
-    private final SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US);
 
     private List<User> allUsers = new ArrayList<>();
     private String searchQuery = "";
@@ -66,7 +57,8 @@ public class UsersActivity extends BasicActivity {
                 Toast.makeText(this, getString(R.string.err_no_permission), Toast.LENGTH_SHORT).show();
                 return;
             }
-            startActivity(new Intent(this, AddUserActivity.class));
+            UserEditorBottomSheet.newInstance(null)
+                    .show(getSupportFragmentManager(), "sheet_add_user");
         });
 
         setupRecyclerView();
@@ -87,9 +79,8 @@ public class UsersActivity extends BasicActivity {
                     Toast.makeText(UsersActivity.this, getString(R.string.err_no_permission), Toast.LENGTH_SHORT).show();
                     return;
                 }
-                Intent intent = new Intent(UsersActivity.this, AddUserActivity.class);
-                intent.putExtra(AddUserActivity.EXTRA_USER_ID, user.id);
-                startActivity(intent);
+                UserEditorBottomSheet.newInstance(user.id)
+                        .show(getSupportFragmentManager(), "sheet_edit_user");
             }
 
             @Override
@@ -112,12 +103,16 @@ public class UsersActivity extends BasicActivity {
             @Override
             public void onResetPassword(User user) {
                 if (!canManage) return;
-                showResetPasswordDialog(user);
+                String displayName = (user.fullName != null && !user.fullName.isEmpty()) ? user.fullName : user.username;
+                ResetPasswordBottomSheet.newInstance(user.id, displayName)
+                        .show(getSupportFragmentManager(), "sheet_reset_password");
             }
 
             @Override
             public void onViewAuditLog(User user) {
-                showUserAuditDialog(user);
+                String displayName = (user.fullName != null && !user.fullName.isEmpty()) ? user.fullName : user.username;
+                UserAuditLogBottomSheet.newInstance(user.id, displayName)
+                        .show(getSupportFragmentManager(), "sheet_user_audit_log");
             }
         });
 
@@ -177,60 +172,6 @@ public class UsersActivity extends BasicActivity {
         binding.layoutEmptyUsers.setVisibility(empty ? View.VISIBLE : View.GONE);
     }
 
-    private void showResetPasswordDialog(User user) {
-        EditText etNewPass = new EditText(this);
-        etNewPass.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        etNewPass.setHint(R.string.new_password_hint);
-
-        LinearLayout wrap = new LinearLayout(this);
-        wrap.setOrientation(LinearLayout.VERTICAL);
-        wrap.setPadding(48, 24, 48, 8);
-        wrap.addView(etNewPass);
-
-        new MaterialAlertDialogBuilder(this)
-                .setTitle(getString(R.string.action_reset_password) + " - " + (user.fullName != null ? user.fullName : user.username))
-                .setView(wrap)
-                .setPositiveButton(R.string.save, (d, w) -> {
-                    String raw = etNewPass.getText().toString().trim();
-                    if (raw.length() < 6) {
-                        Toast.makeText(this, getString(R.string.err_weak_password), Toast.LENGTH_SHORT).show();
-                        return;
-                    }
-                    String hash = SecurityHelper.hashPassword(raw);
-                    executor.execute(() -> {
-                        AppDatabase.getDatabase(this).userDao()
-                                .updatePasswordHashSync(user.id, hash, System.currentTimeMillis());
-                        runOnUiThread(() -> Toast.makeText(this, getString(R.string.msg_password_reset_done), Toast.LENGTH_SHORT).show());
-                    });
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
-    }
-
-    private void showUserAuditDialog(User user) {
-        executor.execute(() -> {
-            List<AuditLog> logs = AppDatabase.getDatabase(this).auditLogDao().getLogsByUserIdSync(user.id);
-            StringBuilder sb = new StringBuilder();
-            if (logs == null || logs.isEmpty()) {
-                sb.append(getString(R.string.no_audit_logs_user));
-            } else {
-                for (AuditLog l : logs) {
-                    long ts = l.createdAt != null ? l.createdAt : System.currentTimeMillis();
-                    sb.append("• ").append(sdf.format(new Date(ts))).append("\n")
-                            .append("  ").append(l.actionType != null ? l.actionType : "-")
-                            .append(" — ").append(l.details != null ? l.details : "")
-                            .append("\n\n");
-                }
-            }
-            String displayName = (user.fullName != null && !user.fullName.isEmpty()) ? user.fullName : user.username;
-            runOnUiThread(() -> new MaterialAlertDialogBuilder(this)
-                    .setTitle(getString(R.string.audit_log_title, displayName))
-                    .setMessage(sb.toString().trim())
-                    .setPositiveButton(R.string.close, null)
-                    .show());
-        });
-    }
-
     static class UsersAdapter extends RecyclerView.Adapter<UsersAdapter.VH> {
         interface UserActionListener {
             void onEdit(User user);
@@ -260,6 +201,7 @@ public class UsersActivity extends BasicActivity {
         public VH onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
             ItemUserCardBinding b = ItemUserCardBinding.inflate(
                     LayoutInflater.from(parent.getContext()), parent, false);
+            AppFontHelper.applyFontToViewTree(parent.getContext(), b.getRoot());
             return new VH(b);
         }
 

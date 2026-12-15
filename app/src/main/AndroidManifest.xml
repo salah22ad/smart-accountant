@@ -96,9 +96,6 @@
             android:name=".ui.settings.UsersActivity"
             android:exported="false" />
         <activity
-            android:name=".ui.settings.AddUserActivity"
-            android:exported="false" />
-        <activity
             android:name=".ui.settings.ActivationActivity"
             android:exported="false" />
         <activity

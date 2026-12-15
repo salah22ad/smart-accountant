@@ -989,4 +989,8 @@ Invoice</string>
 
     <!-- Phase A.1: Auth Sheets -->
     <string name="email_sheet_subtitle">Sign in or create a new owner account securely</string>
+
+    <!-- Phase A.3: Staff RBAC Sheets -->
+    <string name="audit_log_sheet_subtitle">Chronological record of staff operations</string>
+    <string name="user_editor_sheet_subtitle">Configure employee identity, limits, and 26 RBAC permissions</string>
 </resources>

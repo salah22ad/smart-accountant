@@ -987,4 +987,8 @@
 
     <!-- Phase A.1: Auth Sheets -->
     <string name="email_sheet_subtitle">سجّل دخولك أو أنشئ حساب مالك جديد بأمان</string>
+
+    <!-- Phase A.3: Staff RBAC Sheets -->
+    <string name="audit_log_sheet_subtitle">السجل الزمني لعمليات وحركات الموظف</string>
+    <string name="user_editor_sheet_subtitle">إعداد بيانات الموظف والضوابط التشغيلية و26 صلاحية تفصيلية</string>
 </resources>

@@ -240,7 +240,7 @@
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"
         android:layout_margin="16dp"
-        android:backgroundTint="@color/icon_users"
+        android:backgroundTint="@color/primary_color"
         android:text="@string/new_user"
         android:textColor="@android:color/white"
         app:icon="@drawable/ic_add"
