@@ -48,14 +48,20 @@
     <!-- أنماط الأزرار -->
     <!-- ========================================= -->
 
-    <!-- الزر الأساسي -->
+    <!-- الزر الأساسي (بدون قص لنص خط Cairo داخل الارتفاعات القياسية) -->
     <style name="Widget.AccountantPro.Button" parent="Widget.Material3.Button">
         <item name="android:textAllCaps">false</item>
+        <item name="android:textColor">@android:color/white</item>
+        <item name="iconTint">@android:color/white</item>
         <item name="cornerRadius">16dp</item>
-        <item name="android:paddingTop">12dp</item>
-        <item name="android:paddingBottom">12dp</item>
-        <item name="android:paddingStart">24dp</item>
-        <item name="android:paddingEnd">24dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:paddingTop">6dp</item>
+        <item name="android:paddingBottom">6dp</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
     </style>
 
     <!-- الزر بدون خلفية -->

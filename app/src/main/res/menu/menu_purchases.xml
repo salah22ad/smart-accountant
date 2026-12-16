@@ -1,47 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
+
     <item
         android:id="@+id/action_add_product_to_invoice"
         android:title="@string/add_item"
         android:icon="@drawable/ic_shopping_bag"
-        app:showAsAction="ifRoom" />
+        app:showAsAction="always" />
+
     <item
         android:id="@+id/action_purchase_return"
         android:title="@string/return_type_purchase"
         android:icon="@drawable/ic_assignment_return"
-        app:showAsAction="ifRoom" />
-    <item
-        android:id="@+id/action_filter_date"
-        android:title="@string/filter_by_date"
-        android:icon="@drawable/ic_filter_list"
-        app:showAsAction="ifRoom" />
+        app:showAsAction="always" />
 
     <item
-        android:id="@+id/action_more"
-        android:title="@string/options"
-        android:icon="@drawable/ic_more_vert"
-        app:showAsAction="always">
-        <menu>
-            <item
-                android:id="@+id/action_filter_supplier"
-                android:title="@string/filter_by_supplier"
-                android:icon="@drawable/ic_person" />
+        android:id="@+id/action_invoice_settings"
+        android:title="@string/invoice_settings"
+        android:icon="@drawable/ic_settings"
+        app:showAsAction="always" />
 
-            <item
-                android:id="@+id/action_show_all"
-                android:title="@string/show_all"
-                android:icon="@drawable/ic_visibility" />
+    <item
+        android:id="@+id/action_export_pdf"
+        android:title="@string/export_pdf"
+        android:icon="@drawable/ic_picture_as_pdf"
+        app:showAsAction="never" />
 
-            <item
-                android:id="@+id/action_export_pdf"
-                android:title="@string/export_pdf"
-                android:icon="@drawable/ic_picture_as_pdf" />
+    <item
+        android:id="@+id/action_export_excel"
+        android:title="@string/export_excel"
+        android:icon="@drawable/ic_table_chart"
+        app:showAsAction="never" />
 
-            <item
-                android:id="@+id/action_export_excel"
-                android:title="@string/export_excel"
-                android:icon="@drawable/ic_table_chart" />
-        </menu>
-    </item>
 </menu>

@@ -249,12 +249,14 @@ public class InvoiceFragment extends Fragment {
         if (isPosted) {
             binding.btnMainAction.setText(getString(R.string.print_invoice));
             binding.btnMainAction.setIconResource(R.drawable.ic_print);
-            binding.btnMainAction.setBackgroundColor(ContextCompat.getColor(requireContext(), R.color.credit_color));
+            binding.btnMainAction.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                    ContextCompat.getColor(requireContext(), R.color.credit_color)));
         } else {
             binding.btnMainAction.setText(getString(R.string.save_and_post));
             binding.btnMainAction.setIconResource(R.drawable.ic_save);
-            binding.btnMainAction.setBackgroundColor(ContextCompat.getColor(requireContext(),
-                    isPurchaseInvoice ? R.color.icon_purchases : R.color.primary_color));
+            binding.btnMainAction.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                    ContextCompat.getColor(requireContext(),
+                            isPurchaseInvoice ? R.color.icon_purchases : R.color.primary_color)));
         }
     }
 

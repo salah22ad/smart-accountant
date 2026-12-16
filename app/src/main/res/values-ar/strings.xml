@@ -1148,4 +1148,10 @@
     <string name="err_credit_requires_partner">يرجى اختيار عميل/مورد أولاً للفاتورة الآجلة</string>
     <string name="msg_payment_switched_cash">تم التحويل إلى نقدي</string>
     <string name="msg_payment_switched_credit">تم التحويل إلى آجل</string>
+    <string name="close_tab">إغلاق التبويب</string>
+    <string name="confirm_close_tab_title">تحذير: حذف الفاتورة المفتوحة؟</string>
+    <string name="confirm_close_tab_msg_fmt">الفاتورة (%1$s) تحتوي على %2$d أصناف. إغلاق هذا التبويب سيؤدي إلى حذف الفاتورة وأصنافها نهائياً، هل توافق؟</string>
+    <string name="btn_delete_tab">موافق، حذف وإغلاق</string>
+    <string name="msg_cannot_close_only_empty_tab">هذا هو التبويب الفارغ الوحيد المفتوح حالياً</string>
+    <string name="msg_tab_closed">تم إغلاق التبويب</string>
 </resources>

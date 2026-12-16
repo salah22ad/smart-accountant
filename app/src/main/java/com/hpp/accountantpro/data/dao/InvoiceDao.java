@@ -78,6 +78,12 @@ public interface InvoiceDao {
     @Query("SELECT * FROM invoice_headers WHERE type = :type AND status = 'POSTED' ORDER BY date DESC LIMIT :limit")
     List<InvoiceHeader> getPostedInvoicesByTypeSync(String type, int limit);
 
+    @Query("SELECT * FROM invoice_headers WHERE type = :type AND status = 'DRAFT' ORDER BY created_at DESC")
+    List<InvoiceHeader> getDraftInvoicesByTypeSync(String type);
+
+    @Query("DELETE FROM invoice_headers WHERE id = :invoiceId")
+    void deleteHeaderById(String invoiceId);
+
     // نسخة مع callback للـ Enhanced POS UI
     default void getInvoiceDetails(String invoiceId, OnInvoiceDetailsCallback callback) {
         List<InvoiceDetailItem> details = getInvoiceDetailsSync(invoiceId);

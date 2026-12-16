@@ -113,6 +113,44 @@ public class SalesViewModel extends AndroidViewModel {
         createNewTabForType(InvoiceType.PURCHASE.name(), null);
     }
 
+    public interface OnTabCloseDecisionListener {
+        void onClosedImmediately();
+        void onCannotCloseOnlyEmptyTab();
+        void onConfirmDeleteWithItems(String invoiceId, String invoiceNumber, int itemCount);
+    }
+
+    public void requestCloseDraftTab(String invoiceId, OnTabCloseDecisionListener listener) {
+        if (invoiceId == null || invoiceId.isEmpty() || listener == null) return;
+        executor.execute(() -> {
+            InvoiceHeader header = db.invoiceDao().getInvoiceHeaderByIdSync(invoiceId);
+            if (header == null) return;
+            List<InvoiceDetailItem> details = db.invoiceDao().getInvoiceDetailsSync(invoiceId);
+            int itemCount = (details != null) ? details.size() : 0;
+
+            if (itemCount > 0) {
+                String num = header.invoiceNumber != null ? header.invoiceNumber : "#";
+                listener.onConfirmDeleteWithItems(invoiceId, num, itemCount);
+            } else {
+                List<InvoiceHeader> drafts = db.invoiceDao().getDraftInvoicesByTypeSync(header.type);
+                int openCount = (drafts != null) ? drafts.size() : 0;
+                if (openCount <= 1) {
+                    listener.onCannotCloseOnlyEmptyTab();
+                } else {
+                    db.invoiceDao().deleteHeaderById(invoiceId);
+                    listener.onClosedImmediately();
+                }
+            }
+        });
+    }
+
+    public void deleteDraftTabConfirmed(String invoiceId) {
+        if (invoiceId == null || invoiceId.isEmpty()) return;
+        executor.execute(() -> {
+            db.invoiceDao().deleteHeaderById(invoiceId);
+            toastMessage.postValue(getApplication().getString(R.string.msg_tab_closed));
+        });
+    }
+
     private void createNewTabForType(String invoiceType, Runnable onDone) {
         executor.execute(() -> {
             try {

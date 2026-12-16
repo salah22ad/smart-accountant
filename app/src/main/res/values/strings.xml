@@ -1150,4 +1150,10 @@ Invoice</string>
     <string name="err_credit_requires_partner">Select a customer/supplier first for Credit invoices</string>
     <string name="msg_payment_switched_cash">Switched to Cash</string>
     <string name="msg_payment_switched_credit">Switched to Credit</string>
+    <string name="close_tab">Close Tab</string>
+    <string name="confirm_close_tab_title">Delete Open Invoice Tab?</string>
+    <string name="confirm_close_tab_msg_fmt">Invoice (%1$s) contains %2$d item(s). Closing this tab will permanently delete it. Continue?</string>
+    <string name="btn_delete_tab">Delete &amp; Close</string>
+    <string name="msg_cannot_close_only_empty_tab">This is the only open empty invoice tab</string>
+    <string name="msg_tab_closed">Invoice tab closed</string>
 </resources>

@@ -80,9 +80,18 @@ public class SalesActivity extends BasicActivity {
         pagerAdapter = new SalesPagerAdapter(this);
         binding.viewPager.setAdapter(pagerAdapter);
 
-        new TabLayoutMediator(binding.tabLayout, binding.viewPager, (tab, position) ->
-                tab.setText(pagerAdapter.getPageTitle(position))
-        ).attach();
+        new TabLayoutMediator(binding.tabLayout, binding.viewPager, (tab, position) -> {
+            View tabView = getLayoutInflater().inflate(R.layout.item_invoice_tab, null);
+            TextView tvTitle = tabView.findViewById(R.id.tvTabTitle);
+            ImageButton btnClose = tabView.findViewById(R.id.btnCloseTab);
+            tvTitle.setText(pagerAdapter.getPageTitle(position));
+            tvTitle.setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.primary_color));
+            InvoiceHeader targetHeader = pagerAdapter.getInvoiceAt(position);
+            btnClose.setOnClickListener(v -> {
+                if (targetHeader != null) handleCloseTab(targetHeader);
+            });
+            tab.setCustomView(tabView);
+        }).attach();
 
         binding.viewPager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
             @Override
@@ -113,6 +122,36 @@ public class SalesActivity extends BasicActivity {
                     binding.viewPager.setCurrentItem(0, false);
                 }
                 viewModel.setActiveInvoice(invoices.get(currentPos).id);
+            }
+        });
+    }
+
+    private void handleCloseTab(InvoiceHeader header) {
+        viewModel.requestCloseDraftTab(header.id, new SalesViewModel.OnTabCloseDecisionListener() {
+            @Override
+            public void onClosedImmediately() {
+                runOnUiThread(() -> Toast.makeText(SalesActivity.this, R.string.msg_tab_closed, Toast.LENGTH_SHORT).show());
+            }
+
+            @Override
+            public void onCannotCloseOnlyEmptyTab() {
+                runOnUiThread(() -> Toast.makeText(SalesActivity.this, R.string.msg_cannot_close_only_empty_tab, Toast.LENGTH_SHORT).show());
+            }
+
+            @Override
+            public void onConfirmDeleteWithItems(String invoiceId, String invoiceNumber, int itemCount) {
+                runOnUiThread(() -> {
+                    com.hpp.accountantpro.ui.common.ConfirmActionBottomSheet sheet =
+                            com.hpp.accountantpro.ui.common.ConfirmActionBottomSheet.newInstance(
+                                    getString(R.string.confirm_close_tab_title),
+                                    getString(R.string.confirm_close_tab_msg_fmt, invoiceNumber, itemCount),
+                                    getString(R.string.btn_delete_tab),
+                                    R.drawable.ic_delete,
+                                    true
+                            );
+                    sheet.setOnConfirmListener(() -> viewModel.deleteDraftTabConfirmed(invoiceId));
+                    sheet.show(getSupportFragmentManager(), "sheet_confirm_close_sales_tab");
+                });
             }
         });
     }
@@ -183,17 +222,25 @@ public class SalesActivity extends BasicActivity {
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         getMenuInflater().inflate(R.menu.menu_sales, menu);
+        tintMenuIcon(menu, R.id.action_search, R.color.icon_sales);
+        tintMenuIcon(menu, R.id.action_sales_return, R.color.icon_purchases);
+        tintMenuIcon(menu, R.id.action_invoice_settings, R.color.icon_accounts);
         return true;
+    }
+
+    private void tintMenuIcon(Menu menu, int itemId, int colorRes) {
+        MenuItem item = menu.findItem(itemId);
+        if (item != null) {
+            androidx.core.view.MenuItemCompat.setIconTintList(item,
+                    android.content.res.ColorStateList.valueOf(
+                            androidx.core.content.ContextCompat.getColor(this, colorRes)));
+        }
     }
 
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
         int id = item.getItemId();
-        if (id == R.id.action_add_invoice) {
-            selectNewestTabOnNextUpdate = true;
-            viewModel.createNewInvoiceTab();
-            return true;
-        } else if (id == R.id.action_invoice_settings) {
+        if (id == R.id.action_invoice_settings) {
             showInvoiceSettingsDialog();
             return true;
         } else if (id == R.id.action_sales_return) {

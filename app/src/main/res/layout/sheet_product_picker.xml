@@ -4,8 +4,9 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
+    android:paddingHorizontal="20dp"
     android:paddingTop="4dp"
-    android:paddingBottom="8dp">
+    android:paddingBottom="12dp">
 
     <!-- Header -->
     <LinearLayout
@@ -45,6 +46,8 @@
             android:layout_height="38dp"
             android:layout_marginEnd="4dp"
             android:minWidth="0dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
             android:paddingHorizontal="12dp"
             android:text="@string/quick_grid_mode"
             android:textSize="11sp"
@@ -166,10 +169,14 @@
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnConfirmAddProduct"
                     android:layout_width="wrap_content"
-                    android:layout_height="48dp"
-                    android:minWidth="0dp"
+                    android:layout_height="50dp"
+                    android:minWidth="76dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
                     android:paddingHorizontal="14dp"
+                    android:paddingVertical="0dp"
                     android:text="@string/action_add"
+                    android:textColor="@android:color/white"
                     android:textSize="13sp"
                     android:textStyle="bold"
                     app:backgroundTint="@color/primary_color"

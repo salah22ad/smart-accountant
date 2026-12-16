@@ -9,8 +9,9 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
+        android:paddingHorizontal="20dp"
         android:paddingTop="4dp"
-        android:paddingBottom="8dp">
+        android:paddingBottom="12dp">
 
         <!-- Header -->
         <LinearLayout
@@ -381,13 +382,18 @@
                 android:id="@+id/btnPostReturn"
                 android:layout_width="match_parent"
                 android:layout_height="52dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:paddingVertical="0dp"
                 android:text="@string/btn_post_return"
+                android:textColor="@android:color/white"
                 android:textSize="14sp"
                 android:textStyle="bold"
                 app:backgroundTint="@color/icon_purchases"
                 app:cornerRadius="16dp"
                 app:icon="@drawable/ic_assignment_return"
-                app:iconGravity="textStart" />
+                app:iconGravity="textStart"
+                app:iconTint="@android:color/white" />
         </LinearLayout>
 
     </LinearLayout>

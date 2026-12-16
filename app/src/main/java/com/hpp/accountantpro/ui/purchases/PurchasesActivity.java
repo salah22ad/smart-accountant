@@ -78,7 +78,7 @@ public class PurchasesActivity extends BasicActivity {
         }
 
         initFloatingToolbar(binding.getRoot(), binding.topBar.getRoot(), binding.topBar.toolbar,
-                getString(R.string.title_purchase_invoices), R.drawable.ic_back_arrow, null);
+                getString(R.string.purchases), R.drawable.ic_back_arrow, null);
 
         setupViewPager();
         setupFab();
@@ -89,9 +89,18 @@ public class PurchasesActivity extends BasicActivity {
         pagerAdapter = new SalesPagerAdapter(this);
         binding.viewPager.setAdapter(pagerAdapter);
 
-        new TabLayoutMediator(binding.tabLayout, binding.viewPager, (tab, position) ->
-                tab.setText(pagerAdapter.getPageTitle(position))
-        ).attach();
+        new TabLayoutMediator(binding.tabLayout, binding.viewPager, (tab, position) -> {
+            View tabView = getLayoutInflater().inflate(R.layout.item_invoice_tab, null);
+            android.widget.TextView tvTitle = tabView.findViewById(R.id.tvTabTitle);
+            ImageButton btnClose = tabView.findViewById(R.id.btnCloseTab);
+            tvTitle.setText(pagerAdapter.getPageTitle(position));
+            tvTitle.setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.icon_purchases));
+            InvoiceHeader targetHeader = pagerAdapter.getInvoiceAt(position);
+            btnClose.setOnClickListener(v -> {
+                if (targetHeader != null) handleCloseTab(targetHeader);
+            });
+            tab.setCustomView(tabView);
+        }).attach();
 
         binding.viewPager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
             @Override
@@ -122,6 +131,36 @@ public class PurchasesActivity extends BasicActivity {
                     binding.viewPager.setCurrentItem(0, false);
                 }
                 viewModel.setActiveInvoice(invoices.get(currentPos).id);
+            }
+        });
+    }
+
+    private void handleCloseTab(InvoiceHeader header) {
+        viewModel.requestCloseDraftTab(header.id, new SalesViewModel.OnTabCloseDecisionListener() {
+            @Override
+            public void onClosedImmediately() {
+                runOnUiThread(() -> Toast.makeText(PurchasesActivity.this, R.string.msg_tab_closed, Toast.LENGTH_SHORT).show());
+            }
+
+            @Override
+            public void onCannotCloseOnlyEmptyTab() {
+                runOnUiThread(() -> Toast.makeText(PurchasesActivity.this, R.string.msg_cannot_close_only_empty_tab, Toast.LENGTH_SHORT).show());
+            }
+
+            @Override
+            public void onConfirmDeleteWithItems(String invoiceId, String invoiceNumber, int itemCount) {
+                runOnUiThread(() -> {
+                    com.hpp.accountantpro.ui.common.ConfirmActionBottomSheet sheet =
+                            com.hpp.accountantpro.ui.common.ConfirmActionBottomSheet.newInstance(
+                                    getString(R.string.confirm_close_tab_title),
+                                    getString(R.string.confirm_close_tab_msg_fmt, invoiceNumber, itemCount),
+                                    getString(R.string.btn_delete_tab),
+                                    R.drawable.ic_delete,
+                                    true
+                            );
+                    sheet.setOnConfirmListener(() -> viewModel.deleteDraftTabConfirmed(invoiceId));
+                    sheet.show(getSupportFragmentManager(), "sheet_confirm_close_purchase_tab");
+                });
             }
         });
     }
@@ -192,7 +231,19 @@ public class PurchasesActivity extends BasicActivity {
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         getMenuInflater().inflate(R.menu.menu_purchases, menu);
+        tintMenuIcon(menu, R.id.action_add_product_to_invoice, R.color.icon_purchases);
+        tintMenuIcon(menu, R.id.action_purchase_return, R.color.icon_danger);
+        tintMenuIcon(menu, R.id.action_invoice_settings, R.color.icon_accounts);
         return true;
+    }
+
+    private void tintMenuIcon(Menu menu, int itemId, int colorRes) {
+        MenuItem item = menu.findItem(itemId);
+        if (item != null) {
+            androidx.core.view.MenuItemCompat.setIconTintList(item,
+                    android.content.res.ColorStateList.valueOf(
+                            androidx.core.content.ContextCompat.getColor(this, colorRes)));
+        }
     }
 
     @Override
@@ -200,6 +251,9 @@ public class PurchasesActivity extends BasicActivity {
         int id = item.getItemId();
         if (id == R.id.action_add_product_to_invoice) {
             showProductSearchDialog();
+            return true;
+        } else if (id == R.id.action_invoice_settings) {
+            showInvoiceSettingsDialog();
             return true;
         } else if (id == R.id.action_purchase_return) {
             if (viewModel.currentUser != null && !viewModel.currentUser.isSuperAdmin && !viewModel.currentUser.canDoPurchaseReturn) {

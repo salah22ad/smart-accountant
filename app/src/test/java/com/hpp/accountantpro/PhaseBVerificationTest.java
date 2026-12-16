@@ -90,10 +90,73 @@ public class PhaseBVerificationTest {
         assertTrue(purchasesSrc.contains("InvoiceReturnBottomSheet"));
     }
 
+    @Test
+    public void phaseB6UiPolish_buttonsSheetsToolbarsFabAndCloseableTabsVerified() throws Exception {
+        File resRoot = resolveResRoot();
+        File javaRoot = resolveJavaRoot();
+
+        // 1. Global MaterialButton style prevents vertical text clipping
+        String stylesXml = readFile(new File(resRoot, "values/styles.xml"));
+        assertTrue(stylesXml.contains("android:insetTop\">0dp"));
+        assertTrue(stylesXml.contains("android:insetBottom\">0dp"));
+
+        // 2. All 7 Phase B BottomSheets have 20dp horizontal padding
+        String[] phaseBSheets = {
+                "layout/sheet_quick_voucher.xml",
+                "layout/sheet_quick_expense.xml",
+                "layout/sheet_invoice_return.xml",
+                "layout/sheet_cash_transfer.xml",
+                "layout/sheet_currency_manager.xml",
+                "layout/sheet_product_picker.xml",
+                "layout/sheet_invoice_header.xml"
+        };
+        for (String sheet : phaseBSheets) {
+            String xml = readFile(new File(resRoot, sheet));
+            assertTrue("Missing 20dp horizontal padding in " + sheet,
+                    xml.contains("android:paddingHorizontal=\"20dp\""));
+        }
+
+        // 3. No double ⋮ ⋮ overflow in Sales/Purchases menus
+        String salesMenu = readFile(new File(resRoot, "menu/menu_sales.xml"));
+        String purchasesMenu = readFile(new File(resRoot, "menu/menu_purchases.xml"));
+        assertFalse(salesMenu.contains("action_more"));
+        assertFalse(salesMenu.contains("ic_more_vert"));
+        assertFalse(purchasesMenu.contains("action_more"));
+        assertFalse(purchasesMenu.contains("ic_more_vert"));
+
+        // 4. Both Sales & Purchases FABs anchored at center_vertical|right
+        String salesLayout = readFile(new File(resRoot, "layout/activity_sales.xml"));
+        String purchasesLayout = readFile(new File(resRoot, "layout/activity_purchases.xml"));
+        assertTrue(salesLayout.contains("center_vertical|right"));
+        assertTrue(purchasesLayout.contains("center_vertical|right"));
+
+        // 5. Custom tab layout with red X close button + ViewModel/Activity wiring
+        String tabLayout = readFile(new File(resRoot, "layout/item_invoice_tab.xml"));
+        assertTrue(tabLayout.contains("btnCloseTab"));
+        assertTrue(tabLayout.contains("error_color"));
+
+        String vmSrc = readFile(new File(javaRoot, "ui/sales/SalesViewModel.java"));
+        assertTrue(vmSrc.contains("requestCloseDraftTab("));
+        assertTrue(vmSrc.contains("deleteDraftTabConfirmed("));
+
+        String salesSrc = readFile(new File(javaRoot, "ui/sales/SalesActivity.java"));
+        String purchasesSrc = readFile(new File(javaRoot, "ui/purchases/PurchasesActivity.java"));
+        assertTrue(salesSrc.contains("handleCloseTab("));
+        assertTrue(purchasesSrc.contains("handleCloseTab("));
+        assertTrue(salesSrc.contains("ConfirmActionBottomSheet"));
+        assertTrue(purchasesSrc.contains("ConfirmActionBottomSheet"));
+    }
+
     private File resolveJavaRoot() throws Exception {
         File direct = new File("src/main/java/com/hpp/accountantpro");
         if (direct.exists()) return direct.getCanonicalFile();
         return new File("app/src/main/java/com/hpp/accountantpro").getCanonicalFile();
+    }
+
+    private File resolveResRoot() throws Exception {
+        File direct = new File("src/main/res");
+        if (direct.exists()) return direct.getCanonicalFile();
+        return new File("app/src/main/res").getCanonicalFile();
     }
 
     private String readFile(File f) throws Exception {
