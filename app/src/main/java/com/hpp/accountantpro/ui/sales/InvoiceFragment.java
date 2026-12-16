@@ -357,8 +357,6 @@ public class InvoiceFragment extends Fragment {
     private void showPaymentBottomSheet() {
         PaymentBottomSheetFragment sheet = PaymentBottomSheetFragment.newInstance(currentInvoiceNet,
                 (boxId, foreign, rate, symbol, note) -> viewModel.confirmPosting(boxId, foreign, rate, symbol, note));
-        viewModel.getBoxes().observe(getViewLifecycleOwner(), sheet::setBoxes);
-        viewModel.getCurrencies().observe(getViewLifecycleOwner(), sheet::setCurrencies);
         sheet.show(getParentFragmentManager(), "PAYMENT");
     }
 }

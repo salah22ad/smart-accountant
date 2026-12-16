@@ -137,7 +137,7 @@ public class DebtCollectionBottomSheet extends ExpressiveBottomSheetDialogFragme
 
     private void selectPartnerGroup(boolean suppliers) {
         showSuppliers = suppliers;
-        int activeColor = ContextCompat.getColor(requireContext(), R.color.primary_color);
+        int activeColor = ContextCompat.getColor(requireContext(), android.R.color.white);
         int mutedColor = ContextCompat.getColor(requireContext(), R.color.secondary_text_color);
 
         tabDebtCustomers.setBackgroundResource(!suppliers ? R.drawable.bg_currency_pill_selected : R.drawable.bg_currency_pill_normal);
@@ -158,7 +158,7 @@ public class DebtCollectionBottomSheet extends ExpressiveBottomSheetDialogFragme
                 DebtCollectionHelper.BUCKET_31_60,
                 DebtCollectionHelper.BUCKET_61_PLUS
         };
-        int activeColor = ContextCompat.getColor(requireContext(), R.color.primary_color);
+        int activeColor = ContextCompat.getColor(requireContext(), android.R.color.white);
         int mutedColor = ContextCompat.getColor(requireContext(), R.color.secondary_text_color);
         for (int i = 0; i < pills.length; i++) {
             boolean sel = (values[i] == bucket);

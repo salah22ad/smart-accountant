@@ -212,7 +212,7 @@ public class StockAuditBottomSheet extends ExpressiveBottomSheetDialogFragment {
     private void setFilter(int filter) {
         activeFilter = filter;
         TextView[] tabs = {tabAuditAll, tabAuditChanged, tabAuditExpiring};
-        int activeColor = ContextCompat.getColor(requireContext(), R.color.primary_color);
+        int activeColor = ContextCompat.getColor(requireContext(), android.R.color.white);
         int mutedColor = ContextCompat.getColor(requireContext(), R.color.secondary_text_color);
         for (int i = 0; i < tabs.length; i++) {
             boolean sel = (i == filter);

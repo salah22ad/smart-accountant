@@ -21,7 +21,7 @@
 | **مخطط Cloud Firestore وقواعده** | • `users/{uid}`: للحسابات المسجلة (Google / Email) — خريطة أجهزة واحدة فقط `devices.{deviceId}` + `activeCompanyId`, `companyIds`, `appVersion`, `loginCount`, `createdAt`, `lastLoginAt`<br>• `guests/{guestUid}`: مستند وحيد فقط لكل ضيف بمعرّف محلي دائم `guestUid` وخريطة `device` واحدة (مع حظر أي مجموعات فرعية نهائياً)<br>• `companies/{companyId}`: المنشآت، الأعضاء `members`، الفروع `branches`، المخازن `warehouses`، العملات `currencies`، منارات المزامنة `sync_beacons/{scopeId}`، والعمليات بسطور مضمّنة ودفاتر Append-Only<br>• **قواعد الأمان الجاهزة:** [`firestore.rules`](firestore.rules) في جذر المستودع |
 | **الرسوم البيانية والوسائط** | `MPAndroidChart:v3.1.0`, `Glide:4.16.0`, `Gson:2.10.1`, `WorkManager:2.11.0` |
 | **نظام التصميم والتجربة** | **Android 17 Material 3 Expressive (`1.13.0`)** + فلسفة **Sheet-First UX** + شاشة الدخول **المقترح 1 (الهيبة المصرفية العائمة)** + سلوك Material القياسي لحركة لوحة المفاتيح IME بدون قص |
-| **اللغات والخطوط** | العربية (`values-ar/strings.xml`) والإنجليزية (`values/strings.xml`) بتطابق تام (**`1082 / 1082`** مفتاح)، خط **Cairo الأصلي متعدد الأوزان** (`res/font/cairo.xml` + `cairo_variable.ttf`) + `NotoSans.ttf` في `assets/` فقط عبر `AppFontHelper` و`SmartAccountantApp` |
+| **اللغات والخطوط** | العربية (`values-ar/strings.xml`) والإنجليزية (`values/strings.xml`) بتطابق تام (**`1158 / 1158`** مفتاح)، خط **Cairo الأصلي متعدد الأوزان** (`res/font/cairo.xml` + `cairo_variable.ttf`) + `NotoSans.ttf` في `assets/` فقط عبر `AppFontHelper` و`SmartAccountantApp` |
 
 ---
 
@@ -59,8 +59,8 @@
 | **النواة الأساسية (Pre-A)** | محرك القيد المزدوج `AccountingEngine`، قاعدة Room v3، المبيعات/المشتريات متعددة التبويبات، دليل الحسابات، التقارير والطباعة الحرارية/PDF | ✅ مكتملة | حتى `8e63fd2` |
 | **المرحلة A (مُعاد بناؤها + إغلاق نهائي)** | أساس الشيتات التعبيرية، الدوك والقائمة العائمان، هوية «صافي برو» وحزمة `com.hpp.safi.accounting`، شاشة الدخول (المقترح 1) + Google Sign-In محمي من R8 وإخفاء No-GMS، معالج التهيئة والموقع (4 طبقات)، قواعد [`firestore.rules`](firestore.rules) ورفع المنشأة بدفعة ذرّية `WriteBatch` واستعادة المستخدم القديم، إصلاح انهيار `Dialog` وخط Cairo واختبارات JUnit (8/8) | ✅ مكتملة | `1d16e2c` ← `752b2b8` |
 | **المرحلة B** | استكمال الدورة المالية اليومية (شيت سند قبض/صرف سريع، شيت مصروف تشغيلي سريع، شيت مرتجعات المبيعات والمشتريات، التحويل بين الصناديق، العملات وأسعار الصرف، ترقية POS بوضع الشبكة السريعة وتبديل نقدي/آجل وقيود `InvoiceSettings` وسقف الخصم، وإصلاح قص نصوص الأزرار وهوامش الشيتات وأيقونات التولبار الملونة والزر العائم بالمنتصف اليميني وتبويبات الإغلاق `×` + اختبارات JUnit 13/13) | ✅ مكتملة | `911ac48` ← `12e86da` |
-| **المرحلة C** | الرقابة والجرد وتحصيل الديون (شيت إغلاق الوردية `Z-Report`، جرد وتسوية المخزون وتنبيهات الصلاحية، شيت متابعة الديون وتذكير واتساب) | 🔜 المرحلة التالية | — |
-| **المرحلة D** | الأمان والاستمرارية وحواجز المنع المحاسبي (النسخ الاحتياطي محلي + Google Drive عبر WorkManager، حواجز منع الحذف وتجاوز رصيد الصندوق، إقفال السنة المالية) | ⏳ قادمة | — |
+| **المرحلة C** | الرقابة والجرد وتحصيل الديون (`ShiftClosingBottomSheet` / Z-Report، `StockAuditBottomSheet` وتنبيهات الصلاحية، `DebtCollectionBottomSheet` وتذكير واتساب + إصلاح انهيار `PaymentBottomSheetFragment` ومراجعة الاستقرار `C.4` + اختبارات JUnit 17/17) | ✅ مكتملة | `C.1` ← `C.4` |
+| **المرحلة D** | الأمان والاستمرارية وحواجز المنع المحاسبي (النسخ الاحتياطي محلي + Google Drive عبر WorkManager، حواجز منع الحذف وتجاوز رصيد الصندوق، إقفال السنة المالية) | 🔜 المرحلة التالية | — |
 | **المرحلة E (النهائية)** | صفحات المساعدة التفاعلية المتحركة (`assets/help/*.html`) داخل `WebView` مدمج في `ScreenHelpBottomSheet` بدون إنترنت | ⏳ قادمة | — |
 
 ---
@@ -368,10 +368,33 @@
 
 ---
 
-## 6. نقطة الانطلاق التالية (Next Up — Phase C)
+---
 
-عند اعتماد المرحلة B والانتقال إلى **المرحلة C — الرقابة والجرد وتحصيل الديون (Sheet-First)**، سيتم تقسيمها إلى كوميتات منفصلة وموثقة هنا:
-1. **`Phase C.1` — إغلاق الوردية ومطابقة الصندوق اليومي (`ShiftClosingBottomSheet` / Z-Report):** مقارنة الرصيد الدفتري بالنقد الفعلي المعدود، حساب العجز/الزيادة، وإصدار تقرير حراري/PDF للوردية مع صلاحية `canCloseShift`.
-2. **`Phase C.2` — جرد وتسوية المخزون وتنبيهات الصلاحية (`StockAuditBottomSheet`):** مقارنة الكمية الفعلية بالدفترية، توليد حركات تسوية في `StockMovement` وترحيل الفارق آلياً إلى حساب فروق الجرد (`5102`)، وإظهار تنبيهات قرب انتهاء الصلاحية (`expiryDate`) في الداشبورد.
-3. **`Phase C.3` — متابعة الديون وأعمار الذمم وتذكير واتساب (`DebtCollectionBottomSheet`):** قائمة العملاء المتأخرين مرتبين حسب المديونية مع زر «تذكير عبر واتساب» برسالة جاهزة تتضمن الرصيد وآخر حركة.
+### ✅ المرحلة C — الرقابة والجرد وتحصيل الديون + حزمة الاستقرار (`C.1` – `C.4`)
 
+#### 22. الخطوات `C.1` – `C.3` — إغلاق الوردية (`Z-Report`)، جرد المخزون والصلاحية، ومتابعة الديون وأعمار الذمم
+- **ما تم معالجته وتطويره:**
+  - **`C.1` — إغلاق الوردية ومطابقة الصندوق:** إنشاء `ShiftClosingBottomSheet.java` و`ShiftClosingHelper.java` وتخطيط `sheet_shift_closing.xml`، وإضافة `postShiftClosingSync` وبادئة `SHF` وحسابي عجز/فائض الصندوق (`5206` / `4201`) في `AccountingEngine` واستعلامات الوردية في `DashboardDao` والطباعة عبر `ThermalPrinterManager.printPlainText` وPDF.
+  - **`C.2` — جرد وتسوية المخزون وتنبيهات الصلاحية:** إنشاء `StockAuditBottomSheet.java` و`StockAuditHelper.java` وتخطيطي `sheet_stock_audit.xml` و`item_stock_audit_row.xml`، وإضافة `postStockAuditSync` وبادئة `ADJ` في `AccountingEngine` (ترحيل الفروق تلقائياً بين `1104` و`5102`) وربط شريط تنبيه الصلاحية `cardExpiryAlertBanner` في `MainActivity` و`ProductListActivity`.
+  - **`C.3` — متابعة الديون وأعمار الذمم وتذكير واتساب:** إنشاء `DebtCollectionBottomSheet.java` و`DebtCollectionHelper.java` وتخطيطي `sheet_debt_collection.xml` و`item_debt_partner_row.xml`، وإضافة `PartnerDao.getPartnersWithDebtSync()` وتصنيف شرائح (0–30 / 31–60 / +60 يوماً) مع تذكير واتساب جاهز (`wa.me`) وقبض/سداد سريع عبر `QuickVoucherBottomSheet.newInstanceForPartner`.
+  - **الاختبارات:** إنشاء `PhaseCVerificationTest.java` (4 اختبارات JUnit، الإجمالي 17/17) ورفع تطابق النصوص العربية/الإنجليزية إلى **`1158 / 1158`**.
+
+#### 23. الخطوة `C.4` — إصلاح انهيار `PaymentBottomSheetFragment` (`ArrayAdapter` NPE) وحزمة إصلاحات التدقيق الشامل
+- **الكوميت:** `e04af8f`
+- **التاريخ:** `2026-12-17`
+- **ما تم معالجته وتطويره:**
+  - **إصلاح جذر الانهيار الملتقط (`NullPointerException` في `LayoutInflater.from` عبر `ArrayAdapter.<init>`):** إزالة مراقبي `LiveData` المتسربين في `InvoiceFragment.showPaymentBottomSheet()`، ونقل المراقبة داخل `PaymentBottomSheetFragment` عبر `getViewLifecycleOwner()` مع تصفير `binding = null` في `onDestroyView()` وحماية التدوير (`ARG_TOTAL_REQUIRED`) وفحص `getContext() != null`.
+  - **الطباعة والتخزين (`targetSdk = 36`):** توجيه رسائل `Toast` في `PdfReportManager` و`ExportHelper` إلى `Looper.getMainLooper()` لمنع انهيار الخيط الخلفي، واستبدال `Environment.getExternalStoragePublicDirectory` بـ `getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS)`.
+  - **سلامة البيانات والمخزون:** التحقق من المفتاح الأجنبي `userId` قبل إدراج رأس المرتجع في `InvoiceReturnBottomSheet`، وحماية `GmsBarcodeScanning` في `AddProductActivity` بـ `GmsHelper.isGmsAvailable` مع تعبئة جميع حقول الصنف عند التعديل، ومنع تراكم مراقبي `LiveData` في `ProductListActivity`.
+  - **صقل واجهة المرحلة C وحماية R8:** تصحيح تباين نص الكبسولات المختارة إلى الأبيض في `StockAuditBottomSheet` و`DebtCollectionBottomSheet`، تغليف `sheet_shift_closing.xml` بـ `NestedScrollView` مع `ExposedDropdownMenu`، وإضافة `-keep class com.hpp.accountantpro.data.dao.PartnerDao$* { *; }` في `app/proguard-rules.pro`.
+
+  - **صقل إضافي لـ UI والمحاسبة (`C.4b`):** ضبط الحشو الأفقي لقوائم `actShiftBox`/`actAuditStore`، مساواة ارتفاع بطاقتي ملخص الوردية، تغليف شيتي الجرد والديون بـ `NestedScrollView`، توحيد زر الاشتراك وإزالة الخلفيات البيضاء الثابتة في الوضع الداكن، ومراعاة سعر صرف الصندوق في المرتجعات والبيع النقدي.
+
+---
+
+## 6. نقطة الانطلاق التالية (Next Up — Phase D)
+
+عند اعتماد حزمة الإصلاح `C.4` والانتقال إلى **المرحلة D — الأمان والاستمرارية وحواجز المنع المحاسبي**:
+1. **`Phase D.1`** — النسخ الاحتياطي المحلي والسحابي (Google Drive) وجدولته عبر `WorkManager` مع استعادة آمنة لقاعدة البيانات.
+2. **`Phase D.2`** — حواجز المنع المحاسبي الصارمة (منع حذف/تعديل المستندات المرحّلة، وضبط خيار `KEY_CHECK_BOX_BALANCE` في `AccountingEngine`).
+3. **`Phase D.3`** — إقفال السنة المالية وتدوير الأرصدة الافتتاحية.

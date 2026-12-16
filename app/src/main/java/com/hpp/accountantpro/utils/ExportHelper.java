@@ -17,10 +17,22 @@ import java.util.Locale;
 
 public class ExportHelper {
 
+    private static void showToastOnMain(Context context, String msg, int duration) {
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(() ->
+                Toast.makeText(context.getApplicationContext(), msg, duration).show());
+    }
+
+    private static File resolveExportDir(Context context) {
+        File baseDir = context.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS);
+        if (baseDir == null) baseDir = context.getCacheDir();
+        File dir = new File(baseDir, "Exports");
+        if (!dir.exists()) dir.mkdirs();
+        return dir;
+    }
+
     public static File exportInvoicesToCSV(Context context, List<InvoiceHeader> invoices, String fileName) {
         try {
-            File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS), "AccountantPro/Exports");
-            if (!dir.exists()) dir.mkdirs();
+            File dir = resolveExportDir(context);
 
             String fullName = fileName + "_" + System.currentTimeMillis() + ".csv";
             File file = new File(dir, fullName);
@@ -47,23 +59,23 @@ public class ExportHelper {
             writer.flush();
             writer.close();
 
-            Toast.makeText(context, context.getString(R.string.msg_saved_in_documents, fullName), Toast.LENGTH_LONG).show();
+            showToastOnMain(context, context.getString(R.string.msg_saved_in_documents, fullName), Toast.LENGTH_LONG);
             return file;
 
         } catch (Exception e) {
             e.printStackTrace();
-            Toast.makeText(context, context.getString(R.string.err_export_failed, e.getMessage()), Toast.LENGTH_SHORT).show();
+            showToastOnMain(context, context.getString(R.string.err_export_failed, e.getMessage()), Toast.LENGTH_SHORT);
             return null;
         }
     }
     public static void exportInvoiceToExcel(Context context, InvoiceHeader header, List<InvoiceDetailItem> details) {
         // لتصدير CSV بسيط يعمل في Excel
         try {
-            File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "AccountantPro");
-            if (!dir.exists()) dir.mkdirs();
+            File dir = resolveExportDir(context);
 
             File file = new File(dir, "Invoice_" + header.invoiceNumber + ".csv");
             FileWriter writer = new FileWriter(file);
+            writer.write("\ufeff");
 
             // كتابة الرأس
             writer.append(context.getString(R.string.csv_header_invoice_summary)).append("\n");
@@ -82,11 +94,11 @@ public class ExportHelper {
 
             writer.flush();
             writer.close();
-            Toast.makeText(context, context.getString(R.string.msg_exported_to, file.getAbsolutePath()), Toast.LENGTH_LONG).show();
+            showToastOnMain(context, context.getString(R.string.msg_exported_to, file.getAbsolutePath()), Toast.LENGTH_LONG);
 
         } catch (Exception e) {
             e.printStackTrace();
-            Toast.makeText(context, context.getString(R.string.err_export_error, e.getMessage()), Toast.LENGTH_SHORT).show();
+            showToastOnMain(context, context.getString(R.string.err_export_error, e.getMessage()), Toast.LENGTH_SHORT);
         }
     }
 
@@ -117,11 +129,11 @@ public class ExportHelper {
 
             writer.flush();
             writer.close();
-            Toast.makeText(context, context.getString(R.string.msg_statement_exported, file.getName()), Toast.LENGTH_LONG).show();
+            showToastOnMain(context, context.getString(R.string.msg_statement_exported, file.getName()), Toast.LENGTH_LONG);
             return file;
         } catch (Exception e) {
             e.printStackTrace();
-            Toast.makeText(context, context.getString(R.string.err_export_failed, e.getMessage()), Toast.LENGTH_SHORT).show();
+            showToastOnMain(context, context.getString(R.string.err_export_failed, e.getMessage()), Toast.LENGTH_SHORT);
             return null;
         }
     }

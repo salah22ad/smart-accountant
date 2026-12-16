@@ -8,6 +8,7 @@
 -keep class com.hpp.accountantpro.data.enums.** { *; }
 -keep class com.hpp.accountantpro.data.dao.DashboardDao$* { *; }
 -keep class com.hpp.accountantpro.data.dao.ReportsDao$* { *; }
+-keep class com.hpp.accountantpro.data.dao.PartnerDao$* { *; }
 -keep class * extends androidx.room.RoomDatabase
 -dontwarn androidx.room.paging.**
 

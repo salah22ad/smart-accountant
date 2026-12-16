@@ -421,7 +421,12 @@ public class InvoiceReturnBottomSheet extends ExpressiveBottomSheetDialogFragmen
                     returnHeader.currencyId = selectedInvoice.currencyId;
                     returnHeader.exchangeRate = selectedInvoice.exchangeRate > 0 ? selectedInvoice.exchangeRate : 1.0;
                     returnHeader.date = System.currentTimeMillis();
-                    returnHeader.userId = userId;
+                    String validUserId = null;
+                    if (userId != null && !userId.trim().isEmpty()) {
+                        User dbUser = db.userDao().getUserByIdSync(userId);
+                        if (dbUser != null) validUserId = dbUser.id;
+                    }
+                    returnHeader.userId = validUserId;
                     returnHeader.notes = reason;
                     db.invoiceDao().insertHeader(returnHeader);
 

@@ -17,6 +17,7 @@ public class ProductListActivity extends BasicActivity {
     private ActivityProductListBinding binding;
     private ProductViewModel viewModel;
     private ProductListAdapter adapter;
+    private androidx.lifecycle.LiveData<java.util.List<com.hpp.accountantpro.data.models.ProductWithStock>> currentProductsLive;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -74,9 +75,11 @@ public class ProductListActivity extends BasicActivity {
     }
 
     private void loadProducts(String query) {
-        viewModel.searchProducts(query).observe(this, list -> {
-            adapter.setList(list);
-        });
+        if (currentProductsLive != null) {
+            currentProductsLive.removeObservers(this);
+        }
+        currentProductsLive = viewModel.searchProducts(query);
+        currentProductsLive.observe(this, list -> adapter.setList(list));
     }
 
     @Override

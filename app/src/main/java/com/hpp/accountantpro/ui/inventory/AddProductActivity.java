@@ -97,7 +97,9 @@ public class AddProductActivity extends BasicActivity {
         }
 
         viewModel = new ViewModelProvider(this).get(ProductViewModel.class);
-        try { scanner = GmsBarcodeScanning.getClient(this); } catch (Throwable t) { scanner = null; }
+        if (com.hpp.accountantpro.utils.GmsHelper.isGmsAvailable(this)) {
+            try { scanner = GmsBarcodeScanning.getClient(this); } catch (Throwable t) { scanner = null; }
+        }
         if (getIntent().hasExtra("PRODUCT_ID")) {
             isEditMode = true;
             String prodId = getIntent().getStringExtra("PRODUCT_ID");
@@ -110,16 +112,36 @@ public class AddProductActivity extends BasicActivity {
         observeViewModel();
     }
     private void loadProductData(String id) {
-        // نحتاج دالة في ViewModel لجلب الصنف بالـ ID
-        // (افترضنا وجودها، سنستخدم LiveData من DAO مباشرة هنا للسرعة)
         AppDatabase.getDatabase(this).productDao().getProductById(id).observe(this, product -> {
             if (product != null) {
                 currentProduct = product;
-                binding.etName.setText(product.name);
-                binding.etBarcode.setText(product.barcode);
+                binding.etName.setText(product.name != null ? product.name : "");
+                binding.etBarcode.setText(product.barcode != null ? product.barcode : "");
                 binding.etSellPrice.setText(String.valueOf(product.sellPriceRetail));
                 binding.etCostPrice.setText(String.valueOf(product.costPrice));
-                // ... تعبئة باقي الحقول
+                binding.etWholesalePrice.setText(String.valueOf(product.sellPriceWholesale));
+                binding.etMinStock.setText(String.valueOf(product.minStockAlert));
+                if (product.unitName != null && !product.unitName.isEmpty()) {
+                    binding.actUnit.setText(product.unitName, false);
+                }
+                if (product.categoryName != null && !product.categoryName.isEmpty()) {
+                    binding.actCategory.setText(product.categoryName, false);
+                }
+                if (product.expiryDate != null && product.expiryDate > 0) {
+                    selectedExpiryDate = product.expiryDate;
+                    SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+                    binding.etExpiryDate.setText(sdf.format(new Date(product.expiryDate)));
+                }
+                if (product.imagePath != null && !product.imagePath.isEmpty()) {
+                    selectedImagePath = product.imagePath;
+                    try { binding.ivProductImage.setImageURI(Uri.parse(product.imagePath)); } catch (Exception ignored) {}
+                }
+                if (product.defaultStoreId != null && !product.defaultStoreId.isEmpty()) {
+                    selectedStoreId = product.defaultStoreId;
+                }
+                if (product.defaultSupplierId != null && !product.defaultSupplierId.isEmpty()) {
+                    selectedSupplierId = product.defaultSupplierId;
+                }
             }
         });
     }
@@ -162,9 +184,18 @@ public class AddProductActivity extends BasicActivity {
 
             ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line, names);
             binding.actStore.setAdapter(adapter);
-            if (!stores.isEmpty() && selectedStoreId == null) {
-                selectedStoreId = stores.get(0).id;
-                binding.actStore.setText(stores.get(0).name, false);
+            if (!stores.isEmpty()) {
+                if (selectedStoreId == null) {
+                    selectedStoreId = stores.get(0).id;
+                    binding.actStore.setText(stores.get(0).name, false);
+                } else {
+                    for (Store s : stores) {
+                        if (selectedStoreId.equals(s.id)) {
+                            binding.actStore.setText(s.name, false);
+                            break;
+                        }
+                    }
+                }
             }
             binding.actStore.setOnItemClickListener((parent, v, pos, id) -> selectedStoreId = stores.get(pos).id);
         });
@@ -176,6 +207,14 @@ public class AddProductActivity extends BasicActivity {
 
             ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line, names);
             binding.actSupplier.setAdapter(adapter);
+            if (selectedSupplierId != null) {
+                for (Partner p : suppliers) {
+                    if (selectedSupplierId.equals(p.id)) {
+                        binding.actSupplier.setText(p.name, false);
+                        break;
+                    }
+                }
+            }
             binding.actSupplier.setOnItemClickListener((parent, v, pos, id) -> selectedSupplierId = suppliers.get(pos).id);
         });
     }

@@ -287,10 +287,10 @@ public class AccountingEngine {
         double tax = round2(Math.max(0.0, header.taxAmount));
         double netAmount = round2(subTotal - discount + tax);
 
-        // للعميل النقدي بدون شريك مسجل، يُعتبر السداد مساوياً لصافي الفاتورة للحفاظ على التوازن
+        // للعميل النقدي بدون شريك مسجل، يُعتبر السداد مساوياً لصافي الفاتورة دائماً للحفاظ على التوازن
         boolean hasPartner = header.partnerId != null && !header.partnerId.trim().isEmpty();
         double effectivePaidLocal = round2(Math.max(0.0, paidAmountLocal));
-        if (!hasPartner && effectivePaidLocal <= 0.0) {
+        if (!hasPartner) {
             effectivePaidLocal = netAmount;
         }
 
@@ -457,7 +457,7 @@ public class AccountingEngine {
 
         boolean hasSupplier = header.partnerId != null && !header.partnerId.trim().isEmpty();
         double effectivePaidLocal = round2(Math.max(0.0, paidAmountLocal));
-        if (!hasSupplier && effectivePaidLocal <= 0.0) {
+        if (!hasSupplier) {
             effectivePaidLocal = netAmount;
         }
 
@@ -638,7 +638,7 @@ public class AccountingEngine {
         if (isCashRefund || !hasPartner) {
             String cashAccId = resolveBoxAccountIdSync(resolvedBoxId);
             lines.add(new JournalEntryLine(cashAccId, header.partnerId, desc, 0.0, grandNet));
-            if (resolvedBoxId != null) boxDao.updateBoxBalance(resolvedBoxId, -grandNet);
+            if (resolvedBoxId != null) boxDao.updateBoxBalance(resolvedBoxId, -round2(grandNet / resolveBoxRateSync(resolvedBoxId)));
         } else {
             String custAccId = resolvePartnerAccountIdSync(header.partnerId, AccountConstants.CODE_CUSTOMERS);
             lines.add(new JournalEntryLine(custAccId, header.partnerId, desc, 0.0, grandNet));
@@ -735,7 +735,7 @@ public class AccountingEngine {
         if (isCashRefund || !hasSupplier) {
             String cashAccId = resolveBoxAccountIdSync(resolvedBoxId);
             lines.add(new JournalEntryLine(cashAccId, header.partnerId, desc, grandNet, 0.0));
-            if (resolvedBoxId != null) boxDao.updateBoxBalance(resolvedBoxId, grandNet);
+            if (resolvedBoxId != null) boxDao.updateBoxBalance(resolvedBoxId, round2(grandNet / resolveBoxRateSync(resolvedBoxId)));
         } else {
             String supAccId = resolvePartnerAccountIdSync(header.partnerId, AccountConstants.CODE_SUPPLIERS);
             lines.add(new JournalEntryLine(supAccId, header.partnerId, desc, grandNet, 0.0));
@@ -1302,6 +1302,16 @@ public class AccountingEngine {
         if (candidateUserId == null || candidateUserId.trim().isEmpty()) return null;
         User u = userDao.getUserByIdSync(candidateUserId);
         return u != null ? u.id : null;
+    }
+
+    private double resolveBoxRateSync(@Nullable String boxId) {
+        if (boxId == null || boxId.trim().isEmpty()) return 1.0;
+        Box box = boxDao.getBoxByIdSync(boxId);
+        if (box != null && box.currencyId != null) {
+            Currency c = db.currencyDao().getCurrencyByIdSync(box.currencyId);
+            if (c != null && c.exchangeRate > 0.0) return c.exchangeRate;
+        }
+        return 1.0;
     }
 
     private double round2(double val) {

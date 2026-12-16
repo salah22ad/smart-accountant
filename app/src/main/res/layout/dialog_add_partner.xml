@@ -28,8 +28,8 @@
             android:layout_height="wrap_content"
             android:layout_marginBottom="16dp"
             android:hint="@string/partner_type"
-            style="@style/Widget.MaterialComponents.TextInputLayout.FilledBox.ExposedDropdownMenu"
-            app:boxBackgroundColor="@android:color/white">
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+            app:boxBackgroundColor="@color/input_fill_soft">
 
             <AutoCompleteTextView
                 android:id="@+id/act_partner_type"
@@ -46,7 +46,7 @@
             android:layout_height="wrap_content"
             android:layout_marginBottom="16dp"
             android:hint="@string/personal_name"
-            app:boxBackgroundColor="@android:color/white"
+            app:boxBackgroundColor="@color/input_fill_soft"
             app:startIconDrawable="@drawable/ic_person">
 
             <com.google.android.material.textfield.TextInputEditText
@@ -64,7 +64,7 @@
             android:layout_height="wrap_content"
             android:layout_marginBottom="16dp"
             android:hint="@string/business_name"
-            app:boxBackgroundColor="@android:color/white"
+            app:boxBackgroundColor="@color/input_fill_soft"
             app:startIconDrawable="@drawable/ic_business">
 
             <com.google.android.material.textfield.TextInputEditText
@@ -82,7 +82,7 @@
             android:layout_height="wrap_content"
             android:layout_marginBottom="16dp"
             android:hint="@string/phone_number"
-            app:boxBackgroundColor="@android:color/white"
+            app:boxBackgroundColor="@color/input_fill_soft"
             app:startIconDrawable="@drawable/ic_phone">
 
             <com.google.android.material.textfield.TextInputEditText
@@ -100,7 +100,7 @@
             android:layout_height="wrap_content"
             android:layout_marginBottom="16dp"
             android:hint="@string/address"
-            app:boxBackgroundColor="@android:color/white"
+            app:boxBackgroundColor="@color/input_fill_soft"
             app:startIconDrawable="@drawable/ic_location_on">
 
             <com.google.android.material.textfield.TextInputEditText
@@ -118,7 +118,7 @@
             android:layout_height="wrap_content"
             android:layout_marginBottom="16dp"
             android:hint="@string/tax_number"
-            app:boxBackgroundColor="@android:color/white"
+            app:boxBackgroundColor="@color/input_fill_soft"
             app:startIconDrawable="@drawable/ic_receipt">
 
             <com.google.android.material.textfield.TextInputEditText
@@ -136,7 +136,7 @@
             android:layout_height="wrap_content"
             android:layout_marginBottom="16dp"
             android:hint="@string/bank_account"
-            app:boxBackgroundColor="@android:color/white"
+            app:boxBackgroundColor="@color/input_fill_soft"
             app:startIconDrawable="@drawable/ic_account_balance">
 
             <com.google.android.material.textfield.TextInputEditText
@@ -154,7 +154,7 @@
             android:layout_height="wrap_content"
             android:layout_marginBottom="24dp"
             android:hint="@string/credit_limit"
-            app:boxBackgroundColor="@android:color/white"
+            app:boxBackgroundColor="@color/input_fill_soft"
             app:startIconDrawable="@drawable/ic_credit_card">
 
             <com.google.android.material.textfield.TextInputEditText
@@ -179,7 +179,7 @@
                 android:layout_weight="1"
                 android:layout_marginEnd="8dp"
                 android:text="@string/cancel"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                style="@style/Widget.Material3.Button.OutlinedButton"
                 app:cornerRadius="12dp" />
 
             <com.google.android.material.button.MaterialButton

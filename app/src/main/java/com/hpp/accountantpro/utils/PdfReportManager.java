@@ -182,19 +182,30 @@ public class PdfReportManager {
         }
     }
 
+    private void showToastOnMain(String message, int duration) {
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(() ->
+                Toast.makeText(context.getApplicationContext(), message, duration).show());
+    }
+
     private void savePdf(PdfDocument document, String title) {
         try {
-            File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS), "AccountantPro/Reports");
+            File baseDir = context.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS);
+            if (baseDir == null) baseDir = context.getCacheDir();
+            File dir = new File(baseDir, "Reports");
             if (!dir.exists()) dir.mkdirs();
-            
-            File file = new File(dir, title + "_" + System.currentTimeMillis() + ".pdf");
-            document.writeTo(new FileOutputStream(file));
+
+            String safeTitle = (title != null ? title.replaceAll("[^A-Za-z0-9\u0600-\u06FF_-]", "_") : "Report");
+            File file = new File(dir, safeTitle + "_" + System.currentTimeMillis() + ".pdf");
+            try (FileOutputStream fos = new FileOutputStream(file)) {
+                document.writeTo(fos);
+            }
             document.close();
-            
-            Toast.makeText(context, context.getString(R.string.msg_report_saved, file.getName()), Toast.LENGTH_LONG).show();
+
+            showToastOnMain(context.getString(R.string.msg_report_saved, file.getName()), Toast.LENGTH_LONG);
         } catch (Exception e) {
+            try { document.close(); } catch (Exception ignored) {}
             e.printStackTrace();
-            Toast.makeText(context, context.getString(R.string.err_save_failed, e.getMessage()), Toast.LENGTH_SHORT).show();
+            showToastOnMain(context.getString(R.string.err_save_failed, e.getMessage()), Toast.LENGTH_SHORT);
         }
     }
     public void printInvoice(InvoiceHeader header, List<InvoiceDetailItem> details, User user) {
@@ -381,12 +392,12 @@ public class PdfReportManager {
             document.writeTo(fos);
             fos.close();
             document.close();
-            Toast.makeText(context, context.getString(R.string.msg_statement_exported, file.getName()), Toast.LENGTH_LONG).show();
+            showToastOnMain(context.getString(R.string.msg_statement_exported, file.getName()), Toast.LENGTH_LONG);
             return file;
         } catch (Exception e) {
             document.close();
             e.printStackTrace();
-            Toast.makeText(context, context.getString(R.string.err_save_failed, e.getMessage()), Toast.LENGTH_SHORT).show();
+            showToastOnMain(context.getString(R.string.err_save_failed, e.getMessage()), Toast.LENGTH_SHORT);
             return null;
         }
     }
@@ -476,12 +487,12 @@ public class PdfReportManager {
             document.writeTo(fos);
             fos.close();
             document.close();
-            Toast.makeText(context, context.getString(R.string.msg_report_saved, file.getName()), Toast.LENGTH_LONG).show();
+            showToastOnMain(context.getString(R.string.msg_report_saved, file.getName()), Toast.LENGTH_LONG);
             return file;
         } catch (Exception e) {
             document.close();
             e.printStackTrace();
-            Toast.makeText(context, context.getString(R.string.err_save_failed, e.getMessage()), Toast.LENGTH_SHORT).show();
+            showToastOnMain(context.getString(R.string.err_save_failed, e.getMessage()), Toast.LENGTH_SHORT);
             return null;
         }
     }

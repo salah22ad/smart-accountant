@@ -405,14 +405,18 @@
 
             <!-- زر الاشتراك -->
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_subscribe_pro"
+                android:id="@+id/btnSubscribe"
                 android:layout_width="match_parent"
-                android:layout_height="56dp"
+                android:layout_height="54dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:paddingVertical="0dp"
                 android:text="@string/subscribe_now"
+                android:textColor="@android:color/white"
                 android:textSize="16sp"
                 android:textStyle="bold"
-                app:cornerRadius="12dp"
-                app:backgroundTint="@color/accent_color" />
+                app:cornerRadius="16dp"
+                app:backgroundTint="@color/primary_color" />
 
             <!-- معلومات إضافية -->
             <TextView
@@ -424,17 +428,7 @@
                 android:layout_marginTop="16dp"
                 android:gravity="center"
                 android:layout_gravity="center_horizontal" />
-            <Button
-                android:id="@+id/btnSubscribe"
-                android:layout_width="match_parent"
-                android:layout_height="60dp"
-                android:text="@string/subscribe_now"
-                android:textSize="18sp"
-                android:backgroundTint="#FFD700"
-                android:textColor="#000"
-                android:textStyle="bold"
-                android:layout_marginTop="24dp"/>
-        </LinearLayout>
+</LinearLayout>
 
     </ScrollView>
 
