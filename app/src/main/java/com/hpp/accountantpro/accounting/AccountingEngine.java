@@ -96,6 +96,8 @@ public class AccountingEngine {
             case "RECEIPT": return "RV";
             case "PAYMENT": return "PV";
             case "TRANSFER": return "TRF";
+            case "SHIFT_CLOSE": return "SHF";
+            case "STOCK_AUDIT": return "ADJ";
             case "JOURNAL": return "JE";
             default: return "DOC";
         }
@@ -925,6 +927,125 @@ public class AccountingEngine {
         long now = System.currentTimeMillis();
         recordStockMovementSync(productId, storeId, "OPENING", quantity, 0.0, unitCost,
                 quantity, "OPENING", productId, appContext.getString(R.string.stock_move_opening), userId, now);
+    }
+
+    // =========================================================================
+    // 9. إغلاق الوردية ومطابقة الصندوق (Z-Report + تسوية العجز/الزيادة)
+    // =========================================================================
+
+    public static class ShiftCloseResult {
+        public String closingNumber;
+        public double expectedBalance;
+        public double actualCounted;
+        public double variance;
+        public boolean adjustmentPosted;
+    }
+
+    public ShiftCloseResult postShiftClosingSync(@NonNull String boxId,
+                                                 double expectedBalance,
+                                                 double actualCounted,
+                                                 boolean postAdjustmentEntry,
+                                                 @Nullable String notes,
+                                                 @Nullable String userId,
+                                                 @Nullable String userName) {
+        Box box = boxDao.getBoxByIdSync(boxId);
+        if (box == null) {
+            throw new IllegalStateException(appContext.getString(R.string.err_select_box));
+        }
+
+        long now = System.currentTimeMillis();
+        String closingNumber = nextDocumentNumberSync("SHIFT_CLOSE", now);
+        String validUserId = resolveValidUserIdSync(userId);
+        double cleanExpected = round2(expectedBalance);
+        double cleanActual = round2(actualCounted);
+        double variance = round2(cleanActual - cleanExpected);
+
+        double boxRate = 1.0;
+        if (box.currencyId != null) {
+            Currency c = db.currencyDao().getCurrencyByIdSync(box.currencyId);
+            if (c != null && c.exchangeRate > 0) boxRate = c.exchangeRate;
+        }
+        double localVarianceAbs = round2(Math.abs(variance) * boxRate);
+        boolean adjustmentPosted = false;
+
+        if (postAdjustmentEntry && Math.abs(variance) >= 0.01 && localVarianceAbs >= 0.01) {
+            boxDao.updateBoxBalance(boxId, variance);
+            String boxAccId = resolveBoxAccountIdSync(boxId);
+            String desc = appContext.getString(
+                    variance < 0 ? R.string.journal_desc_shift_shortage : R.string.journal_desc_shift_surplus,
+                    closingNumber, box.name);
+            if (notes != null && !notes.trim().isEmpty()) {
+                desc = desc + " - " + notes.trim();
+            }
+
+            List<JournalEntryLine> lines = new ArrayList<>();
+            if (variance < 0) {
+                String shortageAccId = ensureSystemLeafAccountSync(
+                        AccountConstants.CODE_CASH_SHORTAGE,
+                        appContext.getString(R.string.acc_cash_shortage),
+                        "52", AccountConstants.CODE_EXPENSES,
+                        com.hpp.accountantpro.data.enums.AccountType.EXPENSE.name(),
+                        AccountNature.DEBIT.name());
+                lines.add(new JournalEntryLine(shortageAccId, null, desc, localVarianceAbs, 0.0));
+                lines.add(new JournalEntryLine(boxAccId, null, desc, 0.0, localVarianceAbs));
+            } else {
+                String surplusAccId = ensureSystemLeafAccountSync(
+                        AccountConstants.CODE_CASH_SURPLUS,
+                        appContext.getString(R.string.acc_cash_surplus),
+                        "42", AccountConstants.CODE_REVENUE,
+                        com.hpp.accountantpro.data.enums.AccountType.REVENUE.name(),
+                        AccountNature.CREDIT.name());
+                lines.add(new JournalEntryLine(boxAccId, null, desc, localVarianceAbs, 0.0));
+                lines.add(new JournalEntryLine(surplusAccId, null, desc, 0.0, localVarianceAbs));
+            }
+
+            JournalEntry entry = new JournalEntry();
+            entry.entryNumber = closingNumber;
+            entry.entryDate = now;
+            entry.referenceType = "SHIFT_CLOSE";
+            entry.referenceId = boxId;
+            entry.description = desc;
+            entry.userId = validUserId;
+            postJournalEntrySync(entry, lines);
+            adjustmentPosted = true;
+        }
+
+        String auditSummary = closingNumber + " | " + box.name
+                + " | Exp=" + cleanExpected + " | Act=" + cleanActual
+                + " | Var=" + variance + (adjustmentPosted ? " [ADJ]" : "");
+        if (notes != null && !notes.trim().isEmpty()) {
+            auditSummary += " | " + notes.trim();
+        }
+        logAuditSync(validUserId, userName, "SHIFT_CLOSE", auditSummary);
+
+        ShiftCloseResult res = new ShiftCloseResult();
+        res.closingNumber = closingNumber;
+        res.expectedBalance = cleanExpected;
+        res.actualCounted = cleanActual;
+        res.variance = variance;
+        res.adjustmentPosted = adjustmentPosted;
+        return res;
+    }
+
+    protected String ensureSystemLeafAccountSync(@NonNull String code,
+                                                 @NonNull String name,
+                                                 @Nullable String preferredParentCode,
+                                                 @NonNull String fallbackRootCode,
+                                                 @NonNull String accountType,
+                                                 @NonNull String accountNature) {
+        Account existing = accountDao.getAccountByCodeSync(code);
+        if (existing != null) return existing.id;
+
+        Account parent = preferredParentCode != null ? accountDao.getAccountByCodeSync(preferredParentCode) : null;
+        if (parent == null) {
+            parent = accountDao.getAccountByCodeSync(fallbackRootCode);
+        }
+        String parentId = parent != null ? parent.id : null;
+        int level = parent != null ? (parent.level + 1) : 2;
+
+        Account created = new Account(name, code, accountType, accountNature, level, true, parentId);
+        accountDao.insert(created);
+        return created.id;
     }
 
     // =========================================================================

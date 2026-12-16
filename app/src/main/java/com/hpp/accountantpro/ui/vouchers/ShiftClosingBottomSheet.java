@@ -1,0 +1,410 @@
+package com.hpp.accountantpro.ui.vouchers;
+
+import android.content.Intent;
+import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.view.View;
+import android.widget.ArrayAdapter;
+import android.widget.AutoCompleteTextView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
+
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.materialswitch.MaterialSwitch;
+import com.google.android.material.textfield.TextInputEditText;
+import com.hpp.accountantpro.R;
+import com.hpp.accountantpro.accounting.AccountingEngine;
+import com.hpp.accountantpro.data.AppDatabase;
+import com.hpp.accountantpro.data.dao.DashboardDao;
+import com.hpp.accountantpro.data.dao.ReportsDao;
+import com.hpp.accountantpro.data.entities.Box;
+import com.hpp.accountantpro.data.entities.User;
+import com.hpp.accountantpro.ui.base.ExpressiveBottomSheetDialogFragment;
+import com.hpp.accountantpro.utils.PdfReportManager;
+import com.hpp.accountantpro.utils.PrefsManager;
+import com.hpp.accountantpro.utils.SessionManager;
+import com.hpp.accountantpro.utils.ShiftClosingHelper;
+import com.hpp.accountantpro.utils.ThermalPrinterManager;
+import com.hpp.accountantpro.utils.UIHelper;
+
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.Executors;
+
+/**
+ * شيت إغلاق الوردية ومطابقة الصندوق اليومي (Z-Report — Sheet-First).
+ * يعرض ملخص حركة الوردية (مبيعات نقدية/آجلة، مرتجعات، مشتريات، قبض وصرف)،
+ * يقارن الرصيد الدفتري بالنقد الفعلي المعدود مع خيار ترحيل قيد تسوية العجز/الزيادة،
+ * ويتيح طباعة تقرير Z-Report حرارياً أو PDF أو مشاركته مباشرة.
+ */
+public class ShiftClosingBottomSheet extends ExpressiveBottomSheetDialogFragment {
+
+    public interface OnShiftClosedListener {
+        void onShiftClosed();
+    }
+
+    private OnShiftClosedListener listener;
+    private AppDatabase db;
+    private PrefsManager prefs;
+    private User currentUser;
+
+    private AutoCompleteTextView actShiftBox;
+    private TextView tvShiftPeriod, tvShiftSalesTotal, tvShiftSalesBreakdown;
+    private TextView tvShiftReturnsTotal, tvShiftPurchasesTotal, tvShiftReceipts, tvShiftPayments;
+    private TextView tvExpectedBookCash, tvVarianceStatus, tvVarianceAmount;
+    private MaterialCardView cardVarianceBanner;
+    private TextInputEditText etActualCountedCash, etShiftNotes;
+    private MaterialSwitch switchPostVarianceAdjustment;
+    private MaterialButton btnMatchExpected, btnConfirmCloseShift, btnPrintZReport, btnShareZReport;
+
+    private List<Box> boxesCache = new ArrayList<>();
+    private Box selectedBox;
+
+    private long shiftStartMillis;
+    private long shiftEndMillis;
+    private int salesCount;
+    private double totalSales, cashSales, creditSales;
+    private int returnsCount;
+    private double salesReturns, purchasesTotal, receiptsTotal, paymentsTotal;
+    private double expectedBookBalance;
+    private String lastClosingRef = "";
+    private boolean shiftAlreadyClosed = false;
+
+    public static ShiftClosingBottomSheet newInstance() {
+        return new ShiftClosingBottomSheet();
+    }
+
+    public void setOnShiftClosedListener(@Nullable OnShiftClosedListener listener) {
+        this.listener = listener;
+    }
+
+    @Override
+    protected int getContentLayoutRes() {
+        return R.layout.sheet_shift_closing;
+    }
+
+    @Override
+    protected void onSheetViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        db = AppDatabase.getDatabase(requireContext());
+        prefs = PrefsManager.getInstance(requireContext());
+        currentUser = SessionManager.getInstance(requireContext()).getCurrentUser();
+
+        actShiftBox = view.findViewById(R.id.actShiftBox);
+        tvShiftPeriod = view.findViewById(R.id.tvShiftPeriod);
+        tvShiftSalesTotal = view.findViewById(R.id.tvShiftSalesTotal);
+        tvShiftSalesBreakdown = view.findViewById(R.id.tvShiftSalesBreakdown);
+        tvShiftReturnsTotal = view.findViewById(R.id.tvShiftReturnsTotal);
+        tvShiftPurchasesTotal = view.findViewById(R.id.tvShiftPurchasesTotal);
+        tvShiftReceipts = view.findViewById(R.id.tvShiftReceipts);
+        tvShiftPayments = view.findViewById(R.id.tvShiftPayments);
+        tvExpectedBookCash = view.findViewById(R.id.tvExpectedBookCash);
+        tvVarianceStatus = view.findViewById(R.id.tvVarianceStatus);
+        tvVarianceAmount = view.findViewById(R.id.tvVarianceAmount);
+        cardVarianceBanner = view.findViewById(R.id.cardVarianceBanner);
+        etActualCountedCash = view.findViewById(R.id.etActualCountedCash);
+        etShiftNotes = view.findViewById(R.id.etShiftNotes);
+        switchPostVarianceAdjustment = view.findViewById(R.id.switchPostVarianceAdjustment);
+        btnMatchExpected = view.findViewById(R.id.btnMatchExpected);
+        btnConfirmCloseShift = view.findViewById(R.id.btnConfirmCloseShift);
+        btnPrintZReport = view.findViewById(R.id.btnPrintZReport);
+        btnShareZReport = view.findViewById(R.id.btnShareZReport);
+
+        view.findViewById(R.id.btnCloseShiftSheet).setOnClickListener(v -> dismiss());
+
+        btnMatchExpected.setOnClickListener(v -> {
+            etActualCountedCash.setText(String.format(Locale.US, "%.2f", expectedBookBalance));
+            recalculateVariance();
+        });
+
+        etActualCountedCash.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) { recalculateVariance(); }
+            @Override public void afterTextChanged(Editable s) {}
+        });
+
+        btnConfirmCloseShift.setOnClickListener(v -> executeShiftClosing());
+        btnPrintZReport.setOnClickListener(v -> printZReport());
+        btnShareZReport.setOnClickListener(v -> shareZReport());
+
+        loadShiftData();
+    }
+
+    private void loadShiftData() {
+        shiftEndMillis = System.currentTimeMillis();
+        Calendar todayStart = Calendar.getInstance();
+        todayStart.set(Calendar.HOUR_OF_DAY, 0);
+        todayStart.set(Calendar.MINUTE, 0);
+        todayStart.set(Calendar.SECOND, 0);
+        todayStart.set(Calendar.MILLISECOND, 0);
+        long lastClose = prefs.getLong(PrefsManager.KEY_LAST_SHIFT_CLOSE_TIME, 0L);
+        shiftStartMillis = (lastClose > todayStart.getTimeInMillis() && lastClose < shiftEndMillis)
+                ? lastClose : todayStart.getTimeInMillis();
+
+        SimpleDateFormat timeFmt = new SimpleDateFormat("HH:mm", Locale.US);
+        tvShiftPeriod.setText(getString(R.string.shift_period_fmt,
+                timeFmt.format(new Date(shiftStartMillis)),
+                timeFmt.format(new Date(shiftEndMillis))));
+
+        Executors.newSingleThreadExecutor().execute(() -> {
+            DashboardDao dDao = db.dashboardDao();
+            List<Box> boxes = db.boxDao().getAllBoxesSync();
+            int sCount = dDao.getInvoiceCountSync(shiftStartMillis, shiftEndMillis);
+            double sTotal = dDao.getSalesTotalSync(shiftStartMillis, shiftEndMillis);
+            double sCash = dDao.getShiftSalesCashSync(shiftStartMillis, shiftEndMillis);
+            double sCredit = dDao.getShiftSalesCreditSync(shiftStartMillis, shiftEndMillis);
+            int rCount = dDao.getShiftReturnCountSync(shiftStartMillis, shiftEndMillis);
+            double sRet = dDao.getShiftSalesReturnsSync(shiftStartMillis, shiftEndMillis);
+            double pur = dDao.getShiftPurchasesSync(shiftStartMillis, shiftEndMillis);
+            double rec = dDao.getShiftReceiptsSync(shiftStartMillis, shiftEndMillis);
+            double pay = dDao.getShiftPaymentsSync(shiftStartMillis, shiftEndMillis);
+
+            if (!isAdded()) return;
+            requireActivity().runOnUiThread(() -> {
+                if (!isAdded()) return;
+                boxesCache = boxes != null ? boxes : new ArrayList<>();
+                salesCount = sCount;
+                totalSales = sTotal;
+                cashSales = sCash;
+                creditSales = sCredit;
+                returnsCount = rCount;
+                salesReturns = sRet;
+                purchasesTotal = pur;
+                receiptsTotal = rec;
+                paymentsTotal = pay;
+
+                tvShiftSalesTotal.setText(UIHelper.formatCurrency(totalSales, prefs));
+                tvShiftSalesBreakdown.setText(getString(R.string.shift_sales_breakdown_fmt,
+                        salesCount,
+                        UIHelper.formatCurrency(cashSales, prefs),
+                        UIHelper.formatCurrency(creditSales, prefs)));
+                tvShiftReturnsTotal.setText(UIHelper.formatCurrency(salesReturns, prefs));
+                tvShiftPurchasesTotal.setText(getString(R.string.shift_purchases_fmt,
+                        UIHelper.formatCurrency(purchasesTotal, prefs)));
+                tvShiftReceipts.setText(UIHelper.formatCurrency(receiptsTotal, prefs));
+                tvShiftPayments.setText(UIHelper.formatCurrency(paymentsTotal, prefs));
+
+                bindBoxesDropdown();
+            });
+        });
+    }
+
+    private void bindBoxesDropdown() {
+        List<String> labels = new ArrayList<>();
+        String defaultBoxId = prefs.getString(PrefsManager.KEY_DEFAULT_BOX_ID, "");
+        int defaultIdx = 0;
+        for (int i = 0; i < boxesCache.size(); i++) {
+            Box b = boxesCache.get(i);
+            labels.add(b.name + " (" + UIHelper.formatCurrency(b.balance, prefs) + ")");
+            if (b.id.equals(defaultBoxId)) defaultIdx = i;
+        }
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(requireContext(),
+                android.R.layout.simple_dropdown_item_1line, labels);
+        actShiftBox.setAdapter(adapter);
+        actShiftBox.setOnItemClickListener((parent, v, pos, id) -> {
+            if (pos >= 0 && pos < boxesCache.size()) {
+                selectBox(boxesCache.get(pos));
+            }
+        });
+        if (!boxesCache.isEmpty()) {
+            actShiftBox.setText(labels.get(defaultIdx), false);
+            selectBox(boxesCache.get(defaultIdx));
+        }
+    }
+
+    private void selectBox(@NonNull Box box) {
+        selectedBox = box;
+        expectedBookBalance = box.balance;
+        tvExpectedBookCash.setText(UIHelper.formatCurrency(expectedBookBalance, prefs));
+        etActualCountedCash.setText(String.format(Locale.US, "%.2f", expectedBookBalance));
+        recalculateVariance();
+    }
+
+    private double parseActualCash() {
+        String raw = etActualCountedCash.getText() != null ? etActualCountedCash.getText().toString().trim() : "";
+        if (raw.isEmpty()) return expectedBookBalance;
+        try {
+            return Double.parseDouble(raw.replace(",", ""));
+        } catch (NumberFormatException e) {
+            return expectedBookBalance;
+        }
+    }
+
+    private void recalculateVariance() {
+        double actual = parseActualCash();
+        double variance = ShiftClosingHelper.calculateVariance(expectedBookBalance, actual);
+        int status = ShiftClosingHelper.classifyVariance(variance);
+
+        String formatted = (variance > 0 ? "+" : "") + UIHelper.formatCurrency(variance, prefs);
+        tvVarianceAmount.setText(formatted);
+
+        if (status == ShiftClosingHelper.STATUS_MATCHED) {
+            cardVarianceBanner.setCardBackgroundColor(ContextCompat.getColor(requireContext(), R.color.pastel_emerald_bg));
+            int c = ContextCompat.getColor(requireContext(), R.color.primary_color);
+            tvVarianceStatus.setText(R.string.shift_status_matched);
+            tvVarianceStatus.setTextColor(c);
+            tvVarianceAmount.setTextColor(c);
+            switchPostVarianceAdjustment.setVisibility(View.GONE);
+        } else if (status == ShiftClosingHelper.STATUS_SHORTAGE) {
+            cardVarianceBanner.setCardBackgroundColor(ContextCompat.getColor(requireContext(), R.color.pastel_rose_bg));
+            int c = ContextCompat.getColor(requireContext(), R.color.error_color);
+            tvVarianceStatus.setText(R.string.shift_status_shortage);
+            tvVarianceStatus.setTextColor(c);
+            tvVarianceAmount.setTextColor(c);
+            switchPostVarianceAdjustment.setVisibility(View.VISIBLE);
+        } else {
+            cardVarianceBanner.setCardBackgroundColor(ContextCompat.getColor(requireContext(), R.color.pastel_amber_bg));
+            int c = ContextCompat.getColor(requireContext(), R.color.icon_purchases);
+            tvVarianceStatus.setText(R.string.shift_status_surplus);
+            tvVarianceStatus.setTextColor(c);
+            tvVarianceAmount.setTextColor(c);
+            switchPostVarianceAdjustment.setVisibility(View.VISIBLE);
+        }
+    }
+
+    private void executeShiftClosing() {
+        if (currentUser != null && !currentUser.canCloseShift && !currentUser.isSuperAdmin) {
+            Toast.makeText(requireContext(), R.string.err_no_close_shift_permission, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (selectedBox == null) {
+            Toast.makeText(requireContext(), R.string.err_select_box, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (shiftAlreadyClosed) {
+            Toast.makeText(requireContext(), R.string.msg_shift_already_closed, Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        double actual = parseActualCash();
+        boolean postAdj = switchPostVarianceAdjustment.getVisibility() == View.VISIBLE
+                && switchPostVarianceAdjustment.isChecked();
+        String notes = etShiftNotes.getText() != null ? etShiftNotes.getText().toString().trim() : "";
+        String uid = currentUser != null ? currentUser.id : null;
+        String uName = currentUser != null
+                ? (currentUser.fullName != null && !currentUser.fullName.isEmpty() ? currentUser.fullName : currentUser.username)
+                : "Admin";
+
+        btnConfirmCloseShift.setEnabled(false);
+        Executors.newSingleThreadExecutor().execute(() -> {
+            try {
+                AccountingEngine engine = new AccountingEngine(requireContext(), db);
+                AccountingEngine.ShiftCloseResult res = db.runInTransaction(() ->
+                        engine.postShiftClosingSync(selectedBox.id, expectedBookBalance, actual, postAdj, notes, uid, uName));
+                prefs.saveLong(PrefsManager.KEY_LAST_SHIFT_CLOSE_TIME, System.currentTimeMillis());
+
+                if (!isAdded()) return;
+                requireActivity().runOnUiThread(() -> {
+                    if (!isAdded()) return;
+                    shiftAlreadyClosed = true;
+                    lastClosingRef = res.closingNumber;
+                    btnConfirmCloseShift.setText(getString(R.string.msg_shift_closed_ref, res.closingNumber));
+                    Toast.makeText(requireContext(),
+                            getString(R.string.msg_shift_closed_success, res.closingNumber),
+                            Toast.LENGTH_LONG).show();
+                    if (listener != null) listener.onShiftClosed();
+                });
+            } catch (Exception e) {
+                if (!isAdded()) return;
+                requireActivity().runOnUiThread(() -> {
+                    if (!isAdded()) return;
+                    btnConfirmCloseShift.setEnabled(true);
+                    Toast.makeText(requireContext(), e.getMessage(), Toast.LENGTH_LONG).show();
+                });
+            }
+        });
+    }
+
+    private String buildReportBody() {
+        double actual = parseActualCash();
+        double variance = ShiftClosingHelper.calculateVariance(expectedBookBalance, actual);
+        int status = ShiftClosingHelper.classifyVariance(variance);
+        String statusLabel = getString(status == ShiftClosingHelper.STATUS_MATCHED
+                ? R.string.shift_status_matched
+                : (status == ShiftClosingHelper.STATUS_SHORTAGE ? R.string.shift_status_shortage : R.string.shift_status_surplus));
+        String shopName = prefs.getString(PrefsManager.KEY_SHOP_NAME_AR, getString(R.string.app_name));
+        String cashier = currentUser != null
+                ? (currentUser.fullName != null && !currentUser.fullName.isEmpty() ? currentUser.fullName : currentUser.username)
+                : "-";
+        String boxName = selectedBox != null ? selectedBox.name : "-";
+        String sym = prefs.getString(PrefsManager.KEY_CURRENCY_SYMBOL, getString(R.string.local_currency_symbol));
+        String notes = etShiftNotes.getText() != null ? etShiftNotes.getText().toString().trim() : "";
+        boolean isArabic = Locale.getDefault().getLanguage().startsWith("ar");
+
+        return ShiftClosingHelper.buildZReportText(
+                shopName, cashier, boxName, sym,
+                shiftStartMillis, shiftEndMillis,
+                salesCount, totalSales, cashSales, creditSales,
+                returnsCount, salesReturns, purchasesTotal, receiptsTotal, paymentsTotal,
+                expectedBookBalance, actual, variance, statusLabel, lastClosingRef, notes, isArabic);
+    }
+
+    private void printZReport() {
+        ThermalPrinterManager printer = new ThermalPrinterManager(requireContext());
+        if (printer.isThermalConfigured()) {
+            printer.printPlainText(getString(R.string.shift_closing_title), buildReportBody(),
+                    new ThermalPrinterManager.PrintCallback() {
+                        @Override
+                        public void onSuccess(String message) {
+                            if (isAdded()) requireActivity().runOnUiThread(() ->
+                                    Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show());
+                        }
+                        @Override
+                        public void onError(String error) {
+                            if (isAdded()) requireActivity().runOnUiThread(() -> {
+                                Toast.makeText(requireContext(), error, Toast.LENGTH_SHORT).show();
+                                exportZReportPdf();
+                            });
+                        }
+                    });
+        } else {
+            exportZReportPdf();
+        }
+    }
+
+    private void exportZReportPdf() {
+        double actual = parseActualCash();
+        double variance = ShiftClosingHelper.calculateVariance(expectedBookBalance, actual);
+        List<ReportsDao.ReportRow> rows = new ArrayList<>();
+        rows.add(makeRow(getString(R.string.shift_total_sales), salesCount, totalSales));
+        rows.add(makeRow(getString(R.string.shift_returns_purchases), returnsCount, salesReturns));
+        rows.add(makeRow(getString(R.string.shift_cash_receipts), 0, receiptsTotal));
+        rows.add(makeRow(getString(R.string.shift_cash_payments), 0, paymentsTotal));
+        rows.add(makeRow(getString(R.string.shift_expected_cash), 0, expectedBookBalance));
+        rows.add(makeRow(getString(R.string.shift_actual_counted_cash), 0, actual));
+        rows.add(makeRow(getString(R.string.shift_variance_label), 0, variance));
+
+        String[] headers = {
+                getString(R.string.label_item),
+                getString(R.string.quantity),
+                getString(R.string.amount)
+        };
+        new PdfReportManager(requireContext()).createReportPdf(
+                getString(R.string.shift_closing_title), headers, rows);
+    }
+
+    private ReportsDao.ReportRow makeRow(String name, double count, double total) {
+        ReportsDao.ReportRow r = new ReportsDao.ReportRow();
+        r.name = name;
+        r.count = count;
+        r.total = total;
+        return r;
+    }
+
+    private void shareZReport() {
+        Intent share = new Intent(Intent.ACTION_SEND);
+        share.setType("text/plain");
+        share.putExtra(Intent.EXTRA_SUBJECT, getString(R.string.shift_closing_title));
+        share.putExtra(Intent.EXTRA_TEXT, buildReportBody());
+        startActivity(Intent.createChooser(share, getString(R.string.btn_share_z_report)));
+    }
+}

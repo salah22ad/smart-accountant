@@ -92,6 +92,7 @@ public class PrefsManager {
     public static final String KEY_PENDING_NEW_USER_NAME = "pending_new_user_name";
     public static final String KEY_PENDING_NEW_USER_EMAIL = "pending_new_user_email";
     public static final String KEY_PENDING_NEW_USER_PROVIDER = "pending_new_user_provider";
+    public static final String KEY_LAST_SHIFT_CLOSE_TIME = "last_shift_close_time";
 
     public PrefsManager(Context context) {
         pref = context.getApplicationContext().getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);

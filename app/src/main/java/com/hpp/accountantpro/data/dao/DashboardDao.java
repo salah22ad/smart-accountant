@@ -76,6 +76,28 @@ public interface DashboardDao {
             "ORDER BY COALESCE(v.date, v.created_at) DESC LIMIT :limit")
     List<RecentVoucherRow> getRecentVouchersSync(int limit);
 
+    // استعلامات إغلاق الوردية ومطابقة الصندوق (Z-Report)
+    @Query("SELECT COALESCE(SUM(paid_amount), 0.0) FROM invoice_headers WHERE type = 'SALES' AND status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :start AND :end")
+    double getShiftSalesCashSync(long start, long end);
+
+    @Query("SELECT COALESCE(SUM(remaining_amount), 0.0) FROM invoice_headers WHERE type = 'SALES' AND status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :start AND :end")
+    double getShiftSalesCreditSync(long start, long end);
+
+    @Query("SELECT COALESCE(SUM(net_amount), 0.0) FROM invoice_headers WHERE type = 'SALES_RETURN' AND status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :start AND :end")
+    double getShiftSalesReturnsSync(long start, long end);
+
+    @Query("SELECT COUNT(*) FROM invoice_headers WHERE type = 'SALES_RETURN' AND status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :start AND :end")
+    int getShiftReturnCountSync(long start, long end);
+
+    @Query("SELECT COALESCE(SUM(net_amount), 0.0) FROM invoice_headers WHERE type = 'PURCHASE' AND status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :start AND :end")
+    double getShiftPurchasesSync(long start, long end);
+
+    @Query("SELECT COALESCE(SUM(amount), 0.0) FROM vouchers WHERE type = 'RECEIPT' AND is_deleted = 0 AND date BETWEEN :start AND :end")
+    double getShiftReceiptsSync(long start, long end);
+
+    @Query("SELECT COALESCE(SUM(amount), 0.0) FROM vouchers WHERE type = 'PAYMENT' AND is_deleted = 0 AND date BETWEEN :start AND :end")
+    double getShiftPaymentsSync(long start, long end);
+
     class ProfitLossData {
         public double revenue;
         public double cost;

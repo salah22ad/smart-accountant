@@ -25,4 +25,6 @@ public class AccountConstants {
     public static final String CODE_SALES_DISCOUNT = "4104";       // الخصم المسموح به
     public static final String CODE_COGS = "5101";                 // تكلفة البضاعة المباعة
     public static final String CODE_INVENTORY_ADJUSTMENTS = "5102";// فروق وتسويات الجرد
+    public static final String CODE_CASH_SHORTAGE = "5206";        // عجز الصندوق
+    public static final String CODE_CASH_SURPLUS = "4201";         // فائض الصندوق
 }

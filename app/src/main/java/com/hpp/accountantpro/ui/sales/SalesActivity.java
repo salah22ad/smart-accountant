@@ -254,6 +254,14 @@ public class SalesActivity extends BasicActivity {
         } else if (id == R.id.action_search) {
             showProductSearchDialog();
             return true;
+        } else if (id == R.id.action_shift_closing) {
+            if (viewModel.currentUser != null && !viewModel.currentUser.isSuperAdmin && !viewModel.currentUser.canCloseShift) {
+                Toast.makeText(this, R.string.err_no_close_shift_permission, Toast.LENGTH_SHORT).show();
+                return true;
+            }
+            com.hpp.accountantpro.ui.vouchers.ShiftClosingBottomSheet.newInstance()
+                    .show(getSupportFragmentManager(), "sheet_shift_closing");
+            return true;
         } else if (id == R.id.action_export_pdf) {
             exportPdf();
             return true;

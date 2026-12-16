@@ -72,6 +72,44 @@ public class ThermalPrinterManager {
         }
     }
 
+    public void printPlainText(String title, String body, PrintCallback callback) {
+        int paperSize = prefs.getInt(PrefsManager.KEY_PAPER_SIZE, 0);
+        int widthChars = (paperSize == 1) ? 32 : 48;
+        int printerType = prefs.getInt(PrefsManager.KEY_PRINTER_TYPE, 0);
+
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        try {
+            out.write(new byte[]{0x1B, 0x40});
+            out.write(new byte[]{0x1B, 0x61, 0x01});
+            String shopName = prefs.getString(PrefsManager.KEY_SHOP_NAME_AR, context.getString(R.string.app_name));
+            String div = repeatChar('-', widthChars);
+            StringBuilder sb = new StringBuilder();
+            sb.append(shopName).append("\n");
+            if (title != null && !title.trim().isEmpty()) {
+                sb.append(title.trim()).append("\n");
+            }
+            sb.append(div).append("\n");
+            if (body != null) {
+                sb.append(body).append("\n");
+            }
+            sb.append(div).append("\n\n\n");
+            out.write(sb.toString().getBytes(StandardCharsets.UTF_8));
+            out.write(new byte[]{0x1D, 0x56, 0x42, 0x00});
+        } catch (IOException ignored) {}
+
+        byte[] payload = out.toByteArray();
+        if (printerType == 1) {
+            String ip = prefs.getString(PrefsManager.KEY_LOCAL_SERVER_IP, "").trim();
+            if (ip.isEmpty()) {
+                if (callback != null) callback.onError(context.getString(R.string.err_printer_connection_failed, "IP"));
+                return;
+            }
+            sendTcpAsync(ip, 9100, payload, callback);
+        } else {
+            sendBluetoothAsync(payload, callback);
+        }
+    }
+
     private byte[] buildEscPosInvoiceBytes(InvoiceHeader header, List<InvoiceDetailItem> details, User user, int cols) {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         try {

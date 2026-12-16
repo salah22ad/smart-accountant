@@ -237,7 +237,7 @@ public class MainActivity extends BasicActivity {
             list.add(inventory);
         }
 
-        if (currentUser.canCreateReceipt || currentUser.canCreatePayment || currentUser.canAddExpense || currentUser.canTransferBoxes || currentUser.isSuperAdmin) {
+        if (currentUser.canCreateReceipt || currentUser.canCreatePayment || currentUser.canAddExpense || currentUser.canTransferBoxes || currentUser.canCloseShift || currentUser.isSuperAdmin) {
             NavMenuItem finance = new NavMenuItem(getString(R.string.menu_finance), R.drawable.ic_account_balance_wallet, R.color.icon_finance, R.color.pastel_rose_bg);
             if (currentUser.canCreateReceipt || currentUser.canCreatePayment || currentUser.isSuperAdmin) {
                 finance.children.add(new NavMenuItem(getString(R.string.menu_receipt_payment_voucher), "ACT_VOUCHER"));
@@ -247,6 +247,9 @@ public class MainActivity extends BasicActivity {
             }
             if (currentUser.canTransferBoxes || currentUser.isSuperAdmin) {
                 finance.children.add(new NavMenuItem(getString(R.string.menu_cash_transfer), "ACT_CASH_TRANSFER"));
+            }
+            if (currentUser.canCloseShift || currentUser.isSuperAdmin) {
+                finance.children.add(new NavMenuItem(getString(R.string.menu_shift_closing), "ACT_SHIFT_CLOSING"));
             }
             finance.children.add(new NavMenuItem(getString(R.string.menu_currencies_rates), "ACT_CURRENCIES"));
             finance.children.add(new NavMenuItem(getString(R.string.accounts_chart), "ACT_ACCOUNTS"));
@@ -294,6 +297,9 @@ public class MainActivity extends BasicActivity {
                 return;
             case "ACT_CASH_TRANSFER":
                 openCashTransferSheet();
+                return;
+            case "ACT_SHIFT_CLOSING":
+                openShiftClosingSheet();
                 return;
             case "ACT_CURRENCIES":
                 com.hpp.accountantpro.ui.settings.CurrencyManagerBottomSheet.newInstance()
@@ -671,6 +677,19 @@ public class MainActivity extends BasicActivity {
             if (viewModel != null) viewModel.refreshCurrentFilter();
         });
         sheet.show(getSupportFragmentManager(), "sheet_cash_transfer");
+    }
+
+    private void openShiftClosingSheet() {
+        if (currentUser != null && !currentUser.canCloseShift && !currentUser.isSuperAdmin) {
+            Toast.makeText(this, getString(R.string.err_no_close_shift_permission), Toast.LENGTH_SHORT).show();
+            return;
+        }
+        com.hpp.accountantpro.ui.vouchers.ShiftClosingBottomSheet sheet =
+                com.hpp.accountantpro.ui.vouchers.ShiftClosingBottomSheet.newInstance();
+        sheet.setOnShiftClosedListener(() -> {
+            if (viewModel != null) viewModel.refreshCurrentFilter();
+        });
+        sheet.show(getSupportFragmentManager(), "sheet_shift_closing");
     }
 
     private void setupFloatingBottomDock() {
