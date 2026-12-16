@@ -1093,4 +1093,39 @@
     <string name="err_return_cash_only_walkin">فواتير العميل النقدي تُرد نقداً عبر الصندوق فقط</string>
     <string name="msg_return_posted_fmt">تم ترحيل المرتجع %s وتحديث المخزون والأرصدة</string>
     <string name="menu_returns">مرتجعات الفواتير</string>
+
+    <!-- Phase B.3: Cash Transfer & Multi-Currency Manager -->
+    <string name="menu_cash_transfer">التحويل بين الصناديق</string>
+    <string name="menu_currencies_rates">العملات وأسعار الصرف</string>
+    <string name="currencies_settings_desc">إضافة العملات وتحديث أسعار الصرف اليومية مقابل العملة الأساسية</string>
+    <string name="cash_transfer_title">التحويل بين الصناديق والبنوك</string>
+    <string name="cash_transfer_subtitle">نقل النقدية بين الصناديق بقيد مزدوج متوازن وتحديث رصيد الصندوقين معاً</string>
+    <string name="transfer_from_box">من صندوق / بنك</string>
+    <string name="transfer_to_box">إلى صندوق / بنك</string>
+    <string name="btn_add_new_box">+ إضافة صندوق / بنك</string>
+    <string name="new_box_name_hint">اسم الصندوق أو البنك الجديد</string>
+    <string name="new_box_type_cash">صندوق نقدي (1101)</string>
+    <string name="new_box_type_bank">حساب بنكي (1102)</string>
+    <string name="btn_create_box_now">إنشاء الصندوق</string>
+    <string name="msg_box_created">تم إنشاء الصندوق وربطه بدليل الحسابات</string>
+    <string name="transfer_btn_execute">تنفيذ التحويل وتحديث الأرصدة</string>
+    <string name="err_same_box_transfer">يجب اختيار صندوق محوَّل إليه مختلف عن الصندوق المحوَّل منه</string>
+    <string name="err_need_two_boxes">أضف صندوقاً أو بنكاً ثانياً أولاً لتنفيذ التحويل</string>
+    <string name="err_no_transfer_permission">ليست لديك صلاحية التحويل بين الصناديق</string>
+    <string name="msg_transfer_posted_fmt">تم تنفيذ التحويل %s بنجاح</string>
+    <string name="journal_desc_box_transfer">تحويل نقدي %1$s (%2$s ← %3$s)</string>
+
+    <string name="currency_manager_title">العملات وأسعار الصرف</string>
+    <string name="currency_manager_subtitle">انقر على أي عملة لتعديل سعر صرفها أو أضف عملة جديدة</string>
+    <string name="currency_base_badge">أساسية</string>
+    <string name="currency_rate_preview_fmt">1 %1$s = %2$s %3$s</string>
+    <string name="currency_add_edit_title">إضافة / تعديل عملة</string>
+    <string name="currency_name_input_hint">اسم العملة (مثلاً: ريال سعودي)</string>
+    <string name="currency_code_input_hint">الرمز الدولي (مثلاً: SAR)</string>
+    <string name="currency_symbol_input_hint">الرمز المختصر (مثلاً: ر.س / $)</string>
+    <string name="currency_rate_input_hint">سعر الصرف مقابل العملة الأساسية</string>
+    <string name="btn_save_currency">حفظ العملة وسعر الصرف</string>
+    <string name="msg_currency_saved">تم حفظ العملة وتحديث سعر الصرف بنجاح</string>
+    <string name="err_invalid_exchange_rate">سعر الصرف يجب أن يكون أكبر من الصفر</string>
+    <string name="currency_base_rate_locked_hint">سعر صرف العملة الأساسية ثابت دائماً عند 1.0</string>
 </resources>

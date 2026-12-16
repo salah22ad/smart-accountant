@@ -1095,4 +1095,39 @@ Invoice</string>
     <string name="err_return_cash_only_walkin">Walk-in invoices can only be refunded in cash</string>
     <string name="msg_return_posted_fmt">Return %s posted and stock/balances updated</string>
     <string name="menu_returns">Invoice Returns</string>
+
+    <!-- Phase B.3: Cash Transfer & Multi-Currency Manager -->
+    <string name="menu_cash_transfer">Cashbox Transfer</string>
+    <string name="menu_currencies_rates">Currencies &amp; Exchange Rates</string>
+    <string name="currencies_settings_desc">Add currencies and update daily exchange rates vs base</string>
+    <string name="cash_transfer_title">Cashbox &amp; Bank Transfer</string>
+    <string name="cash_transfer_subtitle">Move cash between boxes/banks with balanced double-entry posting</string>
+    <string name="transfer_from_box">From Box / Bank</string>
+    <string name="transfer_to_box">To Box / Bank</string>
+    <string name="btn_add_new_box">+ Add Box / Bank</string>
+    <string name="new_box_name_hint">New box or bank name</string>
+    <string name="new_box_type_cash">Cashbox (1101)</string>
+    <string name="new_box_type_bank">Bank Account (1102)</string>
+    <string name="btn_create_box_now">Create Box</string>
+    <string name="msg_box_created">Box created and linked to Chart of Accounts</string>
+    <string name="transfer_btn_execute">Execute Transfer &amp; Update Boxes</string>
+    <string name="err_same_box_transfer">Source and destination boxes must be different</string>
+    <string name="err_need_two_boxes">Add a second box or bank first to transfer funds</string>
+    <string name="err_no_transfer_permission">You do not have permission to transfer between boxes</string>
+    <string name="msg_transfer_posted_fmt">Transfer %s completed successfully</string>
+    <string name="journal_desc_box_transfer">Cash transfer %1$s (%2$s → %3$s)</string>
+
+    <string name="currency_manager_title">Currencies &amp; Exchange Rates</string>
+    <string name="currency_manager_subtitle">Tap any currency to update its exchange rate, or add a new currency</string>
+    <string name="currency_base_badge">Base</string>
+    <string name="currency_rate_preview_fmt">1 %1$s = %2$s %3$s</string>
+    <string name="currency_add_edit_title">Add / Edit Currency</string>
+    <string name="currency_name_input_hint">Currency Name (e.g. Saudi Riyal)</string>
+    <string name="currency_code_input_hint">Code (e.g. SAR)</string>
+    <string name="currency_symbol_input_hint">Symbol (e.g. SAR / $)</string>
+    <string name="currency_rate_input_hint">Rate vs Base Currency</string>
+    <string name="btn_save_currency">Save Currency &amp; Rate</string>
+    <string name="msg_currency_saved">Currency saved successfully</string>
+    <string name="err_invalid_exchange_rate">Exchange rate must be greater than zero</string>
+    <string name="currency_base_rate_locked_hint">Base currency rate is always 1.0</string>
 </resources>

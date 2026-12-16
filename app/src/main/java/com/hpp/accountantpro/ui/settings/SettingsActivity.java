@@ -29,6 +29,11 @@ public class SettingsActivity extends BasicActivity {
                 R.string.personal_and_business_info, R.string.shop_info,
                 () -> startActivity(new Intent(this, ShopProfileActivity.class)));
 
+        setupCard(binding.btnCurrencies, R.drawable.ic_monetization_on, R.color.icon_sales,
+                R.string.menu_currencies_rates, R.string.currencies_settings_desc,
+                () -> CurrencyManagerBottomSheet.newInstance()
+                        .show(getSupportFragmentManager(), "sheet_currency_manager"));
+
         setupCard(binding.btnInvoiceSettings, R.drawable.ic_receipt, R.color.icon_sales,
                 R.string.invoice_settings, R.string.invoice_settings_desc,
                 () -> startActivity(new Intent(this, InvoiceSettingsActivity.class)));

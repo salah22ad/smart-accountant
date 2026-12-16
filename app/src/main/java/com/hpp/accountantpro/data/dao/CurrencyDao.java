@@ -38,6 +38,9 @@ public interface CurrencyDao {
     @Query("SELECT * FROM currencies WHERE code = :code LIMIT 1")
     Currency getCurrencyByCodeSync(String code);
 
+    @Query("SELECT * FROM currencies WHERE id = :id LIMIT 1")
+    Currency getCurrencyByIdSync(String id);
+
     @Query("UPDATE currencies SET is_base_currency = 0")
     void clearBaseCurrencyFlags();
 }

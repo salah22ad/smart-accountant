@@ -95,6 +95,7 @@ public class AccountingEngine {
             case "QUOTATION": return "QT";
             case "RECEIPT": return "RV";
             case "PAYMENT": return "PV";
+            case "TRANSFER": return "TRF";
             case "JOURNAL": return "JE";
             default: return "DOC";
         }
@@ -834,6 +835,81 @@ public class AccountingEngine {
 
         logAuditSync(voucher.userId, userName, "POST_" + type, voucher.voucherNumber + " (" + voucher.amount + ")");
         return voucher;
+    }
+
+    // =========================================================================
+    // 7.ب التحويل بين الصناديق والبنوك (تحديث الصندوقين + قيد مزدوج متوازن)
+    // =========================================================================
+
+    public JournalEntry postBoxTransferSync(@NonNull String fromBoxId,
+                                            @NonNull String toBoxId,
+                                            double amount,
+                                            @Nullable String note,
+                                            @Nullable String userId,
+                                            @Nullable String userName) {
+        if (fromBoxId.equals(toBoxId)) {
+            throw new IllegalStateException(appContext.getString(R.string.err_same_box_transfer));
+        }
+        double cleanAmount = round2(amount);
+        if (cleanAmount <= 0.0) {
+            throw new IllegalStateException(appContext.getString(R.string.err_invalid_amount));
+        }
+
+        Box fromBox = boxDao.getBoxByIdSync(fromBoxId);
+        Box toBox = boxDao.getBoxByIdSync(toBoxId);
+        if (fromBox == null || toBox == null) {
+            throw new IllegalStateException(appContext.getString(R.string.err_select_box));
+        }
+
+        double fromRate = 1.0;
+        if (fromBox.currencyId != null) {
+            Currency c = db.currencyDao().getCurrencyByIdSync(fromBox.currencyId);
+            if (c != null && c.exchangeRate > 0) fromRate = c.exchangeRate;
+        }
+        double toRate = 1.0;
+        if (toBox.currencyId != null) {
+            Currency c = db.currencyDao().getCurrencyByIdSync(toBox.currencyId);
+            if (c != null && c.exchangeRate > 0) toRate = c.exchangeRate;
+        }
+
+        double localEquivalent = round2(cleanAmount * fromRate);
+        double toBoxAmount = (Math.abs(fromRate - toRate) < 0.0001)
+                ? cleanAmount
+                : round2(localEquivalent / toRate);
+
+        long now = System.currentTimeMillis();
+        String transferNumber = nextDocumentNumberSync("TRANSFER", now);
+        String validUserId = resolveValidUserIdSync(userId);
+
+        // 1. تحديث أرصدة الصندوقين
+        boxDao.updateBoxBalance(fromBoxId, -cleanAmount);
+        boxDao.updateBoxBalance(toBoxId, toBoxAmount);
+
+        // 2. قيد مزدوج متوازن: مدين الصندوق المستلم / دائن الصندوق المحوِّل
+        String fromAccId = resolveBoxAccountIdSync(fromBoxId);
+        String toAccId = resolveBoxAccountIdSync(toBoxId);
+        String baseDesc = appContext.getString(R.string.journal_desc_box_transfer,
+                transferNumber, fromBox.name, toBox.name);
+        String fullDesc = (note != null && !note.trim().isEmpty())
+                ? (baseDesc + " - " + note.trim())
+                : baseDesc;
+
+        List<JournalEntryLine> lines = new ArrayList<>();
+        lines.add(new JournalEntryLine(toAccId, null, fullDesc, localEquivalent, 0.0));
+        lines.add(new JournalEntryLine(fromAccId, null, fullDesc, 0.0, localEquivalent));
+
+        JournalEntry entry = new JournalEntry();
+        entry.entryNumber = transferNumber;
+        entry.entryDate = now;
+        entry.referenceType = "TRANSFER";
+        entry.referenceId = fromBoxId + "->" + toBoxId;
+        entry.description = fullDesc;
+        entry.userId = validUserId;
+        postJournalEntrySync(entry, lines);
+
+        logAuditSync(validUserId, userName, "BOX_TRANSFER",
+                transferNumber + " (" + fromBox.name + " -> " + toBox.name + ": " + localEquivalent + ")");
+        return entry;
     }
 
     // =========================================================================

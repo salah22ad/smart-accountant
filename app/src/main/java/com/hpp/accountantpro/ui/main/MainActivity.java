@@ -237,7 +237,7 @@ public class MainActivity extends BasicActivity {
             list.add(inventory);
         }
 
-        if (currentUser.canCreateReceipt || currentUser.canCreatePayment || currentUser.canAddExpense || currentUser.isSuperAdmin) {
+        if (currentUser.canCreateReceipt || currentUser.canCreatePayment || currentUser.canAddExpense || currentUser.canTransferBoxes || currentUser.isSuperAdmin) {
             NavMenuItem finance = new NavMenuItem(getString(R.string.menu_finance), R.drawable.ic_account_balance_wallet, R.color.icon_finance, R.color.pastel_rose_bg);
             if (currentUser.canCreateReceipt || currentUser.canCreatePayment || currentUser.isSuperAdmin) {
                 finance.children.add(new NavMenuItem(getString(R.string.menu_receipt_payment_voucher), "ACT_VOUCHER"));
@@ -245,6 +245,10 @@ public class MainActivity extends BasicActivity {
             if (currentUser.canAddExpense || currentUser.canCreatePayment || currentUser.isSuperAdmin) {
                 finance.children.add(new NavMenuItem(getString(R.string.menu_quick_expense), "ACT_QUICK_EXPENSE"));
             }
+            if (currentUser.canTransferBoxes || currentUser.isSuperAdmin) {
+                finance.children.add(new NavMenuItem(getString(R.string.menu_cash_transfer), "ACT_CASH_TRANSFER"));
+            }
+            finance.children.add(new NavMenuItem(getString(R.string.menu_currencies_rates), "ACT_CURRENCIES"));
             finance.children.add(new NavMenuItem(getString(R.string.accounts_chart), "ACT_ACCOUNTS"));
             list.add(finance);
         }
@@ -287,6 +291,13 @@ public class MainActivity extends BasicActivity {
                 return;
             case "ACT_QUICK_EXPENSE":
                 openQuickExpenseSheet();
+                return;
+            case "ACT_CASH_TRANSFER":
+                openCashTransferSheet();
+                return;
+            case "ACT_CURRENCIES":
+                com.hpp.accountantpro.ui.settings.CurrencyManagerBottomSheet.newInstance()
+                        .show(getSupportFragmentManager(), "sheet_currency_manager");
                 return;
             case "ACT_CUSTOMERS_LIST":
                 intent = new Intent(this, PartnersListActivity.class);
@@ -647,6 +658,19 @@ public class MainActivity extends BasicActivity {
             if (viewModel != null) viewModel.refreshCurrentFilter();
         });
         sheet.show(getSupportFragmentManager(), "sheet_invoice_return");
+    }
+
+    private void openCashTransferSheet() {
+        if (currentUser != null && !currentUser.canTransferBoxes && !currentUser.isSuperAdmin) {
+            Toast.makeText(this, getString(R.string.err_no_transfer_permission), Toast.LENGTH_SHORT).show();
+            return;
+        }
+        com.hpp.accountantpro.ui.vouchers.CashTransferBottomSheet sheet =
+                com.hpp.accountantpro.ui.vouchers.CashTransferBottomSheet.newInstance();
+        sheet.setOnTransferCompletedListener(() -> {
+            if (viewModel != null) viewModel.refreshCurrentFilter();
+        });
+        sheet.show(getSupportFragmentManager(), "sheet_cash_transfer");
     }
 
     private void setupFloatingBottomDock() {
