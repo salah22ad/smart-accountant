@@ -6,16 +6,24 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
+
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
+
 import com.hpp.accountantpro.R;
 import com.hpp.accountantpro.data.models.ProductWithStock;
+import com.hpp.accountantpro.utils.UnitConversionHelper;
+
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 public class ProductListAdapter extends RecyclerView.Adapter<ProductListAdapter.ViewHolder> {
 
     private List<ProductWithStock> items = new ArrayList<>();
+    private Map<String, List<UnitConversionHelper.UnitSpec>> unitsMap = new HashMap<>();
     private final OnProductClickListener listener;
 
     public interface OnProductClickListener {
@@ -27,7 +35,12 @@ public class ProductListAdapter extends RecyclerView.Adapter<ProductListAdapter.
     }
 
     public void setList(List<ProductWithStock> list) {
-        this.items = list;
+        this.items = list != null ? list : new ArrayList<>();
+        notifyDataSetChanged();
+    }
+
+    public void setUnitsMap(Map<String, List<UnitConversionHelper.UnitSpec>> map) {
+        this.unitsMap = map != null ? map : new HashMap<>();
         notifyDataSetChanged();
     }
 
@@ -44,10 +57,13 @@ public class ProductListAdapter extends RecyclerView.Adapter<ProductListAdapter.
 
         holder.tvName.setText(item.product.name);
         holder.tvBarcode.setText(item.product.barcode != null ? item.product.barcode : "-");
-        holder.tvPrice.setText(String.format("%,.0f", item.product.sellPriceRetail));
+        holder.tvPrice.setText(String.format(Locale.US, "%,.2f", item.product.sellPriceRetail));
 
-        // عرض الكمية الكلية في كل المخازن
-        holder.tvStock.setText(holder.itemView.getContext().getString(R.string.label_quantity_value, String.valueOf(item.totalQuantity)));
+        // عرض الرصيد الذكي (مثال: 9 كرتون + 21 حبة)
+        List<UnitConversionHelper.UnitSpec> extraUnits = unitsMap.get(item.product.id);
+        String smartStock = UnitConversionHelper.formatSmartStockBreakdown(
+                item.totalQuantity, item.product.unitName, extraUnits);
+        holder.tvStock.setText(holder.itemView.getContext().getString(R.string.label_quantity_value, smartStock));
 
         if (item.product.imagePath != null && !item.product.imagePath.isEmpty()) {
             try {
