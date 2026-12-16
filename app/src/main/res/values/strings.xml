@@ -1073,4 +1073,26 @@ Invoice</string>
     <string name="box_or_bank">Cashbox / Bank</string>
     <string name="general_account">General Account</string>
     <string name="currency">Currency</string>
+
+    <!-- Phase B.2: Sales & Purchase Returns BottomSheet -->
+    <string name="return_sheet_title">Invoice Returns</string>
+    <string name="return_sheet_subtitle">Select a posted invoice for full or partial return with automatic stock &amp; journal reversal</string>
+    <string name="return_type_sales">Sales Return</string>
+    <string name="return_type_purchase">Purchase Return</string>
+    <string name="return_search_hint">Search posted invoice number or partner…</string>
+    <string name="return_no_posted_invoices">No posted invoices available to return yet.</string>
+    <string name="return_change_invoice">Change</string>
+    <string name="btn_return_all">Return All</string>
+    <string name="return_orig_qty_fmt">Orig qty: %1$s × %2$s</string>
+    <string name="return_refund_method">Refund Settlement</string>
+    <string name="refund_cash_label">Cash Refund (Box)</string>
+    <string name="refund_partner_label">Adjust Partner Balance</string>
+    <string name="return_reason_hint">Return reason / notes (optional)</string>
+    <string name="return_total_label">Return Total</string>
+    <string name="btn_post_return">Post Return &amp; Update Stock</string>
+    <string name="err_select_return_items">Select at least one item quantity to return</string>
+    <string name="err_no_return_permission">You do not have permission to process returns</string>
+    <string name="err_return_cash_only_walkin">Walk-in invoices can only be refunded in cash</string>
+    <string name="msg_return_posted_fmt">Return %s posted and stock/balances updated</string>
+    <string name="menu_returns">Invoice Returns</string>
 </resources>

@@ -226,6 +226,10 @@ public class MainActivity extends BasicActivity {
             list.add(new NavMenuItem(getString(R.string.purchases), R.drawable.ic_shopping_cart, R.color.icon_purchases, R.color.pastel_amber_bg, "ACT_PURCHASE_NEW"));
         }
 
+        if (currentUser.canDoReturn || currentUser.canDoPurchaseReturn || currentUser.isSuperAdmin) {
+            list.add(new NavMenuItem(getString(R.string.menu_returns), R.drawable.ic_assignment_return, R.color.icon_purchases, R.color.pastel_amber_bg, "ACT_RETURNS"));
+        }
+
         if (currentUser.canAccessInventory || currentUser.isSuperAdmin) {
             NavMenuItem inventory = new NavMenuItem(getString(R.string.menu_items_warehouses), R.drawable.ic_inventory, R.color.icon_inventory, R.color.pastel_teal_bg);
             inventory.children.add(new NavMenuItem(getString(R.string.manage_items), "ACT_PRODUCT_LIST"));
@@ -275,6 +279,9 @@ public class MainActivity extends BasicActivity {
             case "ACT_PURCHASE_LIST":
                 intent = new Intent(this, PurchasesActivity.class);
                 break;
+            case "ACT_RETURNS":
+                openInvoiceReturnSheet(null);
+                return;
             case "ACT_VOUCHER":
                 openQuickVoucherSheet(null);
                 return;
@@ -452,10 +459,17 @@ public class MainActivity extends BasicActivity {
     private void setupRecentActivities() {
         RecyclerView rvRecentActivities = binding.content.rvRecentActivities;
         activityAdapter = new ActivityAdapter(activityItem -> {
-            if (activityItem.type == MainViewModel.ActivityItem.TYPE_INVOICE) {
-                startActivity(new Intent(this, SalesActivity.class));
-            } else if (activityItem.type == MainViewModel.ActivityItem.TYPE_PURCHASE) {
-                startActivity(new Intent(this, PurchasesActivity.class));
+            if (activityItem.type == MainViewModel.ActivityItem.TYPE_INVOICE
+                    || activityItem.type == MainViewModel.ActivityItem.TYPE_PURCHASE) {
+                boolean canReturn = currentUser != null && (currentUser.isSuperAdmin
+                        || (activityItem.type == MainViewModel.ActivityItem.TYPE_INVOICE && currentUser.canDoReturn)
+                        || (activityItem.type == MainViewModel.ActivityItem.TYPE_PURCHASE && currentUser.canDoPurchaseReturn));
+                if (canReturn && activityItem.id != null && !activityItem.id.isEmpty()) {
+                    openInvoiceReturnSheet(activityItem.id);
+                } else {
+                    startActivity(new Intent(this, activityItem.type == MainViewModel.ActivityItem.TYPE_PURCHASE
+                            ? PurchasesActivity.class : SalesActivity.class));
+                }
             } else {
                 openQuickVoucherSheet(null);
             }
@@ -619,6 +633,20 @@ public class MainActivity extends BasicActivity {
             if (viewModel != null) viewModel.refreshCurrentFilter();
         });
         sheet.show(getSupportFragmentManager(), "sheet_quick_expense");
+    }
+
+    private void openInvoiceReturnSheet(String invoiceId) {
+        if (currentUser != null && !currentUser.canDoReturn && !currentUser.canDoPurchaseReturn && !currentUser.isSuperAdmin) {
+            Toast.makeText(this, getString(R.string.err_no_return_permission), Toast.LENGTH_SHORT).show();
+            return;
+        }
+        com.hpp.accountantpro.ui.sales.InvoiceReturnBottomSheet sheet = (invoiceId != null && !invoiceId.isEmpty())
+                ? com.hpp.accountantpro.ui.sales.InvoiceReturnBottomSheet.newForInvoice(invoiceId)
+                : com.hpp.accountantpro.ui.sales.InvoiceReturnBottomSheet.newGlobal();
+        sheet.setOnReturnPostedListener(() -> {
+            if (viewModel != null) viewModel.refreshCurrentFilter();
+        });
+        sheet.show(getSupportFragmentManager(), "sheet_invoice_return");
     }
 
     private void setupFloatingBottomDock() {

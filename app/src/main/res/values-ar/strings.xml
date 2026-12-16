@@ -1071,4 +1071,26 @@
     <string name="box_or_bank">الصندوق / البنك</string>
     <string name="general_account">حساب عام</string>
     <string name="currency">العملة</string>
+
+    <!-- Phase B.2: Sales & Purchase Returns BottomSheet -->
+    <string name="return_sheet_title">مرتجعات الفواتير</string>
+    <string name="return_sheet_subtitle">اختر فاتورة مرحّلة لمرتجع كلي أو جزئي مع تحديث المخزون والقيد تلقائياً</string>
+    <string name="return_type_sales">مرتجع مبيعات</string>
+    <string name="return_type_purchase">مرتجع مشتريات</string>
+    <string name="return_search_hint">ابحث برقم الفاتورة أو اسم العميل / المورد…</string>
+    <string name="return_no_posted_invoices">لا توجد فواتير مرحّلة متاحة للإرجاع حالياً.</string>
+    <string name="return_change_invoice">تغيير</string>
+    <string name="btn_return_all">إرجاع الكل</string>
+    <string name="return_orig_qty_fmt">الأصلية: %1$s × %2$s</string>
+    <string name="return_refund_method">طريقة تسوية المبلغ</string>
+    <string name="refund_cash_label">رد نقدي (الصندوق)</string>
+    <string name="refund_partner_label">خصم من رصيد الحساب</string>
+    <string name="return_reason_hint">سبب الإرجاع / ملاحظات (اختياري)</string>
+    <string name="return_total_label">إجمالي المرتجع</string>
+    <string name="btn_post_return">ترحيل المرتجع وتحديث المخزون</string>
+    <string name="err_select_return_items">يرجى تحديد كمية مرتجعة لصنف واحد على الأقل</string>
+    <string name="err_no_return_permission">ليست لديك صلاحية لإصدار المرتجعات</string>
+    <string name="err_return_cash_only_walkin">فواتير العميل النقدي تُرد نقداً عبر الصندوق فقط</string>
+    <string name="msg_return_posted_fmt">تم ترحيل المرتجع %s وتحديث المخزون والأرصدة</string>
+    <string name="menu_returns">مرتجعات الفواتير</string>
 </resources>

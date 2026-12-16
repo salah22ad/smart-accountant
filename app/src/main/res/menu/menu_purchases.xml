@@ -7,6 +7,11 @@
         android:icon="@drawable/ic_shopping_bag"
         app:showAsAction="ifRoom" />
     <item
+        android:id="@+id/action_purchase_return"
+        android:title="@string/return_type_purchase"
+        android:icon="@drawable/ic_assignment_return"
+        app:showAsAction="ifRoom" />
+    <item
         android:id="@+id/action_filter_date"
         android:title="@string/filter_by_date"
         android:icon="@drawable/ic_filter_list"

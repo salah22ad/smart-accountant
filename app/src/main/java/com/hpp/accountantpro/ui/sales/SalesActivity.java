@@ -338,6 +338,14 @@ public class SalesActivity extends BasicActivity {
         } else if (id == R.id.action_invoice_settings) {
             showInvoiceSettingsDialog();
             return true;
+        } else if (id == R.id.action_sales_return) {
+            if (viewModel.currentUser != null && !viewModel.currentUser.isSuperAdmin && !viewModel.currentUser.canDoReturn) {
+                Toast.makeText(this, R.string.err_no_return_permission, Toast.LENGTH_SHORT).show();
+                return true;
+            }
+            InvoiceReturnBottomSheet.newForType(com.hpp.accountantpro.data.enums.InvoiceType.SALES.name())
+                    .show(getSupportFragmentManager(), "sheet_sales_return");
+            return true;
         } else if (id == R.id.action_search) {
             showProductSearchDialog();
             return true;

@@ -337,6 +337,15 @@ public class PurchasesActivity extends BasicActivity {
         if (id == R.id.action_add_product_to_invoice) {
             showProductSearchDialog();
             return true;
+        } else if (id == R.id.action_purchase_return) {
+            if (viewModel.currentUser != null && !viewModel.currentUser.isSuperAdmin && !viewModel.currentUser.canDoPurchaseReturn) {
+                Toast.makeText(this, R.string.err_no_return_permission, Toast.LENGTH_SHORT).show();
+                return true;
+            }
+            com.hpp.accountantpro.ui.sales.InvoiceReturnBottomSheet
+                    .newForType(com.hpp.accountantpro.data.enums.InvoiceType.PURCHASE.name())
+                    .show(getSupportFragmentManager(), "sheet_purchase_return");
+            return true;
         } else if (id == R.id.action_export_pdf) {
             exportPdf();
             return true;

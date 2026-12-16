@@ -75,6 +75,9 @@ public interface InvoiceDao {
     @Query("SELECT * FROM invoice_details WHERE id = :id LIMIT 1")
     InvoiceDetail getDetailByIdSync(String id);
 
+    @Query("SELECT * FROM invoice_headers WHERE type = :type AND status = 'POSTED' ORDER BY date DESC LIMIT :limit")
+    List<InvoiceHeader> getPostedInvoicesByTypeSync(String type, int limit);
+
     // نسخة مع callback للـ Enhanced POS UI
     default void getInvoiceDetails(String invoiceId, OnInvoiceDetailsCallback callback) {
         List<InvoiceDetailItem> details = getInvoiceDetailsSync(invoiceId);

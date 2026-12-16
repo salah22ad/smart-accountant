@@ -14,6 +14,12 @@
         android:title="@string/invoice_settings"
         android:icon="@drawable/ic_settings"
         app:showAsAction="ifRoom" />
+    <!-- زر مرتجع المبيعات -->
+    <item
+        android:id="@+id/action_sales_return"
+        android:title="@string/return_type_sales"
+        android:icon="@drawable/ic_assignment_return"
+        app:showAsAction="ifRoom" />
     <!-- زر البحث -->
     <item
         android:id="@+id/action_search"
