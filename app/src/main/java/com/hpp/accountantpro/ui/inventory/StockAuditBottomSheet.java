@@ -1,0 +1,472 @@
+package com.hpp.accountantpro.ui.inventory;
+
+import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ArrayAdapter;
+import android.widget.AutoCompleteTextView;
+import android.widget.EditText;
+import android.widget.ImageButton;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
+import com.hpp.accountantpro.R;
+import com.hpp.accountantpro.accounting.AccountingEngine;
+import com.hpp.accountantpro.data.AppDatabase;
+import com.hpp.accountantpro.data.entities.Store;
+import com.hpp.accountantpro.data.entities.User;
+import com.hpp.accountantpro.data.models.ProductWithStock;
+import com.hpp.accountantpro.ui.base.ExpressiveBottomSheetDialogFragment;
+import com.hpp.accountantpro.ui.common.ConfirmActionBottomSheet;
+import com.hpp.accountantpro.utils.PrefsManager;
+import com.hpp.accountantpro.utils.SessionManager;
+import com.hpp.accountantpro.utils.StockAuditHelper;
+import com.hpp.accountantpro.utils.UIHelper;
+
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.Executors;
+
+/**
+ * شيت جرد وتسوية المخزون وتنبيهات الصلاحية (Sheet-First — Android 17 Material 3 Expressive).
+ * يقارن الكميات الفعلية بالدفترية لكل صنف، يعرض تنبيهات قرب انتهاء الصلاحية،
+ * ويرحّل حركات التسوية (ADJUSTMENT_IN / ADJUSTMENT_OUT) وقيد فروق الجرد (1104 ↔ 5102) آلياً.
+ */
+public class StockAuditBottomSheet extends ExpressiveBottomSheetDialogFragment {
+
+    private static final String ARG_START_EXPIRING = "arg_start_expiring";
+    private static final int FILTER_ALL = 0;
+    private static final int FILTER_CHANGED = 1;
+    private static final int FILTER_EXPIRING = 2;
+
+    public interface OnStockAuditCompletedListener {
+        void onStockAuditCompleted();
+    }
+
+    private OnStockAuditCompletedListener listener;
+    private AppDatabase db;
+    private PrefsManager prefs;
+    private User currentUser;
+
+    private TextInputLayout tilAuditStore;
+    private AutoCompleteTextView actAuditStore;
+    private TextView tabAuditAll, tabAuditChanged, tabAuditExpiring;
+    private TextInputEditText etAuditSearch, etAuditNotes;
+    private RecyclerView rvStockAudit;
+    private TextView tvAuditEmpty, tvAuditSummaryCount, tvAuditNetValue;
+    private MaterialButton btnPostStockAudit;
+
+    private List<Store> storesCache = new ArrayList<>();
+    private String selectedStoreId = null;
+    private List<ProductWithStock> allGoods = new ArrayList<>();
+    private final Map<String, Double> actualQtyMap = new HashMap<>();
+
+    private int activeFilter = FILTER_ALL;
+    private String searchQuery = "";
+    private AuditAdapter adapter;
+
+    public static StockAuditBottomSheet newInstance(boolean startOnExpiringTab) {
+        StockAuditBottomSheet sheet = new StockAuditBottomSheet();
+        Bundle args = new Bundle();
+        args.putBoolean(ARG_START_EXPIRING, startOnExpiringTab);
+        sheet.setArguments(args);
+        return sheet;
+    }
+
+    public void setOnStockAuditCompletedListener(@Nullable OnStockAuditCompletedListener listener) {
+        this.listener = listener;
+    }
+
+    @Override
+    protected int getContentLayoutRes() {
+        return R.layout.sheet_stock_audit;
+    }
+
+    @Override
+    protected void onSheetViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        db = AppDatabase.getDatabase(requireContext());
+        prefs = PrefsManager.getInstance(requireContext());
+        currentUser = SessionManager.getInstance(requireContext()).getCurrentUser();
+
+        if (getArguments() != null && getArguments().getBoolean(ARG_START_EXPIRING, false)) {
+            activeFilter = FILTER_EXPIRING;
+        }
+
+        tilAuditStore = view.findViewById(R.id.tilAuditStore);
+        actAuditStore = view.findViewById(R.id.actAuditStore);
+        tabAuditAll = view.findViewById(R.id.tabAuditAll);
+        tabAuditChanged = view.findViewById(R.id.tabAuditChanged);
+        tabAuditExpiring = view.findViewById(R.id.tabAuditExpiring);
+        etAuditSearch = view.findViewById(R.id.etAuditSearch);
+        etAuditNotes = view.findViewById(R.id.etAuditNotes);
+        rvStockAudit = view.findViewById(R.id.rvStockAudit);
+        tvAuditEmpty = view.findViewById(R.id.tvAuditEmpty);
+        tvAuditSummaryCount = view.findViewById(R.id.tvAuditSummaryCount);
+        tvAuditNetValue = view.findViewById(R.id.tvAuditNetValue);
+        btnPostStockAudit = view.findViewById(R.id.btnPostStockAudit);
+
+        view.findViewById(R.id.btnCloseAuditSheet).setOnClickListener(v -> dismiss());
+
+        adapter = new AuditAdapter();
+        rvStockAudit.setLayoutManager(new LinearLayoutManager(requireContext()));
+        rvStockAudit.setAdapter(adapter);
+
+        tabAuditAll.setOnClickListener(v -> setFilter(FILTER_ALL));
+        tabAuditChanged.setOnClickListener(v -> setFilter(FILTER_CHANGED));
+        tabAuditExpiring.setOnClickListener(v -> setFilter(FILTER_EXPIRING));
+
+        etAuditSearch.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                searchQuery = s != null ? s.toString().trim().toLowerCase(Locale.ROOT) : "";
+                applyFilterAndRefresh();
+            }
+            @Override public void afterTextChanged(Editable s) {}
+        });
+
+        btnPostStockAudit.setOnClickListener(v -> confirmAndPostAudit());
+
+        loadStoresAndProducts();
+    }
+
+    private void loadStoresAndProducts() {
+        Executors.newSingleThreadExecutor().execute(() -> {
+            List<Store> stores = db.storeDao().getAllStoresFullSync();
+            if (!isAdded()) return;
+            requireActivity().runOnUiThread(() -> {
+                if (!isAdded()) return;
+                storesCache = stores != null ? stores : new ArrayList<>();
+                if (storesCache.size() > 1) {
+                    tilAuditStore.setVisibility(View.VISIBLE);
+                    List<String> names = new ArrayList<>();
+                    for (Store s : storesCache) names.add(s.name);
+                    actAuditStore.setAdapter(new ArrayAdapter<>(requireContext(),
+                            android.R.layout.simple_dropdown_item_1line, names));
+                    selectedStoreId = storesCache.get(0).id;
+                    actAuditStore.setText(storesCache.get(0).name, false);
+                    actAuditStore.setOnItemClickListener((p, v, pos, id) -> {
+                        if (pos >= 0 && pos < storesCache.size()) {
+                            selectedStoreId = storesCache.get(pos).id;
+                            loadGoodsForStore(selectedStoreId);
+                        }
+                    });
+                } else if (storesCache.size() == 1) {
+                    selectedStoreId = storesCache.get(0).id;
+                }
+                loadGoodsForStore(selectedStoreId);
+            });
+        });
+    }
+
+    private void loadGoodsForStore(@Nullable String storeId) {
+        Executors.newSingleThreadExecutor().execute(() -> {
+            List<ProductWithStock> items = (storeId != null && !storeId.isEmpty())
+                    ? db.productDao().getGoodsWithStockInStoreSync(storeId)
+                    : db.productDao().getAllGoodsWithStockSync();
+            if (!isAdded()) return;
+            requireActivity().runOnUiThread(() -> {
+                if (!isAdded()) return;
+                allGoods = items != null ? items : new ArrayList<>();
+                actualQtyMap.clear();
+                for (ProductWithStock item : allGoods) {
+                    actualQtyMap.put(item.product.id, item.totalQuantity);
+                }
+                updateFilterTabBadges();
+                setFilter(activeFilter);
+                recalculateSummary();
+            });
+        });
+    }
+
+    private void updateFilterTabBadges() {
+        long now = System.currentTimeMillis();
+        int expCount = 0;
+        for (ProductWithStock item : allGoods) {
+            int cls = StockAuditHelper.classifyExpiry(item.product.expiryDate, now, StockAuditHelper.DEFAULT_WARN_DAYS);
+            if (cls == StockAuditHelper.EXPIRY_EXPIRED || cls == StockAuditHelper.EXPIRY_SOON) {
+                expCount++;
+            }
+        }
+        String label = getString(R.string.audit_filter_expiring);
+        tabAuditExpiring.setText(expCount > 0 ? (label + " (" + expCount + ")") : label);
+    }
+
+    private void setFilter(int filter) {
+        activeFilter = filter;
+        TextView[] tabs = {tabAuditAll, tabAuditChanged, tabAuditExpiring};
+        int activeColor = ContextCompat.getColor(requireContext(), R.color.primary_color);
+        int mutedColor = ContextCompat.getColor(requireContext(), R.color.secondary_text_color);
+        for (int i = 0; i < tabs.length; i++) {
+            boolean sel = (i == filter);
+            tabs[i].setBackgroundResource(sel ? R.drawable.bg_currency_pill_selected : R.drawable.bg_currency_pill_normal);
+            tabs[i].setTextColor(sel ? activeColor : mutedColor);
+        }
+        applyFilterAndRefresh();
+    }
+
+    private void applyFilterAndRefresh() {
+        long now = System.currentTimeMillis();
+        List<ProductWithStock> filtered = new ArrayList<>();
+        for (ProductWithStock item : allGoods) {
+            if (!searchQuery.isEmpty()) {
+                boolean nameHit = item.product.name != null && item.product.name.toLowerCase(Locale.ROOT).contains(searchQuery);
+                boolean codeHit = item.product.barcode != null && item.product.barcode.toLowerCase(Locale.ROOT).contains(searchQuery);
+                if (!nameHit && !codeHit) continue;
+            }
+            if (activeFilter == FILTER_CHANGED) {
+                double actual = getActualQty(item);
+                if (Math.abs(StockAuditHelper.calculateVarianceQty(item.totalQuantity, actual)) < 0.005) {
+                    continue;
+                }
+            } else if (activeFilter == FILTER_EXPIRING) {
+                int cls = StockAuditHelper.classifyExpiry(item.product.expiryDate, now, StockAuditHelper.DEFAULT_WARN_DAYS);
+                if (cls != StockAuditHelper.EXPIRY_EXPIRED && cls != StockAuditHelper.EXPIRY_SOON) {
+                    continue;
+                }
+            }
+            filtered.add(item);
+        }
+        adapter.setItems(filtered);
+        boolean empty = filtered.isEmpty();
+        rvStockAudit.setVisibility(empty ? View.GONE : View.VISIBLE);
+        tvAuditEmpty.setVisibility(empty ? View.VISIBLE : View.GONE);
+    }
+
+    private double getActualQty(ProductWithStock item) {
+        Double val = actualQtyMap.get(item.product.id);
+        return val != null ? val : item.totalQuantity;
+    }
+
+    private void recalculateSummary() {
+        int changedCount = 0;
+        double netValue = 0.0;
+        for (ProductWithStock item : allGoods) {
+            double actual = getActualQty(item);
+            double varQty = StockAuditHelper.calculateVarianceQty(item.totalQuantity, actual);
+            if (Math.abs(varQty) >= 0.005) {
+                changedCount++;
+                netValue += StockAuditHelper.calculateVarianceValue(varQty, item.product.costPrice);
+            }
+        }
+        tvAuditSummaryCount.setText(getString(R.string.audit_summary_count_fmt, changedCount));
+        String sign = netValue > 0 ? "+" : "";
+        tvAuditNetValue.setText(sign + UIHelper.formatCurrency(netValue, prefs));
+        int valColor = ContextCompat.getColor(requireContext(),
+                netValue < -0.005 ? R.color.error_color
+                        : (netValue > 0.005 ? R.color.credit_color : R.color.primary_color));
+        tvAuditNetValue.setTextColor(valColor);
+    }
+
+    private void confirmAndPostAudit() {
+        if (currentUser != null && !currentUser.canEditStock && !currentUser.isSuperAdmin) {
+            Toast.makeText(requireContext(), R.string.err_no_stock_edit_permission, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        List<AccountingEngine.StockAuditLine> lines = new ArrayList<>();
+        double netVal = 0.0;
+        for (ProductWithStock item : allGoods) {
+            double actual = getActualQty(item);
+            double varQty = StockAuditHelper.calculateVarianceQty(item.totalQuantity, actual);
+            if (Math.abs(varQty) >= 0.005) {
+                AccountingEngine.StockAuditLine line = new AccountingEngine.StockAuditLine();
+                line.productId = item.product.id;
+                line.storeId = selectedStoreId;
+                line.bookQty = item.totalQuantity;
+                line.actualQty = actual;
+                line.unitCost = item.product.costPrice;
+                lines.add(line);
+                netVal += StockAuditHelper.calculateVarianceValue(varQty, item.product.costPrice);
+            }
+        }
+        if (lines.isEmpty()) {
+            Toast.makeText(requireContext(), R.string.err_no_stock_changes, Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        String formattedVal = (netVal > 0 ? "+" : "") + UIHelper.formatCurrency(netVal, prefs);
+        ConfirmActionBottomSheet confirm = ConfirmActionBottomSheet.newInstance(
+                getString(R.string.confirm_stock_audit_title),
+                getString(R.string.confirm_stock_audit_msg_fmt, lines.size(), formattedVal),
+                getString(R.string.btn_post_stock_audit),
+                R.drawable.ic_inventory,
+                netVal < 0
+        );
+        confirm.setOnConfirmListener(() -> executePostAudit(lines));
+        confirm.show(getChildFragmentManager(), "confirm_stock_audit");
+    }
+
+    private void executePostAudit(List<AccountingEngine.StockAuditLine> lines) {
+        String notes = etAuditNotes.getText() != null ? etAuditNotes.getText().toString().trim() : "";
+        String uid = currentUser != null ? currentUser.id : null;
+        String uName = currentUser != null
+                ? (currentUser.fullName != null && !currentUser.fullName.isEmpty() ? currentUser.fullName : currentUser.username)
+                : "Admin";
+
+        btnPostStockAudit.setEnabled(false);
+        Executors.newSingleThreadExecutor().execute(() -> {
+            try {
+                AccountingEngine engine = new AccountingEngine(requireContext(), db);
+                AccountingEngine.StockAuditResult res = db.runInTransaction(() ->
+                        engine.postStockAuditSync(lines, notes, uid, uName));
+                if (!isAdded()) return;
+                requireActivity().runOnUiThread(() -> {
+                    if (!isAdded()) return;
+                    Toast.makeText(requireContext(),
+                            getString(R.string.msg_stock_audit_posted_fmt, res.auditNumber, res.adjustedItemsCount),
+                            Toast.LENGTH_LONG).show();
+                    if (listener != null) listener.onStockAuditCompleted();
+                    dismiss();
+                });
+            } catch (Exception e) {
+                if (!isAdded()) return;
+                requireActivity().runOnUiThread(() -> {
+                    if (!isAdded()) return;
+                    btnPostStockAudit.setEnabled(true);
+                    Toast.makeText(requireContext(), e.getMessage(), Toast.LENGTH_LONG).show();
+                });
+            }
+        });
+    }
+
+    private class AuditAdapter extends RecyclerView.Adapter<AuditAdapter.VH> {
+        private List<ProductWithStock> items = new ArrayList<>();
+        private final SimpleDateFormat dateFmt = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+
+        void setItems(List<ProductWithStock> list) {
+            this.items = list != null ? list : new ArrayList<>();
+            notifyDataSetChanged();
+        }
+
+        @NonNull
+        @Override
+        public VH onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            View v = LayoutInflater.from(parent.getContext())
+                    .inflate(R.layout.item_stock_audit_row, parent, false);
+            return new VH(v);
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull VH h, int position) {
+            ProductWithStock item = items.get(position);
+            h.tvName.setText(item.product.name != null ? item.product.name : "-");
+            String unit = (item.product.unitName != null && !item.product.unitName.isEmpty())
+                    ? (" " + item.product.unitName) : "";
+            h.tvBookQty.setText(getString(R.string.audit_book_qty_fmt, formatQty(item.totalQuantity) + unit));
+
+            // شارة الصلاحية
+            long now = System.currentTimeMillis();
+            int expClass = StockAuditHelper.classifyExpiry(item.product.expiryDate, now, StockAuditHelper.DEFAULT_WARN_DAYS);
+            if (expClass == StockAuditHelper.EXPIRY_EXPIRED) {
+                h.tvExpiryBadge.setVisibility(View.VISIBLE);
+                h.tvExpiryBadge.setText(getString(R.string.expiry_badge_expired,
+                        dateFmt.format(new Date(item.product.expiryDate))));
+                h.tvExpiryBadge.setTextColor(ContextCompat.getColor(requireContext(), R.color.error_color));
+            } else if (expClass == StockAuditHelper.EXPIRY_SOON) {
+                int days = StockAuditHelper.daysUntilExpiry(item.product.expiryDate, now);
+                h.tvExpiryBadge.setVisibility(View.VISIBLE);
+                h.tvExpiryBadge.setText(getString(R.string.expiry_badge_soon_fmt, days));
+                h.tvExpiryBadge.setTextColor(ContextCompat.getColor(requireContext(), R.color.icon_purchases));
+            } else {
+                h.tvExpiryBadge.setVisibility(View.GONE);
+            }
+
+            if (h.watcher != null) h.etActual.removeTextChangedListener(h.watcher);
+            double actual = getActualQty(item);
+            h.etActual.setText(formatQty(actual));
+            bindVarianceBadge(h, item.totalQuantity, actual);
+
+            h.watcher = new TextWatcher() {
+                @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+                @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                    double parsed = item.totalQuantity;
+                    try {
+                        String t = s != null ? s.toString().trim() : "";
+                        if (!t.isEmpty()) parsed = Math.max(0.0, Double.parseDouble(t));
+                    } catch (NumberFormatException ignored) {}
+                    actualQtyMap.put(item.product.id, parsed);
+                    bindVarianceBadge(h, item.totalQuantity, parsed);
+                    recalculateSummary();
+                }
+                @Override public void afterTextChanged(Editable s) {}
+            };
+            h.etActual.addTextChangedListener(h.watcher);
+
+            h.btnMinus.setOnClickListener(v -> {
+                double next = Math.max(0.0, getActualQty(item) - 1.0);
+                actualQtyMap.put(item.product.id, next);
+                h.etActual.setText(formatQty(next));
+            });
+            h.btnPlus.setOnClickListener(v -> {
+                double next = getActualQty(item) + 1.0;
+                actualQtyMap.put(item.product.id, next);
+                h.etActual.setText(formatQty(next));
+            });
+        }
+
+        private void bindVarianceBadge(VH h, double bookQty, double actualQty) {
+            double var = StockAuditHelper.calculateVarianceQty(bookQty, actualQty);
+            if (Math.abs(var) < 0.005) {
+                h.tvVariance.setText("0");
+                h.tvVariance.setTextColor(ContextCompat.getColor(requireContext(), R.color.secondary_text_color));
+                h.cardRow.setStrokeColor(ContextCompat.getColor(requireContext(), R.color.card_stroke_color));
+            } else if (var > 0) {
+                h.tvVariance.setText("+" + formatQty(var));
+                h.tvVariance.setTextColor(ContextCompat.getColor(requireContext(), R.color.credit_color));
+                h.cardRow.setStrokeColor(ContextCompat.getColor(requireContext(), R.color.credit_color));
+            } else {
+                h.tvVariance.setText(formatQty(var));
+                h.tvVariance.setTextColor(ContextCompat.getColor(requireContext(), R.color.error_color));
+                h.cardRow.setStrokeColor(ContextCompat.getColor(requireContext(), R.color.error_color));
+            }
+        }
+
+        private String formatQty(double q) {
+            return (Math.abs(q - Math.rint(q)) < 0.001)
+                    ? String.format(Locale.US, "%d", Math.round(q))
+                    : String.format(Locale.US, "%.2f", q);
+        }
+
+        @Override
+        public int getItemCount() {
+            return items.size();
+        }
+
+        class VH extends RecyclerView.ViewHolder {
+            MaterialCardView cardRow;
+            TextView tvName, tvBookQty, tvExpiryBadge, tvVariance;
+            EditText etActual;
+            ImageButton btnMinus, btnPlus;
+            TextWatcher watcher;
+
+            VH(@NonNull View itemView) {
+                super(itemView);
+                cardRow = itemView.findViewById(R.id.cardAuditRow);
+                tvName = itemView.findViewById(R.id.tvAuditProductName);
+                tvBookQty = itemView.findViewById(R.id.tvAuditBookQty);
+                tvExpiryBadge = itemView.findViewById(R.id.tvAuditExpiryBadge);
+                tvVariance = itemView.findViewById(R.id.tvAuditVariance);
+                etActual = itemView.findViewById(R.id.etAuditActualQty);
+                btnMinus = itemView.findViewById(R.id.btnAuditMinus);
+                btnPlus = itemView.findViewById(R.id.btnAuditPlus);
+            }
+        }
+    }
+}

@@ -17,4 +17,7 @@ public interface StoreDao {
     LiveData<List<Store>> getAllStores();
     @Query("SELECT * FROM stores LIMIT 1")
     List<Store> getAllStoresSync();
+
+    @Query("SELECT * FROM stores WHERE is_deleted = 0 ORDER BY name ASC")
+    List<Store> getAllStoresFullSync();
 }

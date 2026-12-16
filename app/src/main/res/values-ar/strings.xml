@@ -1188,4 +1188,35 @@
     <string name="acc_cash_surplus">فائض الصندوق</string>
     <string name="journal_desc_shift_shortage">عجز إغلاق وردية (%1$s) - %2$s</string>
     <string name="journal_desc_shift_surplus">فائض إغلاق وردية (%1$s) - %2$s</string>
+    <!-- المرحلة C.2: جرد المخزون وتنبيهات الصلاحية -->
+    <string name="menu_stock_audit">جرد المخزون والصلاحية</string>
+    <string name="btn_stock_audit_short">جرد</string>
+    <string name="stock_audit_title">جرد وتسوية المخزون</string>
+    <string name="stock_audit_subtitle">قارن الكمية الفعلية بالدفترية ورحّل الفارق آلياً لحساب فروق الجرد 5102</string>
+    <string name="label_warehouse">المخزن</string>
+    <string name="audit_filter_all">الكل</string>
+    <string name="audit_filter_changed">المعدّلة</string>
+    <string name="audit_filter_expiring">الصلاحية</string>
+    <string name="audit_actual_qty">الفعلي:</string>
+    <string name="audit_book_qty_fmt">الرصيد الدفتري: %s</string>
+    <string name="decrease_qty">إنقاص الكمية</string>
+    <string name="increase_qty">زيادة الكمية</string>
+    <string name="audit_empty_list">لا توجد أصناف مطابقة لهذا الفلتر</string>
+    <string name="audit_summary_count_fmt">الأصناف المعدّلة: %d</string>
+    <string name="audit_journal_account_hint">يُرحَّل القيد آلياً بين المخزون (1104) وفروق الجرد (5102)</string>
+    <string name="audit_notes_hint">ملاحظات الجرد (اختياري)</string>
+    <string name="btn_post_stock_audit">اعتماد الجرد وترحيل التسوية</string>
+    <string name="err_no_stock_changes">لا توجد فروق كميات لترحيلها</string>
+    <string name="err_no_stock_edit_permission">ليست لديك صلاحية لتعديل أو تسوية المخزون</string>
+    <string name="confirm_stock_audit_title">تأكيد ترحيل تسوية الجرد؟</string>
+    <string name="confirm_stock_audit_msg_fmt">سيتم تسوية رصيد %1$d صنف بصافي فارق (%2$s) وترحيل القيد المحاسبي آلياً. هل توافق؟</string>
+    <string name="msg_stock_audit_posted_fmt">تم اعتماد الجرد (%1$s) وتسوية %2$d صنف بنجاح</string>
+    <string name="stock_move_audit">تسوية جرد مخزني (%s)</string>
+    <string name="acc_inventory_adjustments">فروق وتسويات الجرد</string>
+    <string name="journal_desc_stock_audit">فروق جرد مخزني (%1$s) — %2$d صنف</string>
+    <string name="expiry_alert_title">تنبيه قرب انتهاء الصلاحية</string>
+    <string name="expiry_alert_desc_fmt">%d أصناف منتهية أو تنتهي صلاحيتها خلال 30 يوماً</string>
+    <string name="btn_review_expiry">مراجعة</string>
+    <string name="expiry_badge_expired">منتهي (%s)</string>
+    <string name="expiry_badge_soon_fmt">ينتهي خلال %d يوم</string>
 </resources>

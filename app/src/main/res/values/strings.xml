@@ -1190,4 +1190,35 @@ Invoice</string>
     <string name="acc_cash_surplus">Cash Surplus</string>
     <string name="journal_desc_shift_shortage">Shift Closing Cash Shortage (%1$s) - %2$s</string>
     <string name="journal_desc_shift_surplus">Shift Closing Cash Surplus (%1$s) - %2$s</string>
+    <!-- Phase C.2: Stock Audit & Expiry Alerts -->
+    <string name="menu_stock_audit">Stock Audit &amp; Expiry</string>
+    <string name="btn_stock_audit_short">Audit</string>
+    <string name="stock_audit_title">Stock Audit &amp; Adjustment</string>
+    <string name="stock_audit_subtitle">Compare physical count against book stock and post variance to 5102</string>
+    <string name="label_warehouse">Warehouse</string>
+    <string name="audit_filter_all">All Items</string>
+    <string name="audit_filter_changed">Modified</string>
+    <string name="audit_filter_expiring">Expiring</string>
+    <string name="audit_actual_qty">Actual:</string>
+    <string name="audit_book_qty_fmt">Book Stock: %s</string>
+    <string name="decrease_qty">Decrease</string>
+    <string name="increase_qty">Increase</string>
+    <string name="audit_empty_list">No items match this filter</string>
+    <string name="audit_summary_count_fmt">Modified Items: %d</string>
+    <string name="audit_journal_account_hint">Posts automatically to Inventory (1104) ↔ Adjustments (5102)</string>
+    <string name="audit_notes_hint">Audit Notes (optional)</string>
+    <string name="btn_post_stock_audit">Post Stock Adjustment</string>
+    <string name="err_no_stock_changes">No quantity changes detected to post</string>
+    <string name="err_no_stock_edit_permission">You do not have permission to adjust inventory stock</string>
+    <string name="confirm_stock_audit_title">Confirm Stock Adjustment?</string>
+    <string name="confirm_stock_audit_msg_fmt">Adjust stock for %1$d item(s) with net variance value of %2$s and post double-entry journal?</string>
+    <string name="msg_stock_audit_posted_fmt">Stock audit (%1$s) posted for %2$d item(s)</string>
+    <string name="stock_move_audit">Stock Audit Adjustment (%s)</string>
+    <string name="acc_inventory_adjustments">Inventory Adjustments</string>
+    <string name="journal_desc_stock_audit">Stock Audit Variance (%1$s) — %2$d item(s)</string>
+    <string name="expiry_alert_title">Expiry Date Alert</string>
+    <string name="expiry_alert_desc_fmt">%d item(s) expired or expiring within 30 days</string>
+    <string name="btn_review_expiry">Review</string>
+    <string name="expiry_badge_expired">Expired (%s)</string>
+    <string name="expiry_badge_soon_fmt">Expires in %dd</string>
 </resources>

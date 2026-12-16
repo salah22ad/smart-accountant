@@ -43,6 +43,7 @@ public class MainViewModel extends AndroidViewModel {
     private final LiveData<Double> totalCashIn;
     private final LiveData<Double> currentCashBalance;
     private final LiveData<Integer> lowStockCount;
+    private final LiveData<Integer> expiringProductsCount;
     private final LiveData<ProfitLossData> profitLossData;
     private final LiveData<Integer> invoiceCount;
     private final LiveData<List<AppNotification>> notifications;
@@ -84,10 +85,17 @@ public class MainViewModel extends AndroidViewModel {
 
         currentCashBalance = dashboardDao.getCurrentCashBalance();
         lowStockCount = dashboardDao.getLowStockCount();
+        long expThreshold = com.hpp.accountantpro.utils.StockAuditHelper.expiryThresholdMillis(
+                System.currentTimeMillis(), com.hpp.accountantpro.utils.StockAuditHelper.DEFAULT_WARN_DAYS);
+        expiringProductsCount = dashboardDao.getExpiringProductsCount(expThreshold);
         notifications = notificationDao.getAllNotifications();
 
         initStatsCards();
         setFilterToday();
+    }
+
+    public LiveData<Integer> getExpiringProductsCount() {
+        return expiringProductsCount;
     }
 
     private void initStatsCards() {

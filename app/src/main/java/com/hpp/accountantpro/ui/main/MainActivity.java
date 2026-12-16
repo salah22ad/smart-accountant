@@ -234,6 +234,9 @@ public class MainActivity extends BasicActivity {
             NavMenuItem inventory = new NavMenuItem(getString(R.string.menu_items_warehouses), R.drawable.ic_inventory, R.color.icon_inventory, R.color.pastel_teal_bg);
             inventory.children.add(new NavMenuItem(getString(R.string.manage_items), "ACT_PRODUCT_LIST"));
             inventory.children.add(new NavMenuItem(getString(R.string.add_item), "ACT_ADD_PRODUCT"));
+            if (currentUser.canEditStock || currentUser.isSuperAdmin) {
+                inventory.children.add(new NavMenuItem(getString(R.string.menu_stock_audit), "ACT_STOCK_AUDIT"));
+            }
             list.add(inventory);
         }
 
@@ -317,6 +320,9 @@ public class MainActivity extends BasicActivity {
             case "ACT_PRODUCT_LIST":
                 intent = new Intent(this, ProductListActivity.class);
                 break;
+            case "ACT_STOCK_AUDIT":
+                openStockAuditSheet(false);
+                return;
             case "ACT_REPORTS":
                 intent = new Intent(this, ReportsActivity.class);
                 break;
@@ -465,6 +471,14 @@ public class MainActivity extends BasicActivity {
             updateStatsCardsData();
         });
         viewModel.getLowStockCount().observe(this, v -> updateStatsCardsData());
+        viewModel.getExpiringProductsCount().observe(this, count -> {
+            int exp = count != null ? count : 0;
+            binding.content.cardExpiryAlertBanner.setVisibility(exp > 0 ? View.VISIBLE : View.GONE);
+            if (exp > 0) {
+                binding.content.tvExpiryAlertDesc.setText(getString(R.string.expiry_alert_desc_fmt, exp));
+            }
+        });
+        binding.content.cardExpiryAlertBanner.setOnClickListener(v -> openStockAuditSheet(true));
         viewModel.getInvoiceCount().observe(this, v -> updateStatsCardsData());
         viewModel.getCurrentCashBalance().observe(this, v -> {
             latestCashBalance = v != null ? v : 0.0;
@@ -690,6 +704,19 @@ public class MainActivity extends BasicActivity {
             if (viewModel != null) viewModel.refreshCurrentFilter();
         });
         sheet.show(getSupportFragmentManager(), "sheet_shift_closing");
+    }
+
+    private void openStockAuditSheet(boolean startOnExpiringTab) {
+        if (currentUser != null && !currentUser.canEditStock && !currentUser.canAccessInventory && !currentUser.isSuperAdmin) {
+            Toast.makeText(this, getString(R.string.err_no_stock_edit_permission), Toast.LENGTH_SHORT).show();
+            return;
+        }
+        com.hpp.accountantpro.ui.inventory.StockAuditBottomSheet sheet =
+                com.hpp.accountantpro.ui.inventory.StockAuditBottomSheet.newInstance(startOnExpiringTab);
+        sheet.setOnStockAuditCompletedListener(() -> {
+            if (viewModel != null) viewModel.refreshCurrentFilter();
+        });
+        sheet.show(getSupportFragmentManager(), "sheet_stock_audit");
     }
 
     private void setupFloatingBottomDock() {

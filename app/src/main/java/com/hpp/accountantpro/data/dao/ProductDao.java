@@ -71,4 +71,23 @@ public interface ProductDao {
     @Query("UPDATE products SET cost_price = :newCost, updated_at = :updatedAt WHERE id = :productId")
     void updateCostPrice(String productId, double newCost, long updatedAt);
 
+    @Query("SELECT p.*, COALESCE(SUM(s.quantity), 0.0) as totalQuantity " +
+            "FROM products p " +
+            "LEFT JOIN stock_balances s ON p.id = s.product_id " +
+            "WHERE p.is_deleted = 0 AND (p.type IS NULL OR p.type != 'SERVICE') " +
+            "GROUP BY p.id " +
+            "ORDER BY p.name ASC")
+    List<ProductWithStock> getAllGoodsWithStockSync();
+
+    @Query("SELECT p.*, COALESCE(SUM(s.quantity), 0.0) as totalQuantity " +
+            "FROM products p " +
+            "LEFT JOIN stock_balances s ON p.id = s.product_id AND s.store_id = :storeId " +
+            "WHERE p.is_deleted = 0 AND (p.type IS NULL OR p.type != 'SERVICE') " +
+            "GROUP BY p.id " +
+            "ORDER BY p.name ASC")
+    List<ProductWithStock> getGoodsWithStockInStoreSync(String storeId);
+
+    @Query("SELECT * FROM products WHERE is_deleted = 0 AND expiry_date IS NOT NULL AND expiry_date > 0 AND expiry_date <= :thresholdMillis ORDER BY expiry_date ASC")
+    List<Product> getExpiringProductsSync(long thresholdMillis);
+
 }

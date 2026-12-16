@@ -34,6 +34,16 @@ public class ProductListActivity extends BasicActivity {
                 startActivity(new Intent(this, AddProductActivity.class))
         );
 
+        // زر جرد وتسوية المخزون
+        binding.btnOpenStockAudit.setOnClickListener(v -> {
+            StockAuditBottomSheet sheet = StockAuditBottomSheet.newInstance(false);
+            sheet.setOnStockAuditCompletedListener(() -> {
+                String q = binding.etSearch.getText() != null ? binding.etSearch.getText().toString() : "";
+                loadProducts(q);
+            });
+            sheet.show(getSupportFragmentManager(), "sheet_stock_audit");
+        });
+
         // مراقبة حقل البحث
         binding.etSearch.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}

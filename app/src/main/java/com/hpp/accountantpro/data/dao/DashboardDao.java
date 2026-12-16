@@ -23,6 +23,9 @@ public interface DashboardDao {
     @Query("SELECT COUNT(*) FROM stock_balances sb INNER JOIN products p ON sb.product_id = p.id WHERE p.is_deleted = 0 AND sb.quantity <= p.min_stock_alert")
     LiveData<Integer> getLowStockCount();
 
+    @Query("SELECT COUNT(*) FROM products WHERE is_deleted = 0 AND expiry_date IS NOT NULL AND expiry_date > 0 AND expiry_date <= :thresholdMillis")
+    LiveData<Integer> getExpiringProductsCount(long thresholdMillis);
+
     @Query("SELECT COUNT(*) FROM invoice_headers WHERE type = 'SALES' AND status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :start AND :end")
     LiveData<Integer> getInvoiceCount(long start, long end);
 

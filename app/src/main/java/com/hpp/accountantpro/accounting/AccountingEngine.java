@@ -1027,6 +1027,120 @@ public class AccountingEngine {
         return res;
     }
 
+    // =========================================================================
+    // 10. جرد وتسوية المخزون (حركات تسوية StockMovement + قيد 1104 ↔ 5102)
+    // =========================================================================
+
+    public static class StockAuditLine {
+        public String productId;
+        public String storeId;
+        public double bookQty;
+        public double actualQty;
+        public double unitCost;
+    }
+
+    public static class StockAuditResult {
+        public String auditNumber;
+        public int adjustedItemsCount;
+        public double netVarianceValue;
+    }
+
+    public StockAuditResult postStockAuditSync(@NonNull List<StockAuditLine> auditLines,
+                                               @Nullable String notes,
+                                               @Nullable String userId,
+                                               @Nullable String userName) {
+        if (auditLines.isEmpty()) {
+            throw new IllegalStateException(appContext.getString(R.string.err_no_stock_changes));
+        }
+
+        long now = System.currentTimeMillis();
+        String auditNumber = nextDocumentNumberSync("STOCK_AUDIT", now);
+        String validUserId = resolveValidUserIdSync(userId);
+        String defaultStoreId = resolveDefaultStoreIdSync();
+
+        int adjustedCount = 0;
+        double netValue = 0.0;
+        String baseNote = appContext.getString(R.string.stock_move_audit, auditNumber);
+        if (notes != null && !notes.trim().isEmpty()) {
+            baseNote = baseNote + " - " + notes.trim();
+        }
+
+        for (StockAuditLine line : auditLines) {
+            if (line == null || line.productId == null) continue;
+            double delta = round2(line.actualQty - line.bookQty);
+            if (Math.abs(delta) < 0.005) continue;
+
+            Product product = productDao.getProductByIdSync(line.productId);
+            if (product != null && "SERVICE".equals(product.type)) continue;
+
+            String storeId = resolveItemStoreId(line.storeId,
+                    product != null ? product.defaultStoreId : null, defaultStoreId);
+            double cost = line.unitCost > 0.0 ? line.unitCost
+                    : (product != null ? Math.max(0.0, product.costPrice) : 0.0);
+
+            double newBal = adjustStockBalanceSync(line.productId, storeId, delta, now);
+            String moveType = delta > 0 ? "ADJUSTMENT_IN" : "ADJUSTMENT_OUT";
+            recordStockMovementSync(
+                    line.productId, storeId, moveType,
+                    delta > 0 ? delta : 0.0,
+                    delta < 0 ? Math.abs(delta) : 0.0,
+                    cost, newBal, "STOCK_AUDIT", auditNumber, baseNote, validUserId, now);
+
+            netValue += delta * cost;
+            adjustedCount++;
+        }
+
+        if (adjustedCount == 0) {
+            throw new IllegalStateException(appContext.getString(R.string.err_no_stock_changes));
+        }
+
+        netValue = round2(netValue);
+        if (Math.abs(netValue) >= 0.01) {
+            String invAccId = requireSystemAccountId(AccountConstants.CODE_INVENTORY);
+            String adjAccId = ensureSystemLeafAccountSync(
+                    AccountConstants.CODE_INVENTORY_ADJUSTMENTS,
+                    appContext.getString(R.string.acc_inventory_adjustments),
+                    "51", AccountConstants.CODE_EXPENSES,
+                    com.hpp.accountantpro.data.enums.AccountType.EXPENSE.name(),
+                    AccountNature.DEBIT.name());
+
+            double absVal = round2(Math.abs(netValue));
+            String desc = appContext.getString(R.string.journal_desc_stock_audit, auditNumber, adjustedCount);
+            if (notes != null && !notes.trim().isEmpty()) {
+                desc = desc + " - " + notes.trim();
+            }
+
+            List<JournalEntryLine> jeLines = new ArrayList<>();
+            if (netValue < 0) {
+                // عجز مخزني: مدين فروق الجرد 5102 / دائن المخزون 1104
+                jeLines.add(new JournalEntryLine(adjAccId, null, desc, absVal, 0.0));
+                jeLines.add(new JournalEntryLine(invAccId, null, desc, 0.0, absVal));
+            } else {
+                // زيادة مخزنية: مدين المخزون 1104 / دائن فروق الجرد 5102
+                jeLines.add(new JournalEntryLine(invAccId, null, desc, absVal, 0.0));
+                jeLines.add(new JournalEntryLine(adjAccId, null, desc, 0.0, absVal));
+            }
+
+            JournalEntry je = new JournalEntry();
+            je.entryNumber = auditNumber;
+            je.entryDate = now;
+            je.referenceType = "STOCK_AUDIT";
+            je.referenceId = auditNumber;
+            je.description = desc;
+            je.userId = validUserId;
+            postJournalEntrySync(je, jeLines);
+        }
+
+        logAuditSync(validUserId, userName, "STOCK_AUDIT",
+                auditNumber + " | items=" + adjustedCount + " | netVal=" + netValue);
+
+        StockAuditResult res = new StockAuditResult();
+        res.auditNumber = auditNumber;
+        res.adjustedItemsCount = adjustedCount;
+        res.netVarianceValue = netValue;
+        return res;
+    }
+
     protected String ensureSystemLeafAccountSync(@NonNull String code,
                                                  @NonNull String name,
                                                  @Nullable String preferredParentCode,
