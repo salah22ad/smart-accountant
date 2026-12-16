@@ -21,7 +21,7 @@
 | **مخطط Cloud Firestore وقواعده** | • `users/{uid}`: للحسابات المسجلة (Google / Email) — خريطة أجهزة واحدة فقط `devices.{deviceId}` + `activeCompanyId`, `companyIds`, `appVersion`, `loginCount`, `createdAt`, `lastLoginAt`<br>• `guests/{guestUid}`: مستند وحيد فقط لكل ضيف بمعرّف محلي دائم `guestUid` وخريطة `device` واحدة (مع حظر أي مجموعات فرعية نهائياً)<br>• `companies/{companyId}`: المنشآت، الأعضاء `members`، الفروع `branches`، المخازن `warehouses`، العملات `currencies`، منارات المزامنة `sync_beacons/{scopeId}`، والعمليات بسطور مضمّنة ودفاتر Append-Only<br>• **قواعد الأمان الجاهزة:** [`firestore.rules`](firestore.rules) في جذر المستودع |
 | **الرسوم البيانية والوسائط** | `MPAndroidChart:v3.1.0`, `Glide:4.16.0`, `Gson:2.10.1`, `WorkManager:2.11.0` |
 | **نظام التصميم والتجربة** | **Android 17 Material 3 Expressive (`1.13.0`)** + فلسفة **Sheet-First UX** + شاشة الدخول **المقترح 1 (الهيبة المصرفية العائمة)** + سلوك Material القياسي لحركة لوحة المفاتيح IME بدون قص |
-| **اللغات والخطوط** | العربية (`values-ar/strings.xml`) والإنجليزية (`values/strings.xml`) بتطابق تام (**`978 / 978`** مفتاح)، خط **Cairo الأصلي متعدد الأوزان** (`res/font/cairo.xml` + `cairo_variable.ttf`) + `NotoSans.ttf` في `assets/` فقط عبر `AppFontHelper` و`SmartAccountantApp` |
+| **اللغات والخطوط** | العربية (`values-ar/strings.xml`) والإنجليزية (`values/strings.xml`) بتطابق تام (**`1076 / 1076`** مفتاح)، خط **Cairo الأصلي متعدد الأوزان** (`res/font/cairo.xml` + `cairo_variable.ttf`) + `NotoSans.ttf` في `assets/` فقط عبر `AppFontHelper` و`SmartAccountantApp` |
 
 ---
 
@@ -58,8 +58,8 @@
 | :--- | :--- | :---: | :--- |
 | **النواة الأساسية (Pre-A)** | محرك القيد المزدوج `AccountingEngine`، قاعدة Room v3، المبيعات/المشتريات متعددة التبويبات، دليل الحسابات، التقارير والطباعة الحرارية/PDF | ✅ مكتملة | حتى `8e63fd2` |
 | **المرحلة A (مُعاد بناؤها + إغلاق نهائي)** | أساس الشيتات التعبيرية، الدوك والقائمة العائمان، هوية «صافي برو» وحزمة `com.hpp.safi.accounting`، شاشة الدخول (المقترح 1) + Google Sign-In محمي من R8 وإخفاء No-GMS، معالج التهيئة والموقع (4 طبقات)، قواعد [`firestore.rules`](firestore.rules) ورفع المنشأة بدفعة ذرّية `WriteBatch` واستعادة المستخدم القديم، إصلاح انهيار `Dialog` وخط Cairo واختبارات JUnit (8/8) | ✅ مكتملة | `1d16e2c` ← `752b2b8` |
-| **المرحلة B** | استكمال الدورة المالية اليومية (شيت سند قبض/صرف سريع، شيت مصروف تشغيلي سريع، شيت مرتجعات المبيعات والمشتريات، التحويل بين الصناديق، العملات وأسعار الصرف، وتحسين POS بوضع الشبكة السريعة وتفعيل قيود `InvoiceSettings`) | 🔜 المرحلة التالية | — |
-| **المرحلة C** | الرقابة والجرد وتحصيل الديون (شيت إغلاق الوردية `Z-Report`، جرد وتسوية المخزون وتنبيهات الصلاحية، شيت متابعة الديون وتذكير واتساب) | ⏳ قادمة | — |
+| **المرحلة B** | استكمال الدورة المالية اليومية (شيت سند قبض/صرف سريع، شيت مصروف تشغيلي سريع، شيت مرتجعات المبيعات والمشتريات، التحويل بين الصناديق، العملات وأسعار الصرف، وترقية POS بوضع الشبكة السريعة وتبديل نقدي/آجل وتفعيل قيود `InvoiceSettings` وسقف الخصم `maxDiscountPercent` + اختبارات JUnit 12/12) | ✅ مكتملة | `911ac48` ← `683f450` |
+| **المرحلة C** | الرقابة والجرد وتحصيل الديون (شيت إغلاق الوردية `Z-Report`، جرد وتسوية المخزون وتنبيهات الصلاحية، شيت متابعة الديون وتذكير واتساب) | 🔜 المرحلة التالية | — |
 | **المرحلة D** | الأمان والاستمرارية وحواجز المنع المحاسبي (النسخ الاحتياطي محلي + Google Drive عبر WorkManager، حواجز منع الحذف وتجاوز رصيد الصندوق، إقفال السنة المالية) | ⏳ قادمة | — |
 | **المرحلة E (النهائية)** | صفحات المساعدة التفاعلية المتحركة (`assets/help/*.html`) داخل `WebView` مدمج في `ScreenHelpBottomSheet` بدون إنترنت | ⏳ قادمة | — |
 
@@ -285,13 +285,77 @@
 - **ما تم معالجته وتطويره:**
   - إنشاء 8 اختبارات JUnit آلية تعمل قبل كل دفع للتحقق من: `DeviceInfoHelper`، `SecurityHelper`، `RoleManager`، `AppFontHelper`، خلو جميع ملفات `values*/*.xml` من المراجع الدائرية `?attr/...`، تطابق 100% لنصوص EN/AR بدون تكرار، سلامة ملف `cairo_variable.ttf` (بايتات TrueType الأصلية)، وجود وسلامة `firestore.rules`، وضمان عدم التراجع عن `R.string.default_web_client_id` و`ConnectionResult.SUCCESS`.
 - **التحقق:** `./gradlew :app:testDebugUnitTest` — **BUILD SUCCESSFUL (`8/8 PASSED`, 0 failures, 0 errors)**.
+- **نتيجة CI على GitHub Actions (ختام المرحلة A — كوميت `385c49b`):** `Build Signed APK & AAB` — Run `#49680476174` — **SUCCESS** (2m 33s).
 
 ---
 
-## 6. نقطة الانطلاق التالية (Next Up — Phase B)
+### ✅ المرحلة B — استكمال الدورة المالية اليومية (Sheet-First + Android 17 M3 Expressive)
 
-عند بدء **المرحلة B — استكمال الدورة المالية اليومية (Sheet-First)**، سيتم تقسيمها إلى كوميتات منفصلة وموثقة هنا:
-1. **`Phase B.1` — الشيتات المالية السريعة من الرئيسية (`QuickVoucherBottomSheet` + `QuickExpenseBottomSheet`):** ربط بطاقتي «سند قبض/صرف» و«مصروف سريع» في الداشبورد بشيتات ترحّل قيداً مزدوجاً حقيقياً عبر `AccountingEngine` وتحدّث السيولة والنشاطات لحظياً (مطابقة لـ `openVoucherSheet` و`openExpenseSheet` في الرؤية).
-2. **`Phase B.2` — واجهة مرتجعات المبيعات والمشتريات (`InvoiceReturnBottomSheet`):** تفعيل `postSalesReturnSync` و`postPurchaseReturnSync` بمرتجع كلي أو جزئي ورد نقدي/خصم من رصيد العميل أو المورد.
-3. **`Phase B.3` — التحويل بين الصناديق وإدارة العملات وأسعار الصرف:** شيت التحويل بين الصناديق (`canTransferBoxes`) وشاشة/شيت إدارة العملات وأسعار الصرف اليومية.
-4. **`Phase B.4` — تحسين تدفق نقطة البيع (POS UX) وتفعيل قيود `InvoiceSettings`:** اختيار الصنف عبر `BottomSheet`، الشبكة السريعة (Quick Grid)، تبديل (نقدي/آجل) في رأس الفاتورة، وتطبيق قيود منع البيع بأقل من التكلفة وسقف خصم الموظف `maxDiscountPercent` والمخزون السالب.
+#### 16. الخطوة `B.1` — الشيتات المالية السريعة من الرئيسية (`QuickVoucherBottomSheet` + `QuickExpenseBottomSheet`)
+- **الكوميت:** `911ac48`
+- **التاريخ:** `2026-12-16 00:46:29 UTC` (`2026-12-16 03:46 +03:00`)
+- **رسالة الكوميت:** `feat(phase-b.1): add QuickVoucherBottomSheet & QuickExpenseBottomSheet wired to Dashboard & AccountingEngine`
+- **ما تم معالجته وتطويره:**
+  - إنشاء [`QuickVoucherBottomSheet.java`](app/src/main/java/com/hpp/accountantpro/ui/vouchers/QuickVoucherBottomSheet.java) وتخطيط [`sheet_quick_voucher.xml`](app/src/main/res/layout/sheet_quick_voucher.xml): بطاقتا اختيار تعبيريتان (سند قبض وارد / سند صرف منصرف)، اختيار الشريك أو الحساب العام، اختيار الصندوق مع عرض رصيده، اختيار العملة وسعر الصرف مع حساب المعادل بالعملة الأساسية لحظياً، والترحيل الحقيقي عبر `AccountingEngine.postVoucherSync` مع احترام صلاحيتي `canCreateReceipt` و`canCreatePayment`.
+  - إنشاء [`QuickExpenseBottomSheet.java`](app/src/main/java/com/hpp/accountantpro/ui/vouchers/QuickExpenseBottomSheet.java) وتخطيط [`sheet_quick_expense.xml`](app/src/main/res/layout/sheet_quick_expense.xml): 6 بطاقات مصروفات سريعة (إيجار `5202`، كهرباء ومياه `5203`، رواتب `5201`، نقل ومواصلات `5204`، صيانة ونثريات `5205`، أو أي حساب مصروف آخر) مع إنشاء تلقائي لحسابات `5204`/`5205` تحت المصروفات الإدارية `52` عند الحاجة، وتنبيه عند تجاوز رصيد الصندوق، واحترام صلاحية `canAddExpense`.
+  - ربط بطاقتي الداشبورد وبطاقة النقدية والقائمة الجانبية في [`MainActivity.java`](app/src/main/java/com/hpp/accountantpro/ui/main/MainActivity.java) مع تحديث فوري للسيولة والنشاطات.
+- **التحقق:** `processDebugResources` + `compileDebugJavaWithJavac` — **BUILD SUCCESSFUL** | تطابق النصوص: `1006 / 1006`.
+
+---
+
+#### 17. الخطوة `B.2` — شيت مرتجعات المبيعات والمشتريات (`InvoiceReturnBottomSheet`)
+- **الكوميت:** `23663f5`
+- **التاريخ:** `2026-12-16 00:50:48 UTC` (`2026-12-16 03:50 +03:00`)
+- **رسالة الكوميت:** `feat(phase-b.2): add InvoiceReturnBottomSheet for full/partial Sales & Purchase returns via AccountingEngine`
+- **ما تم معالجته وتطويره:**
+  - إضافة استعلام `getPostedInvoicesByTypeSync` في [`InvoiceDao.java`](app/src/main/java/com/hpp/accountantpro/data/dao/InvoiceDao.java) (دون تغيير بنية قاعدة البيانات).
+  - إنشاء [`InvoiceReturnBottomSheet.java`](app/src/main/java/com/hpp/accountantpro/ui/sales/InvoiceReturnBottomSheet.java) وتخطيطات `sheet_invoice_return.xml`، `item_return_invoice_pick.xml`، `item_return_line.xml`: اختيار الفاتورة المرحّلة بالبحث، تعديل الكمية المرتجعة لكل صنف (`-`/`+`) أو «إرجاع الكل»، خيارا التسوية (رد نقدي عبر الصندوق أو خصم من رصيد العميل/المورد)، والترحيل الفعلي عبر `AccountingEngine.postSalesReturnSync` و`postPurchaseReturnSync` (إصدار `SR`/`PR`، عكس المخزون والتكلفة `COGS`، القيد المزدوج وسجل التدقيق).
+  - الربط في [`SalesActivity.java`](app/src/main/java/com/hpp/accountantpro/ui/sales/SalesActivity.java) (`menu_sales.xml`)، [`PurchasesActivity.java`](app/src/main/java/com/hpp/accountantpro/ui/purchases/PurchasesActivity.java) (`menu_purchases.xml`)، والقائمة الجانبية والنقر على الفواتير المرحّلة في النشاطات الأخيرة داخل [`MainActivity.java`](app/src/main/java/com/hpp/accountantpro/ui/main/MainActivity.java) مع فحص صلاحيتي `canDoReturn` و`canDoPurchaseReturn`.
+- **التحقق:** `processDebugResources` + `compileDebugJavaWithJavac` — **BUILD SUCCESSFUL** | تطابق النصوص: `1026 / 1026`.
+
+---
+
+#### 18. الخطوة `B.3` — شيت التحويل بين الصناديق (`CashTransferBottomSheet`) وشيت إدارة العملات وأسعار الصرف (`CurrencyManagerBottomSheet`)
+- **الكوميت:** `7140f45`
+- **التاريخ:** `2026-12-16 00:54:26 UTC` (`2026-12-16 03:54 +03:00`)
+- **رسالة الكوميت:** `feat(phase-b.3): add CashTransferBottomSheet, CurrencyManagerBottomSheet & AccountingEngine.postBoxTransferSync`
+- **ما تم معالجته وتطويره:**
+  - إضافة دالة `postBoxTransferSync` وبادئة الترقيم `TRF` في [`AccountingEngine.java`](app/src/main/java/com/hpp/accountantpro/accounting/AccountingEngine.java) واستعلام `getCurrencyByIdSync` في [`CurrencyDao.java`](app/src/main/java/com/hpp/accountantpro/data/dao/CurrencyDao.java) لتنفيذ تحويل متوازن بين الصناديق والبنوك مع مراعاة فروق أسعار الصرف وتسجيل قيد مزدوج وسجل تدقيق `BOX_TRANSFER`.
+  - إنشاء [`CashTransferBottomSheet.java`](app/src/main/java/com/hpp/accountantpro/ui/vouchers/CashTransferBottomSheet.java) (`sheet_cash_transfer.xml`) مع إمكانية إنشاء صندوق نقدي (`1101`) أو حساب بنكي (`1102`) جديد وربطه بدليل الحسابات مباشرة من داخل الشيت، واحترام صلاحية `canTransferBoxes`.
+  - إنشاء [`CurrencyManagerBottomSheet.java`](app/src/main/java/com/hpp/accountantpro/ui/settings/CurrencyManagerBottomSheet.java) (`sheet_currency_manager.xml` + `item_currency_row.xml`) لاستعراض العملات وإضافة عملات جديدة وتحديث أسعار الصرف اليومية مع قفل سعر العملة الأساسية عند `1.0`.
+  - ربطهما في [`SettingsActivity.java`](app/src/main/java/com/hpp/accountantpro/ui/settings/SettingsActivity.java) (`activity_settings.xml`) وقسم المالية بالقائمة الجانبية في [`MainActivity.java`](app/src/main/java/com/hpp/accountantpro/ui/main/MainActivity.java).
+- **التحقق:** `processDebugResources` + `compileDebugJavaWithJavac` — **BUILD SUCCESSFUL** | تطابق النصوص: `1058 / 1058`.
+
+---
+
+#### 19. الخطوة `B.4` — ترقية تدفق نقطة البيع (POS Sheet-First + Quick Grid) وتفعيل قيود `InvoiceSettings` وسقف الخصم `maxDiscountPercent`
+- **الكوميت:** `1a305fa`
+- **التاريخ:** `2026-12-16 00:59:12 UTC` (`2026-12-16 03:59 +03:00`)
+- **رسالة الكوميت:** `feat(phase-b.4): upgrade POS to Sheet-First Quick Grid, 1-tap Cash/Credit & enforce InvoiceSettings + discount guards`
+- **ما تم معالجته وتطويره:**
+  - إنشاء [`PosGuardHelper.java`](app/src/main/java/com/hpp/accountantpro/utils/PosGuardHelper.java) لتوحيد ضوابط: منع البيع بأقل من التكلفة (`KEY_PREVENT_SELL_BELOW_COST`)، سقف خصم الموظف (`canApplyDiscount` + `maxDiscountPercent`)، والمخزون السالب (`KEY_ALLOW_NEGATIVE_STOCK` مع استثناء `SERVICE`).
+  - إنشاء [`ProductPickerBottomSheet.java`](app/src/main/java/com/hpp/accountantpro/ui/sales/ProductPickerBottomSheet.java) (`sheet_product_picker.xml` + `item_picker_product_card.xml`) بديلاً لـ `AlertDialog` البحث والكمية في المبيعات والمشتريات، مع تبديل فوري بين **الشبكة السريعة (Quick Grid — إضافة `+1` بنقرة واحدة)** والقائمة وتعديل الكمية/السعر مع تطبيق ضوابط التكلفة والمخزون.
+  - إنشاء [`InvoiceHeaderBottomSheet.java`](app/src/main/java/com/hpp/accountantpro/ui/sales/InvoiceHeaderBottomSheet.java) (`sheet_invoice_header.xml`) بديلاً لـ `AlertDialog` إعدادات الفاتورة وإضافة العميل/المورد، مع إضافة سريعة للعميل/المورد وتبديل (نقدي/آجل) وحقل خصم الفاتورة الخاضع لسقف `maxDiscountPercent`.
+  - ترقية [`fragment_invoice.xml`](app/src/main/res/layout/fragment_invoice.xml)، [`InvoiceFragment.java`](app/src/main/java/com/hpp/accountantpro/ui/sales/InvoiceFragment.java)، و[`SalesViewModel.java`](app/src/main/java/com/hpp/accountantpro/ui/sales/SalesViewModel.java): زر Quick Grid مباشر، تبديل نقدي ↔ آجل بنقرة واحدة، سطر خصم الفاتورة، تفعيل `KEY_SHOW_CURRENT_BALANCE`، واستبدال نافذة تأكيد الترحيل بـ `ConfirmActionBottomSheet`.
+  - حماية `GmsBarcodeScanning` في [`SalesActivity.java`](app/src/main/java/com/hpp/accountantpro/ui/sales/SalesActivity.java) و[`PurchasesActivity.java`](app/src/main/java/com/hpp/accountantpro/ui/purchases/PurchasesActivity.java) عبر `GmsHelper.isGmsAvailable(this)`.
+- **التحقق:** `processDebugResources` + `compileDebugJavaWithJavac` — **BUILD SUCCESSFUL** | تطابق النصوص: **`1076 / 1076`** (0 تكرارات، 0 مراجع مفقودة، `NotoSans.ttf` في `assets/` فقط).
+
+---
+
+#### 20. الخطوة `B.5` — اختبارات المحاكاة الآلية للمرحلة B ([`PhaseBVerificationTest.java`](app/src/test/java/com/hpp/accountantpro/PhaseBVerificationTest.java))
+- **الكوميت:** `683f450`
+- **التاريخ:** `2026-12-16 01:00:24 UTC` (`2026-12-16 04:00 +03:00`)
+- **رسالة الكوميت:** `test(phase-b.5): add PhaseBVerificationTest JUnit suite for POS cost/discount/stock guards & Phase B architecture`
+- **ما تم معالجته وتطويره:**
+  - إضافة 4 اختبارات JUnit جديدة لـ `PosGuardHelper` (منع البيع بأقل من التكلفة، سقف خصم الكاشير/المحاسب/المدير، المخزون السالب والخدمات) والتدقيق المعماري لربط جميع شيتات المرحلة B وحماية GMS في POS.
+- **التحقق:** `./gradlew :app:testDebugUnitTest` — **BUILD SUCCESSFUL (`12/12 PASSED`: 8 Phase A + 4 Phase B، 0 failures، 0 errors)**.
+
+---
+
+## 6. نقطة الانطلاق التالية (Next Up — Phase C)
+
+عند اعتماد المرحلة B والانتقال إلى **المرحلة C — الرقابة والجرد وتحصيل الديون (Sheet-First)**، سيتم تقسيمها إلى كوميتات منفصلة وموثقة هنا:
+1. **`Phase C.1` — إغلاق الوردية ومطابقة الصندوق اليومي (`ShiftClosingBottomSheet` / Z-Report):** مقارنة الرصيد الدفتري بالنقد الفعلي المعدود، حساب العجز/الزيادة، وإصدار تقرير حراري/PDF للوردية مع صلاحية `canCloseShift`.
+2. **`Phase C.2` — جرد وتسوية المخزون وتنبيهات الصلاحية (`StockAuditBottomSheet`):** مقارنة الكمية الفعلية بالدفترية، توليد حركات تسوية في `StockMovement` وترحيل الفارق آلياً إلى حساب فروق الجرد (`5102`)، وإظهار تنبيهات قرب انتهاء الصلاحية (`expiryDate`) في الداشبورد.
+3. **`Phase C.3` — متابعة الديون وأعمار الذمم وتذكير واتساب (`DebtCollectionBottomSheet`):** قائمة العملاء المتأخرين مرتبين حسب المديونية مع زر «تذكير عبر واتساب» برسالة جاهزة تتضمن الرصيد وآخر حركة.
+
