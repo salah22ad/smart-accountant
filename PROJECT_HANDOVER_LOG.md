@@ -18,10 +18,10 @@
 | **النمط المعماري** | MVVM (`ViewModel` + `LiveData` + `ViewBinding`) + **Offline-First Room DB** |
 | **قاعدة البيانات المحلية** | Room `2.8.4` — الإصدار الحالي **`version = 3`** (17 جدولاً، `MIGRATION_1_2`, `MIGRATION_2_3`, schema exported at `app/schemas/.../3.json`) |
 | **الخدمات السحابية و GMS** | Firebase BOM `33.14.0` (`auth`, `firestore`, `database`, `messaging`, `crashlytics`) + `play-services-auth:21.3.0` + `play-services-location:21.3.0` + `play-services-code-scanner:16.1.0` (كلها محمية عبر `GmsHelper`) |
-| **مخطط Cloud Firestore (Auth)** | • `users/{uid}`: للحسابات المسجلة (Google / Email) — `uid`, `fullName`, `email`, `authProvider`, `appVersion`, `createdAt`, `lastLoginAt`, `device{deviceId, deviceName, deviceModel, manufacturer, androidVersion, sdkInt, createdAt, lastSeenAt}`<br>• `guests/{deviceId}`: مستند وحيد فقط للضيوف (بدون أي مجموعات فرعية أو أخرى) — `deviceId`, `appVersion`, `createdAt`, `lastSeenAt`, `device{...}` |
+| **مخطط Cloud Firestore وقواعده** | • `users/{uid}`: للحسابات المسجلة (Google / Email) — خريطة أجهزة واحدة فقط `devices.{deviceId}` + `activeCompanyId`, `companyIds`, `appVersion`, `loginCount`, `createdAt`, `lastLoginAt`<br>• `guests/{guestUid}`: مستند وحيد فقط لكل ضيف بمعرّف محلي دائم `guestUid` وخريطة `device` واحدة (مع حظر أي مجموعات فرعية نهائياً)<br>• `companies/{companyId}`: المنشآت، الأعضاء `members`، الفروع `branches`، المخازن `warehouses`، العملات `currencies`، منارات المزامنة `sync_beacons/{scopeId}`، والعمليات بسطور مضمّنة ودفاتر Append-Only<br>• **قواعد الأمان الجاهزة:** [`firestore.rules`](firestore.rules) في جذر المستودع |
 | **الرسوم البيانية والوسائط** | `MPAndroidChart:v3.1.0`, `Glide:4.16.0`, `Gson:2.10.1`, `WorkManager:2.11.0` |
-| **نظام التصميم والتجربة** | **Android 17 Material 3 Expressive (`1.13.0`)** + فلسفة **Sheet-First UX** + شاشة الدخول **المقترح 1 (الهيبة المصرفية العائمة)** + دعم كامل لـ `Edge-to-Edge` وحركة لوحة المفاتيح IME بدون قص |
-| **اللغات والخطوط** | العربية (`values-ar/strings.xml`) والإنجليزية (`values/strings.xml`) بتطابق تام (**`976 / 976`** مفتاح)، خط **Cairo الأصلي متعدد الأوزان** (`res/font/cairo.xml` + `cairo_variable.ttf`) + `NotoSans.ttf` في `assets/` فقط عبر `AppFontHelper` و`SmartAccountantApp` |
+| **نظام التصميم والتجربة** | **Android 17 Material 3 Expressive (`1.13.0`)** + فلسفة **Sheet-First UX** + شاشة الدخول **المقترح 1 (الهيبة المصرفية العائمة)** + سلوك Material القياسي لحركة لوحة المفاتيح IME بدون قص |
+| **اللغات والخطوط** | العربية (`values-ar/strings.xml`) والإنجليزية (`values/strings.xml`) بتطابق تام (**`978 / 978`** مفتاح)، خط **Cairo الأصلي متعدد الأوزان** (`res/font/cairo.xml` + `cairo_variable.ttf`) + `NotoSans.ttf` في `assets/` فقط عبر `AppFontHelper` و`SmartAccountantApp` |
 
 ---
 
@@ -57,7 +57,7 @@
 | المرحلة | النطاق | الحالة | الكوميتات المرتبطة |
 | :--- | :--- | :---: | :--- |
 | **النواة الأساسية (Pre-A)** | محرك القيد المزدوج `AccountingEngine`، قاعدة Room v3، المبيعات/المشتريات متعددة التبويبات، دليل الحسابات، التقارير والطباعة الحرارية/PDF | ✅ مكتملة | حتى `8e63fd2` |
-| **المرحلة A (مُعاد بناؤها + تنقيحات التجربة)** | أساس الشيتات التعبيرية، الدوك والقائمة العائمان، هوية «صافي برو» وحزمة `com.hpp.safi.accounting`، شاشة الدخول (المقترح 1) + Google Sign-In و Firestore، معالج التهيئة، إصلاح لوحة المفاتيح IME وخط Cairo الأصلي | ✅ مكتملة | `1d16e2c` ← `e6f9a93` |
+| **المرحلة A (مُعاد بناؤها + إغلاق نهائي)** | أساس الشيتات التعبيرية، الدوك والقائمة العائمان، هوية «صافي برو» وحزمة `com.hpp.safi.accounting`، شاشة الدخول (المقترح 1) + Google Sign-In محمي من R8 وإخفاء No-GMS، معالج التهيئة والموقع (4 طبقات)، قواعد [`firestore.rules`](firestore.rules) ورفع المنشأة بدفعة ذرّية `WriteBatch` واستعادة المستخدم القديم، إصلاح انهيار `Dialog` وخط Cairo واختبارات JUnit (8/8) | ✅ مكتملة | `1d16e2c` ← `752b2b8` |
 | **المرحلة B** | استكمال الدورة المالية اليومية (شيت سند قبض/صرف سريع، شيت مصروف تشغيلي سريع، شيت مرتجعات المبيعات والمشتريات، التحويل بين الصناديق، العملات وأسعار الصرف، وتحسين POS بوضع الشبكة السريعة وتفعيل قيود `InvoiceSettings`) | 🔜 المرحلة التالية | — |
 | **المرحلة C** | الرقابة والجرد وتحصيل الديون (شيت إغلاق الوردية `Z-Report`، جرد وتسوية المخزون وتنبيهات الصلاحية، شيت متابعة الديون وتذكير واتساب) | ⏳ قادمة | — |
 | **المرحلة D** | الأمان والاستمرارية وحواجز المنع المحاسبي (النسخ الاحتياطي محلي + Google Drive عبر WorkManager، حواجز منع الحذف وتجاوز رصيد الصندوق، إقفال السنة المالية) | ⏳ قادمة | — |
@@ -241,6 +241,50 @@
     - إنشاء شيت [`EmailVerificationBottomSheet.java`](app/src/main/java/com/hpp/accountantpro/ui/auth/EmailVerificationBottomSheet.java) (`sheet_email_verification.xml`) مع فحص تلقائي كل 3 ثوانٍ (`user.reload()`) وعدّاد تنازلي 60 ثانية لإعادة الإرسال.
     - تحديث [`LoginActivity.java`](app/src/main/java/com/hpp/accountantpro/ui/auth/LoginActivity.java) و[`CloudAuthRepository.java`](app/src/main/java/com/hpp/accountantpro/data/cloud/CloudAuthRepository.java) بفحص الشبكة قبل المصادقة السحابية، رسائل خطأ معرّبة واضحة، تسجيل `loginCount` و`devices.{deviceId}` في `users/{uid}`، وإظهار شيت الموقع دائماً في أول تشغيل.
 - **التحقق:** `mergeDebugResources` + `processDebugResources` (AAPT2) + `compileDebugJavaWithJavac` — **BUILD SUCCESSFUL** | تطابق النصوص: **`976 / 976`** (0 تكرارات، 0 مراجع مفقودة).
+- **نتيجة CI على GitHub Actions:** `Build Signed APK & AAB` — Run `#49655315647` — **SUCCESS** (2m 37s).
+
+---
+
+#### 13. الخطوة `A.12` — ملف قواعد [`firestore.rules`](firestore.rules) الإنتاجي + إصلاح انهيار `MainActivity` القاتل (`colorSurface` الدائري)
+- **الكوميت:** `b9a1bab`
+- **التاريخ:** `2026-12-15 23:58:04 UTC` (`2026-12-16 02:58 +03:00`)
+- **رسالة الكوميت:** `fix(phase-a.12): add production firestore.rules in root, fix cyclic Dialog colorSurface crash & harden CrashLogger`
+- **ما تم معالجته وتطويره:**
+  - **إنتاج ملف [`firestore.rules`](firestore.rules) في جذر المستودع جاهزاً للنسخ واللصق في Firebase Console:**
+    - دالة تحقق عضو محسّنة بـ `get()` واحد فقط دون `exists()` المكرر لخفض كلفة قراءات القواعد للنصف.
+    - فصل صارم لـ `users/{uid}` و`guests/{guestUid}` (مستند وحيد فقط مع حظر `match /{subcollection=**}` نهائياً).
+    - دعم تأسيس المنشأة (`companies/{companyId}` + `members/{uid}` + `branches` + `warehouses` + `currencies` + `sync_beacons/master`) في دفعة ذرّية واحدة `WriteBatch` عبر `getAfter(...)`.
+    - فرض تضمين السطور `items`/`lines` داخل فواتير المبيعات والمشتريات والمرتجعات والقيود (لتوفير ~94% من قراءات/كتابات Firestore)، وقواعد `Append-Only` لـ `stock_movements` و`journal_entries` مع توثيق الفهارس المركّبة (`branchId ASC + serverUpdatedAt ASC`).
+  - **إصلاح جذر انهيار `MainActivity.onCreate` على أجهزة No-GMS (`IllegalArgumentException: requires attr/colorSurface`):**
+    - تبيّن أن `Theme.AccountantPro.Dialog` في [`styles.xml`](app/src/main/res/values/styles.xml) كان يحتوي على مرجع دائري `<item name="colorSurface">?attr/colorSurface</item>`، ما تسبّب في انهيار حلقي متكرر عند فتح `MaterialAlertDialogBuilder` داخل `CrashLogger.showPendingCrashIfAny`. تم إصلاحه إلى `@color/colorSurface` مع ربط خط `@font/cairo`.
+  - **تحصين [`CrashLogger.java`](app/src/main/java/com/hpp/accountantpro/utils/CrashLogger.java):** حذف ملف سجل الانهيار قبل إظهار الحوار وتغليف العرض بـ `try/catch` لمنع أي حلقة انهيار عند التشغيل.
+
+---
+
+#### 14. الخطوة `A.13` — إغلاق Google Sign-In المحمي من R8، إخفاء No-GMS الصارم، `guestUid` المحلي، دفعة تأسيس الشركة الذرّية، واستعادة المستخدم القديم
+- **الكوميت:** `9e8b2ea`
+- **التاريخ:** `2026-12-16 00:02:11 UTC` (`2026-12-16 03:02 +03:00`)
+- **رسالة الكوميت:** `feat(phase-a.13): fix Google Sign-In R8 resource, strict No-GMS hide, single-doc guestUid, atomic Firestore company WriteBatch & returning-user restore`
+- **ما تم معالجته وتطويره:**
+  - **حماية `default_web_client_id` من حذف R8 في نسخ Release:** استبدال `getIdentifier("default_web_client_id", ...)` في [`LoginActivity.java`](app/src/main/java/com/hpp/accountantpro/ui/auth/LoginActivity.java) بالمرجع المباشر `getString(R.string.default_web_client_id)`.
+  - **إخفاء زر Google Sign-In بصرامة على أجهزة No-GMS:** تعديل [`GmsHelper.java`](app/src/main/java/com/hpp/accountantpro/utils/GmsHelper.java) لفحص `status == ConnectionResult.SUCCESS` فقط (دون `isUserResolvableError` الذي كان يُرجع `true` على الأجهزة الخالية من خدمات جوجل)، وإخفاء `btnGoogleSignIn` تماماً عند غياب GMS.
+  - **توحيد بنية المستندات في [`CloudAuthRepository.java`](app/src/main/java/com/hpp/accountantpro/data/cloud/CloudAuthRepository.java) و[`DeviceInfoHelper.java`](app/src/main/java/com/hpp/accountantpro/utils/DeviceInfoHelper.java) و[`PrefsManager.java`](app/src/main/java/com/hpp/accountantpro/utils/PrefsManager.java):**
+    - إزالة التكرار من `users/{uid}` والاكتفاء بخريطة واحدة `devices.{deviceId}` فقط.
+    - توليد `guestUid` محلي دائم وتسجيل الضيف في مستند وحيد `guests/{guestUid}` متطابق مع `isValidGuestPayload` في `firestore.rules`.
+    - وسم الحساب الجديد بشكل دائم (`KEY_PENDING_NEW_USER`) يصمد حتى لو خرج المستخدم إلى Gmail لتفعيل رابط التحقق وعاد للتطبيق، ثم يمر بـ: فحص الموقع ← [`OnboardingBottomSheet`](app/src/main/java/com/hpp/accountantpro/ui/onboarding/OnboardingBottomSheet.java) ← الجولة التعريفية، مع رفع المنشأة والفرع والمخزن والعملات ومنارة المزامنة في `WriteBatch` ذرّي واحد (ولا يُستدعى أبداً للضيف).
+    - استعادة تلقائية لبيانات الشركة والعملات للمستخدم القديم (`restoreCompanyProfileFromCloud`) عند وجود `activeCompanyId` في `users/{uid}` مع تخطي الموقع والتهيئة والجولة مباشرة إلى `MainActivity`.
+  - إضافة نصي `main_branch_default_name` و`main_warehouse_default_name` في `values/strings.xml` و`values-ar/strings.xml`.
+- **التحقق:** `processDebugResources` (AAPT2) + `compileDebugJavaWithJavac` — **BUILD SUCCESSFUL** | تطابق النصوص: **`978 / 978`** (0 تكرارات، 0 مراجع مفقودة).
+
+---
+
+#### 15. الخطوة `A.14` — إضافة حزمة اختبارات المحاكاة والتدقيق الآلي [`PhaseAVerificationTest.java`](app/src/test/java/com/hpp/accountantpro/PhaseAVerificationTest.java)
+- **الكوميت:** `752b2b8`
+- **التاريخ:** `2026-12-16 00:06:19 UTC` (`2026-12-16 03:06 +03:00`)
+- **رسالة الكوميت:** `test(phase-a.14): add PhaseAVerificationTest JUnit suite for Auth/Role/Font logic, zero cyclic attrs, string parity & firestore.rules`
+- **ما تم معالجته وتطويره:**
+  - إنشاء 8 اختبارات JUnit آلية تعمل قبل كل دفع للتحقق من: `DeviceInfoHelper`، `SecurityHelper`، `RoleManager`، `AppFontHelper`، خلو جميع ملفات `values*/*.xml` من المراجع الدائرية `?attr/...`، تطابق 100% لنصوص EN/AR بدون تكرار، سلامة ملف `cairo_variable.ttf` (بايتات TrueType الأصلية)، وجود وسلامة `firestore.rules`، وضمان عدم التراجع عن `R.string.default_web_client_id` و`ConnectionResult.SUCCESS`.
+- **التحقق:** `./gradlew :app:testDebugUnitTest` — **BUILD SUCCESSFUL (`8/8 PASSED`, 0 failures, 0 errors)**.
 
 ---
 
