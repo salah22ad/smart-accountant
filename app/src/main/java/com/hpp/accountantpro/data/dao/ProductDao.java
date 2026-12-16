@@ -27,6 +27,9 @@ public interface ProductDao {
     @Query("SELECT count(*) FROM products WHERE barcode = :barcode")
     int checkBarcodeExists(String barcode);
 
+    @Query("SELECT count(*) FROM products WHERE barcode = :barcode AND id != :excludeId")
+    int checkBarcodeExistsExcluding(String barcode, String excludeId);
+
     @Query("SELECT * FROM products WHERE id = :id LIMIT 1")
     LiveData<Product> getProductById(String id);
 

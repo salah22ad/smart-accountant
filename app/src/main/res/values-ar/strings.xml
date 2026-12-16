@@ -235,7 +235,7 @@
     <string name="total_discount">إجمالي الخصم</string>
     <string name="tax">الضريبة</string>
     <string name="net_total">الصافي النهائي</string>
-    <string name="piece">قطعة</string>
+    <string name="piece">حبة</string>
     <string name="item_total">إجمالي الصنف</string>
     <string name="balance_type">نوع الرصيد</string>
     <string name="expand_collapse">توسيع/طي</string>
@@ -1239,4 +1239,50 @@
     <string name="btn_quick_pay">سداد سريع</string>
     <string name="btn_statement_short">كشف حساب</string>
     <string name="msg_no_phone_fallback_share">لا يوجد رقم هاتف مسجّل — سيتم فتح المشاركة العامة</string>
+
+    <!-- المرحلة U.1: الوحدات المتعددة والمجموعات الموسّعة -->
+    <string name="unit_pack">شدة / باكت</string>
+    <string name="unit_dozen">درزن</string>
+    <string name="unit_bag">كيس</string>
+    <string name="unit_liter">لتر</string>
+    <string name="unit_bottle">قارورة</string>
+    <string name="unit_strip">شريط</string>
+    <string name="cat_beverages">مشروبات ومياه</string>
+    <string name="cat_dairy">ألبان ومخبوزات</string>
+    <string name="cat_cleaning">منظفات وعناية منزلية</string>
+    <string name="cat_cosmetics">عطور ومستحضرات تجميل</string>
+    <string name="cat_pharmacy">أدوية ومستلزمات طبية</string>
+    <string name="cat_mobiles">جوالات وإكسسوارات</string>
+    <string name="cat_stationery">قرطاسية ومكتبة</string>
+    <string name="cat_building">مواد بناء وسباكة</string>
+    <string name="cat_spare_parts">قطع غيار وسيارات</string>
+    <string name="cat_home_kitchen">أدوات منزلية ومطبخ</string>
+    <string name="cat_toys_gifts">ألعاب وهدايا</string>
+    <string name="cat_services">خدمات وصيانة</string>
+    <string name="btn_add_custom_unit">+ إضافة وحدة جديدة</string>
+    <string name="btn_add_custom_category">+ إضافة مجموعة جديدة</string>
+    <string name="title_add_custom_unit">إضافة وحدة قياس جديدة</string>
+    <string name="title_add_custom_category">إضافة مجموعة أصناف جديدة</string>
+    <string name="hint_custom_unit_name">اسم الوحدة (مثلاً: شدة، درزن، باكت)</string>
+    <string name="hint_custom_category_name">اسم المجموعة الجديدة</string>
+    <string name="msg_custom_unit_added">تمت إضافة الوحدة: %s</string>
+    <string name="msg_custom_category_added">تمت إضافة المجموعة: %s</string>
+    <string name="err_custom_item_exists">هذا الاسم موجود بالفعل في القائمة</string>
+    <string name="section_extra_units">وحدات التعبئة الإضافية (كرتون / شدة / علبة)</string>
+    <string name="switch_has_extra_units">تفعيل وحدات تعبئة متعددة لهذا الصنف</string>
+    <string name="btn_add_packaging_unit">+ إضافة وحدة تعبئة</string>
+    <string name="label_conversion_factor">الكمية بداخلها (معامل التحويل)</string>
+    <string name="label_contains_of_unit">تحتوي على من وحدة</string>
+    <string name="label_unit_barcode_optional">باركود الوحدة (اختياري)</string>
+    <string name="label_default_purchase_unit">وحدة الشراء الافتراضية</string>
+    <string name="unit_conversion_preview_fmt">1 %1$s = %2$s %3$s</string>
+    <string name="err_unit_name_required">يرجى إدخال اسم الوحدة</string>
+    <string name="err_unit_factor_must_exceed_one">تنبيه: معامل التحويل لوحدة التعبئة (%1$s) يجب أن يكون أكبر من 1 (مثلاً 24 %2$s، لا يمكن أن تحتوي على 1 فقط)</string>
+    <string name="err_unit_same_as_base">لا يمكن تكرار اسم الوحدة الأساسية (%s) كوحدة تعبئة إضافية</string>
+    <string name="err_unit_duplicate_name">الوحدة (%s) مضافة مسبقاً لهذا الصنف</string>
+    <string name="err_unit_duplicate_barcode">الباركود (%s) مستخدم مسبقاً لوحدة أو صنف آخر</string>
+    <string name="err_unit_invalid_price">يرجى إدخال سعر بيع صحيح للوحدة</string>
+    <string name="label_opening_stock_unit">وحدة الرصيد الافتتاحي</string>
+    <string name="label_cost_entry_unit">إدخال التكلفة حسب</string>
+    <string name="calculated_base_cost_hint_fmt">تكلفة الوحدة الأساسية المحسوبة: %1$s لكل %2$s</string>
 </resources>

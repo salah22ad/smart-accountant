@@ -39,7 +39,9 @@ public interface InvoiceDao {
     LiveData<InvoiceHeader> getInvoiceHeaderById(String id);
 
     // جلب التفاصيل للعرض
-    @Query("SELECT d.id, d.invoice_id, p.name as product_name, d.store_id, d.quantity, d.price, d.total, d.product_id " +
+    @Query("SELECT d.id, d.invoice_id, p.name as product_name, d.store_id, d.quantity, d.price, d.total, d.product_id, " +
+            "COALESCE(d.unit_name, p.unit_name) as unit_name, d.unit_id, " +
+            "CASE WHEN d.conversion_factor > 0 THEN d.conversion_factor ELSE 1.0 END as conversion_factor " +
             "FROM invoice_details d JOIN products p ON d.product_id = p.id " +
             "WHERE d.invoice_id = :invoiceId")
     LiveData<List<InvoiceDetailItem>> getInvoiceDetails(String invoiceId);
@@ -62,11 +64,16 @@ public interface InvoiceDao {
     InvoiceHeader getInvoiceHeaderByIdSync(String id);
     @Query("SELECT * FROM invoice_details WHERE invoice_id = :invId AND product_id = :pId LIMIT 1")
     InvoiceDetail getDetailByProductSync(String invId, String pId);
+
+    @Query("SELECT * FROM invoice_details WHERE invoice_id = :invId AND product_id = :pId AND ((:unitId IS NULL AND unit_id IS NULL) OR unit_id = :unitId) LIMIT 1")
+    InvoiceDetail getDetailByProductAndUnitSync(String invId, String pId, String unitId);
     @Query("SELECT COALESCE(SUM(total), 0) FROM invoice_details WHERE invoice_id = :invoiceId")
     double calculateTotalSync(String invoiceId);
 
 
-    @Query("SELECT d.id, d.invoice_id, p.name as product_name, d.store_id, d.quantity, d.price, d.total, d.product_id " +
+    @Query("SELECT d.id, d.invoice_id, p.name as product_name, d.store_id, d.quantity, d.price, d.total, d.product_id, " +
+            "COALESCE(d.unit_name, p.unit_name) as unit_name, d.unit_id, " +
+            "CASE WHEN d.conversion_factor > 0 THEN d.conversion_factor ELSE 1.0 END as conversion_factor " +
             "FROM invoice_details d JOIN products p ON d.product_id = p.id WHERE d.invoice_id = :invoiceId")
     List<InvoiceDetailItem> getInvoiceDetailsSync(String invoiceId);
     @Update

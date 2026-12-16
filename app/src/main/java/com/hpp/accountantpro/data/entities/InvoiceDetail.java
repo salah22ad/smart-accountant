@@ -42,6 +42,16 @@ public class InvoiceDetail extends BaseEntity {
     @SerializedName("unit_name")
     public String unitName;
 
+    @ColumnInfo(name = "unit_id")
+    @PropertyName("unit_id")
+    @SerializedName("unit_id")
+    public String unitId; // null = base unit, UUID = product_units.id
+
+    @ColumnInfo(name = "conversion_factor")
+    @PropertyName("conversion_factor")
+    @SerializedName("conversion_factor")
+    public double conversionFactor = 1.0;
+
     @ColumnInfo(name = "quantity")
     @PropertyName("quantity")
     @SerializedName("quantity")

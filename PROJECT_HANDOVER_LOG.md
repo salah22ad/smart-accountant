@@ -16,12 +16,12 @@
 | **لغة البرمجة و SDK** | Java 11، `minSdk = 26`، `compileSdk = 36`، `targetSdk = 36` |
 | **أداة البناء والتوزيع** | Gradle `9.5.0` (Kotlin DSL `build.gradle.kts`) + GitHub Actions (Signed APK / AAB / R8) |
 | **النمط المعماري** | MVVM (`ViewModel` + `LiveData` + `ViewBinding`) + **Offline-First Room DB** |
-| **قاعدة البيانات المحلية** | Room `2.8.4` — الإصدار الحالي **`version = 3`** (17 جدولاً، `MIGRATION_1_2`, `MIGRATION_2_3`, schema exported at `app/schemas/.../3.json`) |
+| **قاعدة البيانات المحلية** | Room `2.8.4` — الإصدار الحالي **`version = 4`** (18 جدولاً، `MIGRATION_1_2`, `MIGRATION_2_3`, `MIGRATION_3_4`, schema exported at `app/schemas/.../4.json`) |
 | **الخدمات السحابية و GMS** | Firebase BOM `33.14.0` (`auth`, `firestore`, `database`, `messaging`, `crashlytics`) + `play-services-auth:21.3.0` + `play-services-location:21.3.0` + `play-services-code-scanner:16.1.0` (كلها محمية عبر `GmsHelper`) |
 | **مخطط Cloud Firestore وقواعده** | • `users/{uid}`: للحسابات المسجلة (Google / Email) — خريطة أجهزة واحدة فقط `devices.{deviceId}` + `activeCompanyId`, `companyIds`, `appVersion`, `loginCount`, `createdAt`, `lastLoginAt`<br>• `guests/{guestUid}`: مستند وحيد فقط لكل ضيف بمعرّف محلي دائم `guestUid` وخريطة `device` واحدة (مع حظر أي مجموعات فرعية نهائياً)<br>• `companies/{companyId}`: المنشآت، الأعضاء `members`، الفروع `branches`، المخازن `warehouses`، العملات `currencies`، منارات المزامنة `sync_beacons/{scopeId}`، والعمليات بسطور مضمّنة ودفاتر Append-Only<br>• **قواعد الأمان الجاهزة:** [`firestore.rules`](firestore.rules) في جذر المستودع |
 | **الرسوم البيانية والوسائط** | `MPAndroidChart:v3.1.0`, `Glide:4.16.0`, `Gson:2.10.1`, `WorkManager:2.11.0` |
 | **نظام التصميم والتجربة** | **Android 17 Material 3 Expressive (`1.13.0`)** + فلسفة **Sheet-First UX** + شاشة الدخول **المقترح 1 (الهيبة المصرفية العائمة)** + سلوك Material القياسي لحركة لوحة المفاتيح IME بدون قص |
-| **اللغات والخطوط** | العربية (`values-ar/strings.xml`) والإنجليزية (`values/strings.xml`) بتطابق تام (**`1158 / 1158`** مفتاح)، خط **Cairo الأصلي متعدد الأوزان** (`res/font/cairo.xml` + `cairo_variable.ttf`) + `NotoSans.ttf` في `assets/` فقط عبر `AppFontHelper` و`SmartAccountantApp` |
+| **اللغات والخطوط** | العربية (`values-ar/strings.xml`) والإنجليزية (`values/strings.xml`) بتطابق تام (**`1208 / 1208`** مفتاح)، خط **Cairo الأصلي متعدد الأوزان** (`res/font/cairo.xml` + `cairo_variable.ttf`) + `NotoSans.ttf` في `assets/` فقط عبر `AppFontHelper` و`SmartAccountantApp` |
 
 ---
 
@@ -390,9 +390,24 @@
 
   - **صقل إضافي لـ UI والمحاسبة (`C.4b`):** ضبط الحشو الأفقي لقوائم `actShiftBox`/`actAuditStore`، مساواة ارتفاع بطاقتي ملخص الوردية، تغليف شيتي الجرد والديون بـ `NestedScrollView`، توحيد زر الاشتراك وإزالة الخلفيات البيضاء الثابتة في الوضع الداكن، ومراعاة سعر صرف الصندوق في المرتجعات والبيع النقدي.
 
+  - **إصلاحات عرض الشيتات (`C.4c`):** تصفير `paddingBottom` الخارجي في `layout_expressive_sheet_shell.xml` لإزالة الحاجز الأبيض السفلي في إغلاق الوردية، وضبط `rvStockAudit`/`rvDebts` على `visibility="gone"` مبدئياً لمنع تعويم الشيت بمنتصف الشاشة عند فراغ القائمة، وضبط عرض زري الطباعة والمشاركة دون اقتطاع.
+
 ---
 
-## 6. نقطة الانطلاق التالية (Next Up — Phase D)
+#### 24. المرحلة `U.1` — طبقة بيانات الوحدات المتعددة (`Room v4`) والقيود الصارمة ودليل الوحدات والمجموعات الموسّع
+- **الكوميت:** `PENDING_U1_HASH`
+- **التاريخ:** `2026-12-17`
+- **ما تم معالجته وتطويره:**
+  - إنشاء جدول `product_units` (`ProductUnit.java` و`ProductUnitDao.java`) لدعم `1..N` وحدة تعبئة إضافية لكل صنف بباركود وسعر بيع وتكلفة مستقلة.
+  - إضافة عمودي `unit_id` و`conversion_factor` إلى `InvoiceDetail.java` و`InvoiceDetailItem.java` وتحديث استعلامات `InvoiceDao.java` مع `getDetailByProductAndUnitSync`.
+  - ترقية `AppDatabase.java` إلى `version = 4` عبر `MIGRATION_3_4` الآمن.
+  - إنشاء `UnitConversionHelper.java` بضوابط صارمة (منع معامل التحويل `≤ 1`، منع تكرار اسم الوحدة أو باركودها، دعم التحويل المتسلسل وتنسيق الرصيد الذكي `9 كرتون + 21 حبة`).
+  - إنشاء `CatalogPrefsHelper.java` لترتيب الوحدات (`حبة، علبة، كيلو، متر، كرتون`) وتوسيع المجموعات إلى 16 مجموعة مع دعم الإضافة المخصصة الدائمة، واستبدال «قطعة» بـ «حبة» في `values-ar/strings.xml` مع تطابق تام **`1208 / 1208`**.
+  - إضافة حزمة اختبارات `UnitConversionVerificationTest.java` (5 اختبارات JUnit).
+
+---
+
+## 6. نقطة الانطلاق التالية (Next Up — Phase U.2 ← U.4 ثم Phase D)
 
 عند اعتماد حزمة الإصلاح `C.4` والانتقال إلى **المرحلة D — الأمان والاستمرارية وحواجز المنع المحاسبي**:
 1. **`Phase D.1`** — النسخ الاحتياطي المحلي والسحابي (Google Drive) وجدولته عبر `WorkManager` مع استعادة آمنة لقاعدة البيانات.

@@ -50,6 +50,21 @@ public class InvoiceDetailItem {
     @SerializedName("store_id")
     public String storeId;
 
+    @ColumnInfo(name = "unit_name")
+    @PropertyName("unit_name")
+    @SerializedName("unit_name")
+    public String unitName;
+
+    @ColumnInfo(name = "unit_id")
+    @PropertyName("unit_id")
+    @SerializedName("unit_id")
+    public String unitId;
+
+    @ColumnInfo(name = "conversion_factor")
+    @PropertyName("conversion_factor")
+    @SerializedName("conversion_factor")
+    public double conversionFactor = 1.0;
+
     // كونستركتور فارغ مطلوب لعمليات التحويل (Serialization)
     public InvoiceDetailItem() {
     }

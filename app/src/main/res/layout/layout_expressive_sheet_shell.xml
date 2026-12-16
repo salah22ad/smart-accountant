@@ -6,7 +6,7 @@
     android:background="@drawable/bg_expressive_sheet"
     android:orientation="vertical"
     android:paddingTop="12dp"
-    android:paddingBottom="24dp">
+    android:paddingBottom="0dp">
 
     <!-- مقبض السحب العلوي المطابق للرؤية -->
     <View

@@ -1241,4 +1241,50 @@ Invoice</string>
     <string name="btn_quick_pay">Pay</string>
     <string name="btn_statement_short">Statement</string>
     <string name="msg_no_phone_fallback_share">No valid phone number saved — opening generic share</string>
+
+    <!-- Phase U.1: Multi-UoM & Expanded Categories -->
+    <string name="unit_pack">Pack</string>
+    <string name="unit_dozen">Dozen</string>
+    <string name="unit_bag">Bag</string>
+    <string name="unit_liter">Liter</string>
+    <string name="unit_bottle">Bottle</string>
+    <string name="unit_strip">Strip</string>
+    <string name="cat_beverages">Beverages &amp; Water</string>
+    <string name="cat_dairy">Dairy &amp; Bakery</string>
+    <string name="cat_cleaning">Cleaning &amp; Household</string>
+    <string name="cat_cosmetics">Perfumes &amp; Cosmetics</string>
+    <string name="cat_pharmacy">Medicine &amp; Medical</string>
+    <string name="cat_mobiles">Mobiles &amp; Accessories</string>
+    <string name="cat_stationery">Stationery &amp; Books</string>
+    <string name="cat_building">Building &amp; Plumbing</string>
+    <string name="cat_spare_parts">Auto &amp; Spare Parts</string>
+    <string name="cat_home_kitchen">Home &amp; Kitchen</string>
+    <string name="cat_toys_gifts">Toys &amp; Gifts</string>
+    <string name="cat_services">Services &amp; Maintenance</string>
+    <string name="btn_add_custom_unit">+ Add New Unit</string>
+    <string name="btn_add_custom_category">+ Add New Category</string>
+    <string name="title_add_custom_unit">Add New Unit of Measure</string>
+    <string name="title_add_custom_category">Add New Product Category</string>
+    <string name="hint_custom_unit_name">Unit name (e.g. Pack, Dozen, Strip)</string>
+    <string name="hint_custom_category_name">New category name</string>
+    <string name="msg_custom_unit_added">Unit added: %s</string>
+    <string name="msg_custom_category_added">Category added: %s</string>
+    <string name="err_custom_item_exists">This name already exists in the list</string>
+    <string name="section_extra_units">Packaging &amp; Extra Units (Carton / Pack)</string>
+    <string name="switch_has_extra_units">Enable multiple packaging units for this item</string>
+    <string name="btn_add_packaging_unit">+ Add Packaging Unit</string>
+    <string name="label_conversion_factor">Contains Quantity (Conversion Factor)</string>
+    <string name="label_contains_of_unit">Contains Unit</string>
+    <string name="label_unit_barcode_optional">Unit Barcode (Optional)</string>
+    <string name="label_default_purchase_unit">Default Purchase Unit</string>
+    <string name="unit_conversion_preview_fmt">1 %1$s = %2$s %3$s</string>
+    <string name="err_unit_name_required">Please enter a unit name</string>
+    <string name="err_unit_factor_must_exceed_one">Warning: Conversion factor for (%1$s) must be greater than 1 (e.g. 24 %2$s, cannot be 1)</string>
+    <string name="err_unit_same_as_base">Packaging unit cannot have the same name as base unit (%s)</string>
+    <string name="err_unit_duplicate_name">Unit (%s) is already added to this product</string>
+    <string name="err_unit_duplicate_barcode">Barcode (%s) is already used by another unit or product</string>
+    <string name="err_unit_invalid_price">Please enter a valid selling price for the unit</string>
+    <string name="label_opening_stock_unit">Opening Stock Unit</string>
+    <string name="label_cost_entry_unit">Enter Cost Per</string>
+    <string name="calculated_base_cost_hint_fmt">Calculated base unit cost: %1$s per %2$s</string>
 </resources>

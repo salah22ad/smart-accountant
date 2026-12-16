@@ -36,8 +36,9 @@ import java.util.concurrent.Executors;
         JournalEntry.class,
         JournalEntryLine.class,
         StockMovement.class,
-        DocumentSequence.class
-}, version = 3, exportSchema = true)
+        DocumentSequence.class,
+        ProductUnit.class
+}, version = 4, exportSchema = true)
 public abstract class AppDatabase extends RoomDatabase {
 
     public abstract UserDao userDao();
@@ -57,6 +58,7 @@ public abstract class AppDatabase extends RoomDatabase {
     public abstract JournalDao journalDao();
     public abstract StockMovementDao stockMovementDao();
     public abstract SequenceDao sequenceDao();
+    public abstract ProductUnitDao productUnitDao();
 
     private static volatile AppDatabase INSTANCE;
     private static final int NUMBER_OF_THREADS = 4;
@@ -187,13 +189,45 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
 
+    /**
+     * ترقية آمنة من الإصدار 3 إلى الإصدار 4: دعم وحدات التعبئة المتعددة (product_units) ومعامل التحويل بسطور الفواتير.
+     */
+    public static final Migration MIGRATION_3_4 = new Migration(3, 4) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("CREATE TABLE IF NOT EXISTS `product_units` (" +
+                    "`product_id` TEXT NOT NULL, " +
+                    "`unit_name` TEXT NOT NULL, " +
+                    "`conversion_factor` REAL NOT NULL, " +
+                    "`barcode` TEXT, " +
+                    "`sell_price_retail` REAL NOT NULL, " +
+                    "`sell_price_wholesale` REAL NOT NULL, " +
+                    "`cost_price` REAL NOT NULL, " +
+                    "`is_default_purchase` INTEGER NOT NULL, " +
+                    "`sort_order` INTEGER NOT NULL, " +
+                    "`id` TEXT NOT NULL, " +
+                    "`created_at` INTEGER, " +
+                    "`updated_at` INTEGER, " +
+                    "`is_synced` INTEGER NOT NULL, " +
+                    "`is_deleted` INTEGER NOT NULL, " +
+                    "PRIMARY KEY(`id`), " +
+                    "FOREIGN KEY(`product_id`) REFERENCES `products`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_product_units_product_id` ON `product_units` (`product_id`)");
+            db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_product_units_barcode` ON `product_units` (`barcode`)");
+            db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_product_units_product_id_unit_name` ON `product_units` (`product_id`, `unit_name`)");
+
+            db.execSQL("ALTER TABLE `invoice_details` ADD COLUMN `unit_id` TEXT");
+            db.execSQL("ALTER TABLE `invoice_details` ADD COLUMN `conversion_factor` REAL NOT NULL DEFAULT 1.0");
+        }
+    };
+
     public static AppDatabase getDatabase(final Context context) {
         if (INSTANCE == null) {
             synchronized (AppDatabase.class) {
                 if (INSTANCE == null) {
                     INSTANCE = Room.databaseBuilder(context.getApplicationContext(),
                                     AppDatabase.class, "accountant_pro_db")
-                            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                             .addCallback(createCallback(context.getApplicationContext()))
                             .build();
                 }

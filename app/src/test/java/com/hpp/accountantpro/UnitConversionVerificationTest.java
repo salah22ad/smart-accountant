@@ -1,0 +1,117 @@
+package com.hpp.accountantpro;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import com.hpp.accountantpro.utils.UnitConversionHelper;
+import com.hpp.accountantpro.utils.UnitConversionHelper.UnitSpec;
+import com.hpp.accountantpro.utils.UnitConversionHelper.ValidationResult;
+
+import org.junit.Test;
+
+import java.io.File;
+import java.nio.file.Files;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+
+/**
+ * اختبارات محاكاة وتدقيق آلي للمرحلة U.1 (وحدات التعبئة المتعددة + القيود الصارمة + MIGRATION_3_4).
+ */
+public class UnitConversionVerificationTest {
+
+    @Test
+    public void strictGuard_rejectsConversionFactorOneOrLess() {
+        assertFalse(UnitConversionHelper.isValidDirectFactor(1.0));
+        assertFalse(UnitConversionHelper.isValidDirectFactor(0.0));
+        assertFalse(UnitConversionHelper.isValidDirectFactor(-5.0));
+        assertTrue(UnitConversionHelper.isValidDirectFactor(24.0));
+
+        List<UnitSpec> badCarton = Collections.singletonList(new UnitSpec("كرتون", 1.0));
+        ValidationResult res = UnitConversionHelper.validatePackagingUnits("حبة", "111", badCarton);
+        assertFalse(res.isValid());
+        assertEquals(UnitConversionHelper.ERR_FACTOR_NOT_GREATER_THAN_ONE, res.code);
+    }
+
+    @Test
+    public void strictGuard_rejectsBaseDuplicateSiblingDuplicateAndBarcodeCollisions() {
+        // نفس اسم الوحدة الأساسية
+        ValidationResult sameBase = UnitConversionHelper.validatePackagingUnits(
+                "حبة", "111", Collections.singletonList(new UnitSpec("حبة", 12.0)));
+        assertEquals(UnitConversionHelper.ERR_SAME_AS_BASE_UNIT, sameBase.code);
+
+        // تكرار اسم وحدتين فرعيتين
+        ValidationResult dupName = UnitConversionHelper.validatePackagingUnits(
+                "حبة", "111", Arrays.asList(
+                        new UnitSpec("كرتون", 12.0),
+                        new UnitSpec("كرتون", 24.0)));
+        assertEquals(UnitConversionHelper.ERR_DUPLICATE_UNIT_NAME, dupName.code);
+
+        // تكرار باركود الوحدة الأساسية
+        ValidationResult dupBaseBarcode = UnitConversionHelper.validatePackagingUnits(
+                "حبة", "6291001", Collections.singletonList(
+                        new UnitSpec("كرتون", 24.0, "6291001", 3400.0, 3200.0, 2400.0, true)));
+        assertEquals(UnitConversionHelper.ERR_DUPLICATE_BARCODE, dupBaseBarcode.code);
+
+        // تكرار باركود بين وحدتين
+        ValidationResult dupUnitBarcode = UnitConversionHelper.validatePackagingUnits(
+                "حبة", "6291001", Arrays.asList(
+                        new UnitSpec("شدة", 6.0, "6291002", 850.0, 800.0, 600.0, false),
+                        new UnitSpec("كرتون", 24.0, "6291002", 3400.0, 3200.0, 2400.0, true)));
+        assertEquals(UnitConversionHelper.ERR_DUPLICATE_BARCODE, dupUnitBarcode.code);
+    }
+
+    @Test
+    public void supportsMoreThanTwoUnitsAndChainedConversion() {
+        double packFactor = UnitConversionHelper.resolveChainedFactor(6.0, 1.0); // 1 شدة = 6 حبات
+        double cartonFactor = UnitConversionHelper.resolveChainedFactor(24.0, packFactor); // 1 كرتون = 24 شدة = 144 حبة
+        assertEquals(6.0, packFactor, 0.0001);
+        assertEquals(144.0, cartonFactor, 0.0001);
+
+        List<UnitSpec> threeTier = Arrays.asList(
+                new UnitSpec("شدة", packFactor, "BC-PACK", 850.0, 800.0, 600.0, false),
+                new UnitSpec("كرتون", cartonFactor, "BC-CTN", 19500.0, 18500.0, 14400.0, true)
+        );
+        assertTrue(UnitConversionHelper.validatePackagingUnits("حبة", "BC-BASE", threeTier).isValid());
+        assertEquals(288.0, UnitConversionHelper.toBaseQuantity(2.0, cartonFactor), 0.0001);
+        assertEquals(100.0, UnitConversionHelper.calculateBaseUnitCost(2400.0, 24.0), 0.0001);
+        assertEquals(3600.0, UnitConversionHelper.suggestUnitPrice(150.0, 24.0), 0.001);
+    }
+
+    @Test
+    public void formatsSmartStockBreakdownCleanly() {
+        List<UnitSpec> twoTier = Collections.singletonList(new UnitSpec("كرتون", 24.0));
+        assertEquals("9 كرتون + 21 حبة", UnitConversionHelper.formatSmartStockBreakdown(237.0, "حبة", twoTier));
+        assertEquals("2 كرتون", UnitConversionHelper.formatSmartStockBreakdown(48.0, "حبة", twoTier));
+        assertEquals("15 حبة", UnitConversionHelper.formatSmartStockBreakdown(15.0, "حبة", twoTier));
+        assertEquals("0 حبة", UnitConversionHelper.formatSmartStockBreakdown(0.0, "حبة", twoTier));
+
+        List<UnitSpec> threeTier = Arrays.asList(
+                new UnitSpec("شدة", 6.0),
+                new UnitSpec("كرتون", 24.0)
+        );
+        assertEquals("10 كرتون + 1 شدة + 1 حبة", UnitConversionHelper.formatSmartStockBreakdown(247.0, "حبة", threeTier));
+    }
+
+    @Test
+    public void verifiesRoomV4MigrationAndArabicPieceRenamedToHabba() throws Exception {
+        File javaRoot = resolveDir("src/main/java/com/hpp/accountantpro", "app/src/main/java/com/hpp/accountantpro");
+        File resRoot = resolveDir("src/main/res", "app/src/main/res");
+
+        String dbSrc = new String(Files.readAllBytes(new File(javaRoot, "data/AppDatabase.java").toPath()));
+        assertTrue(dbSrc.contains("version = 4"));
+        assertTrue(dbSrc.contains("ProductUnit.class"));
+        assertTrue(dbSrc.contains("MIGRATION_3_4"));
+        assertTrue(dbSrc.contains("productUnitDao()"));
+
+        String arXml = new String(Files.readAllBytes(new File(resRoot, "values-ar/strings.xml").toPath()));
+        assertTrue("Arabic 'piece' string must be updated to حبة", arXml.contains("<string name=\"piece\">حبة</string>"));
+    }
+
+    private File resolveDir(String directPath, String modulePath) throws Exception {
+        File direct = new File(directPath);
+        if (direct.exists()) return direct.getCanonicalFile();
+        return new File(modulePath).getCanonicalFile();
+    }
+}
