@@ -47,6 +47,10 @@ public class PartnersListActivity extends BasicActivity {
         binding.fabAddPartner.setOnClickListener(v ->
                 startActivity(new Intent(this, AddPartnerActivity.class)));
 
+        binding.btnOpenDebtCollection.setOnClickListener(v ->
+                DebtCollectionBottomSheet.newInstance()
+                        .show(getSupportFragmentManager(), "sheet_debt_collection"));
+
         viewModel.getAllPartners().observe(this, partners -> {
             allPartners = partners != null ? partners : new ArrayList<>();
             updateSummaryTotals();

@@ -1221,4 +1221,24 @@ Invoice</string>
     <string name="btn_review_expiry">Review</string>
     <string name="expiry_badge_expired">Expired (%s)</string>
     <string name="expiry_badge_soon_fmt">Expires in %dd</string>
+    <!-- Phase C.3: Debt Collection, Aging & WhatsApp Reminders -->
+    <string name="menu_debt_collection">Debt Follow-Up &amp; WhatsApp</string>
+    <string name="debt_collection_title">Debt Follow-Up &amp; Aging</string>
+    <string name="debt_collection_subtitle">Track overdue balances by aging bucket and send WhatsApp reminders</string>
+    <string name="debt_tab_customers">Customers (Receivable)</string>
+    <string name="debt_tab_suppliers">Suppliers (Payable)</string>
+    <string name="debt_total_receivables">Total Receivables</string>
+    <string name="debt_total_payables">Total Payables</string>
+    <string name="aging_0_30">0–30d</string>
+    <string name="aging_31_60">31–60d</string>
+    <string name="aging_61_plus">+60d</string>
+    <string name="debt_search_hint">Search by name or phone…</string>
+    <string name="debt_empty_list">No outstanding balances match this filter</string>
+    <string name="debt_no_phone">No phone number</string>
+    <string name="debt_days_ago_fmt">%dd ago</string>
+    <string name="btn_whatsapp_remind">WhatsApp</string>
+    <string name="btn_quick_collect">Collect</string>
+    <string name="btn_quick_pay">Pay</string>
+    <string name="btn_statement_short">Statement</string>
+    <string name="msg_no_phone_fallback_share">No valid phone number saved — opening generic share</string>
 </resources>

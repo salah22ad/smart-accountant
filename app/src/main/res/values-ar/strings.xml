@@ -1219,4 +1219,24 @@
     <string name="btn_review_expiry">مراجعة</string>
     <string name="expiry_badge_expired">منتهي (%s)</string>
     <string name="expiry_badge_soon_fmt">ينتهي خلال %d يوم</string>
+    <!-- المرحلة C.3: متابعة الديون وأعمار الذمم وتذكير واتساب -->
+    <string name="menu_debt_collection">متابعة الديون وتذكير واتساب</string>
+    <string name="debt_collection_title">متابعة الديون وأعمار الذمم</string>
+    <string name="debt_collection_subtitle">تابع الأرصدة المستحقة حسب أعمار الذمم وأرسل تذكيراً فورياً عبر واتساب</string>
+    <string name="debt_tab_customers">ذمم العملاء (لنا)</string>
+    <string name="debt_tab_suppliers">مستحقات الموردين (علينا)</string>
+    <string name="debt_total_receivables">إجمالي المديونيات لنا</string>
+    <string name="debt_total_payables">إجمالي المستحقات علينا</string>
+    <string name="aging_0_30">0–30 يوم</string>
+    <string name="aging_31_60">31–60 يوم</string>
+    <string name="aging_61_plus">+60 يوم</string>
+    <string name="debt_search_hint">ابحث بالاسم أو رقم الهاتف…</string>
+    <string name="debt_empty_list">لا توجد أرصدة قائمة مطابقة لهذا الفلتر</string>
+    <string name="debt_no_phone">لا يوجد رقم هاتف</string>
+    <string name="debt_days_ago_fmt">منذ %d يوم</string>
+    <string name="btn_whatsapp_remind">واتساب</string>
+    <string name="btn_quick_collect">قبض سريع</string>
+    <string name="btn_quick_pay">سداد سريع</string>
+    <string name="btn_statement_short">كشف حساب</string>
+    <string name="msg_no_phone_fallback_share">لا يوجد رقم هاتف مسجّل — سيتم فتح المشاركة العامة</string>
 </resources>

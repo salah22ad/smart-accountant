@@ -216,6 +216,7 @@ public class MainActivity extends BasicActivity {
         NavMenuItem accounts = new NavMenuItem(getString(R.string.menu_accounts), R.drawable.ic_account_tree, R.color.icon_accounts, R.color.pastel_indigo_bg);
         accounts.children.add(new NavMenuItem(getString(R.string.accounts_chart), "ACT_ACCOUNTS"));
         accounts.children.add(new NavMenuItem(getString(R.string.menu_customers_suppliers), "ACT_CUSTOMERS_LIST"));
+        accounts.children.add(new NavMenuItem(getString(R.string.menu_debt_collection), "ACT_DEBT_COLLECTION"));
         list.add(accounts);
 
         if (currentUser.canOpenPOS || currentUser.isSuperAdmin) {
@@ -311,6 +312,9 @@ public class MainActivity extends BasicActivity {
             case "ACT_CUSTOMERS_LIST":
                 intent = new Intent(this, PartnersListActivity.class);
                 break;
+            case "ACT_DEBT_COLLECTION":
+                openDebtCollectionSheet();
+                return;
             case "ACT_ACCOUNTS":
                 intent = new Intent(this, AccountsActivity.class);
                 break;
@@ -717,6 +721,15 @@ public class MainActivity extends BasicActivity {
             if (viewModel != null) viewModel.refreshCurrentFilter();
         });
         sheet.show(getSupportFragmentManager(), "sheet_stock_audit");
+    }
+
+    private void openDebtCollectionSheet() {
+        com.hpp.accountantpro.ui.partners.DebtCollectionBottomSheet sheet =
+                com.hpp.accountantpro.ui.partners.DebtCollectionBottomSheet.newInstance();
+        sheet.setOnDebtUpdatedListener(() -> {
+            if (viewModel != null) viewModel.refreshCurrentFilter();
+        });
+        sheet.show(getSupportFragmentManager(), "sheet_debt_collection");
     }
 
     private void setupFloatingBottomDock() {

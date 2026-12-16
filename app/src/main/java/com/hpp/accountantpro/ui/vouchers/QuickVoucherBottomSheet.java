@@ -46,6 +46,8 @@ import java.util.Locale;
 public class QuickVoucherBottomSheet extends ExpressiveBottomSheetDialogFragment {
 
     private static final String ARG_INITIAL_TYPE = "arg_initial_type";
+    private static final String ARG_PARTNER_ID = "arg_partner_id";
+    private static final String ARG_AMOUNT = "arg_amount";
 
     public interface OnVoucherPostedListener {
         void onVoucherPosted();
@@ -60,6 +62,8 @@ public class QuickVoucherBottomSheet extends ExpressiveBottomSheetDialogFragment
     private boolean isPartnerMode = true;
     private String selectedBoxId = null;
     private String selectedPartnerId = null;
+    private String preselectedPartnerId = null;
+    private double prefillAmount = 0.0;
     private String selectedAccountId = null;
     private Currency selectedCurrency = null;
 
@@ -77,9 +81,17 @@ public class QuickVoucherBottomSheet extends ExpressiveBottomSheetDialogFragment
     private MaterialButton btnPostVoucher;
 
     public static QuickVoucherBottomSheet newInstance(@Nullable String initialType) {
+        return newInstanceForPartner(initialType, null, 0.0);
+    }
+
+    public static QuickVoucherBottomSheet newInstanceForPartner(@Nullable String initialType,
+                                                                @Nullable String partnerId,
+                                                                double suggestedAmount) {
         QuickVoucherBottomSheet sheet = new QuickVoucherBottomSheet();
         Bundle args = new Bundle();
         if (initialType != null) args.putString(ARG_INITIAL_TYPE, initialType);
+        if (partnerId != null && !partnerId.isEmpty()) args.putString(ARG_PARTNER_ID, partnerId);
+        if (suggestedAmount > 0.0) args.putDouble(ARG_AMOUNT, suggestedAmount);
         sheet.setArguments(args);
         return sheet;
     }
@@ -99,8 +111,12 @@ public class QuickVoucherBottomSheet extends ExpressiveBottomSheetDialogFragment
         prefs = PrefsManager.getInstance(requireContext());
         currentUser = SessionManager.getInstance(requireContext()).getCurrentUser();
 
-        if (getArguments() != null && "PAYMENT".equals(getArguments().getString(ARG_INITIAL_TYPE))) {
-            voucherType = "PAYMENT";
+        if (getArguments() != null) {
+            if ("PAYMENT".equals(getArguments().getString(ARG_INITIAL_TYPE))) {
+                voucherType = "PAYMENT";
+            }
+            preselectedPartnerId = getArguments().getString(ARG_PARTNER_ID, null);
+            prefillAmount = getArguments().getDouble(ARG_AMOUNT, 0.0);
         }
         // احترام صلاحيات الموظف عند تحديد النوع الافتراضي
         if (currentUser != null && !currentUser.isSuperAdmin) {
@@ -297,6 +313,19 @@ public class QuickVoucherBottomSheet extends ExpressiveBottomSheetDialogFragment
                 selectedAccountId = null;
             }
         });
+        if (preselectedPartnerId != null && selectedPartnerId == null) {
+            for (Partner p : partnersCache) {
+                if (preselectedPartnerId.equals(p.id)) {
+                    selectedPartnerId = p.id;
+                    selectedAccountId = null;
+                    actBeneficiary.setText(p.toString(), false);
+                    if (prefillAmount > 0.0 && etAmount != null && (etAmount.getText() == null || etAmount.getText().toString().trim().isEmpty())) {
+                        etAmount.setText(String.format(Locale.US, "%.2f", prefillAmount));
+                    }
+                    break;
+                }
+            }
+        }
     }
 
     private void bindAccountsDropdown() {

@@ -36,4 +36,27 @@ public interface PartnerDao {
 
     @Query("UPDATE partners SET current_balance = current_balance + :amount WHERE id = :partnerId")
     void increaseBalance(String partnerId, double amount);
+
+    @Query("SELECT p.id AS id, p.name AS name, p.phone AS phone, p.type AS type, " +
+            "p.account_id AS accountId, p.current_balance AS currentBalance, p.credit_limit AS creditLimit, " +
+            "MAX(" +
+            "COALESCE((SELECT MAX(h.date) FROM invoice_headers h WHERE h.partner_id = p.id AND h.status = 'POSTED' AND h.is_deleted = 0), 0), " +
+            "COALESCE((SELECT MAX(v.date) FROM vouchers v WHERE v.partner_id = p.id AND v.is_deleted = 0), 0), " +
+            "COALESCE(p.updated_at, p.created_at, 0)" +
+            ") AS lastActivityDate " +
+            "FROM partners p " +
+            "WHERE p.is_deleted = 0 AND p.current_balance > 0.005 " +
+            "ORDER BY p.current_balance DESC")
+    List<PartnerDebtRow> getPartnersWithDebtSync();
+
+    class PartnerDebtRow {
+        public String id;
+        public String name;
+        public String phone;
+        public String type;
+        public String accountId;
+        public double currentBalance;
+        public double creditLimit;
+        public long lastActivityDate;
+    }
 }
