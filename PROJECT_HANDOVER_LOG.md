@@ -21,7 +21,7 @@
 | **مخطط Cloud Firestore وقواعده** | • `users/{uid}`: للحسابات المسجلة (Google / Email) — خريطة أجهزة واحدة فقط `devices.{deviceId}` + `activeCompanyId`, `companyIds`, `appVersion`, `loginCount`, `createdAt`, `lastLoginAt`<br>• `guests/{guestUid}`: مستند وحيد فقط لكل ضيف بمعرّف محلي دائم `guestUid` وخريطة `device` واحدة (مع حظر أي مجموعات فرعية نهائياً)<br>• `companies/{companyId}`: المنشآت، الأعضاء `members`، الفروع `branches`، المخازن `warehouses`، العملات `currencies`، منارات المزامنة `sync_beacons/{scopeId}`، والعمليات بسطور مضمّنة ودفاتر Append-Only<br>• **قواعد الأمان الجاهزة:** [`firestore.rules`](firestore.rules) في جذر المستودع |
 | **الرسوم البيانية والوسائط** | `MPAndroidChart:v3.1.0`, `Glide:4.16.0`, `Gson:2.10.1`, `WorkManager:2.11.0` |
 | **نظام التصميم والتجربة** | **Android 17 Material 3 Expressive (`1.13.0`)** + فلسفة **Sheet-First UX** + شاشة الدخول **المقترح 1 (الهيبة المصرفية العائمة)** + سلوك Material القياسي لحركة لوحة المفاتيح IME بدون قص |
-| **اللغات والخطوط** | العربية (`values-ar/strings.xml`) والإنجليزية (`values/strings.xml`) بتطابق تام (**`1076 / 1076`** مفتاح)، خط **Cairo الأصلي متعدد الأوزان** (`res/font/cairo.xml` + `cairo_variable.ttf`) + `NotoSans.ttf` في `assets/` فقط عبر `AppFontHelper` و`SmartAccountantApp` |
+| **اللغات والخطوط** | العربية (`values-ar/strings.xml`) والإنجليزية (`values/strings.xml`) بتطابق تام (**`1082 / 1082`** مفتاح)، خط **Cairo الأصلي متعدد الأوزان** (`res/font/cairo.xml` + `cairo_variable.ttf`) + `NotoSans.ttf` في `assets/` فقط عبر `AppFontHelper` و`SmartAccountantApp` |
 
 ---
 
@@ -58,7 +58,7 @@
 | :--- | :--- | :---: | :--- |
 | **النواة الأساسية (Pre-A)** | محرك القيد المزدوج `AccountingEngine`، قاعدة Room v3، المبيعات/المشتريات متعددة التبويبات، دليل الحسابات، التقارير والطباعة الحرارية/PDF | ✅ مكتملة | حتى `8e63fd2` |
 | **المرحلة A (مُعاد بناؤها + إغلاق نهائي)** | أساس الشيتات التعبيرية، الدوك والقائمة العائمان، هوية «صافي برو» وحزمة `com.hpp.safi.accounting`، شاشة الدخول (المقترح 1) + Google Sign-In محمي من R8 وإخفاء No-GMS، معالج التهيئة والموقع (4 طبقات)، قواعد [`firestore.rules`](firestore.rules) ورفع المنشأة بدفعة ذرّية `WriteBatch` واستعادة المستخدم القديم، إصلاح انهيار `Dialog` وخط Cairo واختبارات JUnit (8/8) | ✅ مكتملة | `1d16e2c` ← `752b2b8` |
-| **المرحلة B** | استكمال الدورة المالية اليومية (شيت سند قبض/صرف سريع، شيت مصروف تشغيلي سريع، شيت مرتجعات المبيعات والمشتريات، التحويل بين الصناديق، العملات وأسعار الصرف، وترقية POS بوضع الشبكة السريعة وتبديل نقدي/آجل وتفعيل قيود `InvoiceSettings` وسقف الخصم `maxDiscountPercent` + اختبارات JUnit 12/12) | ✅ مكتملة | `911ac48` ← `683f450` |
+| **المرحلة B** | استكمال الدورة المالية اليومية (شيت سند قبض/صرف سريع، شيت مصروف تشغيلي سريع، شيت مرتجعات المبيعات والمشتريات، التحويل بين الصناديق، العملات وأسعار الصرف، ترقية POS بوضع الشبكة السريعة وتبديل نقدي/آجل وقيود `InvoiceSettings` وسقف الخصم، وإصلاح قص نصوص الأزرار وهوامش الشيتات وأيقونات التولبار الملونة والزر العائم بالمنتصف اليميني وتبويبات الإغلاق `×` + اختبارات JUnit 13/13) | ✅ مكتملة | `911ac48` ← `12e86da` |
 | **المرحلة C** | الرقابة والجرد وتحصيل الديون (شيت إغلاق الوردية `Z-Report`، جرد وتسوية المخزون وتنبيهات الصلاحية، شيت متابعة الديون وتذكير واتساب) | 🔜 المرحلة التالية | — |
 | **المرحلة D** | الأمان والاستمرارية وحواجز المنع المحاسبي (النسخ الاحتياطي محلي + Google Drive عبر WorkManager، حواجز منع الحذف وتجاوز رصيد الصندوق، إقفال السنة المالية) | ⏳ قادمة | — |
 | **المرحلة E (النهائية)** | صفحات المساعدة التفاعلية المتحركة (`assets/help/*.html`) داخل `WebView` مدمج في `ScreenHelpBottomSheet` بدون إنترنت | ⏳ قادمة | — |
@@ -349,6 +349,22 @@
 - **ما تم معالجته وتطويره:**
   - إضافة 4 اختبارات JUnit جديدة لـ `PosGuardHelper` (منع البيع بأقل من التكلفة، سقف خصم الكاشير/المحاسب/المدير، المخزون السالب والخدمات) والتدقيق المعماري لربط جميع شيتات المرحلة B وحماية GMS في POS.
 - **التحقق:** `./gradlew :app:testDebugUnitTest` — **BUILD SUCCESSFUL (`12/12 PASSED`: 8 Phase A + 4 Phase B، 0 failures، 0 errors)**.
+- **نتيجة CI على GitHub Actions (كوميت `d6a3938`):** `Build Signed APK & AAB` — Run `#49688896452` — **SUCCESS** (2m 54s).
+
+---
+
+#### 21. الخطوة `B.6` — صقل واجهة المرحلة B بعد التجربة الميدانية (نصوص الأزرار، هوامش الشيتات، أيقونات التولبار الملونة، موضع الزر العائم `+`، وإغلاق التبويبات بـ `×` حمراء)
+- **الكوميت:** `12e86da`
+- **التاريخ:** `2026-12-16 01:38:31 UTC` (`2026-12-16 04:38 +03:00`)
+- **رسالة الكوميت:** `fix(phase-b.6): fix clipped MaterialButton text, add 20dp sheet margins, colored toolbar icons, middle-right FAB & red X closeable tabs`
+- **ما تم معالجته وتطويره:**
+  - **إصلاح اختفاء/قص نصوص الأزرار المصمتة عالمياً:** معالجة السبب الجذري في `Widget.AccountantPro.Button` داخل [`styles.xml`](app/src/main/res/values/styles.xml) (`paddingTop/Bottom` من `12dp` إلى `6dp` مع `insetTop="0dp"` و`insetBottom="0dp"` و`gravity="center"` و`textColor/iconTint="@android:color/white"`)، وتثبيت `insetTop/Bottom="0dp"` و`paddingVertical="0dp"` على جميع أزرار الشيتات السبعة الجديدة و[`sheet_confirm_action.xml`](app/src/main/res/layout/sheet_confirm_action.xml) وشريط ذيل الفاتورة [`fragment_invoice.xml`](app/src/main/res/layout/fragment_invoice.xml)، مع استبدال `setBackgroundColor` بـ `setBackgroundTintList` في [`InvoiceFragment.java`](app/src/main/java/com/hpp/accountantpro/ui/sales/InvoiceFragment.java) للحفاظ على زوايا `14dp`.
+  - **ضبط الهوامش الأفقية للشيتات (`20dp`):** إضافة `android:paddingHorizontal="20dp"` و`paddingBottom="12dp"` لجميع شيتات المرحلة B السبعة (`sheet_quick_voucher`، `sheet_quick_expense`، `sheet_invoice_return`، `sheet_cash_transfer`، `sheet_currency_manager`، `sheet_product_picker`، `sheet_invoice_header`) لمنع التصاق المحتوى بحواف الشاشة.
+  - **توحيد وتلوين أيقونات شريط المبيعات والمشتريات وحل تكرار `⋮ ⋮`:** إزالة عنصر `action_more` المزدوج من [`menu_sales.xml`](app/src/main/res/menu/menu_sales.xml) و[`menu_purchases.xml`](app/src/main/res/menu/menu_purchases.xml)، اختصار عنوان المشتريات إلى «المشتريات» لمنع القطع، وتلوين أيقونات الشريط العلوي بألوان الهوية البصرية (زمردي للبحث، عنبري للمرتجعات/إضافة صنف، نيلي لإعدادات الفاتورة، ومرجاني لمرتجع المشتريات).
+  - **نقل الزر العائم `+` إلى منتصف يمين الشاشة:** تعديل [`activity_sales.xml`](app/src/main/res/layout/activity_sales.xml) و[`activity_purchases.xml`](app/src/main/res/layout/activity_purchases.xml) إلى `layout_gravity="center_vertical|right"` (`fabSize="mini"`) لمنع تداخله نهائياً مع حقول المبلغ المدفوع والمتبقي.
+  - **تزويد تبويبات الفواتير بعلامة إغلاق `×` حمراء ذكية:** إنشاء [`item_invoice_tab.xml`](app/src/main/res/layout/item_invoice_tab.xml) وإضافة `getDraftInvoicesByTypeSync` و`deleteHeaderById` في [`InvoiceDao.java`](app/src/main/java/com/hpp/accountantpro/data/dao/InvoiceDao.java) ومنطق `requestCloseDraftTab` / `deleteDraftTabConfirmed` في [`SalesViewModel.java`](app/src/main/java/com/hpp/accountantpro/ui/sales/SalesViewModel.java) وربطه في [`SalesActivity.java`](app/src/main/java/com/hpp/accountantpro/ui/sales/SalesActivity.java) و[`PurchasesActivity.java`](app/src/main/java/com/hpp/accountantpro/ui/purchases/PurchasesActivity.java) (إغلاق فوري إذا كان التبويب فارغاً، وشيت تحذير وتأكيد [`ConfirmActionBottomSheet`](app/src/main/java/com/hpp/accountantpro/ui/common/ConfirmActionBottomSheet.java) إذا كان يحتوي على أصناف).
+  - إضافة 6 مفاتيح لغة جديدة في `values/strings.xml` و`values-ar/strings.xml` + اختبار رجوع آلي جديد في [`PhaseBVerificationTest.java`](app/src/test/java/com/hpp/accountantpro/PhaseBVerificationTest.java).
+- **التحقق:** `processDebugResources` + `compileDebugJavaWithJavac` + `testDebugUnitTest` — **BUILD SUCCESSFUL (`13/13 PASSED`: 8 Phase A + 5 Phase B، 0 failures، 0 errors)** | تطابق النصوص: **`1082 / 1082`** (0 تكرارات، 0 مراجع مفقودة).
 
 ---
 
