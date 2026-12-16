@@ -193,6 +193,16 @@ public class SalesViewModel extends AndroidViewModel {
                         ? (product.costPrice > 0 ? product.costPrice : product.sellPriceRetail)
                         : product.sellPriceRetail;
 
+                if (!isPurchase) {
+                    boolean preventBelowCost = prefs.getBoolean(PrefsManager.KEY_PREVENT_SELL_BELOW_COST, false);
+                    if (com.hpp.accountantpro.utils.PosGuardHelper.isSellingBelowCostBlocked(preventBelowCost, unitPrice, product.costPrice)) {
+                        toastMessage.postValue(getApplication().getString(R.string.err_sell_below_cost_fmt,
+                                String.format(Locale.US, "%,.2f", product.costPrice)));
+                        eventMessage.postValue("STOCK_ERROR");
+                        return;
+                    }
+                }
+
                 if (existing != null) {
                     existing.quantity = newTotalQty;
                     existing.price = unitPrice;
@@ -277,14 +287,32 @@ public class SalesViewModel extends AndroidViewModel {
     }
 
     public void updateInvoiceHeaderInfo(String partnerId, String paymentType) {
+        updateInvoiceHeaderFull(partnerId, paymentType, -1.0);
+    }
+
+    public void updateInvoiceHeaderFull(String partnerId, String paymentType, double discountAmount) {
         String invoiceId = activeInvoiceId.getValue();
         if (invoiceId == null || invoiceId.isEmpty()) return;
 
         executor.execute(() -> {
             InvoiceHeader header = db.invoiceDao().getInvoiceHeaderByIdSync(invoiceId);
             if (header != null) {
+                double subTotal = db.invoiceDao().calculateTotalSync(invoiceId);
+                if (discountAmount >= 0.0) {
+                    if (discountAmount > 0.0 && subTotal > 0.0
+                            && !com.hpp.accountantpro.utils.PosGuardHelper.isDiscountAllowed(currentUser, subTotal, discountAmount)) {
+                        double maxPct = (currentUser == null || currentUser.isSuperAdmin) ? 100.0 : currentUser.maxDiscountPercent;
+                        toastMessage.postValue(getApplication().getString(R.string.err_discount_exceeds_limit_fmt,
+                                String.format(Locale.US, "%.0f", maxPct)));
+                        return;
+                    }
+                    header.discountAmount = Math.round(discountAmount * 100.0) / 100.0;
+                    header.totalDiscount = header.discountAmount;
+                }
                 header.partnerId = partnerId;
                 header.paymentType = paymentType;
+                header.totalAmount = subTotal;
+                header.netAmount = Math.max(0.0, subTotal - header.discountAmount + header.taxAmount);
                 if ("CASH".equals(paymentType)) {
                     String targetBoxId = prefs.getString(PrefsManager.KEY_DEFAULT_BOX_ID, "");
                     if (targetBoxId.isEmpty() || boxDao.getBoxByIdSync(targetBoxId) == null) {
@@ -298,6 +326,31 @@ public class SalesViewModel extends AndroidViewModel {
                     header.boxId = null;
                 }
                 db.invoiceDao().updateHeader(header);
+            }
+        });
+    }
+
+    public void toggleQuickPaymentType(String invoiceId) {
+        if (invoiceId == null || invoiceId.isEmpty()) return;
+        executor.execute(() -> {
+            InvoiceHeader header = db.invoiceDao().getInvoiceHeaderByIdSync(invoiceId);
+            if (header == null || InvoiceStatus.POSTED.name().equals(header.status)) return;
+            boolean currentlyCash = "CASH".equals(header.paymentType) || header.paymentType == null;
+            if (currentlyCash) {
+                if (header.partnerId == null || header.partnerId.trim().isEmpty()) {
+                    toastMessage.postValue(getApplication().getString(R.string.err_credit_requires_partner));
+                    eventMessage.postValue("OPEN_HEADER_SHEET");
+                    return;
+                }
+                header.paymentType = "CREDIT";
+                header.boxId = null;
+                db.invoiceDao().updateHeader(header);
+                toastMessage.postValue(getApplication().getString(R.string.msg_payment_switched_credit));
+            } else {
+                header.paymentType = "CASH";
+                header.boxId = repository.getDefaultBoxIdSync();
+                db.invoiceDao().updateHeader(header);
+                toastMessage.postValue(getApplication().getString(R.string.msg_payment_switched_cash));
             }
         });
     }

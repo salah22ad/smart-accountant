@@ -32,23 +32,23 @@ public class InvoiceSettingsActivity extends BasicActivity {
 
         setupSwitch(binding.swShowBalance.getRoot(), PrefsManager.KEY_SHOW_CURRENT_BALANCE,
                 getString(R.string.show_current_balance), getString(R.string.setting_show_balance_desc),
-                R.drawable.ic_account_balance_wallet, R.color.icon_finance);
+                R.drawable.ic_account_balance_wallet, R.color.icon_finance, true);
 
         setupSwitch(binding.swPreventLowCost.getRoot(), PrefsManager.KEY_PREVENT_SELL_BELOW_COST,
                 getString(R.string.setting_prevent_loss_title), getString(R.string.setting_prevent_loss_desc),
-                R.drawable.ic_warning, R.color.icon_warning);
+                R.drawable.ic_warning, R.color.icon_warning, false);
 
         setupSwitch(binding.swNegativeStock.getRoot(), PrefsManager.KEY_ALLOW_NEGATIVE_STOCK,
                 getString(R.string.setting_negative_stock_title), getString(R.string.setting_negative_stock_desc),
-                R.drawable.ic_layers_clear, R.color.icon_danger);
+                R.drawable.ic_layers_clear, R.color.icon_danger, false);
 
         setupSwitch(binding.swReturnNoInvoice.getRoot(), PrefsManager.KEY_ALLOW_RETURN_NO_INVOICE,
                 getString(R.string.setting_free_return_title), getString(R.string.setting_free_return_desc),
-                R.drawable.ic_assignment_return, R.color.icon_purchases);
+                R.drawable.ic_assignment_return, R.color.icon_purchases, false);
     }
 
     private void setupSwitch(View rootView, String key, String title, String desc,
-                             @DrawableRes int iconRes, @ColorRes int tintRes) {
+                             @DrawableRes int iconRes, @ColorRes int tintRes, boolean defaultValue) {
         MaterialSwitch sw = rootView.findViewById(R.id.switchSetting);
         TextView tvTitle = rootView.findViewById(R.id.tvSwitchTitle);
         TextView tvDesc = rootView.findViewById(R.id.tvSwitchDescription);
@@ -60,7 +60,7 @@ public class InvoiceSettingsActivity extends BasicActivity {
             ivIcon.setImageResource(iconRes);
             ImageViewCompat.setImageTintList(ivIcon,
                     ColorStateList.valueOf(ContextCompat.getColor(this, tintRes)));
-            sw.setChecked(prefs.getBoolean(key, false));
+            sw.setChecked(prefs.getBoolean(key, defaultValue));
             sw.setOnCheckedChangeListener((buttonView, isChecked) -> prefs.saveBoolean(key, isChecked));
         }
     }

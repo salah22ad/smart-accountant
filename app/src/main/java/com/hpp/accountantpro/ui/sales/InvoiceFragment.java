@@ -40,6 +40,8 @@ public class InvoiceFragment extends Fragment {
     private String invoiceId;
     private final SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
 
+    private double currentSubTotal = 0.0;
+    private double currentDiscount = 0.0;
     private double currentInvoiceNet = 0.0;
     private double customerPreviousBalance = 0.0;
     private boolean isPosted = false;
@@ -118,15 +120,16 @@ public class InvoiceFragment extends Fragment {
             if (items == null || items.isEmpty()) {
                 binding.rvInvoiceItems.setVisibility(View.GONE);
                 binding.layoutEmptyState.setVisibility(View.VISIBLE);
-                currentInvoiceNet = 0.0;
+                currentSubTotal = 0.0;
             } else {
                 binding.rvInvoiceItems.setVisibility(View.VISIBLE);
                 binding.layoutEmptyState.setVisibility(View.GONE);
                 adapter.setItems(items);
 
-                currentInvoiceNet = 0.0;
-                for (InvoiceDetailItem i : items) currentInvoiceNet += i.total;
+                currentSubTotal = 0.0;
+                for (InvoiceDetailItem i : items) currentSubTotal += i.total;
             }
+            currentInvoiceNet = Math.max(0.0, currentSubTotal - currentDiscount);
             if (!isPosted && getString(R.string.cash).equals(binding.tvPaymentType.getText().toString())) {
                 binding.etPaidAmount.setText(String.format(Locale.US, "%.2f", currentInvoiceNet));
             }
@@ -144,6 +147,8 @@ public class InvoiceFragment extends Fragment {
         viewModel.getEventMessage().observe(getViewLifecycleOwner(), event -> {
             if ("BEEP".equals(event) && isResumed() && mpBeep != null) {
                 try { mpBeep.start(); } catch (Exception ignored) {}
+            } else if ("OPEN_HEADER_SHEET".equals(event) && isResumed()) {
+                openHeaderSheet();
             }
         });
     }
@@ -155,6 +160,11 @@ public class InvoiceFragment extends Fragment {
 
         isPosted = "POSTED".equals(header.status);
         isPurchaseInvoice = InvoiceType.PURCHASE.name().equals(header.type);
+        currentDiscount = Math.max(0.0, header.discountAmount);
+        currentInvoiceNet = Math.max(0.0, currentSubTotal - currentDiscount);
+        binding.rowInvoiceDiscount.setVisibility(currentDiscount > 0.001 ? View.VISIBLE : View.GONE);
+        binding.tvInvoiceDiscount.setText(String.format(Locale.US, "-%,.2f", currentDiscount));
+
         updateMainButton();
 
         if (isPurchaseInvoice) {
@@ -162,6 +172,10 @@ public class InvoiceFragment extends Fragment {
         } else {
             binding.ivPartnerIcon.setImageResource(R.drawable.ic_person);
         }
+
+        boolean showPrevBalanceSetting = com.hpp.accountantpro.utils.PrefsManager
+                .getInstance(requireContext())
+                .getBoolean(com.hpp.accountantpro.utils.PrefsManager.KEY_SHOW_CURRENT_BALANCE, true);
 
         if (header.partnerId != null && !header.partnerId.isEmpty()) {
             if (!header.partnerId.equals(observedPartnerId)) {
@@ -175,11 +189,16 @@ public class InvoiceFragment extends Fragment {
                     if (partner != null) {
                         binding.tvCustomerName.setText(partner.name);
                         customerPreviousBalance = partner.currentBalance;
-                        binding.rowPreviousBalance.setVisibility(View.VISIBLE);
+                        boolean showBal = com.hpp.accountantpro.utils.PrefsManager
+                                .getInstance(requireContext())
+                                .getBoolean(com.hpp.accountantpro.utils.PrefsManager.KEY_SHOW_CURRENT_BALANCE, true);
+                        binding.rowPreviousBalance.setVisibility(showBal ? View.VISIBLE : View.GONE);
                         binding.tvPreviousBalance.setText(String.format(Locale.US, "%,.2f", customerPreviousBalance));
                     }
                     updateCalculations();
                 });
+            } else {
+                binding.rowPreviousBalance.setVisibility(showPrevBalanceSetting ? View.VISIBLE : View.GONE);
             }
         } else {
             observedPartnerId = null;
@@ -194,6 +213,9 @@ public class InvoiceFragment extends Fragment {
             binding.tvPaymentType.setTextColor(ContextCompat.getColor(requireContext(), R.color.credit_color));
             binding.btnAddVoucher.setVisibility(View.GONE);
             binding.etPaidAmount.setEnabled(!isPosted);
+            if (!isPosted) {
+                binding.etPaidAmount.setText(String.format(Locale.US, "%.2f", currentInvoiceNet));
+            }
         } else {
             binding.tvPaymentType.setText(getString(R.string.credit_short));
             binding.tvPaymentType.setTextColor(ContextCompat.getColor(requireContext(), R.color.debit_color));
@@ -201,6 +223,7 @@ public class InvoiceFragment extends Fragment {
             binding.etPaidAmount.setEnabled(false);
             binding.etPaidAmount.setText(String.format(Locale.US, "%.2f", header.paidAmount));
         }
+        updateCalculations();
     }
 
     private void updateCalculations() {
@@ -235,6 +258,19 @@ public class InvoiceFragment extends Fragment {
         }
     }
 
+    private void openHeaderSheet() {
+        if (isPosted) {
+            Toast.makeText(getContext(), getString(R.string.msg_already_posted_readonly), Toast.LENGTH_SHORT).show();
+            return;
+        }
+        viewModel.setActiveInvoice(invoiceId);
+        if (getActivity() instanceof SalesActivity) {
+            ((SalesActivity) getActivity()).showInvoiceSettingsDialog();
+        } else if (getActivity() instanceof PurchasesActivity) {
+            ((PurchasesActivity) getActivity()).showInvoiceSettingsDialog();
+        }
+    }
+
     private void setupListeners() {
         binding.etPaidAmount.addTextChangedListener(new TextWatcher() {
             @Override public void afterTextChanged(Editable s) { updateCalculations(); }
@@ -246,46 +282,57 @@ public class InvoiceFragment extends Fragment {
             if (isPosted) {
                 viewModel.printInvoice(invoiceId);
             } else {
-                new AlertDialog.Builder(requireContext())
-                        .setTitle(getString(R.string.confirm_posting))
-                        .setMessage(getString(isPurchaseInvoice ? R.string.confirm_post_purchase_msg : R.string.msg_confirm_post_invoice))
-                        .setPositiveButton(getString(R.string.action_post), (d, w) -> {
-                            String p = binding.etPaidAmount.getText() != null ? binding.etPaidAmount.getText().toString().trim() : "0";
-                            double paid = 0.0;
-                            try { paid = Double.parseDouble(p.replace(",", ".")); } catch (Exception ignored) {}
-                            viewModel.setActiveInvoice(invoiceId);
-                            viewModel.postCurrentInvoice(paid);
-                        })
-                        .setNegativeButton(getString(R.string.cancel), null)
-                        .show();
+                com.hpp.accountantpro.ui.common.ConfirmActionBottomSheet confirm =
+                        com.hpp.accountantpro.ui.common.ConfirmActionBottomSheet.newInstance(
+                                getString(R.string.confirm_posting),
+                                getString(isPurchaseInvoice ? R.string.confirm_post_purchase_msg : R.string.msg_confirm_post_invoice),
+                                getString(R.string.action_post),
+                                R.drawable.ic_save,
+                                false
+                        );
+                confirm.setOnConfirmListener(() -> {
+                    String p = binding.etPaidAmount.getText() != null ? binding.etPaidAmount.getText().toString().trim() : "0";
+                    double paid = 0.0;
+                    try { paid = Double.parseDouble(p.replace(",", ".")); } catch (Exception ignored) {}
+                    viewModel.setActiveInvoice(invoiceId);
+                    viewModel.postCurrentInvoice(paid);
+                });
+                confirm.show(getParentFragmentManager(), "sheet_confirm_post_invoice");
             }
         });
 
         binding.btnPrintInvoice.setOnClickListener(v -> viewModel.printInvoice(invoiceId));
 
-        View.OnClickListener settingsClick = v -> {
+        binding.layoutCustomer.setOnClickListener(v -> openHeaderSheet());
+        binding.btnEditInvoice.setOnClickListener(v -> openHeaderSheet());
+
+        // تبديل فوري (نقدي ↔ آجل) بنقرة واحدة من رأس الفاتورة
+        binding.layoutPayment.setOnClickListener(v -> {
             if (isPosted) {
                 Toast.makeText(getContext(), getString(R.string.msg_already_posted_readonly), Toast.LENGTH_SHORT).show();
                 return;
             }
             viewModel.setActiveInvoice(invoiceId);
-            if (getActivity() instanceof SalesActivity) {
-                ((SalesActivity) getActivity()).showInvoiceSettingsDialog();
-            } else if (getActivity() instanceof PurchasesActivity) {
-                ((PurchasesActivity) getActivity()).showInvoiceSettingsDialog();
-            }
-        };
-        binding.layoutCustomer.setOnClickListener(settingsClick);
-        binding.layoutPayment.setOnClickListener(settingsClick);
-        binding.btnEditInvoice.setOnClickListener(settingsClick);
+            viewModel.toggleQuickPaymentType(invoiceId);
+        });
 
         binding.btnAddProductQuick.setOnClickListener(v -> {
             if (isPosted) return;
             viewModel.setActiveInvoice(invoiceId);
             if (getActivity() instanceof SalesActivity) {
-                ((SalesActivity) getActivity()).showProductSearchDialog();
+                ((SalesActivity) getActivity()).showProductSearchDialog(false);
             } else if (getActivity() instanceof PurchasesActivity) {
-                ((PurchasesActivity) getActivity()).showProductSearchDialog();
+                ((PurchasesActivity) getActivity()).showProductSearchDialog(false);
+            }
+        });
+
+        binding.btnQuickGrid.setOnClickListener(v -> {
+            if (isPosted) return;
+            viewModel.setActiveInvoice(invoiceId);
+            if (getActivity() instanceof SalesActivity) {
+                ((SalesActivity) getActivity()).showProductSearchDialog(true);
+            } else if (getActivity() instanceof PurchasesActivity) {
+                ((PurchasesActivity) getActivity()).showProductSearchDialog(true);
             }
         });
 

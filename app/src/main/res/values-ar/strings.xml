@@ -1128,4 +1128,24 @@
     <string name="msg_currency_saved">تم حفظ العملة وتحديث سعر الصرف بنجاح</string>
     <string name="err_invalid_exchange_rate">سعر الصرف يجب أن يكون أكبر من الصفر</string>
     <string name="currency_base_rate_locked_hint">سعر صرف العملة الأساسية ثابت دائماً عند 1.0</string>
+
+    <!-- Phase B.4: POS Quick Grid, Header Sheet & InvoiceSettings Guards -->
+    <string name="quick_grid_short">شبكة</string>
+    <string name="quick_grid_mode">شبكة سريعة</string>
+    <string name="list_mode">قائمة</string>
+    <string name="pos_picker_title">اختيار صنف للفاتورة</string>
+    <string name="pos_picker_subtitle">انقر في الشبكة السريعة لإضافة (+1) فوراً، أو عدّل الكمية والسعر</string>
+    <string name="pos_search_product_hint">ابحث بالاسم أو الباركود أو السعر…</string>
+    <string name="stock_badge_fmt">المخزون: %s</string>
+    <string name="err_sell_below_cost_fmt">ممنوع: سعر البيع أقل من سعر التكلفة (%s)</string>
+    <string name="invoice_header_sheet_title">بيانات الفاتورة والخصم</string>
+    <string name="invoice_header_sheet_subtitle">اختر العميل/المورد وطريقة الدفع (نقدي / آجل) والخصم المسموح</string>
+    <string name="invoice_discount_hint">قيمة الخصم على الفاتورة</string>
+    <string name="discount_limit_hint_fmt">سقف الخصم المسموح لك: %s%%</string>
+    <string name="err_discount_exceeds_limit_fmt">نسبة الخصم تتجاوز السقف المسموح لك (%s%%)</string>
+    <string name="err_no_discount_permission">ليست لديك صلاحية لمنح خصم على الفاتورة</string>
+    <string name="btn_add_partner_inline">+ إضافة سريعة</string>
+    <string name="err_credit_requires_partner">يرجى اختيار عميل/مورد أولاً للفاتورة الآجلة</string>
+    <string name="msg_payment_switched_cash">تم التحويل إلى نقدي</string>
+    <string name="msg_payment_switched_credit">تم التحويل إلى آجل</string>
 </resources>

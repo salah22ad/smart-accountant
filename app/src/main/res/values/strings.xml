@@ -1130,4 +1130,24 @@ Invoice</string>
     <string name="msg_currency_saved">Currency saved successfully</string>
     <string name="err_invalid_exchange_rate">Exchange rate must be greater than zero</string>
     <string name="currency_base_rate_locked_hint">Base currency rate is always 1.0</string>
+
+    <!-- Phase B.4: POS Quick Grid, Header Sheet & InvoiceSettings Guards -->
+    <string name="quick_grid_short">Grid</string>
+    <string name="quick_grid_mode">Quick Grid</string>
+    <string name="list_mode">List</string>
+    <string name="pos_picker_title">Select Product</string>
+    <string name="pos_picker_subtitle">Tap any item in Quick Grid to add +1 instantly, or edit quantity &amp; price</string>
+    <string name="pos_search_product_hint">Search by name, barcode, or price…</string>
+    <string name="stock_badge_fmt">Stock: %s</string>
+    <string name="err_sell_below_cost_fmt">Blocked: Selling price cannot be below cost (%s)</string>
+    <string name="invoice_header_sheet_title">Invoice Details &amp; Discount</string>
+    <string name="invoice_header_sheet_subtitle">Choose partner, payment method (Cash / Credit), and invoice discount</string>
+    <string name="invoice_discount_hint">Invoice Discount Amount</string>
+    <string name="discount_limit_hint_fmt">Your max allowed discount: %s%%</string>
+    <string name="err_discount_exceeds_limit_fmt">Discount exceeds your allowed limit (%s%%)</string>
+    <string name="err_no_discount_permission">You do not have permission to apply discounts</string>
+    <string name="btn_add_partner_inline">+ Quick Add</string>
+    <string name="err_credit_requires_partner">Select a customer/supplier first for Credit invoices</string>
+    <string name="msg_payment_switched_cash">Switched to Cash</string>
+    <string name="msg_payment_switched_credit">Switched to Credit</string>
 </resources>

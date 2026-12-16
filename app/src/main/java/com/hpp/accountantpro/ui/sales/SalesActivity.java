@@ -60,10 +60,12 @@ public class SalesActivity extends BasicActivity {
         setContentView(binding.getRoot());
 
         viewModel = new ViewModelProvider(this).get(SalesViewModel.class);
-        try {
-            scanner = GmsBarcodeScanning.getClient(this);
-        } catch (Throwable ignored) {
-            scanner = null;
+        if (com.hpp.accountantpro.utils.GmsHelper.isGmsAvailable(this)) {
+            try {
+                scanner = GmsBarcodeScanning.getClient(this);
+            } catch (Throwable ignored) {
+                scanner = null;
+            }
         }
 
         initFloatingToolbar(binding.getRoot(), binding.topBar.getRoot(), binding.topBar.toolbar,
@@ -145,161 +147,17 @@ public class SalesActivity extends BasicActivity {
     }
 
     public void showProductSearchDialog() {
-        AlertDialog.Builder builder = new AlertDialog.Builder(this);
-        View view = getLayoutInflater().inflate(R.layout.dialog_product_search, null);
-        builder.setView(view);
-        AlertDialog dialog = builder.create();
-
-        AutoCompleteTextView etSearch = view.findViewById(R.id.etSearchQuery);
-        RecyclerView rv = view.findViewById(R.id.rvProductSearch);
-        Button btnClose = view.findViewById(R.id.btnClose);
-        rv.setLayoutManager(new LinearLayoutManager(this));
-
-        ProductSearchAdapter adapter = new ProductSearchAdapter(item -> {
-            dialog.dismiss();
-            showQuantityDialog(item);
-        });
-        rv.setAdapter(adapter);
-
-        etSearch.addTextChangedListener(new TextWatcher() {
-            @Override public void afterTextChanged(Editable s) {
-                adapter.filter(s != null ? s.toString() : "");
-            }
-            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
-        });
-
-        if (btnClose != null) btnClose.setOnClickListener(v -> dialog.dismiss());
-        viewModel.searchProducts("").observe(this, adapter::setProducts);
-        dialog.show();
+        showProductSearchDialog(false);
     }
 
-    private void showQuantityDialog(ProductWithStock item) {
-        if (item == null || item.product == null) return;
-        Product product = item.product;
-
-        AlertDialog.Builder builder = new AlertDialog.Builder(this);
-        builder.setTitle(product.name);
-
-        LinearLayout layout = new LinearLayout(this);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setPadding(50, 40, 50, 10);
-
-        final EditText etQuantity = new EditText(this);
-        etQuantity.setHint(getString(R.string.quantity));
-        etQuantity.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        etQuantity.setText("1");
-        layout.addView(etQuantity);
-
-        final EditText etPrice = new EditText(this);
-        etPrice.setHint(getString(R.string.sell_price));
-        etPrice.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        etPrice.setText(String.format(Locale.US, "%.2f", product.sellPriceRetail));
-
-        if (viewModel.canChangePrice()) {
-            layout.addView(etPrice);
-        } else {
-            TextView tvPrice = new TextView(this);
-            tvPrice.setText(getString(R.string.label_price_value, String.format(Locale.US, "%.2f", product.sellPriceRetail)));
-            tvPrice.setPadding(0, 20, 0, 0);
-            layout.addView(tvPrice);
-        }
-
-        builder.setView(layout);
-        builder.setPositiveButton(getString(R.string.action_add), (d, which) -> {
-            String qtyStr = etQuantity.getText().toString().trim();
-            if (qtyStr.isEmpty()) return;
-            try {
-                double quantity = Double.parseDouble(qtyStr.replace(",", "."));
-                if (quantity <= 0) return;
-                if (viewModel.canChangePrice() && !etPrice.getText().toString().trim().isEmpty()) {
-                    product.sellPriceRetail = Double.parseDouble(etPrice.getText().toString().trim().replace(",", "."));
-                }
-                viewModel.addProductToInvoice(product, quantity);
-            } catch (NumberFormatException ignored) {}
-        });
-        builder.setNegativeButton(getString(R.string.cancel), null);
-
-        AlertDialog qtyDialog = builder.create();
-        qtyDialog.setOnShowListener(di -> {
-            etQuantity.requestFocus();
-            InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
-            if (imm != null) imm.showSoftInput(etQuantity, InputMethodManager.SHOW_IMPLICIT);
-        });
-        qtyDialog.show();
+    public void showProductSearchDialog(boolean startInGridMode) {
+        ProductPickerBottomSheet.newInstance(false, startInGridMode)
+                .show(getSupportFragmentManager(), "sheet_product_picker");
     }
 
     public void showInvoiceSettingsDialog() {
-        AlertDialog.Builder builder = new AlertDialog.Builder(this);
-        View view = getLayoutInflater().inflate(R.layout.dialog_invoice_settings, null);
-        builder.setView(view);
-        AlertDialog dialog = builder.create();
-
-        AutoCompleteTextView actCustomer = view.findViewById(R.id.actCustomer);
-        RadioGroup rgPayment = view.findViewById(R.id.rgPaymentType);
-        ImageButton btnAddCustomer = view.findViewById(R.id.btnAddNewCustomer);
-        Button btnSave = view.findViewById(R.id.btnSaveSettings);
-
-        viewModel.getAllPartners().observe(this, partners -> {
-            List<String> names = new ArrayList<>();
-            if (partners != null) {
-                for (Partner p : partners) names.add(p.name);
-            }
-            actCustomer.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line, names));
-        });
-
-        if (btnAddCustomer != null) {
-            btnAddCustomer.setOnClickListener(v -> showAddPartnerDialog());
-        }
-
-        btnSave.setOnClickListener(v -> {
-            String customerName = actCustomer.getText().toString().trim();
-            String partnerId = null;
-            List<Partner> partners = viewModel.getAllPartners().getValue();
-            if (partners != null) {
-                for (Partner p : partners) {
-                    if (p.name != null && p.name.equals(customerName)) {
-                        partnerId = p.id;
-                        break;
-                    }
-                }
-            }
-            String type = (rgPayment.getCheckedRadioButtonId() == R.id.rbCash) ? "CASH" : "CREDIT";
-            viewModel.updateInvoiceHeaderInfo(partnerId, type);
-            dialog.dismiss();
-        });
-
-        dialog.show();
-    }
-
-    private void showAddPartnerDialog() {
-        AlertDialog.Builder builder = new AlertDialog.Builder(this);
-        builder.setTitle(getString(R.string.title_new_customer));
-
-        LinearLayout layout = new LinearLayout(this);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setPadding(32, 16, 32, 16);
-
-        EditText etName = new EditText(this);
-        etName.setHint(getString(R.string.customer_name));
-        layout.addView(etName);
-
-        EditText etPhone = new EditText(this);
-        etPhone.setHint(getString(R.string.phone_number));
-        etPhone.setInputType(InputType.TYPE_CLASS_PHONE);
-        layout.addView(etPhone);
-
-        builder.setView(layout);
-        builder.setPositiveButton(getString(R.string.save), (d, w) -> {
-            String name = etName.getText().toString().trim();
-            String phone = etPhone.getText().toString().trim();
-            if (!name.isEmpty()) {
-                viewModel.quickAddPartner(name, phone);
-                Toast.makeText(this, getString(R.string.msg_customer_added), Toast.LENGTH_SHORT).show();
-            }
-        });
-        builder.setNegativeButton(getString(R.string.cancel), null);
-        builder.show();
+        InvoiceHeaderBottomSheet.newInstance(false)
+                .show(getSupportFragmentManager(), "sheet_invoice_header");
     }
 
     private void exportPdf() {

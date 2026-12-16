@@ -128,19 +128,36 @@
                     android:layout_weight="1"
                     android:layout_marginEnd="6dp"
                     android:text="@string/add_item"
-                    android:textSize="13sp"
+                    android:textSize="12sp"
                     app:cornerRadius="10dp"
                     app:icon="@drawable/ic_search" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnQuickGrid"
+                    style="@style/Widget.Material3.Button.TonalButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="42dp"
+                    android:layout_marginEnd="6dp"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="10dp"
+                    android:text="@string/quick_grid_short"
+                    android:textSize="12sp"
+                    app:cornerRadius="10dp"
+                    app:icon="@drawable/ic_space_dashboard"
+                    app:iconSize="16dp" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnScanBarcodeQuick"
                     style="@style/Widget.Material3.Button.OutlinedButton"
                     android:layout_width="wrap_content"
                     android:layout_height="42dp"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="10dp"
                     android:text="@string/barcode"
-                    android:textSize="13sp"
+                    android:textSize="12sp"
                     app:cornerRadius="10dp"
-                    app:icon="@drawable/ic_qr_code_scanner" />
+                    app:icon="@drawable/ic_qr_code_scanner"
+                    app:iconSize="16dp" />
             </LinearLayout>
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
@@ -219,6 +236,30 @@
                     android:layout_height="wrap_content"
                     android:text="0.00"
                     android:textColor="?attr/colorOnSurface"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/rowInvoiceDiscount"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginBottom="4dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/discount"
+                    android:textColor="@color/primary_color" />
+
+                <TextView
+                    android:id="@+id/tvInvoiceDiscount"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="0.00"
+                    android:textColor="@color/primary_color"
                     android:textStyle="bold" />
             </LinearLayout>
 

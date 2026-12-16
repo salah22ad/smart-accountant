@@ -69,10 +69,12 @@ public class PurchasesActivity extends BasicActivity {
         }
 
         viewModel = new ViewModelProvider(this).get(SalesViewModel.class);
-        try {
-            scanner = GmsBarcodeScanning.getClient(this);
-        } catch (Throwable ignored) {
-            scanner = null;
+        if (com.hpp.accountantpro.utils.GmsHelper.isGmsAvailable(this)) {
+            try {
+                scanner = GmsBarcodeScanning.getClient(this);
+            } catch (Throwable ignored) {
+                scanner = null;
+            }
         }
 
         initFloatingToolbar(binding.getRoot(), binding.topBar.getRoot(), binding.topBar.toolbar,
@@ -154,155 +156,17 @@ public class PurchasesActivity extends BasicActivity {
     }
 
     public void showProductSearchDialog() {
-        AlertDialog.Builder builder = new AlertDialog.Builder(this);
-        View view = getLayoutInflater().inflate(R.layout.dialog_product_search, null);
-        builder.setView(view);
-        AlertDialog dialog = builder.create();
-
-        AutoCompleteTextView etSearch = view.findViewById(R.id.etSearchQuery);
-        RecyclerView rv = view.findViewById(R.id.rvProductSearch);
-        Button btnClose = view.findViewById(R.id.btnClose);
-        rv.setLayoutManager(new LinearLayoutManager(this));
-
-        ProductSearchAdapter adapter = new ProductSearchAdapter(item -> {
-            dialog.dismiss();
-            showPurchaseQuantityDialog(item);
-        });
-        rv.setAdapter(adapter);
-
-        etSearch.addTextChangedListener(new TextWatcher() {
-            @Override public void afterTextChanged(Editable s) {
-                adapter.filter(s != null ? s.toString() : "");
-            }
-            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
-        });
-
-        if (btnClose != null) btnClose.setOnClickListener(v -> dialog.dismiss());
-        viewModel.searchProducts("").observe(this, adapter::setProducts);
-        dialog.show();
+        showProductSearchDialog(false);
     }
 
-    private void showPurchaseQuantityDialog(ProductWithStock item) {
-        if (item == null || item.product == null) return;
-        Product product = item.product;
-
-        AlertDialog.Builder builder = new AlertDialog.Builder(this);
-        builder.setTitle(product.name);
-
-        LinearLayout layout = new LinearLayout(this);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setPadding(50, 40, 50, 10);
-
-        final EditText etQuantity = new EditText(this);
-        etQuantity.setHint(getString(R.string.quantity));
-        etQuantity.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        etQuantity.setText("1");
-        layout.addView(etQuantity);
-
-        final EditText etCost = new EditText(this);
-        etCost.setHint(getString(R.string.purchase_unit_cost));
-        etCost.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        etCost.setText(String.format(Locale.US, "%.2f", product.costPrice > 0 ? product.costPrice : product.sellPriceRetail));
-        layout.addView(etCost);
-
-        builder.setView(layout);
-        builder.setPositiveButton(getString(R.string.action_add), (d, which) -> {
-            String qtyStr = etQuantity.getText().toString().trim();
-            if (qtyStr.isEmpty()) return;
-            try {
-                double quantity = Double.parseDouble(qtyStr.replace(",", "."));
-                if (quantity <= 0) return;
-                if (!etCost.getText().toString().trim().isEmpty()) {
-                    product.costPrice = Double.parseDouble(etCost.getText().toString().trim().replace(",", "."));
-                }
-                viewModel.addProductToInvoice(product, quantity);
-            } catch (NumberFormatException ignored) {}
-        });
-        builder.setNegativeButton(getString(R.string.cancel), null);
-
-        AlertDialog qtyDialog = builder.create();
-        qtyDialog.setOnShowListener(di -> {
-            etQuantity.requestFocus();
-            InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
-            if (imm != null) imm.showSoftInput(etQuantity, InputMethodManager.SHOW_IMPLICIT);
-        });
-        qtyDialog.show();
+    public void showProductSearchDialog(boolean startInGridMode) {
+        com.hpp.accountantpro.ui.sales.ProductPickerBottomSheet.newInstance(true, startInGridMode)
+                .show(getSupportFragmentManager(), "sheet_purchase_product_picker");
     }
 
     public void showInvoiceSettingsDialog() {
-        AlertDialog.Builder builder = new AlertDialog.Builder(this);
-        View view = getLayoutInflater().inflate(R.layout.dialog_invoice_settings, null);
-        builder.setView(view);
-        AlertDialog dialog = builder.create();
-
-        AutoCompleteTextView actSupplier = view.findViewById(R.id.actCustomer);
-        RadioGroup rgPayment = view.findViewById(R.id.rgPaymentType);
-        ImageButton btnAddSupplier = view.findViewById(R.id.btnAddNewCustomer);
-        Button btnSave = view.findViewById(R.id.btnSaveSettings);
-
-        actSupplier.setHint(getString(R.string.select_supplier));
-
-        viewModel.getAllSuppliers().observe(this, suppliers -> {
-            List<String> names = new ArrayList<>();
-            if (suppliers != null) {
-                for (Partner p : suppliers) names.add(p.name);
-            }
-            actSupplier.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line, names));
-        });
-
-        if (btnAddSupplier != null) {
-            btnAddSupplier.setOnClickListener(v -> showAddSupplierDialog());
-        }
-
-        btnSave.setOnClickListener(v -> {
-            String supplierName = actSupplier.getText().toString().trim();
-            String partnerId = null;
-            List<Partner> suppliers = viewModel.getAllSuppliers().getValue();
-            if (suppliers != null) {
-                for (Partner p : suppliers) {
-                    if (p.name != null && p.name.equals(supplierName)) {
-                        partnerId = p.id;
-                        break;
-                    }
-                }
-            }
-            String type = (rgPayment.getCheckedRadioButtonId() == R.id.rbCash) ? "CASH" : "CREDIT";
-            viewModel.updateInvoiceHeaderInfo(partnerId, type);
-            dialog.dismiss();
-        });
-
-        dialog.show();
-    }
-
-    private void showAddSupplierDialog() {
-        AlertDialog.Builder builder = new AlertDialog.Builder(this);
-        builder.setTitle(getString(R.string.add_partner));
-
-        LinearLayout layout = new LinearLayout(this);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setPadding(32, 16, 32, 16);
-
-        EditText etName = new EditText(this);
-        etName.setHint(getString(R.string.full_name));
-        layout.addView(etName);
-
-        EditText etPhone = new EditText(this);
-        etPhone.setHint(getString(R.string.phone_number));
-        etPhone.setInputType(InputType.TYPE_CLASS_PHONE);
-        layout.addView(etPhone);
-
-        builder.setView(layout);
-        builder.setPositiveButton(getString(R.string.save), (d, w) -> {
-            String name = etName.getText().toString().trim();
-            String phone = etPhone.getText().toString().trim();
-            if (!name.isEmpty()) {
-                viewModel.quickAddSupplier(name, phone);
-                Toast.makeText(this, getString(R.string.msg_saved_successfully), Toast.LENGTH_SHORT).show();
-            }
-        });
-        builder.setNegativeButton(getString(R.string.cancel), null);
-        builder.show();
+        com.hpp.accountantpro.ui.sales.InvoiceHeaderBottomSheet.newInstance(true)
+                .show(getSupportFragmentManager(), "sheet_purchase_invoice_header");
     }
 
     private void exportPdf() {
