@@ -109,6 +109,29 @@ public class UnitConversionVerificationTest {
         assertTrue("Arabic 'piece' string must be updated to حبة", arXml.contains("<string name=\"piece\">حبة</string>"));
     }
 
+    @Test
+    public void phaseU3Architecture_engineRepositoryAndReportsUseConversionFactor() throws Exception {
+        File javaRoot = resolveDir("src/main/java/com/hpp/accountantpro", "app/src/main/java/com/hpp/accountantpro");
+
+        String engSrc = new String(Files.readAllBytes(new File(javaRoot, "accounting/AccountingEngine.java").toPath()));
+        assertTrue(engSrc.contains("productUnitDao"));
+        assertTrue(engSrc.contains("resolveFactorSync("));
+        assertTrue(engSrc.contains("UnitConversionHelper.toBaseQuantity("));
+        assertTrue(engSrc.contains("updateUnitCostsFromBaseSync("));
+
+        String repoSrc = new String(Files.readAllBytes(new File(javaRoot, "data/AppRepository.java").toPath()));
+        assertTrue(repoSrc.contains("findProductByBarcodeSync("));
+        assertTrue(repoSrc.contains("getDefaultPurchaseUnitSync("));
+
+        String dashSrc = new String(Files.readAllBytes(new File(javaRoot, "data/dao/DashboardDao.java").toPath()));
+        assertTrue(dashSrc.contains("d.conversion_factor"));
+
+        String repSrc = new String(Files.readAllBytes(new File(javaRoot, "data/dao/ReportsDao.java").toPath()));
+        assertTrue(repSrc.contains("d.conversion_factor"));
+
+        assertTrue(new File(javaRoot, "data/models/BarcodeMatch.java").exists());
+    }
+
     private File resolveDir(String directPath, String modulePath) throws Exception {
         File direct = new File(directPath);
         if (direct.exists()) return direct.getCanonicalFile();

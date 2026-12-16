@@ -127,6 +127,7 @@ public class DemoDataSeeder {
             sdb.execSQL("DELETE FROM `vouchers`");
             sdb.execSQL("DELETE FROM `invoice_headers`");
             sdb.execSQL("DELETE FROM `stock_balances`");
+            sdb.execSQL("DELETE FROM `product_units`");
             sdb.execSQL("DELETE FROM `products`");
             sdb.execSQL("DELETE FROM `partners`");
             sdb.execSQL("DELETE FROM `document_sequences`");

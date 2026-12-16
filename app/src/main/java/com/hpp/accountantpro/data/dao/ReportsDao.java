@@ -23,7 +23,7 @@ public interface ReportsDao {
     List<ReportRow> getSalesByCustomer(long from, long to);
 
     // المبيعات حسب الصنف
-    @Query("SELECT p.name as name, SUM(d.quantity) as count, SUM(d.total) as total " +
+    @Query("SELECT p.name as name, SUM(d.quantity * CASE WHEN d.conversion_factor > 0 THEN d.conversion_factor ELSE 1.0 END) as count, SUM(d.total) as total " +
             "FROM invoice_details d " +
             "JOIN invoice_headers h ON d.invoice_id = h.id " +
             "JOIN products p ON d.product_id = p.id " +
@@ -43,7 +43,7 @@ public interface ReportsDao {
     List<ReportRow> getPurchasesBySupplier(long from, long to);
 
     // المشتريات حسب الصنف
-    @Query("SELECT p.name as name, SUM(d.quantity) as count, SUM(d.total) as total " +
+    @Query("SELECT p.name as name, SUM(d.quantity * CASE WHEN d.conversion_factor > 0 THEN d.conversion_factor ELSE 1.0 END) as count, SUM(d.total) as total " +
             "FROM invoice_details d " +
             "JOIN invoice_headers h ON d.invoice_id = h.id " +
             "JOIN products p ON d.product_id = p.id " +

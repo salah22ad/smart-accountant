@@ -13,6 +13,7 @@ import com.hpp.accountantpro.data.enums.InvoiceStatus;
 import com.hpp.accountantpro.data.enums.InvoiceType;
 import com.hpp.accountantpro.data.relations.InvoiceDetailItem;
 import com.hpp.accountantpro.utils.AccountConstants;
+import com.hpp.accountantpro.utils.UnitConversionHelper;
 
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -38,6 +39,7 @@ public class AccountingEngine {
     private final BoxDao boxDao;
     private final PartnerDao partnerDao;
     private final ProductDao productDao;
+    private final ProductUnitDao productUnitDao;
     private final StockDao stockDao;
     private final StoreDao storeDao;
     private final StockMovementDao stockMovementDao;
@@ -55,6 +57,7 @@ public class AccountingEngine {
         this.boxDao = db.boxDao();
         this.partnerDao = db.partnerDao();
         this.productDao = db.productDao();
+        this.productUnitDao = db.productUnitDao();
         this.stockDao = db.stockDao();
         this.storeDao = db.storeDao();
         this.stockMovementDao = db.stockMovementDao();
@@ -324,11 +327,14 @@ public class AccountingEngine {
                 continue;
             }
             String storeId = resolveItemStoreId(item.storeId, product != null ? product.defaultStoreId : null, defaultStoreId);
-            double unitCost = product != null ? product.costPrice : 0.0;
-            double newBalance = adjustStockBalanceSync(item.productId, storeId, -item.quantity, now);
-            recordStockMovementSync(item.productId, storeId, "SALE", 0.0, item.quantity, unitCost,
-                    newBalance, InvoiceType.SALES.name(), header.id, stockNote, header.userId, invDate);
-            totalCogs += item.quantity * unitCost;
+            double factor = resolveFactorSync(item);
+            double baseQty = UnitConversionHelper.toBaseQuantity(item.quantity, factor);
+            double baseUnitCost = product != null ? product.costPrice : 0.0;
+            double newBalance = adjustStockBalanceSync(item.productId, storeId, -baseQty, now);
+            recordStockMovementSync(item.productId, storeId, "SALE", 0.0, baseQty, baseUnitCost,
+                    newBalance, InvoiceType.SALES.name(), header.id,
+                    buildStockUnitNote(stockNote, item, factor), header.userId, invDate);
+            totalCogs += baseQty * baseUnitCost;
         }
         totalCogs = round2(totalCogs);
 
@@ -490,20 +496,26 @@ public class AccountingEngine {
                 continue;
             }
             String storeId = resolveItemStoreId(item.storeId, product != null ? product.defaultStoreId : null, defaultStoreId);
-            double unitPurchaseCost = item.quantity > 0 ? round2(item.total / item.quantity) : item.price;
+            double factor = resolveFactorSync(item);
+            double baseQty = UnitConversionHelper.toBaseQuantity(item.quantity, factor);
+            double baseUnitPurchaseCost = baseQty > 0.0
+                    ? round4(item.total / baseQty)
+                    : UnitConversionHelper.calculateBaseUnitCost(item.price, factor);
 
             if (product != null) {
                 double oldTotalQty = Math.max(0.0, stockDao.getQuantity(product.id));
-                double denom = oldTotalQty + item.quantity;
+                double denom = oldTotalQty + baseQty;
                 double newAvgCost = denom > 0.0
-                        ? round2(((oldTotalQty * product.costPrice) + (item.quantity * unitPurchaseCost)) / denom)
-                        : unitPurchaseCost;
+                        ? round4(((oldTotalQty * product.costPrice) + (baseQty * baseUnitPurchaseCost)) / denom)
+                        : baseUnitPurchaseCost;
                 productDao.updateCostPrice(product.id, newAvgCost, now);
+                productUnitDao.updateUnitCostsFromBaseSync(product.id, newAvgCost, now);
             }
 
-            double newBalance = adjustStockBalanceSync(item.productId, storeId, item.quantity, now);
-            recordStockMovementSync(item.productId, storeId, "PURCHASE", item.quantity, 0.0, unitPurchaseCost,
-                    newBalance, InvoiceType.PURCHASE.name(), header.id, stockNote, header.userId, invDate);
+            double newBalance = adjustStockBalanceSync(item.productId, storeId, baseQty, now);
+            recordStockMovementSync(item.productId, storeId, "PURCHASE", baseQty, 0.0, baseUnitPurchaseCost,
+                    newBalance, InvoiceType.PURCHASE.name(), header.id,
+                    buildStockUnitNote(stockNote, item, factor), header.userId, invDate);
         }
 
         // 2. القيد المزدوج لفاتورة المشتريات
@@ -615,11 +627,14 @@ public class AccountingEngine {
             Product product = productDao.getProductByIdSync(item.productId);
             if (product != null && "SERVICE".equals(product.type)) continue;
             String storeId = resolveItemStoreId(item.storeId, product != null ? product.defaultStoreId : null, defaultStoreId);
-            double unitCost = product != null ? product.costPrice : 0.0;
-            double newBal = adjustStockBalanceSync(item.productId, storeId, item.quantity, now);
-            recordStockMovementSync(item.productId, storeId, "SALES_RETURN", item.quantity, 0.0, unitCost,
-                    newBal, InvoiceType.SALES_RETURN.name(), header.id, stockNote, header.userId, invDate);
-            totalCogs += item.quantity * unitCost;
+            double factor = resolveFactorSync(item);
+            double baseQty = UnitConversionHelper.toBaseQuantity(item.quantity, factor);
+            double baseUnitCost = product != null ? product.costPrice : 0.0;
+            double newBal = adjustStockBalanceSync(item.productId, storeId, baseQty, now);
+            recordStockMovementSync(item.productId, storeId, "SALES_RETURN", baseQty, 0.0, baseUnitCost,
+                    newBal, InvoiceType.SALES_RETURN.name(), header.id,
+                    buildStockUnitNote(stockNote, item, factor), header.userId, invDate);
+            totalCogs += baseQty * baseUnitCost;
         }
         totalCogs = round2(totalCogs);
 
@@ -720,10 +735,15 @@ public class AccountingEngine {
             Product product = productDao.getProductByIdSync(item.productId);
             if (product != null && "SERVICE".equals(product.type)) continue;
             String storeId = resolveItemStoreId(item.storeId, product != null ? product.defaultStoreId : null, defaultStoreId);
-            double unitCost = product != null ? product.costPrice : item.price;
-            double newBal = adjustStockBalanceSync(item.productId, storeId, -item.quantity, now);
-            recordStockMovementSync(item.productId, storeId, "PURCHASE_RETURN", 0.0, item.quantity, unitCost,
-                    newBal, InvoiceType.PURCHASE_RETURN.name(), header.id, stockNote, header.userId, invDate);
+            double factor = resolveFactorSync(item);
+            double baseQty = UnitConversionHelper.toBaseQuantity(item.quantity, factor);
+            double baseUnitCost = product != null
+                    ? product.costPrice
+                    : UnitConversionHelper.calculateBaseUnitCost(item.price, factor);
+            double newBal = adjustStockBalanceSync(item.productId, storeId, -baseQty, now);
+            recordStockMovementSync(item.productId, storeId, "PURCHASE_RETURN", 0.0, baseQty, baseUnitCost,
+                    newBal, InvoiceType.PURCHASE_RETURN.name(), header.id,
+                    buildStockUnitNote(stockNote, item, factor), header.userId, invDate);
         }
 
         String invAccId = requireSystemAccountId(AccountConstants.CODE_INVENTORY);
@@ -1312,6 +1332,31 @@ public class AccountingEngine {
             if (c != null && c.exchangeRate > 0.0) return c.exchangeRate;
         }
         return 1.0;
+    }
+
+    private double resolveFactorSync(@Nullable InvoiceDetailItem item) {
+        if (item == null) return 1.0;
+        if (item.conversionFactor > 1.0001) {
+            return item.conversionFactor;
+        }
+        if (item.unitId != null && !item.unitId.trim().isEmpty()) {
+            ProductUnit pu = productUnitDao.getUnitByIdSync(item.unitId);
+            if (pu != null && pu.conversionFactor > 0.0) {
+                return pu.conversionFactor;
+            }
+        }
+        return item.conversionFactor > 0.0 ? item.conversionFactor : 1.0;
+    }
+
+    private String buildStockUnitNote(String baseNote, InvoiceDetailItem item, double factor) {
+        if (factor > 1.0001 && item != null && item.unitName != null && !item.unitName.trim().isEmpty()) {
+            return baseNote + " (" + UnitConversionHelper.formatQty(item.quantity) + " " + item.unitName.trim() + ")";
+        }
+        return baseNote;
+    }
+
+    private double round4(double val) {
+        return Math.round(val * 10000.0) / 10000.0;
     }
 
     private double round2(double val) {

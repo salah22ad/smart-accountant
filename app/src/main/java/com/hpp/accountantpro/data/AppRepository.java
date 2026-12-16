@@ -11,6 +11,7 @@ import com.hpp.accountantpro.data.entities.*;
 import com.hpp.accountantpro.data.enums.AccountNature;
 import com.hpp.accountantpro.data.enums.AccountType;
 import com.hpp.accountantpro.data.enums.InvoiceType;
+import com.hpp.accountantpro.data.models.BarcodeMatch;
 import com.hpp.accountantpro.data.models.LedgerLineItem;
 import com.hpp.accountantpro.data.models.ProductWithStock;
 import com.hpp.accountantpro.data.models.TrialBalanceRow;
@@ -32,6 +33,7 @@ public class AppRepository {
     private final StockDao stockDao;
     private final VoucherDao voucherDao;
     private final ProductDao productDao;
+    private final ProductUnitDao productUnitDao;
     private final AccountDao accountDao;
     private final BoxDao boxDao;
     private final CurrencyDao currencyDao;
@@ -52,6 +54,7 @@ public class AppRepository {
         this.stockDao = db.stockDao();
         this.voucherDao = db.voucherDao();
         this.productDao = db.productDao();
+        this.productUnitDao = db.productUnitDao();
         this.accountDao = db.accountDao();
         this.userDao = db.userDao();
         this.partnerDao = db.partnerDao();
@@ -141,6 +144,10 @@ public class AppRepository {
 
     public InvoiceDetail getInvoiceDetailByProductSync(String invoiceId, String productId) {
         return invoiceDao.getDetailByProductSync(invoiceId, productId);
+    }
+
+    public InvoiceDetail getInvoiceDetailByProductAndUnitSync(String invoiceId, String productId, @Nullable String unitId) {
+        return invoiceDao.getDetailByProductAndUnitSync(invoiceId, productId, unitId);
     }
 
     public void updateInvoiceDetail(InvoiceDetail detail) {
@@ -385,6 +392,57 @@ public class AppRepository {
     public List<Product> searchProductsSync(String query) { return productDao.searchProductsSync(query); }
     public List<Product> searchProductsByCategorySync(String query, String categoryId) { return productDao.searchProductsByCategorySync(query, categoryId); }
     public LiveData<List<Store>> getAllStores() { return storeDao.getAllStores(); }
+
+    public LiveData<List<ProductUnit>> getUnitsForProduct(String productId) {
+        return productUnitDao.getUnitsForProduct(productId);
+    }
+
+    public List<ProductUnit> getUnitsForProductSync(String productId) {
+        return productUnitDao.getUnitsForProductSync(productId);
+    }
+
+    public List<ProductUnit> getAllActiveUnitsSync() {
+        return productUnitDao.getAllActiveUnitsSync();
+    }
+
+    @Nullable
+    public ProductUnit getDefaultPurchaseUnitSync(String productId) {
+        List<ProductUnit> units = productUnitDao.getUnitsForProductSync(productId);
+        if (units == null || units.isEmpty()) return null;
+        ProductUnit largest = null;
+        for (ProductUnit u : units) {
+            if (u.isDefaultPurchase) return u;
+            if (largest == null || u.conversionFactor > largest.conversionFactor) {
+                largest = u;
+            }
+        }
+        return largest;
+    }
+
+    /**
+     * بحث موحد بالباركود: يتحقق أولاً من باركود وحدات التعبئة (كرتون/شدة/علبة)،
+     * ثم من باركود الوحدة الأساسية للصنف.
+     */
+    @Nullable
+    public BarcodeMatch findProductByBarcodeSync(@Nullable String rawBarcode) {
+        if (rawBarcode == null) return null;
+        String code = rawBarcode.trim();
+        if (code.isEmpty()) return null;
+
+        ProductUnit matchedUnit = productUnitDao.getUnitByBarcodeSync(code);
+        if (matchedUnit != null) {
+            Product product = productDao.getProductByIdSync(matchedUnit.productId);
+            if (product != null && !product.isDeleted) {
+                return new BarcodeMatch(product, matchedUnit);
+            }
+        }
+
+        Product baseProduct = productDao.getProductByBarcodeSync(code);
+        if (baseProduct != null) {
+            return new BarcodeMatch(baseProduct, null);
+        }
+        return null;
+    }
 
     public double checkStockQuantity(String productId, String storeId) {
         if (storeId != null && !storeId.isEmpty() && !"DEFAULT".equals(storeId)) {

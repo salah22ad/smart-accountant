@@ -23,6 +23,9 @@ public interface ProductDao {
     @Query("SELECT * FROM products WHERE barcode = :barcode LIMIT 1")
     LiveData<Product> getProductByBarcode(String barcode);
 
+    @Query("SELECT * FROM products WHERE barcode = :barcode AND is_deleted = 0 LIMIT 1")
+    Product getProductByBarcodeSync(String barcode);
+
     // للتحقق السريع بدون LiveData (داخل Background Thread)
     @Query("SELECT count(*) FROM products WHERE barcode = :barcode")
     int checkBarcodeExists(String barcode);
@@ -62,7 +65,8 @@ public interface ProductDao {
     @Query("SELECT p.*, COALESCE(SUM(s.quantity), 0) as totalQuantity " +
             "FROM products p " +
             "LEFT JOIN stock_balances s ON p.id = s.product_id " +
-            "WHERE (p.name LIKE '%' || :query || '%' OR p.barcode LIKE '%' || :query || '%') " +
+            "WHERE p.is_deleted = 0 AND (p.name LIKE '%' || :query || '%' OR p.barcode LIKE '%' || :query || '%' " +
+            "OR EXISTS (SELECT 1 FROM product_units pu WHERE pu.product_id = p.id AND pu.is_deleted = 0 AND pu.barcode LIKE '%' || :query || '%')) " +
             "GROUP BY p.id " +
             "ORDER BY p.name ASC")
     LiveData<List<ProductWithStock>> searchProductsWithStock(String query);

@@ -34,7 +34,7 @@ public interface DashboardDao {
 
     @Query("SELECT " +
             "(SELECT COALESCE(SUM(net_amount), 0.0) FROM invoice_headers WHERE type = 'SALES' AND status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :start AND :end) as revenue, " +
-            "(SELECT COALESCE(SUM(d.quantity * CASE WHEN d.cost_price > 0 THEN d.cost_price ELSE p.cost_price END), 0.0) " +
+            "(SELECT COALESCE(SUM(d.quantity * CASE WHEN d.cost_price > 0 THEN d.cost_price ELSE (p.cost_price * CASE WHEN d.conversion_factor > 0 THEN d.conversion_factor ELSE 1.0 END) END), 0.0) " +
             "FROM invoice_details d " +
             "INNER JOIN invoice_headers h ON d.invoice_id = h.id " +
             "INNER JOIN products p ON d.product_id = p.id " +
@@ -43,7 +43,7 @@ public interface DashboardDao {
 
     @Query("SELECT " +
             "(SELECT COALESCE(SUM(net_amount), 0.0) FROM invoice_headers WHERE type = 'SALES' AND status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :start AND :end) as revenue, " +
-            "(SELECT COALESCE(SUM(d.quantity * CASE WHEN d.cost_price > 0 THEN d.cost_price ELSE p.cost_price END), 0.0) " +
+            "(SELECT COALESCE(SUM(d.quantity * CASE WHEN d.cost_price > 0 THEN d.cost_price ELSE (p.cost_price * CASE WHEN d.conversion_factor > 0 THEN d.conversion_factor ELSE 1.0 END) END), 0.0) " +
             "FROM invoice_details d " +
             "INNER JOIN invoice_headers h ON d.invoice_id = h.id " +
             "INNER JOIN products p ON d.product_id = p.id " +
@@ -52,7 +52,7 @@ public interface DashboardDao {
 
     // استعلام حقيقي للرسوم البيانية (المبيعات والأرباح حسب التواريخ)
     @Query("SELECT h.date AS date, h.net_amount AS revenue, " +
-            "COALESCE((SELECT SUM(d.quantity * CASE WHEN d.cost_price > 0 THEN d.cost_price ELSE p.cost_price END) " +
+            "COALESCE((SELECT SUM(d.quantity * CASE WHEN d.cost_price > 0 THEN d.cost_price ELSE (p.cost_price * CASE WHEN d.conversion_factor > 0 THEN d.conversion_factor ELSE 1.0 END) END) " +
             "FROM invoice_details d INNER JOIN products p ON d.product_id = p.id WHERE d.invoice_id = h.id), 0.0) AS cost " +
             "FROM invoice_headers h " +
             "WHERE h.type = 'SALES' AND h.status = 'POSTED' AND h.is_deleted = 0 AND h.date BETWEEN :start AND :end " +

@@ -49,4 +49,7 @@ public interface ProductUnitDao {
 
     @Query("SELECT COUNT(*) FROM product_units WHERE barcode = :barcode AND is_deleted = 0")
     int countBarcodeAnywhereSync(String barcode);
+
+    @Query("UPDATE product_units SET cost_price = ROUND(:baseCost * conversion_factor, 2), updated_at = :updatedAt WHERE product_id = :productId")
+    void updateUnitCostsFromBaseSync(String productId, double baseCost, long updatedAt);
 }
