@@ -211,13 +211,13 @@ public class SalesViewModel extends AndroidViewModel {
     }
 
     public void addProductToInvoiceWithUnit(Product product, double quantity,
-                                            androidx.annotation.Nullable ProductUnit chosenUnit,
+                                            @androidx.annotation.Nullable ProductUnit chosenUnit,
                                             double customPriceOverride) {
         addProductToInvoiceInternal(product, quantity, chosenUnit, customPriceOverride, false);
     }
 
     private void addProductToInvoiceInternal(Product product, double quantity,
-                                             androidx.annotation.Nullable ProductUnit chosenUnit,
+                                             @androidx.annotation.Nullable ProductUnit chosenUnit,
                                              double customPriceOverride,
                                              boolean autoPickDefaultPurchaseUnit) {
         if (product == null || quantity <= 0) return;
@@ -331,7 +331,7 @@ public class SalesViewModel extends AndroidViewModel {
     }
 
     private double computeProductBaseQtyInInvoiceSync(String invoiceId, String productId,
-                                                      androidx.annotation.Nullable String excludeDetailId) {
+                                                      @androidx.annotation.Nullable String excludeDetailId) {
         List<InvoiceDetailItem> lines = db.invoiceDao().getInvoiceDetailsSync(invoiceId);
         double totalBase = 0.0;
         if (lines != null) {
@@ -393,7 +393,7 @@ public class SalesViewModel extends AndroidViewModel {
         });
     }
 
-    public void switchInvoiceItemUnit(InvoiceDetailItem item, androidx.annotation.Nullable ProductUnit targetUnit) {
+    public void switchInvoiceItemUnit(InvoiceDetailItem item, @androidx.annotation.Nullable ProductUnit targetUnit) {
         if (item == null) return;
         executor.execute(() -> {
             try {

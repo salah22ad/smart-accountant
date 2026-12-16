@@ -1292,4 +1292,8 @@
     <string name="unit_option_subtitle_fmt">1 %1$s = %2$s %3$s • السعر: %4$s</string>
     <string name="base_unit_option_subtitle_fmt">الوحدة الأساسية • السعر: %s</string>
     <string name="msg_unit_switched_fmt">تم تحويل الوحدة إلى: %s</string>
+
+    <!-- المرحلة U.4b: حد التنبيه بالوحدة الأكبر -->
+    <string name="label_min_stock_unit">وحدة حد التنبيه</string>
+    <string name="min_stock_base_hint_fmt">حد التنبيه الفعلي: %1$s %2$s (= %3$s %4$s)</string>
 </resources>

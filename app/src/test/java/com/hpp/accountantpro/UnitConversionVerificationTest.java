@@ -159,6 +159,11 @@ public class UnitConversionVerificationTest {
         String pickerXml = new String(Files.readAllBytes(new File(resRoot, "layout/sheet_product_picker.xml").toPath()));
         assertTrue(pickerXml.contains("android:paddingHorizontal=\"20dp\""));
         assertTrue(pickerXml.contains("tilPickerUnit"));
+
+        String addProdSrc = new String(Files.readAllBytes(new File(javaRoot, "ui/inventory/AddProductActivity.java").toPath()));
+        assertTrue(addProdSrc.contains("actMinStockUnit"));
+        assertTrue(addProdSrc.contains("selectedMinStockUnitIndex = largestIdx"));
+        assertEquals(120.0, UnitConversionHelper.toBaseQuantity(5.0, 24.0), 0.0001);
     }
 
     private File resolveDir(String directPath, String modulePath) throws Exception {

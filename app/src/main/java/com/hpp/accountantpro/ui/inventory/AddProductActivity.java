@@ -75,11 +75,16 @@ public class AddProductActivity extends BasicActivity {
     private final List<UnitOption> entryUnitOptions = new ArrayList<>();
     private int selectedCostUnitIndex = 0;
     private int selectedOpeningUnitIndex = 0;
+    private int selectedMinStockUnitIndex = 0;
+    private boolean minStockUnitManuallySelected = false;
+    private boolean minStockEditInitialized = false;
 
     private static class UnitOption {
+        final String shortName;
         final String label;
         final double factorToBase;
-        UnitOption(String label, double factorToBase) {
+        UnitOption(String shortName, String label, double factorToBase) {
+            this.shortName = shortName;
             this.label = label;
             this.factorToBase = factorToBase;
         }
@@ -274,6 +279,14 @@ public class AddProductActivity extends BasicActivity {
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
             @Override public void afterTextChanged(Editable s) {
                 updateCalculatedBaseCostHint();
+            }
+        });
+
+        binding.etMinStock.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            @Override public void afterTextChanged(Editable s) {
+                updateMinStockBaseHint();
             }
         });
 
@@ -523,7 +536,7 @@ public class AddProductActivity extends BasicActivity {
     private void refreshCostAndOpeningUnitPickers() {
         entryUnitOptions.clear();
         String baseUnit = getBaseUnitName();
-        entryUnitOptions.add(new UnitOption(baseUnit, 1.0));
+        entryUnitOptions.add(new UnitOption(baseUnit, baseUnit, 1.0));
 
         if (binding.swHasExtraUnits.isChecked()) {
             for (int i = 0; i < unitRows.size(); i++) {
@@ -533,6 +546,7 @@ public class AddProductActivity extends BasicActivity {
                 double totalFactor = resolveTotalFactorToBase(i);
                 if (!name.isEmpty() && UnitConversionHelper.isValidDirectFactor(direct) && totalFactor > 1.0) {
                     entryUnitOptions.add(new UnitOption(
+                            name,
                             name + " (" + UnitConversionHelper.formatQty(totalFactor) + " " + baseUnit + ")",
                             totalFactor
                     ));
@@ -543,16 +557,53 @@ public class AddProductActivity extends BasicActivity {
         boolean showUnitPickers = entryUnitOptions.size() > 1;
         binding.tilCostEntryUnit.setVisibility(showUnitPickers ? View.VISIBLE : View.GONE);
         binding.tilOpeningStockUnit.setVisibility((showUnitPickers && !isEditMode) ? View.VISIBLE : View.GONE);
+        binding.tilMinStockUnit.setVisibility(showUnitPickers ? View.VISIBLE : View.GONE);
 
         if (!showUnitPickers) {
             selectedCostUnitIndex = 0;
             selectedOpeningUnitIndex = 0;
+            selectedMinStockUnitIndex = 0;
             binding.tvCalculatedBaseCost.setVisibility(View.GONE);
+            binding.tvMinStockBaseHint.setVisibility(View.GONE);
             return;
+        }
+
+        // تحديد الوحدة الأكبر (أعلى معامل تحويل) لتكون الافتراضية لحد التنبيه
+        int largestIdx = 0;
+        for (int i = 1; i < entryUnitOptions.size(); i++) {
+            if (entryUnitOptions.get(i).factorToBase > entryUnitOptions.get(largestIdx).factorToBase) {
+                largestIdx = i;
+            }
+        }
+
+        if (isEditMode && !minStockEditInitialized && currentProduct != null && existingUnitsLoaded) {
+            minStockEditInitialized = true;
+            double savedMinBase = currentProduct.minStockAlert;
+            if (savedMinBase <= 0.0) {
+                selectedMinStockUnitIndex = largestIdx;
+            } else {
+                int bestIdx = 0;
+                double bestFactor = 1.0;
+                for (int i = 1; i < entryUnitOptions.size(); i++) {
+                    double f = entryUnitOptions.get(i).factorToBase;
+                    double div = savedMinBase / f;
+                    if (savedMinBase + 0.0001 >= f && Math.abs(div - Math.rint(div)) < 0.001 && f > bestFactor) {
+                        bestIdx = i;
+                        bestFactor = f;
+                    }
+                }
+                selectedMinStockUnitIndex = bestIdx;
+                if (bestIdx > 0) {
+                    binding.etMinStock.setText(UnitConversionHelper.formatQty(savedMinBase / bestFactor));
+                }
+            }
+        } else if (!isEditMode && !minStockUnitManuallySelected) {
+            selectedMinStockUnitIndex = largestIdx;
         }
 
         if (selectedCostUnitIndex >= entryUnitOptions.size()) selectedCostUnitIndex = 0;
         if (selectedOpeningUnitIndex >= entryUnitOptions.size()) selectedOpeningUnitIndex = 0;
+        if (selectedMinStockUnitIndex >= entryUnitOptions.size()) selectedMinStockUnitIndex = largestIdx;
 
         List<String> labels = new ArrayList<>();
         for (UnitOption o : entryUnitOptions) labels.add(o.label);
@@ -568,7 +619,37 @@ public class AddProductActivity extends BasicActivity {
         binding.actOpeningStockUnit.setText(labels.get(selectedOpeningUnitIndex), false);
         binding.actOpeningStockUnit.setOnItemClickListener((p, v, pos, id) -> selectedOpeningUnitIndex = pos);
 
+        binding.actMinStockUnit.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line, labels));
+        binding.actMinStockUnit.setText(labels.get(selectedMinStockUnitIndex), false);
+        binding.actMinStockUnit.setOnItemClickListener((p, v, pos, id) -> {
+            selectedMinStockUnitIndex = pos;
+            minStockUnitManuallySelected = true;
+            updateMinStockBaseHint();
+        });
+
         updateCalculatedBaseCostHint();
+        updateMinStockBaseHint();
+    }
+
+    private void updateMinStockBaseHint() {
+        if (selectedMinStockUnitIndex <= 0 || selectedMinStockUnitIndex >= entryUnitOptions.size()) {
+            binding.tvMinStockBaseHint.setVisibility(View.GONE);
+            return;
+        }
+        double enteredMin = parseDoubleSafe(binding.etMinStock.getText() != null ? binding.etMinStock.getText().toString() : "", 0.0);
+        UnitOption opt = entryUnitOptions.get(selectedMinStockUnitIndex);
+        if (enteredMin > 0.0 && opt.factorToBase > 1.0) {
+            double baseMin = UnitConversionHelper.toBaseQuantity(enteredMin, opt.factorToBase);
+            binding.tvMinStockBaseHint.setVisibility(View.VISIBLE);
+            binding.tvMinStockBaseHint.setText(getString(
+                    R.string.min_stock_base_hint_fmt,
+                    UnitConversionHelper.formatQty(enteredMin),
+                    opt.shortName,
+                    UnitConversionHelper.formatQty(baseMin),
+                    getBaseUnitName()));
+        } else {
+            binding.tvMinStockBaseHint.setVisibility(View.GONE);
+        }
     }
 
     private void updateCalculatedBaseCostHint() {
@@ -818,7 +899,10 @@ public class AddProductActivity extends BasicActivity {
         currentProduct.type = ProductType.GOODS.name();
         currentProduct.imagePath = selectedImagePath;
         currentProduct.expiryDate = selectedExpiryDate;
-        currentProduct.minStockAlert = parseDoubleSafe(minStockStr, 0.0);
+        double enteredMinStock = parseDoubleSafe(minStockStr, 0.0);
+        double minStockFactor = (selectedMinStockUnitIndex >= 0 && selectedMinStockUnitIndex < entryUnitOptions.size())
+                ? entryUnitOptions.get(selectedMinStockUnitIndex).factorToBase : 1.0;
+        currentProduct.minStockAlert = UnitConversionHelper.toBaseQuantity(enteredMinStock, minStockFactor);
         currentProduct.defaultStoreId = normalizeNullableId(selectedStoreId);
         currentProduct.defaultSupplierId = normalizeNullableId(selectedSupplierId);
 

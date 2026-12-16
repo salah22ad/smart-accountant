@@ -21,7 +21,7 @@
 | **مخطط Cloud Firestore وقواعده** | • `users/{uid}`: للحسابات المسجلة (Google / Email) — خريطة أجهزة واحدة فقط `devices.{deviceId}` + `activeCompanyId`, `companyIds`, `appVersion`, `loginCount`, `createdAt`, `lastLoginAt`<br>• `guests/{guestUid}`: مستند وحيد فقط لكل ضيف بمعرّف محلي دائم `guestUid` وخريطة `device` واحدة (مع حظر أي مجموعات فرعية نهائياً)<br>• `companies/{companyId}`: المنشآت، الأعضاء `members`، الفروع `branches`، المخازن `warehouses`، العملات `currencies`، منارات المزامنة `sync_beacons/{scopeId}`، والعمليات بسطور مضمّنة ودفاتر Append-Only<br>• **قواعد الأمان الجاهزة:** [`firestore.rules`](firestore.rules) في جذر المستودع |
 | **الرسوم البيانية والوسائط** | `MPAndroidChart:v3.1.0`, `Glide:4.16.0`, `Gson:2.10.1`, `WorkManager:2.11.0` |
 | **نظام التصميم والتجربة** | **Android 17 Material 3 Expressive (`1.13.0`)** + فلسفة **Sheet-First UX** + شاشة الدخول **المقترح 1 (الهيبة المصرفية العائمة)** + سلوك Material القياسي لحركة لوحة المفاتيح IME بدون قص |
-| **اللغات والخطوط** | العربية (`values-ar/strings.xml`) والإنجليزية (`values/strings.xml`) بتطابق تام (**`1213 / 1213`** مفتاح)، خط **Cairo الأصلي متعدد الأوزان** (`res/font/cairo.xml` + `cairo_variable.ttf`) + `NotoSans.ttf` في `assets/` فقط عبر `AppFontHelper` و`SmartAccountantApp` |
+| **اللغات والخطوط** | العربية (`values-ar/strings.xml`) والإنجليزية (`values/strings.xml`) بتطابق تام (**`1215 / 1215`** مفتاح)، خط **Cairo الأصلي متعدد الأوزان** (`res/font/cairo.xml` + `cairo_variable.ttf`) + `NotoSans.ttf` في `assets/` فقط عبر `AppFontHelper` و`SmartAccountantApp` |
 
 ---
 
@@ -418,6 +418,8 @@
 - **الكوميت:** `0606fba`
 - **التاريخ:** `2026-12-17`
 - **ما تم إنجازه:** ترقية `SalesViewModel` بمسح باركود الكرتون/الحبة تلقائياً وفحص المخزون المجمّع بالوحدة الأساسية وتبديل وحدة السطر (`switchInvoiceItemUnit`)، وإضافة كبسولة الوحدة التفاعلية في `item_invoice_detail.xml` و`InvoiceFragment` عبر `OptionPickerBottomSheet`، وقائمة الوحدة في `ProductPickerBottomSheet`، وتمرير `conversionFactor` في `InvoiceReturnBottomSheet`، والرصيد المفصّل في `StockAuditBottomSheet`، وطباعة اسم الوحدة في `PdfReportManager` و`ThermalPrinterManager`. تطابق النصوص: **`1213 / 1213`**.
+
+- **تحديث حد التنبيه للوحدة الأكبر وإصلاح `SalesViewModel` (`U.4b` — كوميت `1fd2d5e`):** ربط حقل «حد التنبيه (الأدنى)» في `AddProductActivity` تلقائياً بأكبر وحدة تعبئة (مثل الكرتون) مع معاينة المعادل بالوحدة الأساسية (`5 كرتون = 120 حبة`) وتحويله آلياً، وإصلاح علامة `@Nullable` في `SalesViewModel.java`.
 
 ---
 

@@ -1294,4 +1294,8 @@ Invoice</string>
     <string name="unit_option_subtitle_fmt">1 %1$s = %2$s %3$s • Price: %4$s</string>
     <string name="base_unit_option_subtitle_fmt">Base unit • Price: %s</string>
     <string name="msg_unit_switched_fmt">Switched unit to: %s</string>
+
+    <!-- Phase U.4b: Largest-Unit Low Stock Alert -->
+    <string name="label_min_stock_unit">Alert Threshold Unit</string>
+    <string name="min_stock_base_hint_fmt">Effective alert threshold: %1$s %2$s (= %3$s %4$s)</string>
 </resources>
