@@ -1042,4 +1042,35 @@ Invoice</string>
     <!-- Phase A.13: Cloud Company Default Branch & Warehouse -->
     <string name="main_branch_default_name">Main Branch</string>
     <string name="main_warehouse_default_name">Main Warehouse</string>
+
+    <!-- Phase B.1: Quick Voucher & Quick Expense Sheets -->
+    <string name="quick_voucher_title">Quick Receipt / Payment</string>
+    <string name="quick_voucher_subtitle">Post a balanced double-entry voucher and update balances live</string>
+    <string name="voucher_receipt_in">Receipt (In)</string>
+    <string name="voucher_payment_out">Payment (Out)</string>
+    <string name="voucher_btn_post_receipt">Post Receipt &amp; Update Box</string>
+    <string name="voucher_btn_post_payment">Post Payment &amp; Update Box</string>
+    <string name="voucher_currency_label">Currency &amp; Rate</string>
+    <string name="voucher_local_equivalent_fmt">Base equivalent: %s</string>
+    <string name="box_balance_fmt">Balance: %s</string>
+    <string name="msg_voucher_posted_live">Voucher posted and balances updated</string>
+
+    <string name="quick_expense_title">Quick Operating Expense</string>
+    <string name="quick_expense_subtitle">Choose an expense category to deduct from cashbox automatically</string>
+    <string name="expense_cat_rent">Rent</string>
+    <string name="expense_cat_utilities">Electricity &amp; Water</string>
+    <string name="expense_cat_salaries">Salaries</string>
+    <string name="expense_cat_transport">Transport</string>
+    <string name="expense_cat_maintenance">Maintenance</string>
+    <string name="expense_cat_other">Other Expense</string>
+    <string name="expense_select_account_hint">Select Expense Account</string>
+    <string name="expense_btn_save">Save Expense &amp; Deduct Box</string>
+    <string name="expense_note_hint">Expense note (optional)</string>
+    <string name="warn_exceeds_box_balance">Note: Amount exceeds current box balance (%s)</string>
+    <string name="msg_expense_posted_fmt">Expense (%s) recorded successfully</string>
+    <string name="menu_quick_expense">Quick Expense</string>
+    <string name="err_no_expense_permission">You do not have permission to record expenses</string>
+    <string name="box_or_bank">Cashbox / Bank</string>
+    <string name="general_account">General Account</string>
+    <string name="currency">Currency</string>
 </resources>

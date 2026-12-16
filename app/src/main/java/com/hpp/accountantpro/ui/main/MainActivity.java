@@ -40,6 +40,8 @@ import com.hpp.accountantpro.ui.reports.ReportsActivity;
 import com.hpp.accountantpro.ui.sales.SalesActivity;
 import com.hpp.accountantpro.ui.settings.SettingsActivity;
 import com.hpp.accountantpro.ui.settings.UsersActivity;
+import com.hpp.accountantpro.ui.vouchers.QuickExpenseBottomSheet;
+import com.hpp.accountantpro.ui.vouchers.QuickVoucherBottomSheet;
 import com.hpp.accountantpro.ui.vouchers.VoucherActivity;
 import com.hpp.accountantpro.utils.AppFontHelper;
 import com.hpp.accountantpro.utils.CrashLogger;
@@ -231,9 +233,14 @@ public class MainActivity extends BasicActivity {
             list.add(inventory);
         }
 
-        if (currentUser.canCreateReceipt || currentUser.canCreatePayment || currentUser.isSuperAdmin) {
+        if (currentUser.canCreateReceipt || currentUser.canCreatePayment || currentUser.canAddExpense || currentUser.isSuperAdmin) {
             NavMenuItem finance = new NavMenuItem(getString(R.string.menu_finance), R.drawable.ic_account_balance_wallet, R.color.icon_finance, R.color.pastel_rose_bg);
-            finance.children.add(new NavMenuItem(getString(R.string.menu_receipt_payment_voucher), "ACT_VOUCHER"));
+            if (currentUser.canCreateReceipt || currentUser.canCreatePayment || currentUser.isSuperAdmin) {
+                finance.children.add(new NavMenuItem(getString(R.string.menu_receipt_payment_voucher), "ACT_VOUCHER"));
+            }
+            if (currentUser.canAddExpense || currentUser.canCreatePayment || currentUser.isSuperAdmin) {
+                finance.children.add(new NavMenuItem(getString(R.string.menu_quick_expense), "ACT_QUICK_EXPENSE"));
+            }
             finance.children.add(new NavMenuItem(getString(R.string.accounts_chart), "ACT_ACCOUNTS"));
             list.add(finance);
         }
@@ -269,8 +276,11 @@ public class MainActivity extends BasicActivity {
                 intent = new Intent(this, PurchasesActivity.class);
                 break;
             case "ACT_VOUCHER":
-                intent = new Intent(this, VoucherActivity.class);
-                break;
+                openQuickVoucherSheet(null);
+                return;
+            case "ACT_QUICK_EXPENSE":
+                openQuickExpenseSheet();
+                return;
             case "ACT_CUSTOMERS_LIST":
                 intent = new Intent(this, PartnersListActivity.class);
                 break;
@@ -410,7 +420,7 @@ public class MainActivity extends BasicActivity {
                     startActivity(new Intent(this, ProductListActivity.class));
                     break;
                 case "cash":
-                    startActivity(new Intent(this, VoucherActivity.class));
+                    openQuickVoucherSheet(null);
                     break;
             }
         });
@@ -447,7 +457,7 @@ public class MainActivity extends BasicActivity {
             } else if (activityItem.type == MainViewModel.ActivityItem.TYPE_PURCHASE) {
                 startActivity(new Intent(this, PurchasesActivity.class));
             } else {
-                startActivity(new Intent(this, VoucherActivity.class));
+                openQuickVoucherSheet(null);
             }
         });
         activityAdapter.setPrivacyMode(isPrivacyMode);
@@ -582,21 +592,33 @@ public class MainActivity extends BasicActivity {
             }
         });
 
-        binding.content.cardQuickVoucher.setOnClickListener(v -> {
-            if (currentUser.canCreateReceipt || currentUser.canCreatePayment || currentUser.isSuperAdmin) {
-                startActivity(new Intent(this, VoucherActivity.class));
-            } else {
-                Toast.makeText(this, getString(R.string.err_no_permission), Toast.LENGTH_SHORT).show();
-            }
-        });
+        binding.content.cardQuickVoucher.setOnClickListener(v -> openQuickVoucherSheet(null));
 
-        binding.content.cardQuickExpense.setOnClickListener(v -> {
-            if (currentUser.canAddExpense || currentUser.canCreatePayment || currentUser.isSuperAdmin) {
-                startActivity(new Intent(this, VoucherActivity.class));
-            } else {
-                Toast.makeText(this, getString(R.string.err_no_permission), Toast.LENGTH_SHORT).show();
-            }
+        binding.content.cardQuickExpense.setOnClickListener(v -> openQuickExpenseSheet());
+    }
+
+    private void openQuickVoucherSheet(String initialType) {
+        if (currentUser != null && !currentUser.canCreateReceipt && !currentUser.canCreatePayment && !currentUser.isSuperAdmin) {
+            Toast.makeText(this, getString(R.string.err_no_permission), Toast.LENGTH_SHORT).show();
+            return;
+        }
+        QuickVoucherBottomSheet sheet = QuickVoucherBottomSheet.newInstance(initialType);
+        sheet.setOnVoucherPostedListener(() -> {
+            if (viewModel != null) viewModel.refreshCurrentFilter();
         });
+        sheet.show(getSupportFragmentManager(), "sheet_quick_voucher");
+    }
+
+    private void openQuickExpenseSheet() {
+        if (currentUser != null && !currentUser.canAddExpense && !currentUser.canCreatePayment && !currentUser.isSuperAdmin) {
+            Toast.makeText(this, getString(R.string.err_no_expense_permission), Toast.LENGTH_SHORT).show();
+            return;
+        }
+        QuickExpenseBottomSheet sheet = QuickExpenseBottomSheet.newInstance();
+        sheet.setOnExpensePostedListener(() -> {
+            if (viewModel != null) viewModel.refreshCurrentFilter();
+        });
+        sheet.show(getSupportFragmentManager(), "sheet_quick_expense");
     }
 
     private void setupFloatingBottomDock() {

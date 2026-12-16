@@ -1040,4 +1040,35 @@
     <!-- Phase A.13: Cloud Company Default Branch & Warehouse -->
     <string name="main_branch_default_name">الفرع الرئيسي</string>
     <string name="main_warehouse_default_name">المخزن الرئيسي</string>
+
+    <!-- Phase B.1: Quick Voucher & Quick Expense Sheets -->
+    <string name="quick_voucher_title">سند قبض / صرف سريع</string>
+    <string name="quick_voucher_subtitle">ترحيل قيد مزدوج متوازن وتحديث أرصدة الصندوق والشريك لحظياً</string>
+    <string name="voucher_receipt_in">سند قبض (وارد)</string>
+    <string name="voucher_payment_out">سند صرف (منصرف)</string>
+    <string name="voucher_btn_post_receipt">ترحيل سند القبض وتحديث الرصيد</string>
+    <string name="voucher_btn_post_payment">ترحيل سند الصرف وتحديث الرصيد</string>
+    <string name="voucher_currency_label">العملة وسعر الصرف</string>
+    <string name="voucher_local_equivalent_fmt">المعادل بالعملة الأساسية: %s</string>
+    <string name="box_balance_fmt">الرصيد: %s</string>
+    <string name="msg_voucher_posted_live">تم ترحيل السند وتحديث الأرصدة بنجاح</string>
+
+    <string name="quick_expense_title">تسجيل مصروف تشغيلي سريع</string>
+    <string name="quick_expense_subtitle">اختر بند المصروف والمبلغ لخصمه من الصندوق وتوليد القيد آلياً</string>
+    <string name="expense_cat_rent">إيجار</string>
+    <string name="expense_cat_utilities">كهرباء ومياه</string>
+    <string name="expense_cat_salaries">رواتب</string>
+    <string name="expense_cat_transport">نقل ومواصلات</string>
+    <string name="expense_cat_maintenance">صيانة ونثريات</string>
+    <string name="expense_cat_other">مصروف آخر</string>
+    <string name="expense_select_account_hint">اختر حساب المصروف</string>
+    <string name="expense_btn_save">حفظ المصروف وخصمه من الصندوق</string>
+    <string name="expense_note_hint">ملاحظة / تفاصيل المصروف (اختياري)</string>
+    <string name="warn_exceeds_box_balance">تنبيه: المبلغ يتجاوز الرصيد الحالي للصندوق (%s)</string>
+    <string name="msg_expense_posted_fmt">تم تسجيل مصروف (%s) بنجاح</string>
+    <string name="menu_quick_expense">مصروف سريع</string>
+    <string name="err_no_expense_permission">ليست لديك صلاحية لتسجيل المصروفات</string>
+    <string name="box_or_bank">الصندوق / البنك</string>
+    <string name="general_account">حساب عام</string>
+    <string name="currency">العملة</string>
 </resources>
