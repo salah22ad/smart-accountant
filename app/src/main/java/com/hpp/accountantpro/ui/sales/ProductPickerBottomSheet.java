@@ -6,6 +6,8 @@ import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ArrayAdapter;
+import android.widget.AutoCompleteTextView;
 import android.widget.ImageButton;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -24,20 +26,24 @@ import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 import com.hpp.accountantpro.R;
 import com.hpp.accountantpro.data.entities.Product;
+import com.hpp.accountantpro.data.entities.ProductUnit;
 import com.hpp.accountantpro.data.models.ProductWithStock;
 import com.hpp.accountantpro.ui.base.ExpressiveBottomSheetDialogFragment;
 import com.hpp.accountantpro.utils.PosGuardHelper;
 import com.hpp.accountantpro.utils.PrefsManager;
 import com.hpp.accountantpro.utils.UIHelper;
+import com.hpp.accountantpro.utils.UnitConversionHelper;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * شيت اختيار الأصناف لنقطة البيع والمشتريات (Sheet-First — Android 17 M3 Expressive).
- * يدعم التبديل الفوري بين الشبكة السريعة (Quick Grid — نقرة واحدة لإضافة +1) والقائمة،
- * مع تطبيق قيود InvoiceSettings (منع البيع بأقل من التكلفة والمخزون السالب).
+ * يدعم وحدات التعبئة المتعددة (حبة / شدة / كرتون)، العرض الذكي للمخزون،
+ * الشبكة السريعة (Quick Grid)، وضوابط التكلفة والمخزون السالب.
  */
 public class ProductPickerBottomSheet extends ExpressiveBottomSheetDialogFragment {
 
@@ -50,12 +56,16 @@ public class ProductPickerBottomSheet extends ExpressiveBottomSheetDialogFragmen
     private boolean isGridMode = false;
 
     private ProductWithStock editingItem = null;
+    private Map<String, List<ProductUnit>> unitsMap = new HashMap<>();
+    private final List<ProductUnit> activeEditorUnits = new ArrayList<>(); // index 0 = null (base), 1..N = ProductUnit
+    private ProductUnit selectedEditorUnit = null;
 
     private MaterialButton btnToggleLayout, btnConfirmAdd;
     private MaterialCardView cardCustomQtyEditor;
     private TextView tvEditingProductName, tvPickerEmpty;
     private TextInputEditText etPickerSearch, etPickerQty, etPickerPrice;
-    private TextInputLayout tilPickerPrice;
+    private TextInputLayout tilPickerPrice, tilPickerUnit;
+    private AutoCompleteTextView actPickerUnit;
     private RecyclerView rvPickerProducts;
     private PickerAdapter adapter;
 
@@ -92,6 +102,8 @@ public class ProductPickerBottomSheet extends ExpressiveBottomSheetDialogFragmen
         etPickerQty = view.findViewById(R.id.etPickerQty);
         etPickerPrice = view.findViewById(R.id.etPickerPrice);
         tilPickerPrice = view.findViewById(R.id.tilPickerPrice);
+        tilPickerUnit = view.findViewById(R.id.tilPickerUnit);
+        actPickerUnit = view.findViewById(R.id.actPickerUnit);
         rvPickerProducts = view.findViewById(R.id.rvPickerProducts);
         ImageButton btnClose = view.findViewById(R.id.btnClosePicker);
 
@@ -124,6 +136,15 @@ public class ProductPickerBottomSheet extends ExpressiveBottomSheetDialogFragmen
 
         btnConfirmAdd.setOnClickListener(v -> confirmCustomAdd());
 
+        viewModel.loadAllProductUnitsMapAsync(map -> {
+            if (!isAdded() || getActivity() == null) return;
+            getActivity().runOnUiThread(() -> {
+                if (!isAdded()) return;
+                unitsMap = map != null ? map : new HashMap<>();
+                adapter.notifyDataSetChanged();
+            });
+        });
+
         viewModel.searchProducts("").observe(getViewLifecycleOwner(), list -> {
             adapter.setItems(list != null ? list : new ArrayList<>());
             String q = etPickerSearch.getText() != null ? etPickerSearch.getText().toString() : "";
@@ -149,6 +170,18 @@ public class ProductPickerBottomSheet extends ExpressiveBottomSheetDialogFragmen
         rvPickerProducts.setVisibility(empty ? View.GONE : View.VISIBLE);
     }
 
+    private double resolveUnitDefaultPrice(Product p, @Nullable ProductUnit u) {
+        if (u == null) {
+            return isPurchase ? (p.costPrice > 0.0 ? p.costPrice : p.sellPriceRetail) : p.sellPriceRetail;
+        }
+        if (isPurchase) {
+            return u.costPrice > 0.0 ? u.costPrice
+                    : (p.costPrice > 0.0 ? Math.round(p.costPrice * u.conversionFactor * 100.0) / 100.0 : u.sellPriceRetail);
+        }
+        return u.sellPriceRetail > 0.0 ? u.sellPriceRetail
+                : UnitConversionHelper.suggestUnitPrice(p.sellPriceRetail, u.conversionFactor);
+    }
+
     private void handleQuickAdd(ProductWithStock item) {
         if (item == null || item.product == null) return;
         Product p = item.product;
@@ -157,7 +190,7 @@ public class ProductPickerBottomSheet extends ExpressiveBottomSheetDialogFragmen
             boolean allowNeg = prefs.getBoolean(PrefsManager.KEY_ALLOW_NEGATIVE_STOCK, false);
             if (!PosGuardHelper.isStockSufficient(allowNeg, p.type, 1.0, item.totalQuantity)) {
                 Toast.makeText(requireContext(),
-                        getString(R.string.err_insufficient_stock_balance, formatQty(item.totalQuantity)),
+                        getString(R.string.err_insufficient_stock_balance, UnitConversionHelper.formatQty(item.totalQuantity)),
                         Toast.LENGTH_SHORT).show();
                 return;
             }
@@ -169,6 +202,7 @@ public class ProductPickerBottomSheet extends ExpressiveBottomSheetDialogFragmen
                 return;
             }
         }
+        // في المشتريات يختار SalesViewModel وحدة الشراء الافتراضية تلقائياً، وفي المبيعات يضيف الوحدة الأساسية
         viewModel.addProductToInvoice(p, 1.0);
     }
 
@@ -178,9 +212,42 @@ public class ProductPickerBottomSheet extends ExpressiveBottomSheetDialogFragmen
         Product p = item.product;
         tvEditingProductName.setText(p.name);
         etPickerQty.setText("1");
-        double defaultPrice = isPurchase
-                ? (p.costPrice > 0 ? p.costPrice : p.sellPriceRetail)
-                : p.sellPriceRetail;
+
+        List<ProductUnit> extras = unitsMap.get(p.id);
+        activeEditorUnits.clear();
+        activeEditorUnits.add(null); // index 0 = base unit
+        selectedEditorUnit = null;
+
+        if (extras != null && !extras.isEmpty() && tilPickerUnit != null && actPickerUnit != null) {
+            String baseLabel = (p.unitName != null && !p.unitName.trim().isEmpty())
+                    ? p.unitName.trim() : getString(R.string.piece);
+            List<String> labels = new ArrayList<>();
+            labels.add(baseLabel);
+            int defaultIdx = 0;
+            for (int i = 0; i < extras.size(); i++) {
+                ProductUnit pu = extras.get(i);
+                activeEditorUnits.add(pu);
+                labels.add(pu.unitName + " (" + UnitConversionHelper.formatQty(pu.conversionFactor) + " " + baseLabel + ")");
+                if (isPurchase && (pu.isDefaultPurchase || defaultIdx == 0)) {
+                    defaultIdx = i + 1;
+                }
+            }
+            selectedEditorUnit = activeEditorUnits.get(defaultIdx);
+            tilPickerUnit.setVisibility(View.VISIBLE);
+            actPickerUnit.setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_dropdown_item_1line, labels));
+            actPickerUnit.setText(labels.get(defaultIdx), false);
+            actPickerUnit.setOnItemClickListener((parent, v, pos, id) -> {
+                if (pos >= 0 && pos < activeEditorUnits.size()) {
+                    selectedEditorUnit = activeEditorUnits.get(pos);
+                    double pr = resolveUnitDefaultPrice(p, selectedEditorUnit);
+                    etPickerPrice.setText(String.format(Locale.US, "%.2f", pr));
+                }
+            });
+        } else if (tilPickerUnit != null) {
+            tilPickerUnit.setVisibility(View.GONE);
+        }
+
+        double defaultPrice = resolveUnitDefaultPrice(p, selectedEditorUnit);
         etPickerPrice.setText(String.format(Locale.US, "%.2f", defaultPrice));
         cardCustomQtyEditor.setVisibility(View.VISIBLE);
         etPickerQty.requestFocus();
@@ -202,33 +269,45 @@ public class ProductPickerBottomSheet extends ExpressiveBottomSheetDialogFragmen
             return;
         }
 
+        double factor = (selectedEditorUnit != null && selectedEditorUnit.conversionFactor > 0.0)
+                ? selectedEditorUnit.conversionFactor : 1.0;
+
         if (!isPurchase) {
             boolean allowNeg = prefs.getBoolean(PrefsManager.KEY_ALLOW_NEGATIVE_STOCK, false);
-            if (!PosGuardHelper.isStockSufficient(allowNeg, original.type, qty, editingItem.totalQuantity)) {
+            double requiredBaseQty = UnitConversionHelper.toBaseQuantity(qty, factor);
+            if (!PosGuardHelper.isStockSufficient(allowNeg, original.type, requiredBaseQty, editingItem.totalQuantity)) {
                 Toast.makeText(requireContext(),
-                        getString(R.string.err_insufficient_stock_balance, formatQty(editingItem.totalQuantity)),
+                        getString(R.string.err_insufficient_stock_balance, UnitConversionHelper.formatQty(editingItem.totalQuantity)),
                         Toast.LENGTH_SHORT).show();
                 return;
             }
-            double finalSellPrice = viewModel.canChangePrice() ? enteredPrice : original.sellPriceRetail;
+            double defaultUnitSell = resolveUnitDefaultPrice(original, selectedEditorUnit);
+            double finalSellPrice = viewModel.canChangePrice() ? enteredPrice : defaultUnitSell;
+            double unitCost = Math.round(original.costPrice * factor * 10000.0) / 10000.0;
             boolean preventBelowCost = prefs.getBoolean(PrefsManager.KEY_PREVENT_SELL_BELOW_COST, false);
-            if (PosGuardHelper.isSellingBelowCostBlocked(preventBelowCost, finalSellPrice, original.costPrice)) {
+            if (PosGuardHelper.isSellingBelowCostBlocked(preventBelowCost, finalSellPrice, unitCost)) {
                 Toast.makeText(requireContext(),
-                        getString(R.string.err_sell_below_cost_fmt, UIHelper.formatCurrency(original.costPrice, prefs)),
+                        getString(R.string.err_sell_below_cost_fmt, UIHelper.formatCurrency(unitCost, prefs)),
                         Toast.LENGTH_LONG).show();
                 return;
             }
-            if (viewModel.canChangePrice()) {
-                original.sellPriceRetail = finalSellPrice;
-            }
+            viewModel.addProductToInvoiceWithUnit(original, qty, selectedEditorUnit, finalSellPrice);
         } else {
-            if (enteredPrice > 0) original.costPrice = enteredPrice;
+            viewModel.addProductToInvoiceWithUnit(original, qty, selectedEditorUnit, enteredPrice);
         }
 
-        viewModel.addProductToInvoice(original, qty);
         cardCustomQtyEditor.setVisibility(View.GONE);
         editingItem = null;
         if (!isGridMode) dismiss();
+    }
+
+    private List<UnitConversionHelper.UnitSpec> toSpecs(@Nullable List<ProductUnit> list) {
+        if (list == null || list.isEmpty()) return null;
+        List<UnitConversionHelper.UnitSpec> out = new ArrayList<>();
+        for (ProductUnit u : list) {
+            out.add(new UnitConversionHelper.UnitSpec(u.unitName, u.conversionFactor));
+        }
+        return out;
     }
 
     private double parseDoubleSafe(String raw) {
@@ -238,11 +317,6 @@ public class ProductPickerBottomSheet extends ExpressiveBottomSheetDialogFragmen
         } catch (NumberFormatException e) {
             return 0.0;
         }
-    }
-
-    private String formatQty(double q) {
-        if (q == Math.floor(q)) return String.format(Locale.US, "%.0f", q);
-        return String.format(Locale.US, "%.2f", q);
     }
 
     private class PickerAdapter extends RecyclerView.Adapter<PickerAdapter.VH> {
@@ -268,7 +342,17 @@ public class ProductPickerBottomSheet extends ExpressiveBottomSheetDialogFragmen
                     String name = it.product.name != null ? it.product.name.toLowerCase(Locale.ROOT) : "";
                     String bc = it.product.barcode != null ? it.product.barcode.toLowerCase(Locale.ROOT) : "";
                     String pr = String.valueOf((int) it.product.sellPriceRetail);
-                    if (name.contains(q) || bc.contains(q) || pr.contains(q)) {
+                    boolean unitBcMatch = false;
+                    List<ProductUnit> extras = unitsMap.get(it.product.id);
+                    if (extras != null) {
+                        for (ProductUnit u : extras) {
+                            if (u.barcode != null && u.barcode.toLowerCase(Locale.ROOT).contains(q)) {
+                                unitBcMatch = true;
+                                break;
+                            }
+                        }
+                    }
+                    if (name.contains(q) || bc.contains(q) || pr.contains(q) || unitBcMatch) {
                         shown.add(it);
                     }
                 }
@@ -289,10 +373,13 @@ public class ProductPickerBottomSheet extends ExpressiveBottomSheetDialogFragmen
             boolean allowNeg = prefs.getBoolean(PrefsManager.KEY_ALLOW_NEGATIVE_STOCK, false);
             boolean outOfStock = !isPurchase && !PosGuardHelper.isStockSufficient(allowNeg, p.type, 1.0, item.totalQuantity);
 
+            List<ProductUnit> extras = unitsMap.get(p.id);
             h.tvName.setText(p.name != null ? p.name : "");
             double priceToShow = isPurchase ? (p.costPrice > 0 ? p.costPrice : p.sellPriceRetail) : p.sellPriceRetail;
             h.tvPrice.setText(UIHelper.formatCurrency(priceToShow, prefs));
-            h.tvStock.setText(getString(R.string.stock_badge_fmt, formatQty(item.totalQuantity)));
+
+            String smartStock = UnitConversionHelper.formatSmartStockBreakdown(item.totalQuantity, p.unitName, toSpecs(extras));
+            h.tvStock.setText(getString(R.string.stock_badge_fmt, smartStock));
 
             if (outOfStock) {
                 h.tvStock.setTextColor(ContextCompat.getColor(requireContext(), R.color.error_color));

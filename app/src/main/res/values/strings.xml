@@ -1287,4 +1287,11 @@ Invoice</string>
     <string name="label_opening_stock_unit">Opening Stock Unit</string>
     <string name="label_cost_entry_unit">Enter Cost Per</string>
     <string name="calculated_base_cost_hint_fmt">Calculated base unit cost: %1$s per %2$s</string>
+
+    <!-- Phase U.4: Multi-UoM POS & Purchases Wiring -->
+    <string name="select_sale_unit_title">Select Item Unit</string>
+    <string name="select_sale_unit_subtitle">Choose the unit for this line and price will update automatically</string>
+    <string name="unit_option_subtitle_fmt">1 %1$s = %2$s %3$s • Price: %4$s</string>
+    <string name="base_unit_option_subtitle_fmt">Base unit • Price: %s</string>
+    <string name="msg_unit_switched_fmt">Switched unit to: %s</string>
 </resources>

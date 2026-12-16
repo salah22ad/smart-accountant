@@ -97,6 +97,13 @@ public class InvoiceFragment extends Fragment {
         InvoiceItemsAdapter adapter = new InvoiceItemsAdapter(new InvoiceItemsAdapter.OnItemActionListener() {
             @Override public void onIncrease(InvoiceDetailItem item) { if (!isPosted) viewModel.updateItemQuantity(item, 1); }
             @Override public void onDecrease(InvoiceDetailItem item) { if (!isPosted) viewModel.updateItemQuantity(item, -1); }
+            @Override public void onUnitClick(InvoiceDetailItem item) { if (!isPosted) showUnitSwitchSheet(item); }
+        });
+
+        viewModel.loadAllProductUnitsMapAsync(map -> {
+            if (isAdded() && getActivity() != null) {
+                getActivity().runOnUiThread(() -> adapter.setUnitsMap(map));
+            }
         });
 
         binding.rvInvoiceItems.setLayoutManager(new LinearLayoutManager(getContext()));
@@ -351,6 +358,74 @@ public class InvoiceFragment extends Fragment {
         binding.btnAddVoucher.setOnClickListener(v -> {
             viewModel.setActiveInvoice(invoiceId);
             showPaymentBottomSheet();
+        });
+    }
+
+    private void showUnitSwitchSheet(InvoiceDetailItem item) {
+        if (item == null || item.productId == null) return;
+        viewModel.loadProductAndUnitsAsync(item.productId, (product, units) -> {
+            if (!isAdded() || getActivity() == null || product == null || units == null || units.isEmpty()) return;
+            getActivity().runOnUiThread(() -> {
+                if (!isAdded()) return;
+                com.hpp.accountantpro.utils.PrefsManager pm = com.hpp.accountantpro.utils.PrefsManager.getInstance(requireContext());
+                String baseName = (product.unitName != null && !product.unitName.trim().isEmpty())
+                        ? product.unitName.trim() : getString(R.string.piece);
+                double basePrice = isPurchaseInvoice
+                        ? (product.costPrice > 0.0 ? product.costPrice : product.sellPriceRetail)
+                        : product.sellPriceRetail;
+
+                java.util.ArrayList<com.hpp.accountantpro.ui.common.OptionPickerBottomSheet.OptionItem> options = new java.util.ArrayList<>();
+                options.add(new com.hpp.accountantpro.ui.common.OptionPickerBottomSheet.OptionItem(
+                        "BASE",
+                        baseName,
+                        getString(R.string.base_unit_option_subtitle_fmt,
+                                com.hpp.accountantpro.utils.UIHelper.formatCurrency(basePrice, pm)),
+                        R.drawable.ic_inventory,
+                        R.color.pastel_emerald_bg,
+                        R.color.primary_color
+                ));
+
+                int selectedIdx = 0;
+                for (int i = 0; i < units.size(); i++) {
+                    com.hpp.accountantpro.data.entities.ProductUnit pu = units.get(i);
+                    double pPrice = isPurchaseInvoice
+                            ? (pu.costPrice > 0.0 ? pu.costPrice : Math.round(product.costPrice * pu.conversionFactor * 100.0) / 100.0)
+                            : (pu.sellPriceRetail > 0.0 ? pu.sellPriceRetail
+                                : com.hpp.accountantpro.utils.UnitConversionHelper.suggestUnitPrice(product.sellPriceRetail, pu.conversionFactor));
+                    options.add(new com.hpp.accountantpro.ui.common.OptionPickerBottomSheet.OptionItem(
+                            pu.id,
+                            pu.unitName,
+                            getString(R.string.unit_option_subtitle_fmt,
+                                    pu.unitName,
+                                    com.hpp.accountantpro.utils.UnitConversionHelper.formatQty(pu.conversionFactor),
+                                    baseName,
+                                    com.hpp.accountantpro.utils.UIHelper.formatCurrency(pPrice, pm)),
+                            R.drawable.ic_shopping_bag,
+                            R.color.pastel_teal_bg,
+                            R.color.icon_inventory
+                    ));
+                    if (item.unitId != null && item.unitId.equals(pu.id)) {
+                        selectedIdx = i + 1;
+                    }
+                }
+
+                com.hpp.accountantpro.ui.common.OptionPickerBottomSheet sheet =
+                        com.hpp.accountantpro.ui.common.OptionPickerBottomSheet.newInstance(
+                                getString(R.string.select_sale_unit_title),
+                                getString(R.string.select_sale_unit_subtitle),
+                                R.drawable.ic_swap_horiz,
+                                options,
+                                selectedIdx
+                        );
+                sheet.setOnOptionSelectedListener((index, key) -> {
+                    if (index == 0) {
+                        viewModel.switchInvoiceItemUnit(item, null);
+                    } else if (index > 0 && index - 1 < units.size()) {
+                        viewModel.switchInvoiceItemUnit(item, units.get(index - 1));
+                    }
+                });
+                sheet.show(getParentFragmentManager(), "sheet_switch_invoice_unit");
+            });
         });
     }
 

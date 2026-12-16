@@ -132,6 +132,35 @@ public class UnitConversionVerificationTest {
         assertTrue(new File(javaRoot, "data/models/BarcodeMatch.java").exists());
     }
 
+    @Test
+    public void phaseU4Architecture_posReturnsAuditAndPrintingWiredForMultiUom() throws Exception {
+        File javaRoot = resolveDir("src/main/java/com/hpp/accountantpro", "app/src/main/java/com/hpp/accountantpro");
+        File resRoot = resolveDir("src/main/res", "app/src/main/res");
+
+        String svmSrc = new String(Files.readAllBytes(new File(javaRoot, "ui/sales/SalesViewModel.java").toPath()));
+        assertTrue(svmSrc.contains("addProductToInvoiceWithUnit("));
+        assertTrue(svmSrc.contains("switchInvoiceItemUnit("));
+        assertTrue(svmSrc.contains("findProductByBarcodeSync("));
+
+        String fragSrc = new String(Files.readAllBytes(new File(javaRoot, "ui/sales/InvoiceFragment.java").toPath()));
+        assertTrue(fragSrc.contains("showUnitSwitchSheet("));
+        assertTrue(fragSrc.contains("OptionPickerBottomSheet"));
+
+        String pickerSrc = new String(Files.readAllBytes(new File(javaRoot, "ui/sales/ProductPickerBottomSheet.java").toPath()));
+        assertTrue(pickerSrc.contains("actPickerUnit"));
+        assertTrue(pickerSrc.contains("formatSmartStockBreakdown("));
+
+        String retSrc = new String(Files.readAllBytes(new File(javaRoot, "ui/sales/InvoiceReturnBottomSheet.java").toPath()));
+        assertTrue(retSrc.contains("detail.conversionFactor = factor;"));
+
+        String auditSrc = new String(Files.readAllBytes(new File(javaRoot, "ui/inventory/StockAuditBottomSheet.java").toPath()));
+        assertTrue(auditSrc.contains("unitsBreakdownMap"));
+
+        String pickerXml = new String(Files.readAllBytes(new File(resRoot, "layout/sheet_product_picker.xml").toPath()));
+        assertTrue(pickerXml.contains("android:paddingHorizontal=\"20dp\""));
+        assertTrue(pickerXml.contains("tilPickerUnit"));
+    }
+
     private File resolveDir(String directPath, String modulePath) throws Exception {
         File direct = new File(directPath);
         if (direct.exists()) return direct.getCanonicalFile();

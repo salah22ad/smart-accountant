@@ -78,6 +78,7 @@ public class StockAuditBottomSheet extends ExpressiveBottomSheetDialogFragment {
     private String selectedStoreId = null;
     private List<ProductWithStock> allGoods = new ArrayList<>();
     private final Map<String, Double> actualQtyMap = new HashMap<>();
+    private Map<String, List<com.hpp.accountantpro.utils.UnitConversionHelper.UnitSpec>> unitsBreakdownMap = new HashMap<>();
 
     private int activeFilter = FILTER_ALL;
     private String searchQuery = "";
@@ -181,8 +182,21 @@ public class StockAuditBottomSheet extends ExpressiveBottomSheetDialogFragment {
             List<ProductWithStock> items = (storeId != null && !storeId.isEmpty())
                     ? db.productDao().getGoodsWithStockInStoreSync(storeId)
                     : db.productDao().getAllGoodsWithStockSync();
+            List<com.hpp.accountantpro.data.entities.ProductUnit> allUnits = db.productUnitDao().getAllActiveUnitsSync();
+            Map<String, List<com.hpp.accountantpro.utils.UnitConversionHelper.UnitSpec>> uMap = new HashMap<>();
+            if (allUnits != null) {
+                for (com.hpp.accountantpro.data.entities.ProductUnit u : allUnits) {
+                    List<com.hpp.accountantpro.utils.UnitConversionHelper.UnitSpec> l = uMap.get(u.productId);
+                    if (l == null) {
+                        l = new ArrayList<>();
+                        uMap.put(u.productId, l);
+                    }
+                    l.add(new com.hpp.accountantpro.utils.UnitConversionHelper.UnitSpec(u.unitName, u.conversionFactor));
+                }
+            }
             if (!isAdded()) return;
             requireActivity().runOnUiThread(() -> {
+                unitsBreakdownMap = uMap;
                 if (!isAdded()) return;
                 allGoods = items != null ? items : new ArrayList<>();
                 actualQtyMap.clear();
@@ -369,7 +383,14 @@ public class StockAuditBottomSheet extends ExpressiveBottomSheetDialogFragment {
             h.tvName.setText(item.product.name != null ? item.product.name : "-");
             String unit = (item.product.unitName != null && !item.product.unitName.isEmpty())
                     ? (" " + item.product.unitName) : "";
-            h.tvBookQty.setText(getString(R.string.audit_book_qty_fmt, formatQty(item.totalQuantity) + unit));
+            List<com.hpp.accountantpro.utils.UnitConversionHelper.UnitSpec> extras = unitsBreakdownMap.get(item.product.id);
+            String bookLabel = formatQty(item.totalQuantity) + unit;
+            if (extras != null && !extras.isEmpty()) {
+                String smart = com.hpp.accountantpro.utils.UnitConversionHelper.formatSmartStockBreakdown(
+                        item.totalQuantity, item.product.unitName, extras);
+                bookLabel = bookLabel + " (" + smart + ")";
+            }
+            h.tvBookQty.setText(getString(R.string.audit_book_qty_fmt, bookLabel));
 
             // شارة الصلاحية
             long now = System.currentTimeMillis();

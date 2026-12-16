@@ -144,8 +144,11 @@ public class ThermalPrinterManager {
             if (details != null) {
                 for (InvoiceDetailItem item : details) {
                     String name = item.productName != null ? item.productName : "-";
-                    String line2 = String.format(Locale.US, "%s x %s = %s",
+                    String uSuffix = (item.unitName != null && !item.unitName.trim().isEmpty())
+                            ? (" " + item.unitName.trim()) : "";
+                    String line2 = String.format(Locale.US, "%s%s x %s = %s",
                             formatQty(item.quantity),
+                            uSuffix,
                             String.format(Locale.US, "%.2f", item.price),
                             String.format(Locale.US, "%.2f", item.total));
                     sb.append(name).append("\n");

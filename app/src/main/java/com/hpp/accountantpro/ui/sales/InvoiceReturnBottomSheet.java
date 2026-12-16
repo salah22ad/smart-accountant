@@ -433,10 +433,14 @@ public class InvoiceReturnBottomSheet extends ExpressiveBottomSheetDialogFragmen
                     List<InvoiceDetailItem> engineItems = new ArrayList<>();
                     for (ReturnLineDraft d : chosen) {
                         double lineTotal = Math.round(d.returnQty * d.original.price * 100.0) / 100.0;
+                        double factor = d.original.conversionFactor > 0.0 ? d.original.conversionFactor : 1.0;
                         InvoiceDetail detail = new InvoiceDetail();
                         detail.invoiceId = returnHeader.id;
                         detail.productId = d.original.productId;
                         detail.storeId = d.original.storeId;
+                        detail.unitName = d.original.unitName;
+                        detail.unitId = d.original.unitId;
+                        detail.conversionFactor = factor;
                         detail.quantity = d.returnQty;
                         detail.price = d.original.price;
                         detail.total = lineTotal;
@@ -448,6 +452,9 @@ public class InvoiceReturnBottomSheet extends ExpressiveBottomSheetDialogFragmen
                         itemDto.productId = d.original.productId;
                         itemDto.productName = d.original.productName;
                         itemDto.storeId = d.original.storeId;
+                        itemDto.unitName = d.original.unitName;
+                        itemDto.unitId = d.original.unitId;
+                        itemDto.conversionFactor = factor;
                         itemDto.quantity = d.returnQty;
                         itemDto.price = d.original.price;
                         itemDto.total = lineTotal;
@@ -586,8 +593,10 @@ public class InvoiceReturnBottomSheet extends ExpressiveBottomSheetDialogFragmen
         public void onBindViewHolder(@NonNull VH h, int position) {
             ReturnLineDraft d = list.get(position);
             h.tvName.setText(d.original.productName != null ? d.original.productName : "");
+            String uLabel = (d.original.unitName != null && !d.original.unitName.trim().isEmpty())
+                    ? (" " + d.original.unitName.trim()) : "";
             h.tvOrig.setText(getString(R.string.return_orig_qty_fmt,
-                    formatQty(d.original.quantity), UIHelper.formatCurrency(d.original.price, prefs)));
+                    formatQty(d.original.quantity) + uLabel, UIHelper.formatCurrency(d.original.price, prefs)));
             h.tvQty.setText(formatQty(d.returnQty));
             h.tvSubtotal.setText(UIHelper.formatCurrency(d.returnQty * d.original.price, prefs));
 

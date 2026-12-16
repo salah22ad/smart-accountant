@@ -15,14 +15,20 @@ import com.hpp.accountantpro.data.dao.BoxDao;
 import com.hpp.accountantpro.data.entities.*;
 import com.hpp.accountantpro.data.enums.InvoiceStatus;
 import com.hpp.accountantpro.data.enums.InvoiceType;
+import com.hpp.accountantpro.data.models.BarcodeMatch;
 import com.hpp.accountantpro.data.models.ProductWithStock;
+import com.hpp.accountantpro.utils.UnitConversionHelper;
 import com.hpp.accountantpro.data.relations.InvoiceDetailItem;
 import com.hpp.accountantpro.utils.PdfReportManager;
 import com.hpp.accountantpro.utils.PrefsManager;
 import com.hpp.accountantpro.utils.SessionManager;
 import com.hpp.accountantpro.utils.ThermalPrinterManager;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -201,6 +207,19 @@ public class SalesViewModel extends AndroidViewModel {
     }
 
     public void addProductToInvoice(Product product, double quantity) {
+        addProductToInvoiceInternal(product, quantity, null, -1.0, true);
+    }
+
+    public void addProductToInvoiceWithUnit(Product product, double quantity,
+                                            androidx.annotation.Nullable ProductUnit chosenUnit,
+                                            double customPriceOverride) {
+        addProductToInvoiceInternal(product, quantity, chosenUnit, customPriceOverride, false);
+    }
+
+    private void addProductToInvoiceInternal(Product product, double quantity,
+                                             androidx.annotation.Nullable ProductUnit chosenUnit,
+                                             double customPriceOverride,
+                                             boolean autoPickDefaultPurchaseUnit) {
         if (product == null || quantity <= 0) return;
         String invoiceId = activeInvoiceId.getValue();
         if (invoiceId == null || invoiceId.isEmpty()) {
@@ -214,38 +233,77 @@ public class SalesViewModel extends AndroidViewModel {
                 boolean isPurchase = header != null && InvoiceType.PURCHASE.name().equals(header.type);
                 String validStoreId = resolveValidStoreIdSync(product.defaultStoreId);
 
-                InvoiceDetail existing = db.invoiceDao().getDetailByProductSync(invoiceId, product.id);
-                double newTotalQty = (existing != null) ? (existing.quantity + quantity) : quantity;
+                ProductUnit effectiveUnit = chosenUnit;
+                if (effectiveUnit == null && isPurchase && autoPickDefaultPurchaseUnit) {
+                    effectiveUnit = repository.getDefaultPurchaseUnitSync(product.id);
+                }
+
+                String unitId = effectiveUnit != null ? effectiveUnit.id : null;
+                double factor = (effectiveUnit != null && effectiveUnit.conversionFactor > 0.0)
+                        ? effectiveUnit.conversionFactor : 1.0;
+                String unitName = (effectiveUnit != null && effectiveUnit.unitName != null && !effectiveUnit.unitName.trim().isEmpty())
+                        ? effectiveUnit.unitName.trim()
+                        : (product.unitName != null && !product.unitName.trim().isEmpty()
+                            ? product.unitName.trim()
+                            : getApplication().getString(R.string.piece));
+
+                InvoiceDetail existing = db.invoiceDao().getDetailByProductAndUnitSync(invoiceId, product.id, unitId);
+                double newLineQty = (existing != null) ? (existing.quantity + quantity) : quantity;
 
                 if (!isPurchase) {
                     boolean allowNegative = prefs.getBoolean(PrefsManager.KEY_ALLOW_NEGATIVE_STOCK, false);
-                    double currentStock = repository.checkStockQuantity(product.id, validStoreId);
-                    if (!allowNegative && !"SERVICE".equals(product.type) && newTotalQty > currentStock) {
-                        toastMessage.postValue(getApplication().getString(R.string.err_insufficient_stock_balance, String.valueOf(currentStock)));
+                    double currentStockBase = repository.checkStockQuantity(product.id, validStoreId);
+                    double alreadyInInvoiceBase = computeProductBaseQtyInInvoiceSync(invoiceId, product.id, null);
+                    double requiredBase = alreadyInInvoiceBase + UnitConversionHelper.toBaseQuantity(quantity, factor);
+                    if (!allowNegative && !"SERVICE".equals(product.type) && requiredBase > currentStockBase + 0.0001) {
+                        toastMessage.postValue(getApplication().getString(R.string.err_insufficient_stock_balance,
+                                UnitConversionHelper.formatQty(currentStockBase)));
                         eventMessage.postValue("STOCK_ERROR");
                         return;
                     }
                 }
 
-                double unitPrice = isPurchase
-                        ? (product.costPrice > 0 ? product.costPrice : product.sellPriceRetail)
-                        : product.sellPriceRetail;
+                double unitPrice;
+                if (customPriceOverride >= 0.0) {
+                    unitPrice = customPriceOverride;
+                } else if (effectiveUnit != null) {
+                    if (isPurchase) {
+                        unitPrice = effectiveUnit.costPrice > 0.0
+                                ? effectiveUnit.costPrice
+                                : (product.costPrice > 0.0
+                                    ? Math.round(product.costPrice * factor * 100.0) / 100.0
+                                    : effectiveUnit.sellPriceRetail);
+                    } else {
+                        unitPrice = effectiveUnit.sellPriceRetail > 0.0
+                                ? effectiveUnit.sellPriceRetail
+                                : UnitConversionHelper.suggestUnitPrice(product.sellPriceRetail, factor);
+                    }
+                } else {
+                    unitPrice = isPurchase
+                            ? (product.costPrice > 0.0 ? product.costPrice : product.sellPriceRetail)
+                            : product.sellPriceRetail;
+                }
+
+                double unitCostForLine = isPurchase ? unitPrice : (Math.round(product.costPrice * factor * 10000.0) / 10000.0);
 
                 if (!isPurchase) {
                     boolean preventBelowCost = prefs.getBoolean(PrefsManager.KEY_PREVENT_SELL_BELOW_COST, false);
-                    if (com.hpp.accountantpro.utils.PosGuardHelper.isSellingBelowCostBlocked(preventBelowCost, unitPrice, product.costPrice)) {
+                    if (com.hpp.accountantpro.utils.PosGuardHelper.isSellingBelowCostBlocked(preventBelowCost, unitPrice, unitCostForLine)) {
                         toastMessage.postValue(getApplication().getString(R.string.err_sell_below_cost_fmt,
-                                String.format(Locale.US, "%,.2f", product.costPrice)));
+                                String.format(Locale.US, "%,.2f", unitCostForLine)));
                         eventMessage.postValue("STOCK_ERROR");
                         return;
                     }
                 }
 
                 if (existing != null) {
-                    existing.quantity = newTotalQty;
+                    existing.quantity = newLineQty;
                     existing.price = unitPrice;
-                    existing.costPrice = isPurchase ? unitPrice : product.costPrice;
-                    existing.total = existing.quantity * existing.price;
+                    existing.costPrice = unitCostForLine;
+                    existing.unitName = unitName;
+                    existing.unitId = unitId;
+                    existing.conversionFactor = factor;
+                    existing.total = Math.round(existing.quantity * existing.price * 100.0) / 100.0;
                     db.invoiceDao().updateDetail(existing);
                 } else {
                     InvoiceDetail detail = new InvoiceDetail();
@@ -254,14 +312,17 @@ public class SalesViewModel extends AndroidViewModel {
                     detail.storeId = validStoreId;
                     detail.quantity = quantity;
                     detail.price = unitPrice;
-                    detail.costPrice = isPurchase ? unitPrice : product.costPrice;
-                    detail.total = quantity * detail.price;
-                    detail.unitName = product.unitName;
+                    detail.costPrice = unitCostForLine;
+                    detail.unitName = unitName;
+                    detail.unitId = unitId;
+                    detail.conversionFactor = factor;
+                    detail.total = Math.round(quantity * detail.price * 100.0) / 100.0;
                     db.invoiceDao().insertDetail(detail);
                 }
                 db.invoiceDao().updateInvoiceTotal(invoiceId);
                 eventMessage.postValue("BEEP");
-                toastMessage.postValue(getApplication().getString(R.string.msg_item_added, product.name));
+                toastMessage.postValue(getApplication().getString(R.string.msg_item_added,
+                        product.name + " (" + unitName + ")"));
             } catch (Exception e) {
                 e.printStackTrace();
                 toastMessage.postValue(getApplication().getString(R.string.err_generic, e.getMessage()));
@@ -269,24 +330,33 @@ public class SalesViewModel extends AndroidViewModel {
         });
     }
 
+    private double computeProductBaseQtyInInvoiceSync(String invoiceId, String productId,
+                                                      androidx.annotation.Nullable String excludeDetailId) {
+        List<InvoiceDetailItem> lines = db.invoiceDao().getInvoiceDetailsSync(invoiceId);
+        double totalBase = 0.0;
+        if (lines != null) {
+            for (InvoiceDetailItem l : lines) {
+                if (!productId.equals(l.productId)) continue;
+                if (excludeDetailId != null && excludeDetailId.equals(l.id)) continue;
+                double f = l.conversionFactor > 0.0 ? l.conversionFactor : 1.0;
+                totalBase += UnitConversionHelper.toBaseQuantity(l.quantity, f);
+            }
+        }
+        return totalBase;
+    }
+
     public void addProductByBarcode(String rawBarcode) {
         if (rawBarcode == null || rawBarcode.trim().isEmpty()) return;
         executor.execute(() -> {
-            List<Product> results = db.productDao().searchProductsSync(rawBarcode.trim());
-            Product matched = null;
-            if (results != null) {
-                for (Product p : results) {
-                    if (rawBarcode.trim().equals(p.barcode)) {
-                        matched = p;
-                        break;
-                    }
-                }
-                if (matched == null && !results.isEmpty()) {
-                    matched = results.get(0);
-                }
+            String code = rawBarcode.trim();
+            BarcodeMatch match = repository.findProductByBarcodeSync(code);
+            if (match != null) {
+                addProductToInvoiceWithUnit(match.product, 1.0, match.matchedUnit, -1.0);
+                return;
             }
-            if (matched != null) {
-                addProductToInvoice(matched, 1.0);
+            List<Product> results = db.productDao().searchProductsSync(code);
+            if (results != null && !results.isEmpty()) {
+                addProductToInvoice(results.get(0), 1.0);
             } else {
                 toastMessage.postValue(getApplication().getString(R.string.no_products_found));
                 eventMessage.postValue("STOCK_ERROR");
@@ -302,19 +372,141 @@ public class SalesViewModel extends AndroidViewModel {
 
             InvoiceHeader header = db.invoiceDao().getInvoiceHeaderByIdSync(item.invoiceId);
             boolean isPurchase = header != null && InvoiceType.PURCHASE.name().equals(header.type);
+            double factor = item.conversionFactor > 0.0 ? item.conversionFactor : 1.0;
 
             if (!isPurchase && change > 0) {
                 String validStoreId = resolveValidStoreIdSync(item.storeId);
-                double stock = repository.checkStockQuantity(item.productId, validStoreId);
+                double stockBase = repository.checkStockQuantity(item.productId, validStoreId);
+                double otherBase = computeProductBaseQtyInInvoiceSync(item.invoiceId, item.productId, item.id);
+                double neededBase = otherBase + UnitConversionHelper.toBaseQuantity(newQty, factor);
                 boolean allowNeg = prefs.getBoolean(PrefsManager.KEY_ALLOW_NEGATIVE_STOCK, false);
-                if (!allowNeg && newQty > stock) {
-                    toastMessage.postValue(getApplication().getString(R.string.err_insufficient_stock_balance, String.valueOf(stock)));
+                Product p = db.productDao().getProductByIdSync(item.productId);
+                if (!allowNeg && (p == null || !"SERVICE".equals(p.type)) && neededBase > stockBase + 0.0001) {
+                    toastMessage.postValue(getApplication().getString(R.string.err_insufficient_stock_balance,
+                            UnitConversionHelper.formatQty(stockBase)));
                     eventMessage.postValue("STOCK_ERROR");
                     return;
                 }
             }
             repository.updateDetailQuantity(item.id, newQty);
             eventMessage.postValue("CLICK");
+        });
+    }
+
+    public void switchInvoiceItemUnit(InvoiceDetailItem item, androidx.annotation.Nullable ProductUnit targetUnit) {
+        if (item == null) return;
+        executor.execute(() -> {
+            try {
+                InvoiceHeader header = db.invoiceDao().getInvoiceHeaderByIdSync(item.invoiceId);
+                if (header == null || InvoiceStatus.POSTED.name().equals(header.status)) return;
+                InvoiceDetail detail = db.invoiceDao().getDetailByIdSync(item.id);
+                Product product = db.productDao().getProductByIdSync(item.productId);
+                if (detail == null || product == null) return;
+
+                boolean isPurchase = InvoiceType.PURCHASE.name().equals(header.type);
+                String newUnitId = targetUnit != null ? targetUnit.id : null;
+                double newFactor = (targetUnit != null && targetUnit.conversionFactor > 0.0)
+                        ? targetUnit.conversionFactor : 1.0;
+                String newUnitName = (targetUnit != null && targetUnit.unitName != null && !targetUnit.unitName.trim().isEmpty())
+                        ? targetUnit.unitName.trim()
+                        : (product.unitName != null && !product.unitName.trim().isEmpty()
+                            ? product.unitName.trim()
+                            : getApplication().getString(R.string.piece));
+
+                if (!isPurchase) {
+                    boolean allowNeg = prefs.getBoolean(PrefsManager.KEY_ALLOW_NEGATIVE_STOCK, false);
+                    String validStoreId = resolveValidStoreIdSync(detail.storeId);
+                    double stockBase = repository.checkStockQuantity(product.id, validStoreId);
+                    double otherBase = computeProductBaseQtyInInvoiceSync(item.invoiceId, product.id, detail.id);
+                    double neededBase = otherBase + UnitConversionHelper.toBaseQuantity(detail.quantity, newFactor);
+                    if (!allowNeg && !"SERVICE".equals(product.type) && neededBase > stockBase + 0.0001) {
+                        toastMessage.postValue(getApplication().getString(R.string.err_insufficient_stock_balance,
+                                UnitConversionHelper.formatQty(stockBase)));
+                        eventMessage.postValue("STOCK_ERROR");
+                        return;
+                    }
+                }
+
+                double newPrice;
+                if (targetUnit != null) {
+                    if (isPurchase) {
+                        newPrice = targetUnit.costPrice > 0.0
+                                ? targetUnit.costPrice
+                                : (product.costPrice > 0.0
+                                    ? Math.round(product.costPrice * newFactor * 100.0) / 100.0
+                                    : targetUnit.sellPriceRetail);
+                    } else {
+                        newPrice = targetUnit.sellPriceRetail > 0.0
+                                ? targetUnit.sellPriceRetail
+                                : UnitConversionHelper.suggestUnitPrice(product.sellPriceRetail, newFactor);
+                    }
+                } else {
+                    newPrice = isPurchase
+                            ? (product.costPrice > 0.0 ? product.costPrice : product.sellPriceRetail)
+                            : product.sellPriceRetail;
+                }
+
+                double newCost = isPurchase ? newPrice : (Math.round(product.costPrice * newFactor * 10000.0) / 10000.0);
+                if (!isPurchase) {
+                    boolean preventBelowCost = prefs.getBoolean(PrefsManager.KEY_PREVENT_SELL_BELOW_COST, false);
+                    if (com.hpp.accountantpro.utils.PosGuardHelper.isSellingBelowCostBlocked(preventBelowCost, newPrice, newCost)) {
+                        toastMessage.postValue(getApplication().getString(R.string.err_sell_below_cost_fmt,
+                                String.format(Locale.US, "%,.2f", newCost)));
+                        eventMessage.postValue("STOCK_ERROR");
+                        return;
+                    }
+                }
+
+                InvoiceDetail sameUnitOther = db.invoiceDao().getDetailByProductAndUnitSync(item.invoiceId, product.id, newUnitId);
+                if (sameUnitOther != null && !sameUnitOther.id.equals(detail.id)) {
+                    sameUnitOther.quantity += detail.quantity;
+                    sameUnitOther.total = Math.round(sameUnitOther.quantity * sameUnitOther.price * 100.0) / 100.0;
+                    db.invoiceDao().updateDetail(sameUnitOther);
+                    db.invoiceDao().deleteDetailById(detail.id);
+                } else {
+                    detail.unitId = newUnitId;
+                    detail.unitName = newUnitName;
+                    detail.conversionFactor = newFactor;
+                    detail.price = newPrice;
+                    detail.costPrice = newCost;
+                    detail.total = Math.round(detail.quantity * detail.price * 100.0) / 100.0;
+                    db.invoiceDao().updateDetail(detail);
+                }
+                db.invoiceDao().updateInvoiceTotal(item.invoiceId);
+                eventMessage.postValue("CLICK");
+                toastMessage.postValue(getApplication().getString(R.string.msg_unit_switched_fmt, newUnitName));
+            } catch (Exception e) {
+                e.printStackTrace();
+                toastMessage.postValue(getApplication().getString(R.string.err_generic, e.getMessage()));
+            }
+        });
+    }
+
+    public void loadAllProductUnitsMapAsync(Consumer>> callback) {
+        if (callback == null) return;
+        executor.execute(() -> {
+            List<ProductUnit> all = repository.getAllActiveUnitsSync();
+            Map<String, List<ProductUnit>> map = new HashMap<>();
+            if (all != null) {
+                for (ProductUnit u : all) {
+                    List<ProductUnit> list = map.get(u.productId);
+                    if (list == null) {
+                        list = new ArrayList<>();
+                        map.put(u.productId, list);
+                    }
+                    list.add(u);
+                }
+            }
+            callback.accept(map);
+        });
+    }
+
+    public void loadProductAndUnitsAsync(String productId, java.util.function.BiConsumer<Product, List<ProductUnit>> callback) {
+        if (callback == null || productId == null) return;
+        executor.execute(() -> {
+            Product p = db.productDao().getProductByIdSync(productId);
+            List<ProductUnit> units = repository.getUnitsForProductSync(productId);
+            callback.accept(p, units != null ? units : new ArrayList<>());
         });
     }
 

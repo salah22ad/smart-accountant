@@ -263,11 +263,13 @@ public class PdfReportManager {
             canvas.drawText(item.productName, col1, y, paint);
 
             paint.setTextAlign(Paint.Align.CENTER);
-            canvas.drawText(String.valueOf(item.quantity), col2, y, paint);
-            canvas.drawText(String.format("%,.2f", item.price), col3, y, paint);
+            String qtyWithUnit = UnitConversionHelper.formatQty(item.quantity)
+                    + (item.unitName != null && !item.unitName.trim().isEmpty() ? (" " + item.unitName.trim()) : "");
+            canvas.drawText(qtyWithUnit, col2, y, paint);
+            canvas.drawText(String.format(Locale.US, "%,.2f", item.price), col3, y, paint);
 
             paint.setTextAlign(Paint.Align.LEFT);
-            canvas.drawText(String.format("%,.2f", item.total), col4, y, paint);
+            canvas.drawText(String.format(Locale.US, "%,.2f", item.total), col4, y, paint);
 
             y += 20;
         }

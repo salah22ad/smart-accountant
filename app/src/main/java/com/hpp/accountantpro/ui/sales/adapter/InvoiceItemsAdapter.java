@@ -5,22 +5,31 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
+
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
+
 import com.hpp.accountantpro.R;
+import com.hpp.accountantpro.data.entities.ProductUnit;
 import com.hpp.accountantpro.data.relations.InvoiceDetailItem;
+import com.hpp.accountantpro.utils.UnitConversionHelper;
+
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 public class InvoiceItemsAdapter extends RecyclerView.Adapter<InvoiceItemsAdapter.ViewHolder> {
 
     private List<InvoiceDetailItem> items = new ArrayList<>();
+    private Map<String, List<ProductUnit>> unitsMap = new HashMap<>();
     private final OnItemActionListener listener;
 
     public interface OnItemActionListener {
         void onIncrease(InvoiceDetailItem item);
         void onDecrease(InvoiceDetailItem item);
-        // الحذف يتم عبر السحب (Swipe) الآن
+        default void onUnitClick(InvoiceDetailItem item) {}
     }
 
     public InvoiceItemsAdapter(OnItemActionListener listener) {
@@ -28,7 +37,12 @@ public class InvoiceItemsAdapter extends RecyclerView.Adapter<InvoiceItemsAdapte
     }
 
     public void setItems(List<InvoiceDetailItem> items) {
-        this.items = items;
+        this.items = items != null ? items : new ArrayList<>();
+        notifyDataSetChanged();
+    }
+
+    public void setUnitsMap(Map<String, List<ProductUnit>> map) {
+        this.unitsMap = map != null ? map : new HashMap<>();
         notifyDataSetChanged();
     }
 
@@ -47,24 +61,36 @@ public class InvoiceItemsAdapter extends RecyclerView.Adapter<InvoiceItemsAdapte
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         InvoiceDetailItem item = items.get(position);
 
-        holder.tvName.setText(item.productName);
-        holder.tvPrice.setText(String.format("%,.0f", item.price));
+        holder.tvName.setText(item.productName != null ? item.productName : "-");
+        holder.tvPrice.setText(String.format(Locale.US, "%,.2f", item.price));
+        holder.tvQty.setText(UnitConversionHelper.formatQty(item.quantity));
+        holder.tvTotal.setText(String.format(Locale.US, "%,.2f", item.total));
 
-        // عرض الكمية بدون كسور إذا كانت صحيحة
-        if(item.quantity % 1 == 0) holder.tvQty.setText(String.valueOf((int)item.quantity));
-        else holder.tvQty.setText(String.valueOf(item.quantity));
+        List<ProductUnit> extras = unitsMap.get(item.productId);
+        boolean hasMultiUnits = extras != null && !extras.isEmpty();
+        String uName = (item.unitName != null && !item.unitName.trim().isEmpty())
+                ? item.unitName.trim()
+                : holder.itemView.getContext().getString(R.string.piece);
 
-        holder.tvTotal.setText(String.format("%,.0f", item.total));
+        if (holder.tvUnitBadge != null) {
+            holder.tvUnitBadge.setVisibility(View.VISIBLE);
+            holder.tvUnitBadge.setText(hasMultiUnits ? (uName + " ▾") : uName);
+            holder.tvUnitBadge.setOnClickListener(v -> {
+                if (hasMultiUnits && listener != null) {
+                    listener.onUnitClick(item);
+                }
+            });
+        }
 
-        holder.btnInc.setOnClickListener(v -> listener.onIncrease(item));
-        holder.btnDec.setOnClickListener(v -> listener.onDecrease(item));
+        holder.btnInc.setOnClickListener(v -> { if (listener != null) listener.onIncrease(item); });
+        holder.btnDec.setOnClickListener(v -> { if (listener != null) listener.onDecrease(item); });
     }
 
     @Override
     public int getItemCount() { return items.size(); }
 
     static class ViewHolder extends RecyclerView.ViewHolder {
-        TextView tvName, tvPrice, tvQty, tvTotal;
+        TextView tvName, tvPrice, tvQty, tvTotal, tvUnitBadge;
         ImageView btnInc, btnDec;
 
         public ViewHolder(@NonNull View itemView) {
@@ -73,6 +99,7 @@ public class InvoiceItemsAdapter extends RecyclerView.Adapter<InvoiceItemsAdapte
             tvPrice = itemView.findViewById(R.id.tvUnitPrice);
             tvQty = itemView.findViewById(R.id.tvQuantity);
             tvTotal = itemView.findViewById(R.id.tvItemTotal);
+            tvUnitBadge = itemView.findViewById(R.id.tvUnitBadge);
             btnInc = itemView.findViewById(R.id.btnIncrease);
             btnDec = itemView.findViewById(R.id.btnDecrease);
         }
