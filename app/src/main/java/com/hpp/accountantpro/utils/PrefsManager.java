@@ -84,6 +84,14 @@ public class PrefsManager {
     public static final String KEY_DEVICE_ID = "device_id";
     public static final String KEY_DEVICE_CREATED_AT = "device_created_at";
     public static final String KEY_CLOUD_UID = "cloud_uid";
+    public static final String KEY_GUEST_UID = "guest_uid";
+    public static final String KEY_ACTIVE_COMPANY_ID = "active_company_id";
+    public static final String KEY_DEFAULT_BRANCH_ID = "default_branch_id";
+    public static final String KEY_DEFAULT_WAREHOUSE_ID = "default_warehouse_id";
+    public static final String KEY_PENDING_NEW_USER = "pending_new_user";
+    public static final String KEY_PENDING_NEW_USER_NAME = "pending_new_user_name";
+    public static final String KEY_PENDING_NEW_USER_EMAIL = "pending_new_user_email";
+    public static final String KEY_PENDING_NEW_USER_PROVIDER = "pending_new_user_provider";
 
     public PrefsManager(Context context) {
         pref = context.getApplicationContext().getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);

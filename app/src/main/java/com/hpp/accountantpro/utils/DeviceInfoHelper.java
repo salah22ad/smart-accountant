@@ -18,8 +18,8 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * أداة توليد وحفظ بصمة الجهاز وخريطة بياناته السحابية (device map) لكل من
- * المستخدمين المسجلين (users) والضيوف (guests) في Cloud Firestore.
+ * أداة توليد وحفظ المعرّفات الثابتة (deviceId, guestUid, companyId, branchId, warehouseId)
+ * وبناء خريطة الجهاز السحابية الموحّدة لكل من المستخدمين المسجلين (users.devices) والضيوف (guests.device).
  */
 public class DeviceInfoHelper {
 
@@ -50,6 +50,52 @@ public class DeviceInfoHelper {
         return candidate;
     }
 
+    /**
+     * يولّد ويحفظ معرّفاً فريداً ثابتاً للضيف محلياً (UUID) لاستخدامه كـ Document ID
+     * في مستند الضيوف الوحيد `guests/{guestUid}`.
+     */
+    @NonNull
+    public static String getOrCreateGuestUid(@NonNull Context context) {
+        PrefsManager prefs = PrefsManager.getInstance(context);
+        String saved = prefs.getString(PrefsManager.KEY_GUEST_UID, "");
+        if (!saved.isEmpty()) {
+            return saved;
+        }
+        String generated = "guest_" + UUID.randomUUID().toString().replace("-", "");
+        prefs.saveString(PrefsManager.KEY_GUEST_UID, generated);
+        return generated;
+    }
+
+    @NonNull
+    public static String getOrCreateCompanyId(@NonNull Context context) {
+        PrefsManager prefs = PrefsManager.getInstance(context);
+        String saved = prefs.getString(PrefsManager.KEY_ACTIVE_COMPANY_ID, "");
+        if (!saved.isEmpty()) return saved;
+        String generated = "comp_" + UUID.randomUUID().toString().replace("-", "");
+        prefs.saveString(PrefsManager.KEY_ACTIVE_COMPANY_ID, generated);
+        return generated;
+    }
+
+    @NonNull
+    public static String getOrCreateDefaultBranchId(@NonNull Context context) {
+        PrefsManager prefs = PrefsManager.getInstance(context);
+        String saved = prefs.getString(PrefsManager.KEY_DEFAULT_BRANCH_ID, "");
+        if (!saved.isEmpty()) return saved;
+        String generated = "br_main_" + UUID.randomUUID().toString().substring(0, 8);
+        prefs.saveString(PrefsManager.KEY_DEFAULT_BRANCH_ID, generated);
+        return generated;
+    }
+
+    @NonNull
+    public static String getOrCreateDefaultWarehouseId(@NonNull Context context) {
+        PrefsManager prefs = PrefsManager.getInstance(context);
+        String saved = prefs.getString(PrefsManager.KEY_DEFAULT_WAREHOUSE_ID, "");
+        if (!saved.isEmpty()) return saved;
+        String generated = "wh_main_" + UUID.randomUUID().toString().substring(0, 8);
+        prefs.saveString(PrefsManager.KEY_DEFAULT_WAREHOUSE_ID, generated);
+        return generated;
+    }
+
     public static long getOrCreateDeviceCreatedAt(@NonNull Context context) {
         PrefsManager prefs = PrefsManager.getInstance(context);
         long saved = prefs.getLong(PrefsManager.KEY_DEVICE_CREATED_AT, 0L);
@@ -63,15 +109,20 @@ public class DeviceInfoHelper {
 
     @NonNull
     public static String getDeviceDisplayName() {
-        String manufacturer = Build.MANUFACTURER != null ? Build.MANUFACTURER.trim() : "";
-        String model = Build.MODEL != null ? Build.MODEL.trim() : "Android";
-        if (manufacturer.isEmpty()) {
-            return model;
+        return formatDeviceDisplayName(Build.MANUFACTURER, Build.MODEL);
+    }
+
+    @NonNull
+    public static String formatDeviceDisplayName(String manufacturer, String model) {
+        String mfg = manufacturer != null ? manufacturer.trim() : "";
+        String mdl = (model != null && !model.trim().isEmpty()) ? model.trim() : "Android";
+        if (mfg.isEmpty()) {
+            return mdl;
         }
-        if (model.toLowerCase(Locale.US).startsWith(manufacturer.toLowerCase(Locale.US))) {
-            return capitalize(model);
+        if (mdl.toLowerCase(Locale.US).startsWith(mfg.toLowerCase(Locale.US))) {
+            return capitalize(mdl);
         }
-        return capitalize(manufacturer) + " " + model;
+        return capitalize(mfg) + " " + mdl;
     }
 
     @NonNull
@@ -89,15 +140,8 @@ public class DeviceInfoHelper {
     }
 
     /**
-     * خريطة الجهاز الكاملة (device map) المعتمدة للتخزين في Firestore:
-     * - deviceId: المعرف الفريد الثابت للجهاز
-     * - deviceName: اسم الجهاز المقروء
-     * - deviceModel: موديل الجهاز
-     * - manufacturer: الشركة المصنّعة
-     * - androidVersion: إصدار نظام أندرويد
-     * - sdkInt: رقم SDK
-     * - createdAt: تاريخ إنشاء سجل الجهاز
-     * - lastSeenAt: آخر ظهور للجهاز (توقيت الخادم)
+     * خريطة الجهاز الموحّدة (تُخزّن داخل `users/{uid}.devices.{deviceId}` أو `guests/{guestUid}.device`):
+     * deviceId, deviceName, deviceModel, manufacturer, androidVersion, sdkInt, createdAt, lastSeenAt
      */
     @NonNull
     public static Map<String, Object> buildDeviceMap(@NonNull Context context) {

@@ -303,6 +303,7 @@ public class MainActivity extends BasicActivity {
                 return;
             case "ACT_LOGOUT":
                 try { com.google.firebase.auth.FirebaseAuth.getInstance().signOut(); } catch (Throwable ignored) {}
+                prefsManager.saveBoolean(PrefsManager.KEY_PENDING_NEW_USER, false);
                 SessionManager.getInstance(this).logout();
                 startActivity(new Intent(this, LoginActivity.class));
                 finish();

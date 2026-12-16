@@ -1038,4 +1038,8 @@ Invoice</string>
     <string name="msg_verification_resent">Verification link resent to your email.</string>
     <string name="msg_email_not_verified_yet">Email is not verified yet. Please check your inbox or Spam folder.</string>
     <string name="msg_email_verified_success">Email verified successfully!</string>
+
+    <!-- Phase A.13: Cloud Company Default Branch & Warehouse -->
+    <string name="main_branch_default_name">Main Branch</string>
+    <string name="main_warehouse_default_name">Main Warehouse</string>
 </resources>

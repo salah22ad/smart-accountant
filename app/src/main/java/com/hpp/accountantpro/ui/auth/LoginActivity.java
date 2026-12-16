@@ -1,7 +1,6 @@
 package com.hpp.accountantpro.ui.auth;
 
 import android.Manifest;
-import android.app.Dialog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -27,8 +26,6 @@ import com.google.android.gms.auth.api.signin.GoogleSignInAccount;
 import com.google.android.gms.auth.api.signin.GoogleSignInClient;
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions;
 import com.google.android.gms.auth.api.signin.GoogleSignInStatusCodes;
-import com.google.android.gms.common.ConnectionResult;
-import com.google.android.gms.common.GoogleApiAvailability;
 import com.google.android.gms.common.api.ApiException;
 import com.google.android.gms.tasks.Task;
 import com.google.firebase.FirebaseNetworkException;
@@ -61,17 +58,13 @@ import java.util.concurrent.Executors;
 
 /**
  * شاشة تسجيل الدخول — المقترح 1 المعتمد (الهيبة المصرفية العائمة).
- * تطبق المنطق الكامل المعتمد في تطبيق محفظتي:
- * 1) فحص الشبكة قبل أي عملية سحابية (مع استثناء الضيف الذي يعمل أوفلاين بالكامل).
- * 2) الدخول بحساب Google عبر Firebase Auth + مزامنة `users/{uid}` في Firestore.
- * 3) التسجيل والدخول بالبريد الإلكتروني عبر `EmailAuthBottomSheet` + تفعيل البريد التلقائي
- *    عبر `EmailVerificationBottomSheet` (فحص كل 3 ثوانٍ) قبل إنشاء مستند `users/{uid}`.
- * 4) المتابعة كضيف بمستند وحيد فقط في `guests/{deviceId}` دون أي مجموعات أخرى.
- * 5) اكتشاف عملة البلد بـ 4 طبقات (FusedLocation + LocationManager + API 33+ Geocoder + Telephony/TimeZone).
+ * - Google Sign-In بمرجع مباشر `R.string.default_web_client_id` (محمي من R8 shrinkResources).
+ * - إخفاء صارم لزر جوجل على الأجهزة الخالية من GMS (`GmsHelper.isGmsAvailable`).
+ * - وسم دائم للمستخدم الجديد (`KEY_PENDING_NEW_USER`) يصمد حتى بعد الذهاب لتفعيل رابط البريد والعودة.
+ * - المستخدم القديم: يستورد بيانات شركته من Firestore ويتخطى الموقع ومعالج التهيئة والجولة مباشرة للرئيسية.
+ * - الضيف: معرّف فريد محلي `guestUid` ومستند وحيد فقط في `guests/{guestUid}`.
  */
 public class LoginActivity extends BasicActivity {
-
-    private static final int REQ_GMS_RESOLUTION = 9001;
 
     private ActivityLoginBinding binding;
     private AuthViewModel viewModel;
@@ -81,7 +74,6 @@ public class LoginActivity extends BasicActivity {
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
 
     private boolean isGmsAvailable = false;
-    private int gmsStatusCode = ConnectionResult.SERVICE_MISSING;
 
     private final ActivityResultLauncher<Intent> googleSignInLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -150,25 +142,63 @@ public class LoginActivity extends BasicActivity {
         setupModeSwitcher();
         setupOwnerAuthListeners();
         setupEmployeeAuthListeners();
+
+        resumePendingNewUserVerificationIfNeeded();
+    }
+
+    /**
+     * إذا كان المستخدم الجديد قد خرج لتفعيل رابط البريد في Gmail ثم عاد إلى التطبيق،
+     * يستأنف الوسم `KEY_PENDING_NEW_USER` الفحص تلقائياً ويكمل مسار الموقع والتهيئة والجولة.
+     */
+    private void resumePendingNewUserVerificationIfNeeded() {
+        if (firebaseAuth == null) return;
+        if (!prefs.getBoolean(PrefsManager.KEY_PENDING_NEW_USER, false)) return;
+
+        FirebaseUser pendingUser = firebaseAuth.getCurrentUser();
+        if (pendingUser == null) return;
+
+        String pendingEmail = prefs.getString(PrefsManager.KEY_PENDING_NEW_USER_EMAIL,
+                pendingUser.getEmail() != null ? pendingUser.getEmail() : "");
+        String pendingName = prefs.getString(PrefsManager.KEY_PENDING_NEW_USER_NAME,
+                pendingUser.getDisplayName() != null ? pendingUser.getDisplayName() : "");
+        String pendingProvider = prefs.getString(PrefsManager.KEY_PENDING_NEW_USER_PROVIDER, "EMAIL");
+
+        if ("EMAIL".equals(pendingProvider)) {
+            setLoading(true, getString(R.string.login_syncing_cloud));
+            pendingUser.reload().addOnCompleteListener(task -> {
+                setLoading(false, null);
+                FirebaseUser refreshed = firebaseAuth.getCurrentUser();
+                if (refreshed != null && refreshed.isEmailVerified()) {
+                    setLoading(true, getString(R.string.login_syncing_cloud));
+                    syncRegisteredUserAndFinish(refreshed, pendingName, pendingEmail, "EMAIL", true);
+                } else if (refreshed != null) {
+                    showEmailVerificationSheet(pendingEmail, pendingName, true);
+                }
+            });
+        }
     }
 
     private void checkGoogleServices() {
-        gmsStatusCode = GmsHelper.getGmsStatusCode(this);
         isGmsAvailable = GmsHelper.isGmsAvailable(this);
-        boolean canShowGoogle = GmsHelper.canShowGoogleSignIn(this);
 
+        // إخفاء زر جوجل تماماً على الأجهزة الخالية من GMS والاكتفاء بالبريد والضيف
         binding.tvGmsBadge.setText(isGmsAvailable ? R.string.gms_cloud_ready_badge : R.string.gms_local_only_badge);
-        binding.btnGoogleSignIn.setVisibility(canShowGoogle ? View.VISIBLE : View.GONE);
+        binding.btnGoogleSignIn.setVisibility(isGmsAvailable ? View.VISIBLE : View.GONE);
 
-        if (canShowGoogle) {
-            int webClientIdRes = getResources().getIdentifier("default_web_client_id", "string", getPackageName());
-            if (webClientIdRes != 0) {
-                GoogleSignInOptions gso = new GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
-                        .requestIdToken(getString(webClientIdRes))
-                        .requestEmail()
-                        .requestProfile()
-                        .build();
-                googleSignInClient = GoogleSignIn.getClient(this, gso);
+        if (isGmsAvailable) {
+            try {
+                // استدعاء مباشر لـ R.string.default_web_client_id لمنع R8 shrinkResources من حذفه في Release
+                String webClientId = getString(R.string.default_web_client_id);
+                if (!webClientId.trim().isEmpty()) {
+                    GoogleSignInOptions gso = new GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
+                            .requestIdToken(webClientId)
+                            .requestEmail()
+                            .requestProfile()
+                            .build();
+                    googleSignInClient = GoogleSignIn.getClient(this, gso);
+                }
+            } catch (Throwable ignored) {
+                googleSignInClient = null;
             }
         }
     }
@@ -239,26 +269,7 @@ public class LoginActivity extends BasicActivity {
             Toast.makeText(this, getString(R.string.err_no_internet), Toast.LENGTH_LONG).show();
             return;
         }
-
-        gmsStatusCode = GmsHelper.getGmsStatusCode(this);
-        isGmsAvailable = (gmsStatusCode == ConnectionResult.SUCCESS);
-
-        if (!isGmsAvailable) {
-            if (GmsHelper.isUserResolvable(this)) {
-                Dialog errDialog = GoogleApiAvailability.getInstance()
-                        .getErrorDialog(this, gmsStatusCode, REQ_GMS_RESOLUTION);
-                if (errDialog != null) {
-                    errDialog.show();
-                } else {
-                    Toast.makeText(this, getString(R.string.err_gms_update_needed), Toast.LENGTH_LONG).show();
-                }
-            } else {
-                Toast.makeText(this, getString(R.string.err_google_not_configured), Toast.LENGTH_LONG).show();
-            }
-            return;
-        }
-
-        if (googleSignInClient == null || firebaseAuth == null) {
+        if (!GmsHelper.isGmsAvailable(this) || googleSignInClient == null || firebaseAuth == null) {
             Toast.makeText(this, getString(R.string.err_google_not_configured), Toast.LENGTH_LONG).show();
             return;
         }
@@ -316,6 +327,9 @@ public class LoginActivity extends BasicActivity {
                             ? fUser.getEmail()
                             : (account.getEmail() != null ? account.getEmail() : "google_owner");
 
+                    if (isAdditionalNew) {
+                        markPendingNewUser(name, email, "GOOGLE");
+                    }
                     syncRegisteredUserAndFinish(fUser, name, email, "GOOGLE", isAdditionalNew);
                 })
                 .addOnFailureListener(e -> {
@@ -325,7 +339,7 @@ public class LoginActivity extends BasicActivity {
     }
 
     // =========================================================================
-    // 2. البريد الإلكتروني (دخول + تسجيل + تفعيل تلقائي بالرابط كما في محفظتي)
+    // 2. البريد الإلكتروني (دخول + تسجيل + وسم حساب جديد + تفعيل تلقائي)
     // =========================================================================
     private void performEmailSignIn(String email, String pass) {
         if (!isNetworkAvailable()) {
@@ -346,17 +360,18 @@ public class LoginActivity extends BasicActivity {
                     }
                     String finalName = (fUser.getDisplayName() != null && !fUser.getDisplayName().isEmpty())
                             ? fUser.getDisplayName() : email.split("@")[0];
+                    boolean isPendingForThisEmail = prefs.getBoolean(PrefsManager.KEY_PENDING_NEW_USER, false)
+                            && email.equalsIgnoreCase(prefs.getString(PrefsManager.KEY_PENDING_NEW_USER_EMAIL, ""));
 
-                    // التحقق من تفعيل البريد الإلكتروني كما في تطبيق محفظتي
                     if (!fUser.isEmailVerified()) {
                         fUser.sendEmailVerification();
                         setLoading(false, null);
-                        showEmailVerificationSheet(email, finalName, false);
+                        showEmailVerificationSheet(email, finalName, isPendingForThisEmail);
                         return;
                     }
 
-                    boolean isAdditionalNew = authResult.getAdditionalUserInfo() != null
-                            && authResult.getAdditionalUserInfo().isNewUser();
+                    boolean isAdditionalNew = isPendingForThisEmail
+                            || (authResult.getAdditionalUserInfo() != null && authResult.getAdditionalUserInfo().isNewUser());
                     syncRegisteredUserAndFinish(fUser, finalName, email, "EMAIL", isAdditionalNew);
                 })
                 .addOnFailureListener(e -> {
@@ -383,6 +398,9 @@ public class LoginActivity extends BasicActivity {
                         return;
                     }
                     String finalName = !ownerName.isEmpty() ? ownerName : email.split("@")[0];
+                    // حفظ وسم الحساب الجديد فوراً ليبقى محفوظاً حتى لو خرج المستخدم لفتح Gmail وعاد
+                    markPendingNewUser(finalName, email, "EMAIL");
+
                     fUser.updateProfile(new UserProfileChangeRequest.Builder().setDisplayName(finalName).build());
                     fUser.sendEmailVerification()
                             .addOnCompleteListener(verifyTask -> {
@@ -396,7 +414,21 @@ public class LoginActivity extends BasicActivity {
                 });
     }
 
+    private void markPendingNewUser(@NonNull String name, @NonNull String email, @NonNull String provider) {
+        prefs.saveBoolean(PrefsManager.KEY_PENDING_NEW_USER, true);
+        prefs.saveString(PrefsManager.KEY_PENDING_NEW_USER_NAME, name);
+        prefs.saveString(PrefsManager.KEY_PENDING_NEW_USER_EMAIL, email);
+        prefs.saveString(PrefsManager.KEY_PENDING_NEW_USER_PROVIDER, provider);
+    }
+
+    private void clearPendingNewUser() {
+        prefs.saveBoolean(PrefsManager.KEY_PENDING_NEW_USER, false);
+    }
+
     private void showEmailVerificationSheet(@NonNull String email, @NonNull String ownerName, boolean isNewAccount) {
+        if (getSupportFragmentManager().findFragmentByTag("sheet_email_verification") != null) {
+            return;
+        }
         EmailVerificationBottomSheet sheet = EmailVerificationBottomSheet.newInstance(email);
         sheet.setVerificationListener(new EmailVerificationBottomSheet.VerificationListener() {
             @Override
@@ -407,6 +439,7 @@ public class LoginActivity extends BasicActivity {
 
             @Override
             public void onVerificationCancelled() {
+                clearPendingNewUser();
                 if (firebaseAuth != null) {
                     firebaseAuth.signOut();
                 }
@@ -431,12 +464,9 @@ public class LoginActivity extends BasicActivity {
                 authProvider,
                 hintIsNewUser,
                 (isNewAccount, syncedWithCloud) -> {
-                    boolean forceShowOnboarding = isNewAccount || !prefs.getBoolean(PrefsManager.KEY_ONBOARDING_DONE, false);
-                    if (!isNewAccount && syncedWithCloud) {
-                        prefs.saveBoolean(PrefsManager.KEY_ONBOARDING_DONE, true);
-                        forceShowOnboarding = false;
-                    }
-                    completeOwnerLocalSession(fullName, email, authProvider, forceShowOnboarding);
+                    // المستخدم الجديد -> تحديد الموقع + معالج التهيئة + الجولة التعريفية
+                    // المستخدم القديم -> استيراد بياناته من Firestore والدخول مباشرة للرئيسية
+                    completeOwnerLocalSession(fullName, email, authProvider, isNewAccount);
                 }
         );
     }
@@ -463,7 +493,7 @@ public class LoginActivity extends BasicActivity {
     }
 
     // =========================================================================
-    // 3. المتابعة كضيف (Offline-First + مستند وحيد في guests/{deviceId} فقط)
+    // 3. المتابعة كضيف (معرّف فريد محلي guestUid + مستند وحيد في guests/{guestUid})
     // =========================================================================
     private void loginAsGuest() {
         setLoading(true, null);
@@ -501,6 +531,7 @@ public class LoginActivity extends BasicActivity {
                 }
                 prefs.saveString(PrefsManager.KEY_AUTH_TYPE, "EMPLOYEE");
                 prefs.saveBoolean(PrefsManager.KEY_ONBOARDING_DONE, true);
+                prefs.saveBoolean(PrefsManager.KEY_TOUR_DONE, true);
                 SessionManager.getInstance(this).loginUser(user);
                 goToMain();
             } else {
@@ -510,7 +541,7 @@ public class LoginActivity extends BasicActivity {
     }
 
     // =========================================================================
-    // إنشاء / ربط جلسة المالك المحلية ثم إطلاق شيت عملة البلد ومعالج التهيئة
+    // إنشاء / ربط جلسة المالك المحلية ثم توجيه الجديد للتهيئة والقديم للرئيسية مباشرة
     // =========================================================================
     private void completeOwnerLocalSession(String fullName, String emailOrUsername, String authType, boolean showSetupWizard) {
         executor.execute(() -> {

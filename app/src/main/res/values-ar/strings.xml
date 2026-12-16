@@ -1036,4 +1036,8 @@
     <string name="msg_verification_resent">تم إعادة إرسال رابط التفعيل إلى بريدك الإلكتروني.</string>
     <string name="msg_email_not_verified_yet">لم يتم تفعيل البريد بعد. يرجى مراجعة البريد الوارد أو الرسائل غير المرغوب فيها.</string>
     <string name="msg_email_verified_success">تم تفعيل البريد الإلكتروني بنجاح!</string>
+
+    <!-- Phase A.13: Cloud Company Default Branch & Warehouse -->
+    <string name="main_branch_default_name">الفرع الرئيسي</string>
+    <string name="main_warehouse_default_name">المخزن الرئيسي</string>
 </resources>

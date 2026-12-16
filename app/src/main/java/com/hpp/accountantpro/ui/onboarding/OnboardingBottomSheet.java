@@ -363,13 +363,25 @@ public class OnboardingBottomSheet extends ExpressiveBottomSheetDialogFragment {
         prefs.saveString(PrefsManager.KEY_BUSINESS_TEMPLATE, selectedTemplate);
         prefs.saveInt(PrefsManager.KEY_EXPERIENCE_MODE, selectedMode);
         prefs.saveBoolean(PrefsManager.KEY_ONBOARDING_DONE, true);
+        prefs.saveBoolean(PrefsManager.KEY_PENDING_NEW_USER, false);
 
+        final String finalShopName = shopName;
+        final String finalPhone = phone;
         final boolean modeChanged = (selectedMode != initialMode);
         final CountryCurrencyResolver.CurrencySpec finalSpec =
                 new CountryCurrencyResolver.CurrencySpec(curName, curName, curCode, curCode, curSym, false);
 
         Executors.newSingleThreadExecutor().execute(() -> {
             CountryCurrencyResolver.applyBaseCurrencySync(appCtx, finalSpec);
+            // رفع بيانات المنشأة والفرع والمخزن والعملات ومنارة المزامنة في WriteBatch واحد للحسابات المسجلة فقط (لا يُستدعى للضيف)
+            com.hpp.accountantpro.data.cloud.CloudAuthRepository.uploadOnboardingCompanySetupBatch(
+                    appCtx,
+                    finalShopName,
+                    finalPhone,
+                    selectedTemplate,
+                    selectedMode,
+                    finalSpec
+            );
             if (loadDemo) {
                 DemoDataSeeder.seedDemoDataSync(appCtx);
             }
