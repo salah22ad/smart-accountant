@@ -180,15 +180,38 @@
             </com.google.android.material.textfield.TextInputLayout>
         </LinearLayout>
 
-        <!-- السطر 4: وحدة الشراء الافتراضية -->
-        <CheckBox
-            android:id="@+id/cbUnitRowDefaultPurchase"
+        <!-- السطر 4: وحدة الشراء الافتراضية + توليد باركود للوحدة -->
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:text="@string/label_default_purchase_unit"
-            android:textColor="@color/primary_text_color"
-            android:textSize="12.5sp" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <CheckBox
+                android:id="@+id/cbUnitRowDefaultPurchase"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/label_default_purchase_unit"
+                android:textColor="@color/primary_text_color"
+                android:textSize="12.5sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnGenerateUnitBarcode"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minWidth="0dp"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="0dp"
+                android:text="@string/btn_generate_unit_barcode"
+                android:textColor="@color/primary_color"
+                android:textSize="11.5sp"
+                android:textStyle="bold" />
+        </LinearLayout>
 
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

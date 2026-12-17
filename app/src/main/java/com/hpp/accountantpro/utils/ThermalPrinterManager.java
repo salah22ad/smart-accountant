@@ -6,6 +6,8 @@ import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothSocket;
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.graphics.Color;
 import android.os.Build;
 
 import androidx.core.content.ContextCompat;
@@ -231,6 +233,77 @@ public class ThermalPrinterManager {
                 if (callback != null) callback.onError(context.getString(R.string.err_printer_connection_failed, e.getMessage()));
             }
         }).start();
+    }
+
+    /**
+     * طباعة قائمة ملصقات باركود كصور نقطية عالية الوضوح عبر أمر ESC/POS (GS v 0)
+     * لضمان طباعة اسم الشركة العربي ورمز الريال ﷼ والباركود بوضوح تام على الطابعات الحرارية.
+     */
+    public void printBitmapLabels(List<Bitmap> labelBitmaps, PrintCallback callback) {
+        if (labelBitmaps == null || labelBitmaps.isEmpty()) {
+            if (callback != null) callback.onError(context.getString(R.string.err_barcode_queue_empty));
+            return;
+        }
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        try {
+            out.write(new byte[]{0x1B, 0x40}); // ESC @
+            out.write(new byte[]{0x1B, 0x61, 0x01}); // Center
+            for (Bitmap bmp : labelBitmaps) {
+                if (bmp == null) continue;
+                out.write(encodeBitmapEscPosRaster(bmp));
+                out.write(new byte[]{0x1B, 0x64, 0x03}); // Feed 3 lines between labels
+            }
+            out.write(new byte[]{0x1D, 0x56, 0x42, 0x00}); // Partial cut
+        } catch (IOException ignored) {}
+
+        byte[] payload = out.toByteArray();
+        int printerType = prefs.getInt(PrefsManager.KEY_PRINTER_TYPE, 0);
+        if (printerType == 1) {
+            String ip = prefs.getString(PrefsManager.KEY_LOCAL_SERVER_IP, "").trim();
+            if (ip.isEmpty()) {
+                if (callback != null) callback.onError(context.getString(R.string.err_printer_connection_failed, "IP"));
+                return;
+            }
+            sendTcpAsync(ip, 9100, payload, callback);
+        } else {
+            sendBluetoothAsync(payload, callback);
+        }
+    }
+
+    private byte[] encodeBitmapEscPosRaster(Bitmap src) {
+        int width = src.getWidth();
+        int height = src.getHeight();
+        int widthBytes = (width + 7) / 8;
+        ByteArrayOutputStream baos = new ByteArrayOutputStream(8 + widthBytes * height);
+        // GS v 0 m xL xH yL yH
+        baos.write(0x1D);
+        baos.write(0x76);
+        baos.write(0x30);
+        baos.write(0x00);
+        baos.write(widthBytes & 0xFF);
+        baos.write((widthBytes >> 8) & 0xFF);
+        baos.write(height & 0xFF);
+        baos.write((height >> 8) & 0xFF);
+
+        int[] rowPixels = new int[width];
+        for (int y = 0; y < height; y++) {
+            src.getPixels(rowPixels, 0, width, 0, y, width, 1);
+            for (int xb = 0; xb < widthBytes; xb++) {
+                int b = 0;
+                for (int bit = 0; bit < 8; bit++) {
+                    int x = xb * 8 + bit;
+                    if (x < width) {
+                        int c = rowPixels[x];
+                        int lum = (Color.red(c) * 30 + Color.green(c) * 59 + Color.blue(c) * 11) / 100;
+                        if (lum < 160) {
+                            b |= (1 << (7 - bit));
+                        }
+                    }
+                }
+                baos.write(b);
+            }
+        }
+        return baos.toByteArray();
     }
 
     private String formatQty(double q) {

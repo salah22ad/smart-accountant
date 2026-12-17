@@ -556,6 +556,38 @@ public class UnitConversionVerificationTest {
         assertTrue(mvmSrc.contains("R.string.total_sales"));
     }
 
+    @Test
+    public void phaseF6BarcodeStudio_ean13CheckDigitGenerationAndStudioWiring() throws Exception {
+        // 1. Standard GS1 EAN-13 check digit verification
+        assertEquals(8, com.hpp.accountantpro.utils.BarcodeGenerator.computeEan13CheckDigit("629104150021"));
+        assertTrue(com.hpp.accountantpro.utils.BarcodeGenerator.isValidEan13("6291041500218"));
+        assertFalse(com.hpp.accountantpro.utils.BarcodeGenerator.isValidEan13("6291041500219"));
+
+        // 2. Auto-generated internal EAN-13 starts with 20, length 13, valid check digit
+        String gen1 = com.hpp.accountantpro.utils.BarcodeGenerator.generateInternalEan13();
+        String gen2 = com.hpp.accountantpro.utils.BarcodeGenerator.generateInternalEan13();
+        assertEquals(13, gen1.length());
+        assertTrue(gen1.startsWith("20"));
+        assertTrue(com.hpp.accountantpro.utils.BarcodeGenerator.isValidEan13(gen1));
+        assertTrue(com.hpp.accountantpro.utils.BarcodeGenerator.isValidEan13(gen2));
+
+        // 3. Architecture & Manifest wiring checks
+        File javaRoot = resolveDir("src/main/java/com/hpp/accountantpro", "app/src/main/java/com/hpp/accountantpro");
+        File resRoot = resolveDir("src/main/res", "app/src/main/res");
+        assertTrue(new File(javaRoot, "utils/BarcodeGenerator.java").exists());
+        assertTrue(new File(javaRoot, "utils/BarcodeLabelManager.java").exists());
+        assertTrue(new File(javaRoot, "ui/inventory/BarcodePrintActivity.java").exists());
+
+        String manifest = new String(Files.readAllBytes(new File(resRoot.getParentFile(), "AndroidManifest.xml").toPath()));
+        assertTrue(manifest.contains(".ui.inventory.BarcodePrintActivity"));
+
+        String addSrc = new String(Files.readAllBytes(new File(javaRoot, "ui/inventory/AddProductActivity.java").toPath()));
+        assertTrue(addSrc.contains("generateUniqueBarcodeForField("));
+
+        String thmSrc = new String(Files.readAllBytes(new File(javaRoot, "utils/ThermalPrinterManager.java").toPath()));
+        assertTrue(thmSrc.contains("printBitmapLabels("));
+    }
+
     private File resolveDir(String directPath, String modulePath) throws Exception {
         File direct = new File(directPath);
         if (direct.exists()) return direct.getCanonicalFile();

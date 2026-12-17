@@ -242,6 +242,7 @@ public class MainActivity extends BasicActivity {
             NavMenuItem inventory = new NavMenuItem(getString(R.string.menu_items_warehouses), R.drawable.ic_inventory, R.color.icon_inventory, R.color.pastel_teal_bg);
             inventory.children.add(new NavMenuItem(getString(R.string.manage_items), "ACT_PRODUCT_LIST"));
             inventory.children.add(new NavMenuItem(getString(R.string.add_item), "ACT_ADD_PRODUCT"));
+            inventory.children.add(new NavMenuItem(getString(R.string.menu_barcode_studio), "ACT_BARCODE_STUDIO"));
             if (currentUser.canEditStock || currentUser.isSuperAdmin) {
                 inventory.children.add(new NavMenuItem(getString(R.string.menu_stock_audit), "ACT_STOCK_AUDIT"));
             }
@@ -336,6 +337,9 @@ public class MainActivity extends BasicActivity {
                 break;
             case "ACT_PRODUCT_LIST":
                 intent = new Intent(this, ProductListActivity.class);
+                break;
+            case "ACT_BARCODE_STUDIO":
+                intent = new Intent(this, com.hpp.accountantpro.ui.inventory.BarcodePrintActivity.class);
                 break;
             case "ACT_STOCK_AUDIT":
                 openStockAuditSheet(false);

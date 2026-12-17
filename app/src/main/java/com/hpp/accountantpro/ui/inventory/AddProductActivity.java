@@ -271,6 +271,15 @@ public class AddProductActivity extends BasicActivity {
 
     private void setupListeners() {
         binding.tilBarcode.setEndIconOnClickListener(v -> startScan(binding.etBarcode));
+        binding.btnGenerateBarcode.setOnClickListener(v -> generateUniqueBarcodeForField(binding.etBarcode));
+        binding.btnPrintProductBarcode.setVisibility(isEditMode ? View.VISIBLE : View.GONE);
+        binding.btnPrintProductBarcode.setOnClickListener(v -> {
+            if (currentProduct != null && currentProduct.id != null) {
+                android.content.Intent intent = new android.content.Intent(this, BarcodePrintActivity.class);
+                intent.putExtra(BarcodePrintActivity.EXTRA_PRODUCT_ID, currentProduct.id);
+                startActivity(intent);
+            }
+        });
         binding.btnAddImage.setOnClickListener(v -> showImageSourceDialog());
         binding.etExpiryDate.setOnClickListener(v -> showDatePicker());
         binding.btnSave.setOnClickListener(v -> saveProduct());
@@ -406,6 +415,10 @@ public class AddProductActivity extends BasicActivity {
         }
 
         row.tilBarcode.setEndIconOnClickListener(v -> startScan(row.etBarcode));
+        View btnGenUnitBc = rowView.findViewById(R.id.btnGenerateUnitBarcode);
+        if (btnGenUnitBc != null) {
+            btnGenUnitBc.setOnClickListener(v -> generateUniqueBarcodeForField(row.etBarcode));
+        }
 
         row.btnRemove.setOnClickListener(v -> {
             binding.containerPackagingUnits.removeView(row.rootView);
@@ -786,6 +799,34 @@ public class AddProductActivity extends BasicActivity {
         } catch (Exception e) {
             Toast.makeText(this, getString(R.string.err_open_camera, e.getMessage()), Toast.LENGTH_SHORT).show();
         }
+    }
+
+    private void generateUniqueBarcodeForField(TextInputEditText targetField) {
+        if (targetField == null) return;
+        java.util.concurrent.Executors.newSingleThreadExecutor().execute(() -> {
+            AppDatabase db = AppDatabase.getDatabase(getApplicationContext());
+            java.util.HashSet<String> inForm = new java.util.HashSet<>();
+            String mainBc = binding.etBarcode.getText() != null ? binding.etBarcode.getText().toString().trim() : "";
+            if (!mainBc.isEmpty()) inForm.add(mainBc);
+            for (PackagingUnitRow r : unitRows) {
+                String ubc = r.etBarcode.getText() != null ? r.etBarcode.getText().toString().trim() : "";
+                if (!ubc.isEmpty()) inForm.add(ubc);
+            }
+            String generated = com.hpp.accountantpro.utils.BarcodeGenerator.generateInternalEan13();
+            for (int attempt = 0; attempt < 25; attempt++) {
+                boolean dupLocal = inForm.contains(generated);
+                boolean dupDb = db.productDao().checkBarcodeExists(generated) > 0
+                        || db.productUnitDao().countBarcodeAnywhereSync(generated) > 0;
+                if (!dupLocal && !dupDb) break;
+                generated = com.hpp.accountantpro.utils.BarcodeGenerator.generateInternalEan13();
+            }
+            final String finalCode = generated;
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                targetField.setText(finalCode);
+                Toast.makeText(this, R.string.msg_barcode_generated, Toast.LENGTH_SHORT).show();
+            });
+        });
     }
 
     private void startScan(TextInputEditText targetField) {

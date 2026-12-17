@@ -39,6 +39,10 @@ public class ProductListActivity extends BasicActivity {
                 startActivity(new Intent(this, AddProductActivity.class))
         );
 
+        binding.btnOpenBarcodeStudio.setOnClickListener(v ->
+                startActivity(new Intent(this, BarcodePrintActivity.class))
+        );
+
         binding.btnOpenStockAudit.setOnClickListener(v -> {
             StockAuditBottomSheet sheet = StockAuditBottomSheet.newInstance(false);
             sheet.setOnStockAuditCompletedListener(() -> {
