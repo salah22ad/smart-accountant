@@ -426,6 +426,31 @@ public class UnitConversionVerificationTest {
         assertTrue(dbSrc.contains("MIGRATION_5_6"));
     }
 
+    @Test
+    public void phaseF2RealtimeSync_nonCancellingQueueBeaconLifecycleAndStockFallback() throws Exception {
+        File javaRoot = resolveDir("src/main/java/com/hpp/accountantpro", "app/src/main/java/com/hpp/accountantpro");
+
+        String smSrc = new String(Files.readAllBytes(new File(javaRoot, "sync/SyncManager.java").toPath()));
+        assertTrue(smSrc.contains("ExistingWorkPolicy.KEEP"));
+        assertTrue(smSrc.contains("ExistingWorkPolicy.APPEND_OR_REPLACE"));
+        assertTrue(smSrc.contains("triggerSyncAfterRemoteBeacon("));
+
+        assertTrue(new File(javaRoot, "sync/AppSyncLifecycleManager.java").exists());
+        String basicSrc = new String(Files.readAllBytes(new File(javaRoot, "ui/base/BasicActivity.java").toPath()));
+        assertTrue(basicSrc.contains("AppSyncLifecycleManager.onActivityStarted(this)"));
+        assertTrue(basicSrc.contains("AppSyncLifecycleManager.onActivityStopped()"));
+
+        String cseSrc = new String(Files.readAllBytes(new File(javaRoot, "sync/CloudSyncEngine.java").toPath()));
+        assertTrue(cseSrc.contains("fetchCollectionSafe("));
+        assertTrue(cseSrc.contains("commitBatchedWritesSafe("));
+        assertTrue(cseSrc.contains("stockBalances"));
+        assertTrue(cseSrc.contains("PENDING_RESYNC"));
+
+        String repoSrc = new String(Files.readAllBytes(new File(javaRoot, "data/AppRepository.java").toPath()));
+        assertTrue(repoSrc.contains("partner.isSynced = false;"));
+        assertTrue(repoSrc.contains("partnerDao.insert(partner);\n            com.hpp.accountantpro.sync.SyncManager.triggerSync(app);"));
+    }
+
     private File resolveDir(String directPath, String modulePath) throws Exception {
         File direct = new File(directPath);
         if (direct.exists()) return direct.getCanonicalFile();

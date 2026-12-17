@@ -5,6 +5,7 @@ import androidx.room.Insert;
 import androidx.room.OnConflictStrategy;
 import androidx.room.Query;
 import com.hpp.accountantpro.data.entities.StockBalance;
+import java.util.List;
 
 @Dao
 public interface StockDao {
@@ -39,4 +40,7 @@ public interface StockDao {
 
     @Query("DELETE FROM stock_balances")
     void deleteAllSync();
+
+    @Query("SELECT * FROM stock_balances WHERE product_id = :productId")
+    List<StockBalance> getBalancesForProductSync(String productId);
 }

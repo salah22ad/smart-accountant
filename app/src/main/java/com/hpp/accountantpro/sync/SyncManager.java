@@ -12,12 +12,13 @@ import androidx.work.PeriodicWorkRequest;
 import androidx.work.WorkManager;
 
 import com.hpp.accountantpro.utils.PrefsManager;
-import com.hpp.accountantpro.utils.SessionManager;
 
 import java.util.concurrent.TimeUnit;
 
 /**
- * مدير جدولة المزامنة السحابية الموحد (Debounced + Immediate + Periodic).
+ * مدير جدولة المزامنة السحابية الموحّد (المرحلة F.2):
+ * - لا يُلغي أبداً مهمة استعادة أو سحب قيد التنفيذ (KEEP للاستعادة، APPEND_OR_REPLACE للدفعات اللاحقة).
+ * - يضمن رفع التعديلات فوراً وتحديث الأجهزة الأخرى عبر منارة المزامنة.
  */
 public class SyncManager {
 
@@ -38,24 +39,34 @@ public class SyncManager {
     }
 
     /**
-     * يُستدعى بعد أي عملية محلية (فاتورة/صنف/سند/قيد): ينتظر ثانية واحدة لتجميع المعاملات ثم يزامن.
+     * يُستدعى بعد أي عملية كتابة محلية (عميل/صنف/فاتورة/سند/حساب):
+     * يلحق دفعة مزامنة سريعة بعد أي مهمة جارية دون إلغائها.
      */
     public static void triggerSync(@NonNull Context context) {
         if (!canRunCloudSync(context)) return;
-        scheduleCloudSync(context.getApplicationContext(), 1L, ExistingWorkPolicy.REPLACE);
+        CloudSyncEngine.requestFollowUpIfRunning();
+        scheduleCloudSync(context.getApplicationContext(), 1L, ExistingWorkPolicy.APPEND_OR_REPLACE);
     }
 
     /**
-     * مزامنة فورية بدون تأخير (عند فتح التطبيق أو تسجيل الدخول أو إشعار منارة المزامنة).
+     * يُستدعى عند فتح الشاشة أو تسجيل الدخول:
+     * يستخدم KEEP حتى لا يُلغي الاستعادة الكاملة الجارية عند الانتقال من LoginActivity إلى MainActivity.
      */
     public static void triggerSyncNow(@NonNull Context context) {
         if (!canRunCloudSync(context)) return;
-        scheduleCloudSync(context.getApplicationContext(), 0L, ExistingWorkPolicy.REPLACE);
+        scheduleCloudSync(context.getApplicationContext(), 0L, ExistingWorkPolicy.KEEP);
     }
 
     /**
-     * مزامنة دورية احتياطية كل 15 دقيقة عند توفر الاتصال بالإنترنت.
+     * يُستدعى لحظياً فور تغيّر sync_beacons/master من جهاز آخر:
+     * يضمن سحباً فورياً حتى لو كانت هناك دورة مزامنة قيد الانتهاء.
      */
+    public static void triggerSyncAfterRemoteBeacon(@NonNull Context context) {
+        if (!canRunCloudSync(context)) return;
+        CloudSyncEngine.requestFollowUpIfRunning();
+        scheduleCloudSync(context.getApplicationContext(), 0L, ExistingWorkPolicy.APPEND_OR_REPLACE);
+    }
+
     public static void schedulePeriodicSync(@NonNull Context context) {
         if (!canRunCloudSync(context)) return;
         try {

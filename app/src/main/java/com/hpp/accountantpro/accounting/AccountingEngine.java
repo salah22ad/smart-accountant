@@ -1393,9 +1393,8 @@ public class AccountingEngine {
      */
     public void recalculateDerivedBalancesSync() {
         db.runInTransaction(() -> {
-            // 1. إعادة بناء أرصدة المخزون من كارت الصنف (stock_movements)
+            // 1. إعادة بناء أرصدة المخزون من كارت الصنف (stock_movements) مع الحفاظ على أي رصيد احتياطي للأصناف بدون حركات
             if (stockMovementDao.countActiveMovementsSync() > 0) {
-                stockDao.deleteAllSync();
                 List<StockMovementDao.StockAggregateRow> stockRows = stockMovementDao.getStockAggregatesSync();
                 if (stockRows != null) {
                     for (StockMovementDao.StockAggregateRow row : stockRows) {

@@ -418,4 +418,16 @@ public abstract class BasicActivity extends AppCompatActivity {
                     com.hpp.accountantpro.utils.ScreenHelpHelper.showHelpForScreen(this, getHelpScreenKey(), screenTitle));
         }
     }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        com.hpp.accountantpro.sync.AppSyncLifecycleManager.onActivityStarted(this);
+    }
+
+    @Override
+    protected void onStop() {
+        com.hpp.accountantpro.sync.AppSyncLifecycleManager.onActivityStopped();
+        super.onStop();
+    }
 }

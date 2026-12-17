@@ -25,6 +25,7 @@ public class CloudBeaconWatcher {
         stop();
         Context appCtx = context.getApplicationContext();
         PrefsManager prefs = PrefsManager.getInstance(appCtx);
+        if (!com.hpp.accountantpro.utils.SessionManager.getInstance(appCtx).isLoggedIn()) return;
         String authType = prefs.getString(PrefsManager.KEY_AUTH_TYPE, "GUEST");
         String companyId = prefs.getString(PrefsManager.KEY_ACTIVE_COMPANY_ID, "");
         if ("GUEST".equals(authType) || companyId.trim().isEmpty()) return;
@@ -57,7 +58,7 @@ public class CloudBeaconWatcher {
         prefs.saveString(PrefsManager.KEY_LAST_BEACON_SIG, sig);
 
         if (lastDevice == null || !lastDevice.equals(currentDeviceId)) {
-            SyncManager.triggerSyncNow(appCtx);
+            SyncManager.triggerSyncAfterRemoteBeacon(appCtx);
         }
     }
 

@@ -55,7 +55,14 @@ public final class CloudSyncEngine {
     private static final long CURSOR_OVERLAP_MS = 5000L;
 
     private static final AtomicBoolean IS_RUNNING = new AtomicBoolean(false);
+    private static final AtomicBoolean PENDING_RESYNC = new AtomicBoolean(false);
     private static final Set<Runnable> SYNC_LISTENERS = new CopyOnWriteArraySet<>();
+
+    public static void requestFollowUpIfRunning() {
+        if (IS_RUNNING.get()) {
+            PENDING_RESYNC.set(true);
+        }
+    }
 
     private CloudSyncEngine() {}
 
@@ -86,6 +93,7 @@ public final class CloudSyncEngine {
             return true;
         }
         if (!IS_RUNNING.compareAndSet(false, true)) {
+            PENDING_RESYNC.set(true);
             return true;
         }
 
@@ -96,22 +104,26 @@ public final class CloudSyncEngine {
             String branchId = DeviceInfoHelper.getOrCreateDefaultBranchId(appCtx);
             String actorId = resolveActorId(prefs);
             boolean isSignedInOwner = FirebaseAuth.getInstance().getCurrentUser() != null;
-
             DocumentReference compRef = fs.collection(COL_COMPANIES).document(companyId);
 
-            // 1. رفع البيانات المحلية الجديدة (Push Outbox)
-            int pushedCount = pushAllUnsyncedSync(appCtx, fs, compRef, roomDb, deviceId, branchId, actorId, isSignedInOwner);
+            int passes = 0;
+            boolean anyError = false;
+            do {
+                PENDING_RESYNC.set(false);
+                passes++;
+                int pushedCount = pushAllUnsyncedSync(appCtx, fs, compRef, roomDb, deviceId, branchId, actorId, isSignedInOwner);
+                PullOutcome outcome = pullFromCloudSync(appCtx, prefs, compRef, roomDb);
+                if (outcome.hadPartialError) {
+                    anyError = true;
+                }
+                prefs.saveLong(PrefsManager.KEY_LAST_SYNC_TIME, System.currentTimeMillis());
+                Log.d(TAG, "Sync pass #" + passes + " done: pushed=" + pushedCount + ", pulled=" + outcome.pulledCount + ", partialErr=" + outcome.hadPartialError);
+                if (outcome.pulledCount > 0) {
+                    notifySyncListeners();
+                }
+            } while (PENDING_RESYNC.get() && passes < 3);
 
-            // 2. سحب التحديثات السحابية أو الاستعادة الكاملة (Pull Delta / Full Restore)
-            int pulledCount = pullFromCloudSync(appCtx, prefs, compRef, roomDb);
-
-            prefs.saveLong(PrefsManager.KEY_LAST_SYNC_TIME, System.currentTimeMillis());
-            Log.d(TAG, "Sync finished cleanly: pushed=" + pushedCount + ", pulled=" + pulledCount);
-
-            if (pulledCount > 0) {
-                notifySyncListeners();
-            }
-            return true;
+            return !anyError;
         } catch (Throwable t) {
             Log.w(TAG, "CloudSyncEngine run failed: " + t.getMessage());
             return false;
@@ -165,8 +177,9 @@ public final class CloudSyncEngine {
                 m.put("isBaseCurrency", c.isBaseCurrency);
                 writes.add(new PendingWrite(compRef.collection("currencies").document(c.id), m, true));
             }
-            commitBatchedWrites(fs, writes);
-            for (Currency c : unsyncedCurs) roomDb.currencyDao().markSyncedSync(c.id);
+            if (commitBatchedWritesSafe(fs, writes, "currencies")) {
+                for (Currency c : unsyncedCurs) roomDb.currencyDao().markSyncedSync(c.id);
+            }
             totalPushed += unsyncedCurs.size();
             touchedMaster = true;
         }
@@ -190,8 +203,9 @@ public final class CloudSyncEngine {
                 m.put("isSystem", a.isSystem);
                 writes.add(new PendingWrite(compRef.collection("accounts").document(a.id), m, true));
             }
-            commitBatchedWrites(fs, writes);
-            for (Account a : unsyncedAccs) roomDb.accountDao().markSyncedSync(a.id);
+            if (commitBatchedWritesSafe(fs, writes, "accounts")) {
+                for (Account a : unsyncedAccs) roomDb.accountDao().markSyncedSync(a.id);
+            }
             totalPushed += unsyncedAccs.size();
             touchedMaster = true;
         }
@@ -208,8 +222,9 @@ public final class CloudSyncEngine {
                     m.put("location", safeStr(s.location));
                     writes.add(new PendingWrite(compRef.collection("warehouses").document(s.id), m, true));
                 }
-                commitBatchedWrites(fs, writes);
-                for (Store s : unsyncedStores) roomDb.storeDao().markSyncedSync(s.id);
+                if (commitBatchedWritesSafe(fs, writes, "warehouses")) {
+                    for (Store s : unsyncedStores) roomDb.storeDao().markSyncedSync(s.id);
+                }
                 totalPushed += unsyncedStores.size();
                 touchedMaster = true;
             }
@@ -230,8 +245,9 @@ public final class CloudSyncEngine {
                 m.put("accountCode", acc != null ? safeStr(acc.code) : AccountConstants.CODE_CASH_BOXES);
                 writes.add(new PendingWrite(compRef.collection("boxes").document(b.id), m, true));
             }
-            commitBatchedWrites(fs, writes);
-            for (Box b : unsyncedBoxes) roomDb.boxDao().markSyncedSync(b.id);
+            if (commitBatchedWritesSafe(fs, writes, "boxes")) {
+                for (Box b : unsyncedBoxes) roomDb.boxDao().markSyncedSync(b.id);
+            }
             totalPushed += unsyncedBoxes.size();
             touchedMaster = true;
         }
@@ -257,8 +273,9 @@ public final class CloudSyncEngine {
                 m.put("accountCode", acc != null ? safeStr(acc.code) : "");
                 writes.add(new PendingWrite(compRef.collection("contacts").document(p.id), m, true));
             }
-            commitBatchedWrites(fs, writes);
-            for (Partner p : unsyncedPartners) roomDb.partnerDao().markSyncedSync(p.id);
+            if (commitBatchedWritesSafe(fs, writes, "contacts")) {
+                for (Partner p : unsyncedPartners) roomDb.partnerDao().markSyncedSync(p.id);
+            }
             totalPushed += unsyncedPartners.size();
             touchedMaster = true;
         }
@@ -305,6 +322,18 @@ public final class CloudSyncEngine {
                     }
                 }
                 m.put("units", unitMaps);
+                List<StockBalance> prodBalances = roomDb.stockDao().getBalancesForProductSync(p.id);
+                List<Map<String, Object>> stockMaps = new ArrayList<>();
+                if (prodBalances != null) {
+                    for (StockBalance sb : prodBalances) {
+                        Map<String, Object> sm = new HashMap<>();
+                        sm.put("storeId", sb.storeId);
+                        sm.put("quantity", sb.quantity);
+                        sm.put("lastUpdated", sb.lastUpdated);
+                        stockMaps.add(sm);
+                    }
+                }
+                m.put("stockBalances", stockMaps);
                 writes.add(new PendingWrite(compRef.collection("products").document(p.id), m, true));
 
                 if (p.imagePath != null && !p.imagePath.trim().isEmpty()
@@ -312,8 +341,9 @@ public final class CloudSyncEngine {
                     ImageMediaManager.uploadMediaAsync(appCtx, p.imageMediaId, "PRODUCT", p.imagePath, p.imageHash);
                 }
             }
-            commitBatchedWrites(fs, writes);
-            for (Product p : unsyncedProds) roomDb.productDao().markSyncedSync(p.id);
+            if (commitBatchedWritesSafe(fs, writes, "products")) {
+                for (Product p : unsyncedProds) roomDb.productDao().markSyncedSync(p.id);
+            }
             totalPushed += unsyncedProds.size();
             touchedMaster = true;
         }
@@ -382,8 +412,9 @@ public final class CloudSyncEngine {
                 m.put("items", itemMaps);
                 writes.add(new PendingWrite(compRef.collection(col).document(h.id), m, true));
             }
-            commitBatchedWrites(fs, writes);
-            for (InvoiceHeader h : unsyncedInvs) roomDb.invoiceDao().markHeaderSyncedSync(h.id);
+            if (commitBatchedWritesSafe(fs, writes, "invoices")) {
+                for (InvoiceHeader h : unsyncedInvs) roomDb.invoiceDao().markHeaderSyncedSync(h.id);
+            }
             totalPushed += unsyncedInvs.size();
         }
 
@@ -411,8 +442,9 @@ public final class CloudSyncEngine {
                 m.put("exchangeRate", v.exchangeRate);
                 writes.add(new PendingWrite(compRef.collection("vouchers").document(v.id), m, true));
             }
-            commitBatchedWrites(fs, writes);
-            for (Voucher v : unsyncedVouchers) roomDb.voucherDao().markSyncedSync(v.id);
+            if (commitBatchedWritesSafe(fs, writes, "vouchers")) {
+                for (Voucher v : unsyncedVouchers) roomDb.voucherDao().markSyncedSync(v.id);
+            }
             totalPushed += unsyncedVouchers.size();
             touchedJournal = true;
         }
@@ -438,8 +470,9 @@ public final class CloudSyncEngine {
                 m.put("userId", sm.userId);
                 writes.add(new PendingWrite(compRef.collection("stock_movements").document(sm.id), m, false));
             }
-            commitAppendOnlyWrites(fs, writes);
-            for (StockMovement sm : unsyncedMoves) roomDb.stockMovementDao().markSyncedSync(sm.id);
+            if (commitAppendOnlyWritesSafe(fs, writes, "stock_movements")) {
+                for (StockMovement sm : unsyncedMoves) roomDb.stockMovementDao().markSyncedSync(sm.id);
+            }
             totalPushed += unsyncedMoves.size();
             touchedStock = true;
         }
@@ -486,8 +519,9 @@ public final class CloudSyncEngine {
                 m.put("lines", lineMaps);
                 writes.add(new PendingWrite(compRef.collection("journal_entries").document(je.id), m, false));
             }
-            commitAppendOnlyWrites(fs, writes);
-            for (JournalEntry je : unsyncedJes) roomDb.journalDao().markEntrySyncedSync(je.id);
+            if (commitAppendOnlyWritesSafe(fs, writes, "journal_entries")) {
+                for (JournalEntry je : unsyncedJes) roomDb.journalDao().markEntrySyncedSync(je.id);
+            }
             totalPushed += unsyncedJes.size();
             touchedJournal = true;
         }
@@ -514,22 +548,50 @@ public final class CloudSyncEngine {
     // المرحلة 2: سحب البيانات من السحابة وإعادة توازن دفتر الأستاذ (Pull)
     // =========================================================================
 
-    private static int pullFromCloudSync(Context appCtx,
-                                         PrefsManager prefs,
-                                         DocumentReference compRef,
-                                         AppDatabase roomDb) throws Exception {
+    private static class PullOutcome {
+        final int pulledCount;
+        final boolean hadPartialError;
+        PullOutcome(int pulledCount, boolean hadPartialError) {
+            this.pulledCount = pulledCount;
+            this.hadPartialError = hadPartialError;
+        }
+    }
+
+    private static List<DocumentSnapshot> fetchCollectionSafe(CollectionReference col,
+                                                              long querySinceMs,
+                                                              long[] maxServerMs,
+                                                              boolean[] hadErrorFlag,
+                                                              String label) {
+        try {
+            return fetchCollection(col, querySinceMs, maxServerMs);
+        } catch (Throwable t) {
+            Log.w(TAG, "Pull failed for collection [" + label + "]: " + t.getMessage());
+            hadErrorFlag[0] = true;
+            return Collections.emptyList();
+        }
+    }
+
+    private static PullOutcome pullFromCloudSync(Context appCtx,
+                                                 PrefsManager prefs,
+                                                 DocumentReference compRef,
+                                                 AppDatabase roomDb) {
         long cursorMs = prefs.getLong(PrefsManager.KEY_SYNC_CURSOR_MS, 0L);
         long querySinceMs = cursorMs > CURSOR_OVERLAP_MS ? (cursorMs - CURSOR_OVERLAP_MS) : 0L;
         long[] maxServerMs = new long[]{cursorMs};
+        boolean[] hadPartialError = new boolean[]{false};
 
         int pulledTotal = 0;
         boolean needFinancialReconcile = false;
 
         // 0. تحديث بيانات وصور المنشأة (الشعار/الختم/التوقيع) عند الاستعادة الكاملة
         if (cursorMs == 0L) {
-            DocumentSnapshot compDoc = Tasks.await(compRef.get(), IO_TIMEOUT_SEC, TimeUnit.SECONDS);
-            if (compDoc != null && compDoc.exists()) {
-                ImageMediaManager.restoreCompanyBrandImagesFromDoc(appCtx, compDoc);
+            try {
+                DocumentSnapshot compDoc = Tasks.await(compRef.get(), IO_TIMEOUT_SEC, TimeUnit.SECONDS);
+                if (compDoc != null && compDoc.exists()) {
+                    ImageMediaManager.restoreCompanyBrandImagesFromDoc(appCtx, compDoc);
+                }
+            } catch (Throwable t) {
+                Log.w(TAG, "Brand image restore skipped: " + t.getMessage());
             }
         }
 
@@ -540,7 +602,7 @@ public final class CloudSyncEngine {
         Map<String, String> boxIdRemap = new HashMap<>();
 
         // 1. الأعضاء والموظفون (members -> users)
-        List<DocumentSnapshot> memberDocs = fetchCollection(compRef.collection("members"), querySinceMs, maxServerMs);
+        List<DocumentSnapshot> memberDocs = fetchCollectionSafe(compRef.collection("members"), querySinceMs, maxServerMs, hadPartialError, "members");
         for (DocumentSnapshot doc : memberDocs) {
             String role = doc.getString("role");
             if ("owner".equalsIgnoreCase(role)) continue;
@@ -554,7 +616,7 @@ public final class CloudSyncEngine {
         }
 
         // 2. العملات (currencies)
-        List<DocumentSnapshot> curDocs = fetchCollection(compRef.collection("currencies"), querySinceMs, maxServerMs);
+        List<DocumentSnapshot> curDocs = fetchCollectionSafe(compRef.collection("currencies"), querySinceMs, maxServerMs, hadPartialError, "currencies");
         for (DocumentSnapshot doc : curDocs) {
             String remoteId = doc.getId();
             String code = safeStr(doc.getString("code"));
@@ -581,7 +643,7 @@ public final class CloudSyncEngine {
         }
 
         // 3. شجرة الحسابات (accounts) — مرتّبة هرمياً (المستوى ثم الرمز)
-        List<DocumentSnapshot> accDocs = fetchCollection(compRef.collection("accounts"), querySinceMs, maxServerMs);
+        List<DocumentSnapshot> accDocs = fetchCollectionSafe(compRef.collection("accounts"), querySinceMs, maxServerMs, hadPartialError, "accounts");
         Collections.sort(accDocs, (a, b) -> {
             long la = a.getLong("level") != null ? a.getLong("level") : 99L;
             long lb = b.getLong("level") != null ? b.getLong("level") : 99L;
@@ -615,7 +677,7 @@ public final class CloudSyncEngine {
         }
 
         // 4. المخازن (warehouses -> stores)
-        List<DocumentSnapshot> storeDocs = fetchCollection(compRef.collection("warehouses"), querySinceMs, maxServerMs);
+        List<DocumentSnapshot> storeDocs = fetchCollectionSafe(compRef.collection("warehouses"), querySinceMs, maxServerMs, hadPartialError, "warehouses");
         for (DocumentSnapshot doc : storeDocs) {
             String remoteId = doc.getId();
             String name = safeStr(doc.getString("name"));
@@ -659,7 +721,7 @@ public final class CloudSyncEngine {
         }
 
         // 5. الصناديق (boxes)
-        List<DocumentSnapshot> boxDocs = fetchCollection(compRef.collection("boxes"), querySinceMs, maxServerMs);
+        List<DocumentSnapshot> boxDocs = fetchCollectionSafe(compRef.collection("boxes"), querySinceMs, maxServerMs, hadPartialError, "boxes");
         for (DocumentSnapshot doc : boxDocs) {
             String remoteId = doc.getId();
             String name = safeStr(doc.getString("name"));
@@ -709,7 +771,7 @@ public final class CloudSyncEngine {
         }
 
         // 6. العملاء والموردون (contacts -> partners)
-        List<DocumentSnapshot> partnerDocs = fetchCollection(compRef.collection("contacts"), querySinceMs, maxServerMs);
+        List<DocumentSnapshot> partnerDocs = fetchCollectionSafe(compRef.collection("contacts"), querySinceMs, maxServerMs, hadPartialError, "contacts");
         for (DocumentSnapshot doc : partnerDocs) {
             String remoteId = doc.getId();
             String resolvedAccId = resolveAccountId(doc.getString("accountId"), doc.getString("accountCode"), accountIdRemap, roomDb, null);
@@ -735,7 +797,7 @@ public final class CloudSyncEngine {
         }
 
         // 7. الأصناف + وحدات التعبئة + استيراد الصور المضغوطة
-        List<DocumentSnapshot> prodDocs = fetchCollection(compRef.collection("products"), querySinceMs, maxServerMs);
+        List<DocumentSnapshot> prodDocs = fetchCollectionSafe(compRef.collection("products"), querySinceMs, maxServerMs, hadPartialError, "products");
         for (DocumentSnapshot doc : prodDocs) {
             String remoteId = doc.getId();
             Product existing = roomDb.productDao().getProductByIdSync(remoteId);
@@ -811,12 +873,30 @@ public final class CloudSyncEngine {
                     roomDb.productUnitDao().insertAll(parsedUnits);
                 }
             }
+
+            // استعادة أرصدة المخزون الاحتياطية المرفقة بالصنف (تضمن ظهور المخزون للموظف حتى للأصناف القديمة بدون حركات)
+            Object stockObj = doc.get("stockBalances");
+            if (stockObj instanceof List) {
+                for (Object sItem : (List<?>) stockObj) {
+                    if (!(sItem instanceof Map)) continue;
+                    Map<?, ?> sm = (Map<?, ?>) sItem;
+                    String stId = resolveValidStoreId(asStr(sm.get("storeId")), storeIdRemap, roomDb);
+                    if (stId == null) continue;
+                    double qty = asDouble(sm.get("quantity"), 0.0);
+                    List<StockMovement> existingMoves = roomDb.stockMovementDao().getMovementsByProductAndStoreSync(p.id, stId);
+                    if (existingMoves == null || existingMoves.isEmpty()) {
+                        StockBalance sb = new StockBalance(p.id, stId, qty);
+                        sb.lastUpdated = asLong(sm.get("lastUpdated"), System.currentTimeMillis());
+                        roomDb.stockDao().insert(sb);
+                    }
+                }
+            }
             pulledTotal++;
         }
 
         // 8. الفواتير (sales + purchases + returns)
         for (String invCol : new String[]{"sales", "purchases", "returns"}) {
-            List<DocumentSnapshot> invDocs = fetchCollection(compRef.collection(invCol), querySinceMs, maxServerMs);
+            List<DocumentSnapshot> invDocs = fetchCollectionSafe(compRef.collection(invCol), querySinceMs, maxServerMs, hadPartialError, invCol);
             for (DocumentSnapshot doc : invDocs) {
                 if (upsertPulledInvoice(doc, roomDb, storeIdRemap, boxIdRemap, currencyIdRemap)) {
                     pulledTotal++;
@@ -826,7 +906,7 @@ public final class CloudSyncEngine {
         }
 
         // 9. السندات (vouchers)
-        List<DocumentSnapshot> voucherDocs = fetchCollection(compRef.collection("vouchers"), querySinceMs, maxServerMs);
+        List<DocumentSnapshot> voucherDocs = fetchCollectionSafe(compRef.collection("vouchers"), querySinceMs, maxServerMs, hadPartialError, "vouchers");
         for (DocumentSnapshot doc : voucherDocs) {
             String remoteId = doc.getId();
             Voucher existing = roomDb.voucherDao().getVoucherByIdSync(remoteId);
@@ -856,7 +936,7 @@ public final class CloudSyncEngine {
         }
 
         // 10. حركات المخزون (stock_movements)
-        List<DocumentSnapshot> moveDocs = fetchCollection(compRef.collection("stock_movements"), querySinceMs, maxServerMs);
+        List<DocumentSnapshot> moveDocs = fetchCollectionSafe(compRef.collection("stock_movements"), querySinceMs, maxServerMs, hadPartialError, "stock_movements");
         for (DocumentSnapshot doc : moveDocs) {
             String remoteId = doc.getId();
             String prodId = doc.getString("productId");
@@ -887,7 +967,7 @@ public final class CloudSyncEngine {
         }
 
         // 11. قيود اليومية وسطورها المضمّنة (journal_entries)
-        List<DocumentSnapshot> jeDocs = fetchCollection(compRef.collection("journal_entries"), querySinceMs, maxServerMs);
+        List<DocumentSnapshot> jeDocs = fetchCollectionSafe(compRef.collection("journal_entries"), querySinceMs, maxServerMs, hadPartialError, "journal_entries");
         for (DocumentSnapshot doc : jeDocs) {
             if (upsertPulledJournalEntry(doc, roomDb, accountIdRemap)) {
                 pulledTotal++;
@@ -897,16 +977,24 @@ public final class CloudSyncEngine {
 
         // 12. إعادة احتساب ومطابقة الأرصدة المشتقة لضمان توازن 100% للدورة المالية
         if (needFinancialReconcile || (cursorMs == 0L && pulledTotal > 0)) {
-            new AccountingEngine(appCtx, roomDb).recalculateDerivedBalancesSync();
+            try {
+                new AccountingEngine(appCtx, roomDb).recalculateDerivedBalancesSync();
+            } catch (Throwable t) {
+                Log.w(TAG, "Ledger reconciliation warning: " + t.getMessage());
+                hadPartialError[0] = true;
+            }
         }
 
-        if (maxServerMs[0] > cursorMs) {
-            prefs.saveLong(PrefsManager.KEY_SYNC_CURSOR_MS, maxServerMs[0]);
-        } else if (cursorMs == 0L) {
-            prefs.saveLong(PrefsManager.KEY_SYNC_CURSOR_MS, System.currentTimeMillis());
+        // لا نُقدّم المؤشر الزمني إذا حدث خطأ جزئي في أي مجموعة حتى يُعاد سحبها كاملة في الدورة التالية
+        if (!hadPartialError[0]) {
+            if (maxServerMs[0] > cursorMs) {
+                prefs.saveLong(PrefsManager.KEY_SYNC_CURSOR_MS, maxServerMs[0]);
+            } else if (cursorMs == 0L) {
+                prefs.saveLong(PrefsManager.KEY_SYNC_CURSOR_MS, System.currentTimeMillis());
+            }
         }
 
-        return pulledTotal;
+        return new PullOutcome(pulledTotal, hadPartialError[0]);
     }
 
     private static boolean upsertPulledInvoice(DocumentSnapshot doc,
@@ -1061,6 +1149,26 @@ public final class CloudSyncEngine {
             this.ref = ref;
             this.data = data;
             this.merge = merge;
+        }
+    }
+
+    private static boolean commitBatchedWritesSafe(FirebaseFirestore fs, List<PendingWrite> writes, String label) {
+        try {
+            commitBatchedWrites(fs, writes);
+            return true;
+        } catch (Throwable t) {
+            Log.w(TAG, "Push failed for [" + label + "]: " + t.getMessage());
+            return false;
+        }
+    }
+
+    private static boolean commitAppendOnlyWritesSafe(FirebaseFirestore fs, List<PendingWrite> writes, String label) {
+        try {
+            commitAppendOnlyWrites(fs, writes);
+            return true;
+        } catch (Throwable t) {
+            Log.w(TAG, "Append-only push failed for [" + label + "]: " + t.getMessage());
+            return false;
         }
     }
 

@@ -357,7 +357,10 @@ public class AppRepository {
     }
 
     public void addPaymentToBox(String boxId, double amount, String desc) {
-        executor.execute(() -> db.runInTransaction(() -> boxDao.updateBoxBalance(boxId, amount)));
+        executor.execute(() -> {
+            db.runInTransaction(() -> boxDao.updateBoxBalance(boxId, amount));
+            com.hpp.accountantpro.sync.SyncManager.triggerSync(app);
+        });
     }
 
     // --- Journals, Ledger, Trial Balance & Stock Card ---
@@ -464,8 +467,25 @@ public class AppRepository {
     public LiveData<List<Partner>> getAllCustomers() { return partnerDao.getAllCustomers(); }
     public LiveData<List<Partner>> getAllSuppliers() { return partnerDao.getAllSuppliers(); }
     public LiveData<Partner> getPartnerById(String partnerId) { return partnerDao.getPartnerById(partnerId); }
-    public void insertPartner(Partner partner) { executor.execute(() -> partnerDao.insert(partner)); }
-    public void updatePartner(Partner partner) { if (partner != null) executor.execute(() -> partnerDao.update(partner)); }
+    public void insertPartner(Partner partner) {
+        if (partner == null) return;
+        executor.execute(() -> {
+            partner.isSynced = false;
+            partner.updatedAt = System.currentTimeMillis();
+            partnerDao.insert(partner);
+            com.hpp.accountantpro.sync.SyncManager.triggerSync(app);
+        });
+    }
+
+    public void updatePartner(Partner partner) {
+        if (partner == null) return;
+        executor.execute(() -> {
+            partner.isSynced = false;
+            partner.updatedAt = System.currentTimeMillis();
+            partnerDao.update(partner);
+            com.hpp.accountantpro.sync.SyncManager.triggerSync(app);
+        });
+    }
 
     public interface OnInsertListener {
         void onInsert(long id);
