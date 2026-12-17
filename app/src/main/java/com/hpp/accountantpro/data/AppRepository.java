@@ -476,7 +476,13 @@ public class AppRepository {
 
     public void insertAccount(Account account) {
         executor.execute(() -> db.runInTransaction(() -> {
+            double openingBal = account.currentBalance;
+            account.currentBalance = 0.0;
             accountDao.insert(account);
+            if (Math.abs(openingBal) >= 0.01) {
+                User u = SessionManager.getInstance(app).getCurrentUser();
+                accountingEngine.postAccountOpeningBalanceSync(account, openingBal, u != null ? u.id : null);
+            }
             Account parent = accountDao.getAccountByIdSync(account.parentId);
             if (parent != null) {
                 if (AccountConstants.CODE_CUSTOMERS.equals(parent.code)) {

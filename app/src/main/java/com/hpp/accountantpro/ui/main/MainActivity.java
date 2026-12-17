@@ -103,8 +103,8 @@ public class MainActivity extends BasicActivity {
         setupFloatingTopBar();
         setupCustomDrawer();
         setupFloatingBottomDock();
-        setupDashboard();
         setupEnhancedDashboard();
+        setupDashboard();
         setupQuickActions();
         setupDemoBanner();
 
@@ -148,11 +148,10 @@ public class MainActivity extends BasicActivity {
             updateHeroCardDisplay();
             if (statsCardAdapter != null) statsCardAdapter.setPrivacyMode(isPrivacyMode);
             if (activityAdapter != null) activityAdapter.setPrivacyMode(isPrivacyMode);
-            updateGroupedChart(
-                    binding.content.chartSalesComparison,
-                    viewModel.getSalesChartData().getValue(),
-                    viewModel.getProfitChartData().getValue()
-            );
+            MainViewModel.ChartBundle b = viewModel.getChartBundle().getValue();
+            if (b != null) {
+                updateGroupedChart(binding.content.chartSalesComparison, b.salesPoints, b.profitPoints);
+            }
             Toast.makeText(this, getString(isPrivacyMode ? R.string.privacy_mode_on : R.string.privacy_mode_off), Toast.LENGTH_SHORT).show();
         });
 
@@ -382,10 +381,11 @@ public class MainActivity extends BasicActivity {
     }
 
     private void setupDashboard() {
-        viewModel.getSalesChartData().observe(this, salesPoints ->
-                updateGroupedChart(binding.content.chartSalesComparison, salesPoints, viewModel.getProfitChartData().getValue()));
-        viewModel.getProfitChartData().observe(this, profitPoints ->
-                updateGroupedChart(binding.content.chartSalesComparison, viewModel.getSalesChartData().getValue(), profitPoints));
+        viewModel.getChartBundle().observe(this, bundle -> {
+            if (bundle != null) {
+                updateGroupedChart(binding.content.chartSalesComparison, bundle.salesPoints, bundle.profitPoints);
+            }
+        });
 
         binding.content.btnPeriodToday.setOnClickListener(v -> {
             highlightHeroPeriod(binding.content.btnPeriodToday);

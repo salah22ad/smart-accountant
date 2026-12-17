@@ -423,6 +423,8 @@
 
 - **إصلاح تواقيع Generics (`U.4c` — كوميت `31ede9b`):** استعادة توقيع `Consumer` في `SalesViewModel.loadAllProductUnitsMapAsync` و`ProductViewModel.loadAllUnitsMapAsync` لحل خطأ `compileReleaseJavaWithJavac`.
 
+- **إصلاح انهيار R8 واستعادة الداشبورد وضبط قلب الأستاذ (`U.5` — كوميت `82fe969`):** استبدال `TypeToken` في `CatalogPrefsHelper` بـ `JSONArray` وحماية `TypeToken` في `proguard-rules.pro`، ضبط تواريخ الترحيل ونطاقات اليوم/الأسبوع و`ChartBundle` والبطاقات في `MainViewModel`/`MainActivity`، احتساب مرتجعات المبيعات في `DashboardDao`، ترحيل قيود الرصيد الافتتاحي للمخزون (`1104`/`3101`) والحسابات اليدوية، وتوحيد أثر الصندوق النقدي.
+
 ---
 
 ## 6. نقطة الانطلاق التالية (Next Up — Phase D)

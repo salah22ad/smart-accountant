@@ -21,6 +21,7 @@ import com.hpp.accountantpro.data.entities.User;
 import com.hpp.accountantpro.ui.adapters.StatsCardAdapter;
 import com.hpp.accountantpro.utils.PrefsManager;
 import com.hpp.accountantpro.utils.SessionManager;
+import com.hpp.accountantpro.utils.StockAuditHelper;
 import com.hpp.accountantpro.utils.UIHelper;
 
 import java.util.ArrayList;
@@ -52,19 +53,36 @@ public class MainViewModel extends AndroidViewModel {
     private final MutableLiveData<List<ActivityItem>> recentActivities = new MutableLiveData<>(new ArrayList<>());
     private final MutableLiveData<List<ChartDataPoint>> salesChartData = new MutableLiveData<>(new ArrayList<>());
     private final MutableLiveData<List<ChartDataPoint>> profitChartData = new MutableLiveData<>(new ArrayList<>());
+    private final MutableLiveData<ChartBundle> chartBundle = new MutableLiveData<>(new ChartBundle(new ArrayList<>(), new ArrayList<>()));
 
     public static final int CHART_PERIOD_DAILY = 0;
     public static final int CHART_PERIOD_WEEKLY = 1;
     public static final int CHART_PERIOD_MONTHLY = 2;
     private final MutableLiveData<Integer> chartPeriod = new MutableLiveData<>(CHART_PERIOD_DAILY);
 
-    // نسب التغير الحقيقية مقارنة بالفترة السابقة
+    // أحدث القيم المخزنة بتزامن آمن لمنع التضارب بين الخيط الرئيسي والخيط الخلفي
+    private volatile double cachedSales = 0.0;
+    private volatile double cachedProfit = 0.0;
+    private volatile int cachedLowStock = 0;
+    private volatile int cachedOrders = 0;
+    private volatile double cachedCashBalance = 0.0;
+
     private volatile double salesChangePct = 0.0;
     private volatile double profitChangePct = 0.0;
     private volatile double ordersChangePct = 0.0;
     private int activeFilterType = 0; // 0=Today, 1=Week, 2=Month
 
     public final User currentUser;
+
+    public static class ChartBundle {
+        public final List<ChartDataPoint> salesPoints;
+        public final List<ChartDataPoint> profitPoints;
+
+        public ChartBundle(List<ChartDataPoint> salesPoints, List<ChartDataPoint> profitPoints) {
+            this.salesPoints = salesPoints != null ? salesPoints : new ArrayList<>();
+            this.profitPoints = profitPoints != null ? profitPoints : new ArrayList<>();
+        }
+    }
 
     public MainViewModel(@NonNull Application application) {
         super(application);
@@ -85,12 +103,12 @@ public class MainViewModel extends AndroidViewModel {
 
         currentCashBalance = dashboardDao.getCurrentCashBalance();
         lowStockCount = dashboardDao.getLowStockCount();
-        long expThreshold = com.hpp.accountantpro.utils.StockAuditHelper.expiryThresholdMillis(
-                System.currentTimeMillis(), com.hpp.accountantpro.utils.StockAuditHelper.DEFAULT_WARN_DAYS);
+        long expThreshold = StockAuditHelper.expiryThresholdMillis(
+                System.currentTimeMillis(), StockAuditHelper.DEFAULT_WARN_DAYS);
         expiringProductsCount = dashboardDao.getExpiringProductsCount(expThreshold);
         notifications = notificationDao.getAllNotifications();
 
-        initStatsCards();
+        publishStatsCardsSnapshot();
         setFilterToday();
     }
 
@@ -98,43 +116,36 @@ public class MainViewModel extends AndroidViewModel {
         return expiringProductsCount;
     }
 
-    private void initStatsCards() {
-        Application app = getApplication();
-        List<StatsCardAdapter.StatsCardData> cards = new ArrayList<>();
-        cards.add(new StatsCardAdapter.StatsCardData("sales", app.getString(R.string.total_sales), 0, R.drawable.ic_trending_up, 0, true, StatsCardAdapter.CardType.CURRENCY));
-        cards.add(new StatsCardAdapter.StatsCardData("profit", app.getString(R.string.total_profit), 0, R.drawable.ic_monetization_on, 0, true, StatsCardAdapter.CardType.CURRENCY));
-        cards.add(new StatsCardAdapter.StatsCardData("inventory", app.getString(R.string.low_stock_count), 0, R.drawable.ic_inventory, 0, false, StatsCardAdapter.CardType.COUNT));
-        cards.add(new StatsCardAdapter.StatsCardData("orders", app.getString(R.string.today_orders), 0, R.drawable.ic_receipt, 0, true, StatsCardAdapter.CardType.COUNT));
-        cards.add(new StatsCardAdapter.StatsCardData("cash", app.getString(R.string.cash_balance), 0, R.drawable.ic_account_balance_wallet, 0, true, StatsCardAdapter.CardType.CURRENCY));
-        statsCardsData.setValue(cards);
+    public synchronized void updateStatsCardsValues(Double sales, Double profit, Integer lowStock, Integer orders, Double cashBalance) {
+        if (sales != null) cachedSales = sales;
+        if (profit != null) cachedProfit = profit;
+        if (lowStock != null) cachedLowStock = lowStock;
+        if (orders != null) cachedOrders = orders;
+        if (cashBalance != null) cachedCashBalance = cashBalance;
+        publishStatsCardsSnapshot();
     }
 
-    public void updateStatsCardsValues(Double sales, Double profit, Integer lowStock, Integer orders, Double cashBalance) {
-        List<StatsCardAdapter.StatsCardData> current = statsCardsData.getValue();
-        if (current == null || current.size() < 5) return;
+    private synchronized void publishStatsCardsSnapshot() {
+        Application app = getApplication();
+        List<StatsCardAdapter.StatsCardData> cards = new ArrayList<>(5);
 
-        current.get(0).value = sales != null ? sales : 0.0;
-        current.get(0).changePercent = salesChangePct;
-        current.get(0).isPositiveChange = salesChangePct >= 0;
-        current.get(0).showChange = Math.abs(salesChangePct) >= 0.1;
+        cards.add(new StatsCardAdapter.StatsCardData(
+                "sales", app.getString(R.string.total_sales), cachedSales,
+                R.drawable.ic_trending_up, salesChangePct, salesChangePct >= 0, StatsCardAdapter.CardType.CURRENCY));
+        cards.add(new StatsCardAdapter.StatsCardData(
+                "profit", app.getString(R.string.total_profit), cachedProfit,
+                R.drawable.ic_monetization_on, profitChangePct, profitChangePct >= 0, StatsCardAdapter.CardType.CURRENCY));
+        cards.add(new StatsCardAdapter.StatsCardData(
+                "inventory", app.getString(R.string.low_stock_count), cachedLowStock,
+                R.drawable.ic_inventory, 0.0, false, StatsCardAdapter.CardType.COUNT));
+        cards.add(new StatsCardAdapter.StatsCardData(
+                "orders", app.getString(R.string.today_orders), cachedOrders,
+                R.drawable.ic_receipt, ordersChangePct, ordersChangePct >= 0, StatsCardAdapter.CardType.COUNT));
+        cards.add(new StatsCardAdapter.StatsCardData(
+                "cash", app.getString(R.string.cash_balance), cachedCashBalance,
+                R.drawable.ic_account_balance_wallet, 0.0, true, StatsCardAdapter.CardType.CURRENCY));
 
-        current.get(1).value = profit != null ? profit : 0.0;
-        current.get(1).changePercent = profitChangePct;
-        current.get(1).isPositiveChange = profitChangePct >= 0;
-        current.get(1).showChange = Math.abs(profitChangePct) >= 0.1;
-
-        current.get(2).value = lowStock != null ? lowStock : 0;
-        current.get(2).showChange = false;
-
-        current.get(3).value = orders != null ? orders : 0;
-        current.get(3).changePercent = ordersChangePct;
-        current.get(3).isPositiveChange = ordersChangePct >= 0;
-        current.get(3).showChange = Math.abs(ordersChangePct) >= 0.1;
-
-        current.get(4).value = cashBalance != null ? cashBalance : 0.0;
-        current.get(4).showChange = false;
-
-        statsCardsData.postValue(new ArrayList<>(current));
+        statsCardsData.postValue(cards);
     }
 
     public String formatStatsCardValue(StatsCardAdapter.StatsCardData card) {
@@ -155,9 +166,9 @@ public class MainViewModel extends AndroidViewModel {
         if (range == null) return;
         long start = range[0];
         long end = range[1];
-        long duration = Math.max(86400000L, end - start);
+        long duration = Math.max(86400000L, (end - start) + 1L);
         long prevStart = start - duration;
-        long prevEnd = start - 1;
+        long prevEnd = start - 1L;
 
         executor.execute(() -> {
             double curSales = dashboardDao.getSalesTotalSync(start, end);
@@ -174,13 +185,7 @@ public class MainViewModel extends AndroidViewModel {
             int prevOrders = dashboardDao.getInvoiceCountSync(prevStart, prevEnd);
             ordersChangePct = calcChangePercent(curOrders, prevOrders);
 
-            updateStatsCardsValues(
-                    curSales,
-                    curProfit,
-                    lowStockCount.getValue() != null ? lowStockCount.getValue() : 0,
-                    curOrders,
-                    currentCashBalance.getValue() != null ? currentCashBalance.getValue() : 0.0
-            );
+            updateStatsCardsValues(curSales, curProfit, null, curOrders, null);
         });
     }
 
@@ -195,44 +200,33 @@ public class MainViewModel extends AndroidViewModel {
         int period = chartPeriod.getValue() != null ? chartPeriod.getValue() : CHART_PERIOD_DAILY;
         executor.execute(() -> {
             Application app = getApplication();
-            Calendar cal = Calendar.getInstance();
-            long end = System.currentTimeMillis();
+            long end = getEndOfTodayMillis();
             long start;
 
             List<ChartDataPoint> salesPoints = new ArrayList<>();
             List<ChartDataPoint> profitPoints = new ArrayList<>();
 
             if (period == CHART_PERIOD_DAILY) {
-                cal.set(Calendar.HOUR_OF_DAY, 0);
-                cal.set(Calendar.MINUTE, 0);
-                cal.set(Calendar.SECOND, 0);
-                cal.set(Calendar.MILLISECOND, 0);
-                start = cal.getTimeInMillis();
-
+                start = getStartOfTodayMillis();
                 List<InvoiceChartRow> rows = dashboardDao.getChartInvoicesSync(start, end);
-                if (rows == null || rows.isEmpty()) {
-                    salesChartData.postValue(salesPoints);
-                    profitChartData.postValue(profitPoints);
-                    return;
+                if (rows != null && !rows.isEmpty()) {
+                    double[] revBuckets = new double[6];
+                    double[] profBuckets = new double[6];
+                    String[] labels = {"00-04", "04-08", "08-12", "12-16", "16-20", "20-24"};
+                    Calendar rowCal = Calendar.getInstance();
+                    for (InvoiceChartRow r : rows) {
+                        rowCal.setTimeInMillis(r.date);
+                        int idx = Math.min(5, Math.max(0, rowCal.get(Calendar.HOUR_OF_DAY) / 4));
+                        revBuckets[idx] += r.revenue;
+                        profBuckets[idx] += (r.revenue - r.cost);
+                    }
+                    for (int i = 0; i < 6; i++) {
+                        salesPoints.add(new ChartDataPoint(labels[i], revBuckets[i]));
+                        profitPoints.add(new ChartDataPoint(labels[i], profBuckets[i]));
+                    }
                 }
-
-                // تجميع في 6 شرائح زمنية على مدار اليوم (كل 4 ساعات) لقراءة واضحة
-                double[] revBuckets = new double[6];
-                double[] profBuckets = new double[6];
-                String[] labels = {"00-04", "04-08", "08-12", "12-16", "16-20", "20-24"};
-                Calendar rowCal = Calendar.getInstance();
-                for (InvoiceChartRow r : rows) {
-                    rowCal.setTimeInMillis(r.date);
-                    int idx = Math.min(5, Math.max(0, rowCal.get(Calendar.HOUR_OF_DAY) / 4));
-                    revBuckets[idx] += r.revenue;
-                    profBuckets[idx] += (r.revenue - r.cost);
-                }
-                for (int i = 0; i < 6; i++) {
-                    salesPoints.add(new ChartDataPoint(labels[i], revBuckets[i]));
-                    profitPoints.add(new ChartDataPoint(labels[i], profBuckets[i]));
-                }
-
             } else if (period == CHART_PERIOD_WEEKLY) {
+                Calendar cal = Calendar.getInstance();
                 cal.set(Calendar.HOUR_OF_DAY, 0);
                 cal.set(Calendar.MINUTE, 0);
                 cal.set(Calendar.SECOND, 0);
@@ -241,78 +235,63 @@ public class MainViewModel extends AndroidViewModel {
                 start = cal.getTimeInMillis();
 
                 List<InvoiceChartRow> rows = dashboardDao.getChartInvoicesSync(start, end);
-                if (rows == null || rows.isEmpty()) {
-                    salesChartData.postValue(salesPoints);
-                    profitChartData.postValue(profitPoints);
-                    return;
+                if (rows != null && !rows.isEmpty()) {
+                    String[] dayNames = {
+                            app.getString(R.string.day_sun),
+                            app.getString(R.string.day_mon),
+                            app.getString(R.string.day_tue),
+                            app.getString(R.string.day_wed),
+                            app.getString(R.string.day_thu),
+                            app.getString(R.string.day_fri),
+                            app.getString(R.string.day_sat)
+                    };
+                    double[] revBuckets = new double[7];
+                    double[] profBuckets = new double[7];
+                    String[] labels = new String[7];
+
+                    Calendar labelCal = (Calendar) cal.clone();
+                    for (int i = 0; i < 7; i++) {
+                        labels[i] = dayNames[labelCal.get(Calendar.DAY_OF_WEEK) - 1];
+                        labelCal.add(Calendar.DAY_OF_YEAR, 1);
+                    }
+
+                    for (InvoiceChartRow r : rows) {
+                        int idx = (int) ((r.date - start) / 86400000L);
+                        if (idx >= 0 && idx < 7) {
+                            revBuckets[idx] += r.revenue;
+                            profBuckets[idx] += (r.revenue - r.cost);
+                        }
+                    }
+                    for (int i = 0; i < 7; i++) {
+                        salesPoints.add(new ChartDataPoint(labels[i], revBuckets[i]));
+                        profitPoints.add(new ChartDataPoint(labels[i], profBuckets[i]));
+                    }
                 }
-
-                String[] dayNames = {
-                        app.getString(R.string.day_sun),
-                        app.getString(R.string.day_mon),
-                        app.getString(R.string.day_tue),
-                        app.getString(R.string.day_wed),
-                        app.getString(R.string.day_thu),
-                        app.getString(R.string.day_fri),
-                        app.getString(R.string.day_sat)
-                };
-                double[] revBuckets = new double[7];
-                double[] profBuckets = new double[7];
-                String[] labels = new String[7];
-
-                Calendar labelCal = (Calendar) cal.clone();
-                for (int i = 0; i < 7; i++) {
-                    labels[i] = dayNames[labelCal.get(Calendar.DAY_OF_WEEK) - 1];
-                    labelCal.add(Calendar.DAY_OF_YEAR, 1);
-                }
-
-                for (InvoiceChartRow r : rows) {
-                    int idx = (int) ((r.date - start) / 86400000L);
-                    if (idx >= 0 && idx < 7) {
+            } else {
+                start = getStartOfMonthMillis();
+                List<InvoiceChartRow> rows = dashboardDao.getChartInvoicesSync(start, end);
+                if (rows != null && !rows.isEmpty()) {
+                    double[] revBuckets = new double[5];
+                    double[] profBuckets = new double[5];
+                    Calendar rowCal = Calendar.getInstance();
+                    for (InvoiceChartRow r : rows) {
+                        rowCal.setTimeInMillis(r.date);
+                        int dayOfMonth = rowCal.get(Calendar.DAY_OF_MONTH);
+                        int idx = Math.min(4, Math.max(0, (dayOfMonth - 1) / 7));
                         revBuckets[idx] += r.revenue;
                         profBuckets[idx] += (r.revenue - r.cost);
                     }
-                }
-                for (int i = 0; i < 7; i++) {
-                    salesPoints.add(new ChartDataPoint(labels[i], revBuckets[i]));
-                    profitPoints.add(new ChartDataPoint(labels[i], profBuckets[i]));
-                }
-
-            } else {
-                cal.set(Calendar.DAY_OF_MONTH, 1);
-                cal.set(Calendar.HOUR_OF_DAY, 0);
-                cal.set(Calendar.MINUTE, 0);
-                cal.set(Calendar.SECOND, 0);
-                cal.set(Calendar.MILLISECOND, 0);
-                start = cal.getTimeInMillis();
-
-                List<InvoiceChartRow> rows = dashboardDao.getChartInvoicesSync(start, end);
-                if (rows == null || rows.isEmpty()) {
-                    salesChartData.postValue(salesPoints);
-                    profitChartData.postValue(profitPoints);
-                    return;
-                }
-
-                // تجميع أسابيع الشهر (W1..W5) لوضوح الرسم البياني على شاشة الهاتف
-                double[] revBuckets = new double[5];
-                double[] profBuckets = new double[5];
-                Calendar rowCal = Calendar.getInstance();
-                for (InvoiceChartRow r : rows) {
-                    rowCal.setTimeInMillis(r.date);
-                    int dayOfMonth = rowCal.get(Calendar.DAY_OF_MONTH);
-                    int idx = Math.min(4, Math.max(0, (dayOfMonth - 1) / 7));
-                    revBuckets[idx] += r.revenue;
-                    profBuckets[idx] += (r.revenue - r.cost);
-                }
-                for (int i = 0; i < 5; i++) {
-                    String label = String.format(Locale.US, "W%d", i + 1);
-                    salesPoints.add(new ChartDataPoint(label, revBuckets[i]));
-                    profitPoints.add(new ChartDataPoint(label, profBuckets[i]));
+                    for (int i = 0; i < 5; i++) {
+                        String label = String.format(Locale.US, "W%d", i + 1);
+                        salesPoints.add(new ChartDataPoint(label, revBuckets[i]));
+                        profitPoints.add(new ChartDataPoint(label, profBuckets[i]));
+                    }
                 }
             }
 
             salesChartData.postValue(salesPoints);
             profitChartData.postValue(profitPoints);
+            chartBundle.postValue(new ChartBundle(salesPoints, profitPoints));
         });
     }
 
@@ -404,6 +383,7 @@ public class MainViewModel extends AndroidViewModel {
     public LiveData<List<ActivityItem>> getRecentActivities() { return recentActivities; }
     public LiveData<List<ChartDataPoint>> getSalesChartData() { return salesChartData; }
     public LiveData<List<ChartDataPoint>> getProfitChartData() { return profitChartData; }
+    public LiveData<ChartBundle> getChartBundle() { return chartBundle; }
     public LiveData<Integer> getChartPeriod() { return chartPeriod; }
 
     // --- Filters ---
@@ -430,22 +410,58 @@ public class MainViewModel extends AndroidViewModel {
         refreshAllRealData();
     }
 
-    private Long[] getStartEndTimes(int type) {
+    public static long getStartOfTodayMillis() {
         Calendar cal = Calendar.getInstance();
         cal.set(Calendar.HOUR_OF_DAY, 0);
         cal.set(Calendar.MINUTE, 0);
         cal.set(Calendar.SECOND, 0);
         cal.set(Calendar.MILLISECOND, 0);
+        return cal.getTimeInMillis();
+    }
 
-        long start = cal.getTimeInMillis();
-        long end = System.currentTimeMillis();
+    public static long getEndOfTodayMillis() {
+        Calendar cal = Calendar.getInstance();
+        cal.set(Calendar.HOUR_OF_DAY, 23);
+        cal.set(Calendar.MINUTE, 59);
+        cal.set(Calendar.SECOND, 59);
+        cal.set(Calendar.MILLISECOND, 999);
+        return cal.getTimeInMillis();
+    }
 
+    public static long getStartOfWeekSafeMillis() {
+        Calendar cal = Calendar.getInstance();
+        cal.set(Calendar.HOUR_OF_DAY, 0);
+        cal.set(Calendar.MINUTE, 0);
+        cal.set(Calendar.SECOND, 0);
+        cal.set(Calendar.MILLISECOND, 0);
+        int firstDay = cal.getFirstDayOfWeek();
+        int guard = 0;
+        while (cal.get(Calendar.DAY_OF_WEEK) != firstDay && guard < 7) {
+            cal.add(Calendar.DAY_OF_YEAR, -1);
+            guard++;
+        }
+        return cal.getTimeInMillis();
+    }
+
+    public static long getStartOfMonthMillis() {
+        Calendar cal = Calendar.getInstance();
+        cal.set(Calendar.DAY_OF_MONTH, 1);
+        cal.set(Calendar.HOUR_OF_DAY, 0);
+        cal.set(Calendar.MINUTE, 0);
+        cal.set(Calendar.SECOND, 0);
+        cal.set(Calendar.MILLISECOND, 0);
+        return cal.getTimeInMillis();
+    }
+
+    private Long[] getStartEndTimes(int type) {
+        long end = getEndOfTodayMillis();
+        long start;
         if (type == 1) {
-            cal.set(Calendar.DAY_OF_WEEK, cal.getFirstDayOfWeek());
-            start = cal.getTimeInMillis();
+            start = getStartOfWeekSafeMillis();
         } else if (type == 2) {
-            cal.set(Calendar.DAY_OF_MONTH, 1);
-            start = cal.getTimeInMillis();
+            start = getStartOfMonthMillis();
+        } else {
+            start = getStartOfTodayMillis();
         }
         return new Long[]{start, end};
     }

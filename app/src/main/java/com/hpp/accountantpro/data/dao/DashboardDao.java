@@ -8,10 +8,12 @@ import java.util.List;
 @Dao
 public interface DashboardDao {
 
-    @Query("SELECT COALESCE(SUM(net_amount), 0.0) FROM invoice_headers WHERE type = 'SALES' AND status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :start AND :end")
+    @Query("SELECT COALESCE(SUM(CASE WHEN type = 'SALES' THEN net_amount WHEN type = 'SALES_RETURN' THEN -net_amount ELSE 0.0 END), 0.0) " +
+            "FROM invoice_headers WHERE type IN ('SALES', 'SALES_RETURN') AND status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :start AND :end")
     LiveData<Double> getSalesTotal(long start, long end);
 
-    @Query("SELECT COALESCE(SUM(net_amount), 0.0) FROM invoice_headers WHERE type = 'SALES' AND status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :start AND :end")
+    @Query("SELECT COALESCE(SUM(CASE WHEN type = 'SALES' THEN net_amount WHEN type = 'SALES_RETURN' THEN -net_amount ELSE 0.0 END), 0.0) " +
+            "FROM invoice_headers WHERE type IN ('SALES', 'SALES_RETURN') AND status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :start AND :end")
     double getSalesTotalSync(long start, long end);
 
     @Query("SELECT COALESCE(SUM(amount), 0.0) FROM vouchers WHERE type = 'RECEIPT' AND is_deleted = 0 AND date BETWEEN :start AND :end")
@@ -33,33 +35,36 @@ public interface DashboardDao {
     int getInvoiceCountSync(long start, long end);
 
     @Query("SELECT " +
-            "(SELECT COALESCE(SUM(net_amount), 0.0) FROM invoice_headers WHERE type = 'SALES' AND status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :start AND :end) as revenue, " +
-            "(SELECT COALESCE(SUM(d.quantity * CASE WHEN d.cost_price > 0 THEN d.cost_price ELSE (p.cost_price * CASE WHEN d.conversion_factor > 0 THEN d.conversion_factor ELSE 1.0 END) END), 0.0) " +
+            "(SELECT COALESCE(SUM(CASE WHEN type = 'SALES' THEN net_amount WHEN type = 'SALES_RETURN' THEN -net_amount ELSE 0.0 END), 0.0) " +
+            "FROM invoice_headers WHERE type IN ('SALES', 'SALES_RETURN') AND status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :start AND :end) as revenue, " +
+            "(SELECT COALESCE(SUM((CASE WHEN h.type = 'SALES' THEN 1.0 WHEN h.type = 'SALES_RETURN' THEN -1.0 ELSE 0.0 END) * d.quantity * " +
+            "CASE WHEN d.cost_price > 0 THEN d.cost_price ELSE (p.cost_price * CASE WHEN d.conversion_factor > 0 THEN d.conversion_factor ELSE 1.0 END) END), 0.0) " +
             "FROM invoice_details d " +
             "INNER JOIN invoice_headers h ON d.invoice_id = h.id " +
             "INNER JOIN products p ON d.product_id = p.id " +
-            "WHERE h.type = 'SALES' AND h.status = 'POSTED' AND h.is_deleted = 0 AND h.date BETWEEN :start AND :end) as cost")
+            "WHERE h.type IN ('SALES', 'SALES_RETURN') AND h.status = 'POSTED' AND h.is_deleted = 0 AND h.date BETWEEN :start AND :end) as cost")
     LiveData<ProfitLossData> getProfitLoss(long start, long end);
 
     @Query("SELECT " +
-            "(SELECT COALESCE(SUM(net_amount), 0.0) FROM invoice_headers WHERE type = 'SALES' AND status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :start AND :end) as revenue, " +
-            "(SELECT COALESCE(SUM(d.quantity * CASE WHEN d.cost_price > 0 THEN d.cost_price ELSE (p.cost_price * CASE WHEN d.conversion_factor > 0 THEN d.conversion_factor ELSE 1.0 END) END), 0.0) " +
+            "(SELECT COALESCE(SUM(CASE WHEN type = 'SALES' THEN net_amount WHEN type = 'SALES_RETURN' THEN -net_amount ELSE 0.0 END), 0.0) " +
+            "FROM invoice_headers WHERE type IN ('SALES', 'SALES_RETURN') AND status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :start AND :end) as revenue, " +
+            "(SELECT COALESCE(SUM((CASE WHEN h.type = 'SALES' THEN 1.0 WHEN h.type = 'SALES_RETURN' THEN -1.0 ELSE 0.0 END) * d.quantity * " +
+            "CASE WHEN d.cost_price > 0 THEN d.cost_price ELSE (p.cost_price * CASE WHEN d.conversion_factor > 0 THEN d.conversion_factor ELSE 1.0 END) END), 0.0) " +
             "FROM invoice_details d " +
             "INNER JOIN invoice_headers h ON d.invoice_id = h.id " +
             "INNER JOIN products p ON d.product_id = p.id " +
-            "WHERE h.type = 'SALES' AND h.status = 'POSTED' AND h.is_deleted = 0 AND h.date BETWEEN :start AND :end) as cost")
+            "WHERE h.type IN ('SALES', 'SALES_RETURN') AND h.status = 'POSTED' AND h.is_deleted = 0 AND h.date BETWEEN :start AND :end) as cost")
     ProfitLossData getProfitLossSync(long start, long end);
 
-    // استعلام حقيقي للرسوم البيانية (المبيعات والأرباح حسب التواريخ)
-    @Query("SELECT h.date AS date, h.net_amount AS revenue, " +
-            "COALESCE((SELECT SUM(d.quantity * CASE WHEN d.cost_price > 0 THEN d.cost_price ELSE (p.cost_price * CASE WHEN d.conversion_factor > 0 THEN d.conversion_factor ELSE 1.0 END) END) " +
+    @Query("SELECT h.date AS date, " +
+            "CASE WHEN h.type = 'SALES_RETURN' THEN -h.net_amount ELSE h.net_amount END AS revenue, " +
+            "(CASE WHEN h.type = 'SALES_RETURN' THEN -1.0 ELSE 1.0 END) * COALESCE((SELECT SUM(d.quantity * CASE WHEN d.cost_price > 0 THEN d.cost_price ELSE (p.cost_price * CASE WHEN d.conversion_factor > 0 THEN d.conversion_factor ELSE 1.0 END) END) " +
             "FROM invoice_details d INNER JOIN products p ON d.product_id = p.id WHERE d.invoice_id = h.id), 0.0) AS cost " +
             "FROM invoice_headers h " +
-            "WHERE h.type = 'SALES' AND h.status = 'POSTED' AND h.is_deleted = 0 AND h.date BETWEEN :start AND :end " +
+            "WHERE h.type IN ('SALES', 'SALES_RETURN') AND h.status = 'POSTED' AND h.is_deleted = 0 AND h.date BETWEEN :start AND :end " +
             "ORDER BY h.date ASC")
     List<InvoiceChartRow> getChartInvoicesSync(long start, long end);
 
-    // أحدث الفواتير المرحّلة للنشاطات الأخيرة
     @Query("SELECT h.id AS id, h.invoice_number AS invoiceNumber, h.type AS type, h.status AS status, " +
             "COALESCE(h.date, h.created_at) AS date, h.net_amount AS netAmount, p.name AS partnerName " +
             "FROM invoice_headers h " +
@@ -68,7 +73,6 @@ public interface DashboardDao {
             "ORDER BY COALESCE(h.date, h.created_at) DESC LIMIT :limit")
     List<RecentInvoiceRow> getRecentInvoicesSync(int limit);
 
-    // أحدث السندات للنشاطات الأخيرة
     @Query("SELECT v.id AS id, v.voucher_number AS voucherNumber, v.type AS type, " +
             "COALESCE(v.date, v.created_at) AS date, v.amount AS amount, v.description AS description, " +
             "p.name AS partnerName, a.name AS accountName " +
@@ -79,7 +83,6 @@ public interface DashboardDao {
             "ORDER BY COALESCE(v.date, v.created_at) DESC LIMIT :limit")
     List<RecentVoucherRow> getRecentVouchersSync(int limit);
 
-    // استعلامات إغلاق الوردية ومطابقة الصندوق (Z-Report)
     @Query("SELECT COALESCE(SUM(paid_amount), 0.0) FROM invoice_headers WHERE type = 'SALES' AND status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :start AND :end")
     double getShiftSalesCashSync(long start, long end);
 

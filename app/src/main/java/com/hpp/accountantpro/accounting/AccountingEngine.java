@@ -276,7 +276,7 @@ public class AccountingEngine {
         }
 
         long now = System.currentTimeMillis();
-        long invDate = header.date != null ? header.date : now;
+        long invDate = now; // اعتماد لحظة الترحيل الفعلية لظهور الفاتورة في اليوم والوردية وكشف الحساب
         if (needsOfficialNumber(header.invoiceNumber, InvoiceType.SALES.name())) {
             header.invoiceNumber = nextDocumentNumberSync(InvoiceType.SALES.name(), invDate);
         }
@@ -298,8 +298,11 @@ public class AccountingEngine {
         }
 
         String resolvedBoxId = resolveBoxIdSync(boxId != null ? boxId : header.boxId);
-        double effectiveRate = exchangeRate > 0 ? exchangeRate : 1.0;
-        double effectiveForeign = foreignAmount > 0 ? round2(foreignAmount) : round2(effectivePaidLocal / effectiveRate);
+        double boxRate = resolveBoxRateSync(resolvedBoxId);
+        double effectiveRate = (exchangeRate > 0 && Math.abs(exchangeRate - 1.0) > 0.0001) ? exchangeRate : boxRate;
+        double effectiveForeign = (!hasPartner)
+                ? round2(effectivePaidLocal / effectiveRate)
+                : (foreignAmount > 0 ? round2(foreignAmount) : round2(effectivePaidLocal / effectiveRate));
 
         header.type = InvoiceType.SALES.name();
         header.status = InvoiceStatus.POSTED.name();
@@ -446,7 +449,7 @@ public class AccountingEngine {
         }
 
         long now = System.currentTimeMillis();
-        long invDate = header.date != null ? header.date : now;
+        long invDate = now; // اعتماد لحظة الترحيل الفعلية لظهور الفاتورة في اليوم والوردية وكشف الحساب
         if (needsOfficialNumber(header.invoiceNumber, InvoiceType.PURCHASE.name())) {
             header.invoiceNumber = nextDocumentNumberSync(InvoiceType.PURCHASE.name(), invDate);
         }
@@ -468,8 +471,11 @@ public class AccountingEngine {
         }
 
         String resolvedBoxId = resolveBoxIdSync(boxId != null ? boxId : header.boxId);
-        double effectiveRate = exchangeRate > 0 ? exchangeRate : 1.0;
-        double effectiveForeign = foreignAmount > 0 ? round2(foreignAmount) : round2(effectivePaidLocal / effectiveRate);
+        double boxRate = resolveBoxRateSync(resolvedBoxId);
+        double effectiveRate = (exchangeRate > 0 && Math.abs(exchangeRate - 1.0) > 0.0001) ? exchangeRate : boxRate;
+        double effectiveForeign = (!hasSupplier)
+                ? round2(effectivePaidLocal / effectiveRate)
+                : (foreignAmount > 0 ? round2(foreignAmount) : round2(effectivePaidLocal / effectiveRate));
 
         header.type = InvoiceType.PURCHASE.name();
         header.status = InvoiceStatus.POSTED.name();
@@ -594,7 +600,7 @@ public class AccountingEngine {
         }
 
         long now = System.currentTimeMillis();
-        long invDate = header.date != null ? header.date : now;
+        long invDate = now; // اعتماد لحظة الترحيل الفعلية لظهور الفاتورة في اليوم والوردية وكشف الحساب
         if (needsOfficialNumber(header.invoiceNumber, InvoiceType.SALES_RETURN.name())) {
             header.invoiceNumber = nextDocumentNumberSync(InvoiceType.SALES_RETURN.name(), invDate);
         }
@@ -703,7 +709,7 @@ public class AccountingEngine {
         }
 
         long now = System.currentTimeMillis();
-        long invDate = header.date != null ? header.date : now;
+        long invDate = now; // اعتماد لحظة الترحيل الفعلية لظهور الفاتورة في اليوم والوردية وكشف الحساب
         if (needsOfficialNumber(header.invoiceNumber, InvoiceType.PURCHASE_RETURN.name())) {
             header.invoiceNumber = nextDocumentNumberSync(InvoiceType.PURCHASE_RETURN.name(), invDate);
         }
@@ -947,6 +953,60 @@ public class AccountingEngine {
         long now = System.currentTimeMillis();
         recordStockMovementSync(productId, storeId, "OPENING", quantity, 0.0, unitCost,
                 quantity, "OPENING", productId, appContext.getString(R.string.stock_move_opening), userId, now);
+
+        // قيد افتتاحي متوازن للمخزون (مدين المخزون 1104 / دائن رأس المال 3101) لمنع رصيد مخزون سالب في دفتر الأستاذ
+        double totalVal = round2(quantity * Math.max(0.0, unitCost));
+        if (totalVal >= 0.01) {
+            Account invAcc = accountDao.getAccountByCodeSync(AccountConstants.CODE_INVENTORY);
+            Account capAcc = accountDao.getAccountByCodeSync(AccountConstants.CODE_CAPITAL);
+            if (invAcc != null && capAcc != null) {
+                Product p = productDao.getProductByIdSync(productId);
+                String pName = (p != null && p.name != null) ? p.name : productId;
+                String desc = appContext.getString(R.string.stock_move_opening) + " - " + pName;
+                List<JournalEntryLine> lines = new ArrayList<>();
+                lines.add(new JournalEntryLine(invAcc.id, null, desc, totalVal, 0.0));
+                lines.add(new JournalEntryLine(capAcc.id, null, desc, 0.0, totalVal));
+                JournalEntry entry = new JournalEntry();
+                entry.entryDate = now;
+                entry.referenceType = "OPENING_STOCK";
+                entry.referenceId = productId;
+                entry.description = desc;
+                entry.userId = resolveValidUserIdSync(userId);
+                postJournalEntrySync(entry, lines);
+            }
+        }
+    }
+
+    public void postAccountOpeningBalanceSync(@NonNull Account account,
+                                              double openingAmount,
+                                              @Nullable String userId) {
+        double absVal = round2(Math.abs(openingAmount));
+        if (absVal < 0.01) return;
+        Account capAcc = accountDao.getAccountByCodeSync(AccountConstants.CODE_CAPITAL);
+        boolean isCreditNature = AccountNature.CREDIT.name().equals(account.nature);
+        if (capAcc == null || capAcc.id.equals(account.id)) {
+            applyBalanceHierarchySync(account.id,
+                    isCreditNature ? 0.0 : openingAmount,
+                    isCreditNature ? openingAmount : 0.0);
+            return;
+        }
+        boolean creditTarget = (isCreditNature && openingAmount > 0.0) || (!isCreditNature && openingAmount < 0.0);
+        String desc = appContext.getString(R.string.opening_balance_row) + " - " + account.name;
+        List<JournalEntryLine> lines = new ArrayList<>();
+        if (creditTarget) {
+            lines.add(new JournalEntryLine(capAcc.id, null, desc, absVal, 0.0));
+            lines.add(new JournalEntryLine(account.id, null, desc, 0.0, absVal));
+        } else {
+            lines.add(new JournalEntryLine(account.id, null, desc, absVal, 0.0));
+            lines.add(new JournalEntryLine(capAcc.id, null, desc, 0.0, absVal));
+        }
+        JournalEntry entry = new JournalEntry();
+        entry.entryDate = System.currentTimeMillis();
+        entry.referenceType = "OPENING";
+        entry.referenceId = account.id;
+        entry.description = desc;
+        entry.userId = resolveValidUserIdSync(userId);
+        postJournalEntrySync(entry, lines);
     }
 
     // =========================================================================

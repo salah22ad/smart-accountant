@@ -4,23 +4,20 @@ import android.content.Context;
 
 import androidx.annotation.NonNull;
 
-import com.google.gson.Gson;
-import com.google.gson.reflect.TypeToken;
 import com.hpp.accountantpro.R;
 
-import java.lang.reflect.Type;
+import org.json.JSONArray;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
 /**
- * مدير قوائم الوحدات القياسية والمجموعات الموسّعة مع دعم الإضافة الدائمة لوحدات ومجموعات مخصصة.
- * ترتيب الوحدات الافتراضية المعتمد: حبة، علبة، كيلو، متر، كرتون (+ أي وحدات مضافة من المستخدم).
+ * مدير قوائم الوحدات القياسية والمجموعات الموسّعة مع دعم الإضافة الدائمة.
+ * يستخدم JSONArray الأصيلة لتفادي أي تعارض مع R8 Full Mode.
+ * ترتيب الوحدات الافتراضية المعتمد: حبة، علبة، كيلو، متر، كرتون.
  */
 public final class CatalogPrefsHelper {
-
-    private static final Gson GSON = new Gson();
-    private static final Type STRING_LIST_TYPE = new TypeToken<List<String>>() {}.getType();
 
     private CatalogPrefsHelper() {}
 
@@ -86,7 +83,6 @@ public final class CatalogPrefsHelper {
         List<String> custom = readSavedList(context, PrefsManager.KEY_CUSTOM_CATEGORIES_JSON);
         if (custom.isEmpty()) return defaults;
 
-        // إدراج المجموعات المخصصة قبل «أخرى» للحفاظ على الترتيب المنطقي
         String otherLabel = context.getString(R.string.cat_other);
         List<String> merged = new ArrayList<>();
         for (String d : defaults) {
@@ -115,18 +111,28 @@ public final class CatalogPrefsHelper {
     }
 
     private static List<String> readSavedList(Context context, String key) {
+        List<String> result = new ArrayList<>();
         String json = PrefsManager.getInstance(context).getString(key, "");
-        if (json == null || json.trim().isEmpty()) return new ArrayList<>();
+        if (json == null || json.trim().isEmpty()) return result;
         try {
-            List<String> parsed = GSON.fromJson(json, STRING_LIST_TYPE);
-            return parsed != null ? new ArrayList<>(parsed) : new ArrayList<>();
-        } catch (Exception e) {
-            return new ArrayList<>();
+            JSONArray arr = new JSONArray(json);
+            for (int i = 0; i < arr.length(); i++) {
+                String val = arr.optString(i, "").trim();
+                if (!val.isEmpty()) result.add(val);
+            }
+        } catch (Exception ignored) {
         }
+        return result;
     }
 
     private static void saveList(Context context, String key, List<String> list) {
-        PrefsManager.getInstance(context).saveString(key, GSON.toJson(list));
+        JSONArray arr = new JSONArray();
+        for (String s : list) {
+            if (s != null && !s.trim().isEmpty()) {
+                arr.put(s.trim());
+            }
+        }
+        PrefsManager.getInstance(context).saveString(key, arr.toString());
     }
 
     private static boolean containsIgnoreCase(List<String> list, String target) {

@@ -166,6 +166,35 @@ public class UnitConversionVerificationTest {
         assertEquals(120.0, UnitConversionHelper.toBaseQuantity(5.0, 24.0), 0.0001);
     }
 
+    @Test
+    public void phaseU5Stability_r8SafeCatalogDateRangesAndLedgerIntegrity() throws Exception {
+        File javaRoot = resolveDir("src/main/java/com/hpp/accountantpro", "app/src/main/java/com/hpp/accountantpro");
+        File appDir = javaRoot.getParentFile().getParentFile().getParentFile().getParentFile().getParentFile().getParentFile();
+
+        // 1. CatalogPrefsHelper must not use Gson TypeToken (R8 Full Mode safe)
+        String catSrc = new String(Files.readAllBytes(new File(javaRoot, "utils/CatalogPrefsHelper.java").toPath()));
+        assertFalse(catSrc.contains("TypeToken"));
+        assertTrue(catSrc.contains("org.json.JSONArray"));
+
+        // 2. proguard-rules.pro preserves TypeToken
+        String pgSrc = new String(Files.readAllBytes(new File(appDir, "proguard-rules.pro").toPath()));
+        assertTrue(pgSrc.contains("com.google.gson.reflect.TypeToken"));
+
+        // 3. Date range bounds always valid (start <= end)
+        long startToday = com.hpp.accountantpro.ui.main.MainViewModel.getStartOfTodayMillis();
+        long endToday = com.hpp.accountantpro.ui.main.MainViewModel.getEndOfTodayMillis();
+        long startWeek = com.hpp.accountantpro.ui.main.MainViewModel.getStartOfWeekSafeMillis();
+        long startMonth = com.hpp.accountantpro.ui.main.MainViewModel.getStartOfMonthMillis();
+        assertTrue(startToday <= endToday);
+        assertTrue(startWeek <= startToday);
+        assertTrue(startMonth <= startToday);
+
+        // 4. AccountingEngine opening stock & opening account balance JEs
+        String engSrc = new String(Files.readAllBytes(new File(javaRoot, "accounting/AccountingEngine.java").toPath()));
+        assertTrue(engSrc.contains("OPENING_STOCK"));
+        assertTrue(engSrc.contains("postAccountOpeningBalanceSync("));
+    }
+
     private File resolveDir(String directPath, String modulePath) throws Exception {
         File direct = new File(directPath);
         if (direct.exists()) return direct.getCanonicalFile();
