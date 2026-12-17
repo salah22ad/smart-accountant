@@ -501,7 +501,7 @@ public class UserEditorBottomSheet extends ExpressiveBottomSheetDialogFragment {
 
         double maxDiscount = 0.0;
         try {
-            maxDiscount = Double.parseDouble(maxDiscStr.replace(",", "."));
+            maxDiscount = com.hpp.accountantpro.utils.NumericInputHelper.parseDouble(maxDiscStr, 0.0);
         } catch (Exception ignored) {}
         if (maxDiscount < 0.0 || maxDiscount > 100.0) {
             etMaxDiscount.setError(getString(R.string.err_invalid_discount_range));

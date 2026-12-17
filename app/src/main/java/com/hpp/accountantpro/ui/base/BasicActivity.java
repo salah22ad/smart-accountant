@@ -75,6 +75,8 @@ public abstract class BasicActivity extends AppCompatActivity {
                                                       @NonNull View v,
                                                       @Nullable Bundle savedInstanceState) {
                         AppFontHelper.applyFontToViewTree(BasicActivity.this, v);
+                        com.hpp.accountantpro.utils.NumericInputHelper.applyToViewTree(BasicActivity.this, v);
+                        com.hpp.accountantpro.utils.InputHintHelper.applyToViewTree(BasicActivity.this, v);
                     }
                 }, true
         );
@@ -84,18 +86,24 @@ public abstract class BasicActivity extends AppCompatActivity {
     public void setContentView(@LayoutRes int layoutResID) {
         super.setContentView(layoutResID);
         AppFontHelper.applyFontToViewTree(this, getWindow().getDecorView());
+        com.hpp.accountantpro.utils.NumericInputHelper.applyToViewTree(this, getWindow().getDecorView());
+        com.hpp.accountantpro.utils.InputHintHelper.applyToViewTree(this, getWindow().getDecorView());
     }
 
     @Override
     public void setContentView(View view) {
         super.setContentView(view);
         AppFontHelper.applyFontToViewTree(this, view);
+        com.hpp.accountantpro.utils.NumericInputHelper.applyToViewTree(this, view);
+        com.hpp.accountantpro.utils.InputHintHelper.applyToViewTree(this, view);
     }
 
     @Override
     public void setContentView(View view, ViewGroup.LayoutParams params) {
         super.setContentView(view, params);
         AppFontHelper.applyFontToViewTree(this, view);
+        com.hpp.accountantpro.utils.NumericInputHelper.applyToViewTree(this, view);
+        com.hpp.accountantpro.utils.InputHintHelper.applyToViewTree(this, view);
     }
 
     @Override

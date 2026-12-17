@@ -71,7 +71,7 @@ public class PaymentBottomSheetFragment extends BottomSheetDialogFragment {
 
         salesViewModel = new ViewModelProvider(requireActivity()).get(SalesViewModel.class);
 
-        binding.tvTotalRequired.setText(String.format(Locale.US, "%,.2f", totalRequiredLocal));
+        binding.tvTotalRequired.setText(com.hpp.accountantpro.utils.UIHelper.formatSmartAmount(totalRequiredLocal));
         binding.etExchangeRate.setText("1.0");
 
         salesViewModel.getBoxes().observe(getViewLifecycleOwner(), this::setBoxes);
@@ -120,7 +120,7 @@ public class PaymentBottomSheetFragment extends BottomSheetDialogFragment {
         double foreign = parseDoubleSafe(binding.etForeignAmount.getText() != null ? binding.etForeignAmount.getText().toString() : "", 0.0);
         double rate = parseDoubleSafe(binding.etExchangeRate.getText() != null ? binding.etExchangeRate.getText().toString() : "1.0", 1.0);
         double local = foreign * (rate > 0 ? rate : 1.0);
-        binding.tvLocalEquivalent.setText(String.format(Locale.US, "%,.2f", local));
+        binding.tvLocalEquivalent.setText(com.hpp.accountantpro.utils.UIHelper.formatSmartAmount(local));
 
         if (local > totalRequiredLocal) binding.tvLocalEquivalent.setTextColor(0xFFE91E63);
         else binding.tvLocalEquivalent.setTextColor(0xFF4CAF50);
@@ -176,7 +176,7 @@ public class PaymentBottomSheetFragment extends BottomSheetDialogFragment {
     private double parseDoubleSafe(String raw, double defVal) {
         if (raw == null || raw.trim().isEmpty()) return defVal;
         try {
-            return Double.parseDouble(raw.trim().replace(",", "."));
+            return com.hpp.accountantpro.utils.NumericInputHelper.parseDouble(raw.trim(), 0.0);
         } catch (NumberFormatException e) {
             return defVal;
         }

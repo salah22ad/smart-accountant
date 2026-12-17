@@ -1388,4 +1388,43 @@ Invoice</string>
     <string name="subunit_dirham">Dirham</string>
     <string name="subunit_centime">Centime</string>
     <string name="subunit_penny">Penny</string>
+
+    <!-- Phase F.5: Instructional Placeholders inside Input Fields -->
+    <string name="ph_product_name">e.g. White Sugar 5kg</string>
+    <string name="ph_partner_name">e.g. Al-Amal Trading Est.</string>
+    <string name="ph_barcode">Scan or enter barcode number</string>
+    <string name="ph_sell_price">e.g. 1,500 or 1,500.5</string>
+    <string name="ph_cost_price">e.g. 1,200</string>
+    <string name="ph_wholesale_price">e.g. 1,350 (optional)</string>
+    <string name="ph_opening_stock">e.g. 50</string>
+    <string name="ph_min_stock">e.g. 5 (alert level)</string>
+    <string name="ph_unit_factor">e.g. 12 or 24</string>
+    <string name="ph_unit_sell_price">e.g. 18,000</string>
+    <string name="ph_unit_barcode">Scan pack barcode</string>
+    <string name="ph_full_name">e.g. Ahmed Mohammed Ali</string>
+    <string name="ph_phone">e.g. 777123456</string>
+    <string name="ph_email">e.g. user@company.com</string>
+    <string name="ph_password">At least 6 characters</string>
+    <string name="ph_job_description">e.g. POS Counter 1 - Main Branch</string>
+    <string name="ph_job_title">e.g. Cashier / Sales / Store Keeper</string>
+    <string name="ph_base_salary">e.g. 150,000</string>
+    <string name="ph_max_discount">e.g. 5 (from 0 to 100)</string>
+    <string name="ph_currency_name">e.g. Saudi Riyal</string>
+    <string name="ph_currency_code">e.g. SAR or USD</string>
+    <string name="ph_currency_symbol">e.g. ﷼ or $</string>
+    <string name="ph_currency_subunit">e.g. Halala, Fils, or Cent</string>
+    <string name="ph_currency_rate">e.g. 540 (vs base currency)</string>
+    <string name="ph_amount">e.g. 5,000 or 5,000.5</string>
+    <string name="ph_exchange_rate">e.g. 1 or 540</string>
+    <string name="ph_description">e.g. Payment on account / note</string>
+    <string name="ph_account_name">e.g. Hospitality or Electricity</string>
+    <string name="ph_opening_balance">e.g. 0 or 100,000</string>
+    <string name="ph_shop_name_ar">e.g. Al-Noor Trading Co.</string>
+    <string name="ph_shop_name_en">e.g. Al-Noor Trading Co.</string>
+    <string name="ph_address">e.g. Sanaa - Hadda St.</string>
+    <string name="ph_tax_number">e.g. 300123456700003</string>
+    <string name="ph_cr_number">e.g. 1010123456</string>
+    <string name="ph_footer_msg">e.g. Thank you for your business</string>
+    <string name="ph_expiry_date">Tap to pick date (optional)</string>
+    <string name="ph_login_identifier">e.g. user@email.com or 777123456</string>
 </resources>

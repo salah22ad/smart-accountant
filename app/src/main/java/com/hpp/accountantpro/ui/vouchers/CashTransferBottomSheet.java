@@ -318,7 +318,7 @@ public class CashTransferBottomSheet extends ExpressiveBottomSheetDialogFragment
     private double parseDoubleSafe(String raw) {
         if (raw == null || raw.trim().isEmpty()) return 0.0;
         try {
-            return Double.parseDouble(raw.trim().replace(",", "."));
+            return com.hpp.accountantpro.utils.NumericInputHelper.parseDouble(raw.trim(), 0.0);
         } catch (NumberFormatException e) {
             return 0.0;
         }

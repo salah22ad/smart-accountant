@@ -90,5 +90,7 @@ public abstract class ExpressiveBottomSheetDialogFragment extends BottomSheetDia
 
         onSheetViewCreated(contentView, savedInstanceState);
         AppFontHelper.applyFontToViewTree(requireContext(), view);
+        com.hpp.accountantpro.utils.NumericInputHelper.applyToViewTree(requireContext(), view);
+        com.hpp.accountantpro.utils.InputHintHelper.applyToViewTree(requireContext(), view);
     }
 }

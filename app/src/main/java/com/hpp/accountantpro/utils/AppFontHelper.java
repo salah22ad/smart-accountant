@@ -154,7 +154,10 @@ public final class AppFontHelper {
 
     public static void applyFontToDialog(@NonNull Context context, @Nullable Dialog dialog) {
         if (dialog == null || dialog.getWindow() == null) return;
-        applyFontToViewTree(context, dialog.getWindow().getDecorView());
+        View decor = dialog.getWindow().getDecorView();
+        applyFontToViewTree(context, decor);
+        NumericInputHelper.applyToViewTree(context, decor);
+        InputHintHelper.applyToViewTree(context, decor);
     }
 
     public static void applyFontToViewTree(@NonNull Context context, @Nullable View root) {

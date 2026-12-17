@@ -1386,4 +1386,43 @@
     <string name="subunit_dirham">درهم</string>
     <string name="subunit_centime">سنتيم</string>
     <string name="subunit_penny">بنس</string>
+
+    <!-- المرحلة F.5: التعليمات التوضيحية (Placeholders) داخل حقول الإدخال -->
+    <string name="ph_product_name">مثال: سكر أبيض 5 كجم</string>
+    <string name="ph_partner_name">مثال: مؤسسة الأمل التجارية</string>
+    <string name="ph_barcode">امسح بالكاميرا أو اكتب الرقم</string>
+    <string name="ph_sell_price">مثال: 1,500 أو 1,500.5</string>
+    <string name="ph_cost_price">مثال: 1,200</string>
+    <string name="ph_wholesale_price">مثال: 1,350 (اختياري)</string>
+    <string name="ph_opening_stock">مثال: 50</string>
+    <string name="ph_min_stock">مثال: 5 (للتنبيه)</string>
+    <string name="ph_unit_factor">مثال: 12 أو 24</string>
+    <string name="ph_unit_sell_price">مثال: 18,000</string>
+    <string name="ph_unit_barcode">امسح باركود الوحدة</string>
+    <string name="ph_full_name">مثال: أحمد محمد علي</string>
+    <string name="ph_phone">مثال: 777123456</string>
+    <string name="ph_email">مثال: user@company.com</string>
+    <string name="ph_password">6 أحرف أو أرقام على الأقل</string>
+    <string name="ph_job_description">مثال: كاشير نقطة 1 - الفرع الرئيسي</string>
+    <string name="ph_job_title">مثال: كاشير / مبيعات / أمين مخزن</string>
+    <string name="ph_base_salary">مثال: 150,000</string>
+    <string name="ph_max_discount">مثال: 5 (من 0 إلى 100)</string>
+    <string name="ph_currency_name">مثال: ريال سعودي</string>
+    <string name="ph_currency_code">مثال: SAR أو USD</string>
+    <string name="ph_currency_symbol">مثال: ﷼ أو $</string>
+    <string name="ph_currency_subunit">مثال: هللة أو فلس أو سنت</string>
+    <string name="ph_currency_rate">مثال: 540 (مقابل الأساسية)</string>
+    <string name="ph_amount">مثال: 5,000 أو 5,000.5</string>
+    <string name="ph_exchange_rate">مثال: 1 أو 540</string>
+    <string name="ph_description">مثال: دفعة من الحساب / بيان العملية</string>
+    <string name="ph_account_name">مثال: مصروف ضيافة أو كهرباء</string>
+    <string name="ph_opening_balance">مثال: 0 أو 100,000</string>
+    <string name="ph_shop_name_ar">مثال: شركة النور للتجارة</string>
+    <string name="ph_shop_name_en">مثال: Al-Noor Trading Co.</string>
+    <string name="ph_address">مثال: صنعاء - شارع حدة</string>
+    <string name="ph_tax_number">مثال: 300123456700003</string>
+    <string name="ph_cr_number">مثال: 1010123456</string>
+    <string name="ph_footer_msg">مثال: شكراً لتعاملكم معنا</string>
+    <string name="ph_expiry_date">اضغط لاختيار التاريخ (اختياري)</string>
+    <string name="ph_login_identifier">مثال: user@email.com أو 777123456</string>
 </resources>

@@ -440,10 +440,11 @@ public class MainActivity extends BasicActivity {
     private void updateHeroCardDisplay() {
         String sym = prefsManager.getString(PrefsManager.KEY_CURRENCY_SYMBOL, "");
         if (sym.isEmpty()) sym = getString(R.string.local_currency_symbol);
+        sym = com.hpp.accountantpro.utils.CurrencySubunitHelper.normalizeSymbol(
+                prefsManager.getString(PrefsManager.KEY_CURRENCY_CODE, ""), sym);
         binding.content.tvHeroCurrencySymbol.setText(isPrivacyMode ? "" : sym);
 
-        DecimalFormat df = new DecimalFormat("#,##0.00", new DecimalFormatSymbols(Locale.US));
-        binding.content.tvHeroCashBalance.setText(isPrivacyMode ? "••••••" : df.format(latestCashBalance));
+        binding.content.tvHeroCashBalance.setText(isPrivacyMode ? "••••••" : UIHelper.formatSmartAmount(latestCashBalance));
 
         String profitFormatted = isPrivacyMode ? "••••" : UIHelper.formatCurrency(latestPeriodProfit, prefsManager);
         binding.content.tvHeroProfitBadge.setText(getString(R.string.hero_period_profit, profitFormatted));

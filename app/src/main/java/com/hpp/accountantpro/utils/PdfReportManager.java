@@ -43,7 +43,9 @@ public class PdfReportManager {
         // --- الصفحة الأولى ---
         PdfDocument.Page page = document.startPage(pageInfo);
         Canvas canvas = page.getCanvas();
-        Paint paint = new Paint();
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setTypeface(AppFontHelper.getAppTypeface(context, false));
+        paint.setTypeface(AppFontHelper.getAppTypeface(context, false));
 
         int currentY = MARGIN;
 
@@ -151,7 +153,7 @@ public class PdfReportManager {
             canvas.drawText(String.valueOf((int)row.count), col2X, y, paint);
             
             paint.setTextAlign(Paint.Align.LEFT);
-            canvas.drawText(String.format("%,.2f", row.total), col3X, y, paint);
+            canvas.drawText(UIHelper.formatSmartAmount(row.total), col3X, y, paint);
             
             y += rowHeight;
             if (y > PAGE_HEIGHT - 100) break; // توقف عند نهاية الصفحة
@@ -214,7 +216,9 @@ public class PdfReportManager {
         PdfDocument.PageInfo pageInfo = new PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, 1).create();
         PdfDocument.Page page = document.startPage(pageInfo);
         Canvas canvas = page.getCanvas();
-        Paint paint = new Paint();
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setTypeface(AppFontHelper.getAppTypeface(context, false));
+        paint.setTypeface(AppFontHelper.getAppTypeface(context, false));
 
         int y = MARGIN;
 
@@ -266,10 +270,10 @@ public class PdfReportManager {
             String qtyWithUnit = UnitConversionHelper.formatQty(item.quantity)
                     + (item.unitName != null && !item.unitName.trim().isEmpty() ? (" " + item.unitName.trim()) : "");
             canvas.drawText(qtyWithUnit, col2, y, paint);
-            canvas.drawText(String.format(Locale.US, "%,.2f", item.price), col3, y, paint);
+            canvas.drawText(UIHelper.formatSmartAmount(item.price), col3, y, paint);
 
             paint.setTextAlign(Paint.Align.LEFT);
-            canvas.drawText(String.format(Locale.US, "%,.2f", item.total), col4, y, paint);
+            canvas.drawText(UIHelper.formatSmartAmount(item.total), col4, y, paint);
 
             y += 20;
         }
@@ -283,13 +287,13 @@ public class PdfReportManager {
         paint.setFakeBoldText(true);
         paint.setTextAlign(Paint.Align.LEFT);
 
-        canvas.drawText(context.getString(R.string.label_total_colon) + " " + String.format("%,.2f", header.totalAmount), MARGIN, y, paint);
+        canvas.drawText(context.getString(R.string.label_total_colon) + " " + UIHelper.formatSmartAmount(header.totalAmount), MARGIN, y, paint);
         y += 20;
-        canvas.drawText(context.getString(R.string.label_discount_colon) + " " + String.format("%,.2f", header.discountAmount), MARGIN, y, paint); // تأكد من الاسم في Header
+        canvas.drawText(context.getString(R.string.label_discount_colon) + " " + UIHelper.formatSmartAmount(header.discountAmount), MARGIN, y, paint); // تأكد من الاسم في Header
         y += 20;
         paint.setTextSize(16);
         paint.setColor(Color.RED);
-        canvas.drawText(context.getString(R.string.label_net_colon) + " " + String.format("%,.2f", header.netAmount), MARGIN, y, paint);
+        canvas.drawText(context.getString(R.string.label_net_colon) + " " + UIHelper.formatSmartAmount(header.netAmount), MARGIN, y, paint);
 
         // 5. التذييل
         drawFooter(canvas, paint);
@@ -302,6 +306,7 @@ public class PdfReportManager {
                                    List<TransactionRow> rows, double totalDebit, double totalCredit, double netBalance) {
         PdfDocument document = new PdfDocument();
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setTypeface(AppFontHelper.getAppTypeface(context, false));
         SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
 
         int pageNumber = 1;
@@ -347,11 +352,11 @@ public class PdfReportManager {
             canvas.drawText(desc, PAGE_WIDTH - MARGIN - 75, y, paint);
 
             paint.setTextAlign(Paint.Align.CENTER);
-            canvas.drawText(String.format(Locale.US, "%,.2f", row.debit), 215, y, paint);
-            canvas.drawText(String.format(Locale.US, "%,.2f", row.credit), 140, y, paint);
+            canvas.drawText(UIHelper.formatSmartAmount(row.debit), 215, y, paint);
+            canvas.drawText(UIHelper.formatSmartAmount(row.credit), 140, y, paint);
 
             paint.setTextAlign(Paint.Align.LEFT);
-            canvas.drawText(String.format(Locale.US, "%,.2f", row.balance), MARGIN, y, paint);
+            canvas.drawText(UIHelper.formatSmartAmount(row.balance), MARGIN, y, paint);
 
             y += 22;
         }
@@ -373,13 +378,13 @@ public class PdfReportManager {
         paint.setTextSize(12);
         paint.setFakeBoldText(true);
         paint.setTextAlign(Paint.Align.LEFT);
-        canvas.drawText(context.getString(R.string.total_debit) + ": " + String.format(Locale.US, "%,.2f", totalDebit), MARGIN, y, paint);
+        canvas.drawText(context.getString(R.string.total_debit) + ": " + UIHelper.formatSmartAmount(totalDebit), MARGIN, y, paint);
         y += 18;
-        canvas.drawText(context.getString(R.string.total_credit) + ": " + String.format(Locale.US, "%,.2f", totalCredit), MARGIN, y, paint);
+        canvas.drawText(context.getString(R.string.total_credit) + ": " + UIHelper.formatSmartAmount(totalCredit), MARGIN, y, paint);
         y += 20;
         paint.setColor(Color.parseColor("#006C50"));
         paint.setTextSize(14);
-        canvas.drawText(context.getString(R.string.net_balance) + ": " + String.format(Locale.US, "%,.2f", netBalance), MARGIN, y, paint);
+        canvas.drawText(context.getString(R.string.net_balance) + ": " + UIHelper.formatSmartAmount(netBalance), MARGIN, y, paint);
 
         drawStatementPageFooter(canvas, paint, pageNumber);
         document.finishPage(page);
@@ -437,6 +442,7 @@ public class PdfReportManager {
     public File createReportPdfFile(String reportTitle, String[] headers, List<ReportsDao.ReportRow> data) {
         PdfDocument document = new PdfDocument();
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setTypeface(AppFontHelper.getAppTypeface(context, false));
 
         int pageNumber = 1;
         PdfDocument.Page page = document.startPage(new PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, pageNumber).create());

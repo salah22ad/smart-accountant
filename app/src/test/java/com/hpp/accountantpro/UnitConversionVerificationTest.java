@@ -510,6 +510,52 @@ public class UnitConversionVerificationTest {
         assertTrue(curJava.contains("SyncManager.triggerSync("));
     }
 
+    @Test
+    public void phaseF5NumericEngineHintsAndLanguage_verifiesFormattingParsingAndGuards() throws Exception {
+        // 1. Arabic/Persian digit conversion to ASCII English digits
+        assertEquals("5000.5", com.hpp.accountantpro.utils.NumericInputHelper.toAsciiDigits("٥٠٠٠٫٥"));
+        assertEquals("1234567890", com.hpp.accountantpro.utils.NumericInputHelper.toAsciiDigits("۱۲۳۴۵۶۷۸۹۰"));
+
+        // 2. Live thousands separator formatting
+        assertEquals("5,000", com.hpp.accountantpro.utils.NumericInputHelper.formatTypingAmount("5000"));
+        assertEquals("5,000.", com.hpp.accountantpro.utils.NumericInputHelper.formatTypingAmount("5000."));
+        assertEquals("5,000.5", com.hpp.accountantpro.utils.NumericInputHelper.formatTypingAmount("5000.5"));
+        assertEquals("5,000.89", com.hpp.accountantpro.utils.NumericInputHelper.formatTypingAmount("5000.89"));
+        assertEquals("1,234,567", com.hpp.accountantpro.utils.NumericInputHelper.formatTypingAmount("١٢٣٤٥٦٧"));
+        assertEquals("0.5", com.hpp.accountantpro.utils.NumericInputHelper.formatTypingAmount(".5"));
+
+        // 3. Safe parsing (5,000 MUST parse as 5000.0, NEVER 5.0)
+        assertEquals(5000.0, com.hpp.accountantpro.utils.NumericInputHelper.parseDouble("5,000", 0.0), 0.0001);
+        assertEquals(5000.89, com.hpp.accountantpro.utils.NumericInputHelper.parseDouble("5,000.89", 0.0), 0.0001);
+        assertEquals(12500.5, com.hpp.accountantpro.utils.NumericInputHelper.parseDouble("١٢,٥٠٠٫٥", 0.0), 0.0001);
+
+        // 4. Smart invoice/display decimal formatting
+        assertEquals("5,000", com.hpp.accountantpro.utils.UIHelper.formatSmartAmount(5000.0));
+        assertEquals("5,000.5", com.hpp.accountantpro.utils.UIHelper.formatSmartAmount(5000.5));
+        assertEquals("5,000.89", com.hpp.accountantpro.utils.UIHelper.formatSmartAmount(5000.89));
+        assertEquals("0", com.hpp.accountantpro.utils.UIHelper.formatSmartAmount(-0.001));
+
+        // 5. Monetary field detection (excludes barcode/phone/percent/factor)
+        assertTrue(com.hpp.accountantpro.utils.NumericInputHelper.isMonetaryFieldName("etSellPrice"));
+        assertTrue(com.hpp.accountantpro.utils.NumericInputHelper.isMonetaryFieldName("etAmount"));
+        assertFalse(com.hpp.accountantpro.utils.NumericInputHelper.isMonetaryFieldName("etBarcode"));
+        assertFalse(com.hpp.accountantpro.utils.NumericInputHelper.isMonetaryFieldName("etPhone"));
+        assertFalse(com.hpp.accountantpro.utils.NumericInputHelper.isMonetaryFieldName("etMaxDiscount"));
+        assertFalse(com.hpp.accountantpro.utils.NumericInputHelper.isMonetaryFieldName("etUnitRowFactor"));
+
+        // 6. Architecture checks (empty invoice guard, stats card localization, hint helper)
+        File javaRoot = resolveDir("src/main/java/com/hpp/accountantpro", "app/src/main/java/com/hpp/accountantpro");
+        String infSrc = new String(Files.readAllBytes(new File(javaRoot, "ui/sales/InvoiceFragment.java").toPath()));
+        assertTrue(infSrc.contains("if (currentItemCount <= 0)"));
+
+        String scaSrc = new String(Files.readAllBytes(new File(javaRoot, "ui/adapters/StatsCardAdapter.java").toPath()));
+        assertTrue(scaSrc.contains("card.titleRes != 0 ? ctx.getString(card.titleRes)"));
+
+        String mvmSrc = new String(Files.readAllBytes(new File(javaRoot, "ui/main/MainViewModel.java").toPath()));
+        assertTrue(mvmSrc.contains("localizedContext()"));
+        assertTrue(mvmSrc.contains("R.string.total_sales"));
+    }
+
     private File resolveDir(String directPath, String modulePath) throws Exception {
         File direct = new File(directPath);
         if (direct.exists()) return direct.getCanonicalFile();

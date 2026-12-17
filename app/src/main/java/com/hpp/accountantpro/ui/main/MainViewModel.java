@@ -125,24 +125,27 @@ public class MainViewModel extends AndroidViewModel {
         publishStatsCardsSnapshot();
     }
 
+    private android.content.Context localizedContext() {
+        return com.hpp.accountantpro.ui.base.BasicActivity.wrapContextWithLanguage(getApplication());
+    }
+
     private synchronized void publishStatsCardsSnapshot() {
-        Application app = getApplication();
         List<StatsCardAdapter.StatsCardData> cards = new ArrayList<>(5);
 
         cards.add(new StatsCardAdapter.StatsCardData(
-                "sales", app.getString(R.string.total_sales), cachedSales,
+                "sales", R.string.total_sales, cachedSales,
                 R.drawable.ic_trending_up, salesChangePct, salesChangePct >= 0, StatsCardAdapter.CardType.CURRENCY));
         cards.add(new StatsCardAdapter.StatsCardData(
-                "profit", app.getString(R.string.total_profit), cachedProfit,
+                "profit", R.string.total_profit, cachedProfit,
                 R.drawable.ic_monetization_on, profitChangePct, profitChangePct >= 0, StatsCardAdapter.CardType.CURRENCY));
         cards.add(new StatsCardAdapter.StatsCardData(
-                "inventory", app.getString(R.string.low_stock_count), cachedLowStock,
+                "inventory", R.string.low_stock_count, cachedLowStock,
                 R.drawable.ic_inventory, 0.0, false, StatsCardAdapter.CardType.COUNT));
         cards.add(new StatsCardAdapter.StatsCardData(
-                "orders", app.getString(R.string.today_orders), cachedOrders,
+                "orders", R.string.today_orders, cachedOrders,
                 R.drawable.ic_receipt, ordersChangePct, ordersChangePct >= 0, StatsCardAdapter.CardType.COUNT));
         cards.add(new StatsCardAdapter.StatsCardData(
-                "cash", app.getString(R.string.cash_balance), cachedCashBalance,
+                "cash", R.string.cash_balance, cachedCashBalance,
                 R.drawable.ic_account_balance_wallet, 0.0, true, StatsCardAdapter.CardType.CURRENCY));
 
         statsCardsData.postValue(cards);
@@ -199,7 +202,7 @@ public class MainViewModel extends AndroidViewModel {
     private void loadRealChartData() {
         int period = chartPeriod.getValue() != null ? chartPeriod.getValue() : CHART_PERIOD_DAILY;
         executor.execute(() -> {
-            Application app = getApplication();
+            android.content.Context app = localizedContext();
             long end = getEndOfTodayMillis();
             long start;
 
@@ -297,7 +300,7 @@ public class MainViewModel extends AndroidViewModel {
 
     private void loadRealRecentActivities() {
         executor.execute(() -> {
-            Application app = getApplication();
+            android.content.Context app = localizedContext();
             List<ActivityItem> combined = new ArrayList<>();
 
             List<RecentInvoiceRow> invoices = dashboardDao.getRecentInvoicesSync(10);

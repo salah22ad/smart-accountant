@@ -99,6 +99,19 @@
     <!-- ========================================= -->
 
     <!-- TextInputLayout الأساسي -->
+    <style name="TextAppearance.AccountantPro.Hint" parent="TextAppearance.Material3.BodySmall">
+        <item name="android:textSize">12sp</item>
+        <item name="android:fontFamily">@font/cairo</item>
+        <item name="fontFamily">@font/cairo</item>
+    </style>
+
+    <style name="TextAppearance.AccountantPro.Placeholder" parent="TextAppearance.Material3.BodyMedium">
+        <item name="android:textSize">12.5sp</item>
+        <item name="android:textColor">@color/secondary_text_color</item>
+        <item name="android:fontFamily">@font/cairo</item>
+        <item name="fontFamily">@font/cairo</item>
+    </style>
+
     <style name="Widget.AccountantPro.TextInputLayout" parent="Widget.Material3.TextInputLayout.OutlinedBox">
         <item name="boxCornerRadiusTopStart">14dp</item>
         <item name="boxCornerRadiusTopEnd">14dp</item>
@@ -106,6 +119,9 @@
         <item name="boxCornerRadiusBottomEnd">14dp</item>
         <item name="boxStrokeColor">@color/primary_color</item>
         <item name="hintTextColor">@color/primary_color</item>
+        <item name="hintTextAppearance">@style/TextAppearance.AccountantPro.Hint</item>
+        <item name="placeholderTextAppearance">@style/TextAppearance.AccountantPro.Placeholder</item>
+        <item name="placeholderTextColor">@color/secondary_text_color</item>
         <item name="android:layout_marginTop">6dp</item>
         <item name="android:layout_marginBottom">6dp</item>
     </style>

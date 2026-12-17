@@ -149,8 +149,8 @@ public class ThermalPrinterManager {
                     String line2 = String.format(Locale.US, "%s%s x %s = %s",
                             formatQty(item.quantity),
                             uSuffix,
-                            String.format(Locale.US, "%.2f", item.price),
-                            String.format(Locale.US, "%.2f", item.total));
+                            UIHelper.formatSmartAmount(item.price),
+                            UIHelper.formatSmartAmount(item.total));
                     sb.append(name).append("\n");
                     sb.append(line2).append("\n");
                 }
@@ -159,13 +159,13 @@ public class ThermalPrinterManager {
             sb.append(div).append("\n");
             if (header != null) {
                 sb.append(context.getString(R.string.label_total_colon)).append(" ")
-                        .append(String.format(Locale.US, "%.2f", header.totalAmount)).append("\n");
+                        .append(UIHelper.formatSmartAmount(header.totalAmount)).append("\n");
                 if (header.discountAmount > 0) {
                     sb.append(context.getString(R.string.label_discount_colon)).append(" ")
-                            .append(String.format(Locale.US, "%.2f", header.discountAmount)).append("\n");
+                            .append(UIHelper.formatSmartAmount(header.discountAmount)).append("\n");
                 }
                 sb.append(context.getString(R.string.label_net_colon)).append(" ")
-                        .append(String.format(Locale.US, "%.2f", header.netAmount)).append("\n");
+                        .append(UIHelper.formatSmartAmount(header.netAmount)).append("\n");
             }
 
             String footerMsg = prefs.getString(PrefsManager.KEY_INVOICE_FOOTER_MSG, "").trim();

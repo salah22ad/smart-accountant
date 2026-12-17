@@ -35,6 +35,7 @@ public class StatsCardAdapter extends RecyclerView.Adapter<StatsCardAdapter.Stat
 
     public static class StatsCardData {
         public String id;
+        public int titleRes;
         public String title;
         public double value;
         public int iconRes;
@@ -70,6 +71,12 @@ public class StatsCardAdapter extends RecyclerView.Adapter<StatsCardAdapter.Stat
             this.showChange = Math.abs(changePercent) >= 0.1;
             this.isPositiveChange = isPositiveChange;
             this.cardType = cardType;
+        }
+
+        public StatsCardData(String id, int titleRes, double value, int iconRes,
+                             double changePercent, boolean isPositiveChange, CardType cardType) {
+            this(id, "", value, iconRes, changePercent, isPositiveChange, cardType);
+            this.titleRes = titleRes;
         }
     }
 
@@ -113,20 +120,21 @@ public class StatsCardAdapter extends RecyclerView.Adapter<StatsCardAdapter.Stat
 
     private String formatNumericOnly(double value, CardType type) {
         if (privacyMode && type == CardType.CURRENCY) return "••••••";
-        DecimalFormat df = new DecimalFormat("#,##0.00", new DecimalFormatSymbols(Locale.US));
         switch (type) {
             case COUNT: return String.format(Locale.US, "%,d", (int) Math.round(value));
             case PERCENTAGE: return String.format(Locale.US, "%.1f%%", value);
             case DECIMAL:
             case CURRENCY:
-            default: return df.format(value);
+            default: return com.hpp.accountantpro.utils.UIHelper.formatSmartAmount(value);
         }
     }
 
     private String resolveUnitLabel(Context ctx, StatsCardData card) {
         if (card.cardType == CardType.CURRENCY) {
             String sym = prefsManager != null ? prefsManager.getString(PrefsManager.KEY_CURRENCY_SYMBOL, "") : "";
-            return sym.isEmpty() ? ctx.getString(R.string.local_currency_symbol) : sym;
+            String code = prefsManager != null ? prefsManager.getString(PrefsManager.KEY_CURRENCY_CODE, "") : "";
+            return sym.isEmpty() ? ctx.getString(R.string.local_currency_symbol)
+                    : com.hpp.accountantpro.utils.CurrencySubunitHelper.normalizeSymbol(code, sym);
         }
         if ("inventory".equals(card.id)) return ctx.getString(R.string.label_items_unit);
         if ("orders".equals(card.id)) return ctx.getString(R.string.label_invoices_unit);
@@ -143,7 +151,7 @@ public class StatsCardAdapter extends RecyclerView.Adapter<StatsCardAdapter.Stat
 
         void bind(StatsCardData card) {
             Context ctx = itemView.getContext();
-            binding.tvTitle.setText(card.title);
+            binding.tvTitle.setText(card.titleRes != 0 ? ctx.getString(card.titleRes) : card.title);
             binding.tvValue.setText(formatNumericOnly(card.value, card.cardType));
             binding.tvUnitLabel.setText(resolveUnitLabel(ctx, card));
 

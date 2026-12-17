@@ -174,10 +174,10 @@ public class AddProductActivity extends BasicActivity {
                 currentProduct = product;
                 binding.etName.setText(product.name != null ? product.name : "");
                 binding.etBarcode.setText(product.barcode != null ? product.barcode : "");
-                binding.etSellPrice.setText(String.valueOf(product.sellPriceRetail));
-                binding.etCostPrice.setText(String.valueOf(product.costPrice));
-                binding.etWholesalePrice.setText(String.valueOf(product.sellPriceWholesale));
-                binding.etMinStock.setText(String.valueOf(product.minStockAlert));
+                binding.etSellPrice.setText(com.hpp.accountantpro.utils.UIHelper.formatSmartAmount(product.sellPriceRetail));
+                binding.etCostPrice.setText(com.hpp.accountantpro.utils.UIHelper.formatSmartAmount(product.costPrice));
+                binding.etWholesalePrice.setText(com.hpp.accountantpro.utils.UIHelper.formatSmartAmount(product.sellPriceWholesale));
+                binding.etMinStock.setText(UnitConversionHelper.formatQty(product.minStockAlert));
                 if (product.unitName != null && !product.unitName.isEmpty()) {
                     binding.actUnit.setText(product.unitName, false);
                 }
@@ -449,6 +449,8 @@ public class AddProductActivity extends BasicActivity {
 
         unitRows.add(row);
         binding.containerPackagingUnits.addView(rowView);
+        com.hpp.accountantpro.utils.NumericInputHelper.applyToViewTree(this, rowView);
+        com.hpp.accountantpro.utils.InputHintHelper.applyToViewTree(this, rowView);
     }
 
     private String getBaseUnitName() {
@@ -827,7 +829,7 @@ public class AddProductActivity extends BasicActivity {
 
     private double parseDoubleSafe(String raw, double defVal) {
         if (raw == null) return defVal;
-        String cleaned = raw.trim().replace(",", ".");
+        String cleaned = raw.trim().replace(",", "");
         if (cleaned.isEmpty()) return defVal;
         try {
             return Double.parseDouble(cleaned);

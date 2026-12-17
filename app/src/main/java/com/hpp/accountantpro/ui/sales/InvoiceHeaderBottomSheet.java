@@ -211,7 +211,7 @@ public class InvoiceHeaderBottomSheet extends ExpressiveBottomSheetDialogFragmen
 
         double discount = 0.0;
         if (tilHeaderDiscount.getVisibility() == View.VISIBLE && etHeaderDiscount.getText() != null) {
-            String dStr = etHeaderDiscount.getText().toString().trim().replace(",", ".");
+            String dStr = etHeaderDiscount.getText().toString().trim().replace(",", "");
             if (!dStr.isEmpty()) {
                 try { discount = Math.max(0.0, Double.parseDouble(dStr)); } catch (NumberFormatException ignored) {}
             }

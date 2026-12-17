@@ -40,6 +40,7 @@ public class InvoiceFragment extends Fragment {
     private String invoiceId;
     private final SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
 
+    private int currentItemCount = 0;
     private double currentSubTotal = 0.0;
     private double currentDiscount = 0.0;
     private double currentInvoiceNet = 0.0;
@@ -127,18 +128,20 @@ public class InvoiceFragment extends Fragment {
             if (items == null || items.isEmpty()) {
                 binding.rvInvoiceItems.setVisibility(View.GONE);
                 binding.layoutEmptyState.setVisibility(View.VISIBLE);
+                currentItemCount = 0;
                 currentSubTotal = 0.0;
             } else {
                 binding.rvInvoiceItems.setVisibility(View.VISIBLE);
                 binding.layoutEmptyState.setVisibility(View.GONE);
                 adapter.setItems(items);
 
+                currentItemCount = items.size();
                 currentSubTotal = 0.0;
                 for (InvoiceDetailItem i : items) currentSubTotal += i.total;
             }
             currentInvoiceNet = Math.max(0.0, currentSubTotal - currentDiscount);
             if (!isPosted && getString(R.string.cash).equals(binding.tvPaymentType.getText().toString())) {
-                binding.etPaidAmount.setText(String.format(Locale.US, "%.2f", currentInvoiceNet));
+                binding.etPaidAmount.setText(com.hpp.accountantpro.utils.UIHelper.formatSmartAmount(currentInvoiceNet));
             }
             updateCalculations();
         });
@@ -170,7 +173,7 @@ public class InvoiceFragment extends Fragment {
         currentDiscount = Math.max(0.0, header.discountAmount);
         currentInvoiceNet = Math.max(0.0, currentSubTotal - currentDiscount);
         binding.rowInvoiceDiscount.setVisibility(currentDiscount > 0.001 ? View.VISIBLE : View.GONE);
-        binding.tvInvoiceDiscount.setText(String.format(Locale.US, "-%,.2f", currentDiscount));
+        binding.tvInvoiceDiscount.setText("-" + com.hpp.accountantpro.utils.UIHelper.formatSmartAmount(currentDiscount));
 
         updateMainButton();
 
@@ -200,7 +203,7 @@ public class InvoiceFragment extends Fragment {
                                 .getInstance(requireContext())
                                 .getBoolean(com.hpp.accountantpro.utils.PrefsManager.KEY_SHOW_CURRENT_BALANCE, true);
                         binding.rowPreviousBalance.setVisibility(showBal ? View.VISIBLE : View.GONE);
-                        binding.tvPreviousBalance.setText(String.format(Locale.US, "%,.2f", customerPreviousBalance));
+                        binding.tvPreviousBalance.setText(com.hpp.accountantpro.utils.UIHelper.formatSmartAmount(customerPreviousBalance));
                     }
                     updateCalculations();
                 });
@@ -221,28 +224,28 @@ public class InvoiceFragment extends Fragment {
             binding.btnAddVoucher.setVisibility(View.GONE);
             binding.etPaidAmount.setEnabled(!isPosted);
             if (!isPosted) {
-                binding.etPaidAmount.setText(String.format(Locale.US, "%.2f", currentInvoiceNet));
+                binding.etPaidAmount.setText(com.hpp.accountantpro.utils.UIHelper.formatSmartAmount(currentInvoiceNet));
             }
         } else {
             binding.tvPaymentType.setText(getString(R.string.credit_short));
             binding.tvPaymentType.setTextColor(ContextCompat.getColor(requireContext(), R.color.debit_color));
             binding.btnAddVoucher.setVisibility(isPosted ? View.GONE : View.VISIBLE);
             binding.etPaidAmount.setEnabled(false);
-            binding.etPaidAmount.setText(String.format(Locale.US, "%.2f", header.paidAmount));
+            binding.etPaidAmount.setText(com.hpp.accountantpro.utils.UIHelper.formatSmartAmount(header.paidAmount));
         }
         updateCalculations();
     }
 
     private void updateCalculations() {
         if (binding == null) return;
-        binding.tvTotalAmount.setText(String.format(Locale.US, "%,.2f", currentInvoiceNet));
+        binding.tvTotalAmount.setText(com.hpp.accountantpro.utils.UIHelper.formatSmartAmount(currentInvoiceNet));
 
         String paidStr = binding.etPaidAmount.getText() != null ? binding.etPaidAmount.getText().toString().trim() : "0";
         double paidAmount = 0.0;
-        try { paidAmount = Double.parseDouble(paidStr.replace(",", ".")); } catch (Exception ignored) {}
+        try { paidAmount = com.hpp.accountantpro.utils.NumericInputHelper.parseDouble(paidStr, 0.0); } catch (Exception ignored) {}
 
         double finalBalance = (customerPreviousBalance + currentInvoiceNet) - paidAmount;
-        binding.tvFinalBalance.setText(String.format(Locale.US, "%,.2f", finalBalance));
+        binding.tvFinalBalance.setText(com.hpp.accountantpro.utils.UIHelper.formatSmartAmount(finalBalance));
 
         if (finalBalance > 0.01) {
             binding.tvFinalBalance.setTextColor(ContextCompat.getColor(requireContext(), R.color.debit_color));
@@ -291,6 +294,10 @@ public class InvoiceFragment extends Fragment {
             if (isPosted) {
                 viewModel.printInvoice(invoiceId);
             } else {
+                if (currentItemCount <= 0) {
+                    Toast.makeText(getContext(), getString(R.string.err_empty_invoice_items), Toast.LENGTH_SHORT).show();
+                    return;
+                }
                 com.hpp.accountantpro.ui.common.ConfirmActionBottomSheet confirm =
                         com.hpp.accountantpro.ui.common.ConfirmActionBottomSheet.newInstance(
                                 getString(R.string.confirm_posting),
@@ -302,7 +309,7 @@ public class InvoiceFragment extends Fragment {
                 confirm.setOnConfirmListener(() -> {
                     String p = binding.etPaidAmount.getText() != null ? binding.etPaidAmount.getText().toString().trim() : "0";
                     double paid = 0.0;
-                    try { paid = Double.parseDouble(p.replace(",", ".")); } catch (Exception ignored) {}
+                    try { paid = com.hpp.accountantpro.utils.NumericInputHelper.parseDouble(p, 0.0); } catch (Exception ignored) {}
                     viewModel.setActiveInvoice(invoiceId);
                     viewModel.postCurrentInvoice(paid);
                 });
@@ -356,6 +363,10 @@ public class InvoiceFragment extends Fragment {
         });
 
         binding.btnAddVoucher.setOnClickListener(v -> {
+            if (currentItemCount <= 0) {
+                Toast.makeText(getContext(), getString(R.string.err_empty_invoice_items), Toast.LENGTH_SHORT).show();
+                return;
+            }
             viewModel.setActiveInvoice(invoiceId);
             showPaymentBottomSheet();
         });

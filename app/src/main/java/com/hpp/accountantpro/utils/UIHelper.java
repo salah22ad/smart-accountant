@@ -29,11 +29,32 @@ public class UIHelper {
     /**
      * إنشاء تنسيق العملة
      */
+    private static final DecimalFormat SMART_AMOUNT_FORMAT = createSmartAmountFormat();
+
     private static DecimalFormat createCurrencyFormat() {
         DecimalFormatSymbols symbols = new DecimalFormatSymbols(Locale.US);
         symbols.setGroupingSeparator(',');
         symbols.setDecimalSeparator('.');
-        return new DecimalFormat("#,##0.00", symbols);
+        return new DecimalFormat("#,##0.##", symbols);
+    }
+
+    private static DecimalFormat createSmartAmountFormat() {
+        DecimalFormatSymbols symbols = new DecimalFormatSymbols(Locale.US);
+        symbols.setGroupingSeparator(',');
+        symbols.setDecimalSeparator('.');
+        return new DecimalFormat("#,##0.##", symbols);
+    }
+
+    /**
+     * تنسيق الفكة الديناميكي المعتمد (المرحلة F.5):
+     * 5000.0 -> "5,000" | 5000.5 -> "5,000.5" | 5000.89 -> "5,000.89"
+     */
+    public static String formatSmartAmount(double value) {
+        double rounded = Math.round(value * 100.0) / 100.0;
+        if (Math.abs(rounded) < 0.005) {
+            return "0";
+        }
+        return SMART_AMOUNT_FORMAT.format(rounded);
     }
 
     /**
@@ -192,16 +213,7 @@ public class UIHelper {
      * تحويل السعر النصي إلى رقم
      */
     public static double parsePrice(String priceText) {
-        if (priceText == null || priceText.isEmpty()) {
-            return 0;
-        }
-        try {
-            // إزالة الفواصل والفواصل العشرية غير الرقمية
-            String cleaned = priceText.replace(",", "").trim();
-            return Double.parseDouble(cleaned);
-        } catch (NumberFormatException e) {
-            return 0;
-        }
+        return NumericInputHelper.parseDouble(priceText, 0.0);
     }
 
     /**
