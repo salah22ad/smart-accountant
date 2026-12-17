@@ -12,6 +12,7 @@ import com.google.firebase.Timestamp;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.DocumentReference;
+import com.google.firebase.firestore.FieldPath;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
@@ -21,11 +22,14 @@ import com.hpp.accountantpro.R;
 import com.hpp.accountantpro.data.AppDatabase;
 import com.hpp.accountantpro.data.dao.CurrencyDao;
 import com.hpp.accountantpro.data.entities.Currency;
+import com.hpp.accountantpro.data.models.ActiveDeviceInfo;
 import com.hpp.accountantpro.utils.CountryCurrencyResolver;
 import com.hpp.accountantpro.utils.DeviceInfoHelper;
 import com.hpp.accountantpro.utils.PrefsManager;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
@@ -55,6 +59,17 @@ public class CloudAuthRepository {
 
     public interface UserSyncCallback {
         void onComplete(boolean isNewAccount, boolean syncedWithCloud);
+
+        default void onDeviceLimitReached(int maxDevices,
+                                          @NonNull List<ActiveDeviceInfo> activeDevices,
+                                          @NonNull String targetDocPath,
+                                          boolean isMemberDoc) {}
+
+        default void onAccountDisabled() {}
+    }
+
+    public interface DeviceActionCallback {
+        void onResult(boolean success, @Nullable String errorMessage);
     }
 
     /**
@@ -105,17 +120,47 @@ public class CloudAuthRepository {
 
         final DocumentReference userRef = db.collection(COLLECTION_USERS).document(uid);
         final String deviceId = DeviceInfoHelper.getOrCreateDeviceId(appCtx);
-        final Map<String, Object> deviceMap = DeviceInfoHelper.buildDeviceMap(appCtx);
+        final Map<String, Object> deviceMap = buildEnrichedDeviceMap(appCtx);
         final String appVersion = DeviceInfoHelper.getAppVersionName(appCtx);
 
         userRef.get()
                 .addOnSuccessListener(snapshot -> {
                     boolean docExists = (snapshot != null && snapshot.exists());
+
+                    if (docExists) {
+                        Boolean activeFlag = snapshot.getBoolean("isActive");
+                        if (Boolean.FALSE.equals(activeFlag)) {
+                            mainHandler.removeCallbacks(timeoutFallback);
+                            if (dispatched.compareAndSet(false, true)) {
+                                callback.onAccountDisabled();
+                            }
+                            return;
+                        }
+
+                        int maxDevices = extractMaxDevices(snapshot);
+                        prefs.saveInt(PrefsManager.KEY_MAX_DEVICES, maxDevices);
+                        List<ActiveDeviceInfo> activeDevices = extractActiveDevices(snapshot);
+                        List<String> existingIds = new ArrayList<>();
+                        for (ActiveDeviceInfo d : activeDevices) {
+                            existingIds.add(d.deviceId);
+                        }
+
+                        if (!ActiveDeviceInfo.isDeviceAllowed(maxDevices, existingIds, deviceId)) {
+                            mainHandler.removeCallbacks(timeoutFallback);
+                            if (dispatched.compareAndSet(false, true)) {
+                                callback.onDeviceLimitReached(maxDevices, activeDevices, COLLECTION_USERS + "/" + uid, false);
+                            }
+                            return;
+                        }
+                    } else {
+                        prefs.saveInt(PrefsManager.KEY_MAX_DEVICES, 1);
+                    }
+
                     String existingCompanyId = docExists ? snapshot.getString("activeCompanyId") : null;
                     boolean hasCompletedSetup = docExists && existingCompanyId != null && !existingCompanyId.trim().isEmpty();
                     boolean isNewAccount = hintIsNewUser || !hasCompletedSetup;
 
-                    // خريطة واحدة فقط: devices.{deviceId} (بدون أي تكرار لـ device)
+                    // خريطة واحدة فقط: devices.{deviceId}
                     Map<String, Object> devicesMap = new HashMap<>();
                     devicesMap.put(deviceId, deviceMap);
 
@@ -138,6 +183,7 @@ public class CloudAuthRepository {
                         payload.put("loginCount", FieldValue.increment(1));
                     }
 
+                    prefs.saveString(PrefsManager.KEY_ACTIVE_MEMBER_ID, uid);
                     userRef.set(payload, SetOptions.merge())
                             .addOnFailureListener(e -> Log.w(TAG, "Failed updating users/" + uid, e));
 
@@ -470,6 +516,153 @@ public class CloudAuthRepository {
                     .addOnFailureListener(e -> Log.w(TAG, "Guest sync queued/failed: " + e.getMessage()));
         } catch (Throwable t) {
             Log.w(TAG, "Firestore unavailable for guest sync", t);
+        }
+    }
+
+    /**
+     * يبني خريطة الجهاز كاملةً باسم الجهاز وموديله وإصدار النظام وآخر ظهور للعرض في شيت إدارة الأجهزة.
+     */
+    @NonNull
+    public static Map<String, Object> buildEnrichedDeviceMap(@NonNull Context context) {
+        Map<String, Object> base = DeviceInfoHelper.buildDeviceMap(context);
+        Map<String, Object> map = base != null ? new HashMap<>(base) : new HashMap<>();
+        String manufacturer = android.os.Build.MANUFACTURER != null ? android.os.Build.MANUFACTURER.trim() : "";
+        String model = android.os.Build.MODEL != null ? android.os.Build.MODEL.trim() : "";
+        String friendlyName = model;
+        if (!manufacturer.isEmpty() && !model.toLowerCase(java.util.Locale.ROOT).startsWith(manufacturer.toLowerCase(java.util.Locale.ROOT))) {
+            friendlyName = manufacturer.substring(0, 1).toUpperCase(java.util.Locale.US) + manufacturer.substring(1) + " " + model;
+        }
+        map.put("deviceId", DeviceInfoHelper.getOrCreateDeviceId(context));
+        map.put("deviceName", friendlyName.isEmpty() ? "Android Device" : friendlyName);
+        map.put("deviceModel", model);
+        map.put("osVersion", "Android " + android.os.Build.VERSION.RELEASE);
+        map.put("appVersion", DeviceInfoHelper.getAppVersionName(context));
+        map.put("lastSeenMs", System.currentTimeMillis());
+        map.put("lastSeenAt", FieldValue.serverTimestamp());
+        return map;
+    }
+
+    public static int extractMaxDevices(@Nullable DocumentSnapshot snapshot) {
+        if (snapshot == null || !snapshot.exists()) return 1;
+        Long val = snapshot.getLong("max_devices");
+        if (val == null || val < 1L) return 1;
+        return val.intValue();
+    }
+
+    @NonNull
+    public static List<ActiveDeviceInfo> extractActiveDevices(@Nullable DocumentSnapshot snapshot) {
+        List<ActiveDeviceInfo> result = new ArrayList<>();
+        if (snapshot == null || !snapshot.exists()) return result;
+        Object rawObj = snapshot.get("devices");
+        if (!(rawObj instanceof Map)) return result;
+
+        Map<?, ?> devicesMap = (Map<?, ?>) rawObj;
+        for (Map.Entry<?, ?> entry : devicesMap.entrySet()) {
+            if (entry.getKey() == null) continue;
+            String devId = String.valueOf(entry.getKey()).trim();
+            if (devId.isEmpty()) continue;
+
+            String name = "";
+            String model = "";
+            String osVer = "";
+            long lastSeenMs = 0L;
+
+            if (entry.getValue() instanceof Map) {
+                Map<?, ?> d = (Map<?, ?>) entry.getValue();
+                name = pickFirstString(d, "deviceName", "name", "brand", "manufacturer");
+                model = pickFirstString(d, "deviceModel", "model");
+                osVer = pickFirstString(d, "osVersion", "androidVersion", "os");
+                lastSeenMs = pickLastSeenMillis(d);
+            }
+            if (name.isEmpty()) name = !model.isEmpty() ? model : devId;
+            result.add(new ActiveDeviceInfo(devId, name, model, osVer, lastSeenMs));
+        }
+
+        Collections.sort(result, (a, b) -> Long.compare(b.lastSeenMs, a.lastSeenMs));
+        return result;
+    }
+
+    private static String pickFirstString(Map<?, ?> map, String... keys) {
+        for (String k : keys) {
+            Object v = map.get(k);
+            if (v != null) {
+                String s = String.valueOf(v).trim();
+                if (!s.isEmpty() && !"null".equalsIgnoreCase(s)) return s;
+            }
+        }
+        return "";
+    }
+
+    private static long pickLastSeenMillis(Map<?, ?> map) {
+        for (String k : new String[]{"lastSeenAt", "lastLoginAt", "updatedAt", "createdAt"}) {
+            Object v = map.get(k);
+            if (v instanceof Timestamp) {
+                return ((Timestamp) v).toDate().getTime();
+            }
+            if (v instanceof Number) {
+                long num = ((Number) v).longValue();
+                if (num > 0L) return num;
+            }
+        }
+        Object ms = map.get("lastSeenMs");
+        if (ms instanceof Number) return ((Number) ms).longValue();
+        return 0L;
+    }
+
+    /**
+     * يزيل جهازاً محدداً من خريطة devices في وثيقة المالك (users/{uid}) أو الموظف (companies/{cid}/members/{mid}).
+     */
+    public static void removeDeviceFromDoc(@NonNull String targetDocPath,
+                                           @NonNull String targetDeviceId,
+                                           boolean isMemberDoc,
+                                           @NonNull DeviceActionCallback callback) {
+        try {
+            FirebaseFirestore db = FirebaseFirestore.getInstance();
+            DocumentReference ref = db.document(targetDocPath);
+            com.google.android.gms.tasks.Task<Void> task;
+            if (isMemberDoc) {
+                task = ref.update(
+                        FieldPath.of("devices", targetDeviceId), FieldValue.delete(),
+                        FieldPath.of("updatedAt"), FieldValue.serverTimestamp(),
+                        FieldPath.of("serverUpdatedAt"), FieldValue.serverTimestamp()
+                );
+            } else {
+                task = ref.update(
+                        FieldPath.of("devices", targetDeviceId), FieldValue.delete(),
+                        FieldPath.of("updatedAt"), FieldValue.serverTimestamp()
+                );
+            }
+            task.addOnSuccessListener(unused -> callback.onResult(true, null))
+                    .addOnFailureListener(e -> callback.onResult(false, e.getMessage()));
+        } catch (Throwable t) {
+            callback.onResult(false, t.getMessage());
+        }
+    }
+
+    /**
+     * عند تسجيل الخروج اليدوي، يُحرّر الجهاز مقعده تلقائياً في Firestore.
+     */
+    public static void unregisterCurrentDeviceOnLogout(@NonNull Context context) {
+        Context appCtx = context.getApplicationContext();
+        PrefsManager prefs = PrefsManager.getInstance(appCtx);
+        String authType = prefs.getString(PrefsManager.KEY_AUTH_TYPE, "GUEST");
+        if ("GUEST".equals(authType)) return;
+
+        String deviceId = DeviceInfoHelper.getOrCreateDeviceId(appCtx);
+        if (deviceId == null || deviceId.trim().isEmpty()) return;
+
+        if ("EMPLOYEE".equals(authType)) {
+            String companyId = prefs.getString(PrefsManager.KEY_ACTIVE_COMPANY_ID, "");
+            String memberId = prefs.getString(PrefsManager.KEY_ACTIVE_MEMBER_ID, "");
+            if (!companyId.isEmpty() && !memberId.isEmpty()) {
+                removeDeviceFromDoc(COLLECTION_COMPANIES + "/" + companyId + "/members/" + memberId,
+                        deviceId, true, (ok, err) -> {});
+            }
+        } else {
+            String uid = prefs.getString(PrefsManager.KEY_CLOUD_UID, "");
+            if (!uid.isEmpty()) {
+                removeDeviceFromDoc(COLLECTION_USERS + "/" + uid, deviceId, false, (ok, err) -> {});
+            }
         }
     }
 }

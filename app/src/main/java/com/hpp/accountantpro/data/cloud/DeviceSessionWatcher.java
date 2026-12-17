@@ -1,0 +1,128 @@
+package com.hpp.accountantpro.data.cloud;
+
+import android.content.Context;
+import android.util.Log;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+import com.google.firebase.firestore.DocumentReference;
+import com.google.firebase.firestore.DocumentSnapshot;
+import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.ListenerRegistration;
+import com.hpp.accountantpro.data.AppDatabase;
+import com.hpp.accountantpro.data.entities.User;
+import com.hpp.accountantpro.utils.DeviceInfoHelper;
+import com.hpp.accountantpro.utils.PrefsManager;
+import com.hpp.accountantpro.utils.SessionManager;
+
+import java.util.Map;
+import java.util.concurrent.Executors;
+
+/**
+ * مراقب خفيف لوثيقة المستخدم الحالية (وثيقة واحدة فقط أثناء ظهور التطبيق).
+ * - يكتشف فوراً إزالة الجهاز من جهاز آخر ويُخرج الجلسة بأمان.
+ * - يكتشف إيقاف الحساب (isActive = false).
+ * - يزامن تحديث max_devices إذا قمت برفعه من لوحة Firebase Console.
+ */
+public class DeviceSessionWatcher {
+
+    public static final int REASON_DEVICE_REMOVED = 1;
+    public static final int REASON_ACCOUNT_DISABLED = 2;
+
+    private static final String TAG = "DeviceSessionWatcher";
+
+    public interface SessionRevokedListener {
+        void onSessionRevoked(int reasonCode);
+    }
+
+    private ListenerRegistration registration;
+    private boolean alreadyRevoked = false;
+
+    public void start(@NonNull Context context, @Nullable SessionRevokedListener listener) {
+        stop();
+        Context appCtx = context.getApplicationContext();
+        PrefsManager prefs = PrefsManager.getInstance(appCtx);
+        String authType = prefs.getString(PrefsManager.KEY_AUTH_TYPE, "GUEST");
+        if ("GUEST".equals(authType)) return;
+
+        String docPath;
+        if ("EMPLOYEE".equals(authType)) {
+            String companyId = prefs.getString(PrefsManager.KEY_ACTIVE_COMPANY_ID, "");
+            String memberId = prefs.getString(PrefsManager.KEY_ACTIVE_MEMBER_ID, "");
+            if (companyId.isEmpty() || memberId.isEmpty()) return;
+            docPath = "companies/" + companyId + "/members/" + memberId;
+        } else {
+            String uid = prefs.getString(PrefsManager.KEY_CLOUD_UID, "");
+            if (uid.isEmpty()) return;
+            docPath = "users/" + uid;
+        }
+
+        final String currentDeviceId = DeviceInfoHelper.getOrCreateDeviceId(appCtx);
+        try {
+            FirebaseFirestore db = FirebaseFirestore.getInstance();
+            DocumentReference ref = db.document(docPath);
+            registration = ref.addSnapshotListener((snapshot, error) -> {
+                if (error != null || snapshot == null || !snapshot.exists()) return;
+                if (snapshot.getMetadata().isFromCache() || snapshot.getMetadata().hasPendingWrites()) return;
+                handleFreshSnapshot(appCtx, prefs, snapshot, currentDeviceId, listener);
+            });
+        } catch (Throwable t) {
+            Log.w(TAG, "Watcher unavailable: " + t.getMessage());
+        }
+    }
+
+    private void handleFreshSnapshot(Context appCtx,
+                                     PrefsManager prefs,
+                                     DocumentSnapshot snapshot,
+                                     String currentDeviceId,
+                                     @Nullable SessionRevokedListener listener) {
+        // 1. تحديث max_devices محلياً إذا عُدّلت من لوحة الإدارة
+        int serverMax = CloudAuthRepository.extractMaxDevices(snapshot);
+        if (prefs.getInt(PrefsManager.KEY_MAX_DEVICES, 1) != serverMax) {
+            prefs.saveInt(PrefsManager.KEY_MAX_DEVICES, serverMax);
+            User cur = SessionManager.getInstance(appCtx).getCurrentUser();
+            if (cur != null && cur.id != null) {
+                cur.maxDevices = serverMax;
+                SessionManager.getInstance(appCtx).loginUser(cur);
+                Executors.newSingleThreadExecutor().execute(() ->
+                        AppDatabase.getDatabase(appCtx).userDao().updateMaxDevicesSync(cur.id, serverMax, System.currentTimeMillis()));
+            }
+        }
+
+        // 2. فحص إيقاف الحساب
+        Boolean active = snapshot.getBoolean("isActive");
+        if (Boolean.FALSE.equals(active)) {
+            dispatchRevoked(REASON_ACCOUNT_DISABLED, listener);
+            return;
+        }
+
+        // 3. فحص وجود الجهاز الحالي داخل خريطة devices
+        Object rawDevices = snapshot.get("devices");
+        if (rawDevices instanceof Map) {
+            Map<?, ?> devicesMap = (Map<?, ?>) rawDevices;
+            if (!devicesMap.containsKey(currentDeviceId)) {
+                dispatchRevoked(REASON_DEVICE_REMOVED, listener);
+            }
+        }
+    }
+
+    private void dispatchRevoked(int reason, @Nullable SessionRevokedListener listener) {
+        if (alreadyRevoked) return;
+        alreadyRevoked = true;
+        stop();
+        if (listener != null) {
+            listener.onSessionRevoked(reason);
+        }
+    }
+
+    public void stop() {
+        if (registration != null) {
+            try {
+                registration.remove();
+            } catch (Throwable ignored) {
+            }
+            registration = null;
+        }
+    }
+}

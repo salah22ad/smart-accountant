@@ -1298,4 +1298,20 @@ Invoice</string>
     <!-- Phase U.4b: Largest-Unit Low Stock Alert -->
     <string name="label_min_stock_unit">Alert Threshold Unit</string>
     <string name="min_stock_base_hint_fmt">Effective alert threshold: %1$s %2$s (= %3$s %4$s)</string>
+
+    <!-- Phase S.2: Device Limit & Active Device Management -->
+    <string name="device_limit_title">Maximum Devices Reached</string>
+    <string name="device_limit_subtitle_single">This account allows 1 device only. Remove the previous device to sign in from this device.</string>
+    <string name="device_limit_subtitle_multi">This account allows %1$d devices (%2$d currently active). Remove one of the devices below to sign in here.</string>
+    <string name="device_limit_quota_badge_fmt">Active devices: %1$d / %2$d</string>
+    <string name="device_last_seen_fmt">Last seen: %s</string>
+    <string name="device_unknown_name">Unnamed Device</string>
+    <string name="btn_remove_device">Remove Device</string>
+    <string name="btn_removing_device">Removing...</string>
+    <string name="msg_device_removed_entering">Previous device removed. Signing in...</string>
+    <string name="msg_device_removed_need_more">Device removed. Please remove another device to free a slot.</string>
+    <string name="err_remove_device_failed">Could not remove device. Check your internet connection and try again</string>
+    <string name="msg_device_removed_remotely">Signed in from another device; this device has been removed</string>
+    <string name="confirm_remove_device_title">Confirm Device Removal</string>
+    <string name="confirm_remove_device_msg">The device (%s) will be signed out immediately so this device can log in. Continue?</string>
 </resources>

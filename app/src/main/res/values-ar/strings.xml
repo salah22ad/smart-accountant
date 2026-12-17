@@ -1296,4 +1296,20 @@
     <!-- المرحلة U.4b: حد التنبيه بالوحدة الأكبر -->
     <string name="label_min_stock_unit">وحدة حد التنبيه</string>
     <string name="min_stock_base_hint_fmt">حد التنبيه الفعلي: %1$s %2$s (= %3$s %4$s)</string>
+
+    <!-- المرحلة S.2: إدارة حد الأجهزة وإزالة الأجهزة النشطة -->
+    <string name="device_limit_title">تم الوصول للحد الأقصى للأجهزة</string>
+    <string name="device_limit_subtitle_single">هذا الحساب مصرح له بجهاز واحد فقط. قم بإزالة الجهاز السابق للدخول من هذا الجهاز.</string>
+    <string name="device_limit_subtitle_multi">هذا الحساب مصرح له بعدد %1$d أجهزة (%2$d نشط حالياً). قم بإزالة أحد الأجهزة التالية للدخول من هذا الجهاز.</string>
+    <string name="device_limit_quota_badge_fmt">الأجهزة النشطة: %1$d / %2$d</string>
+    <string name="device_last_seen_fmt">آخر ظهور: %s</string>
+    <string name="device_unknown_name">جهاز غير مسمى</string>
+    <string name="btn_remove_device">إزالة الجهاز</string>
+    <string name="btn_removing_device">جاري الإزالة...</string>
+    <string name="msg_device_removed_entering">تمت إزالة الجهاز السابق بنجاح، جاري الدخول...</string>
+    <string name="msg_device_removed_need_more">تمت إزالة الجهاز. يرجى إزالة جهاز آخر لتوفير مقعد للدخول.</string>
+    <string name="err_remove_device_failed">تعذرت إزالة الجهاز، تأكد من اتصال الإنترنت وحاول مجدداً</string>
+    <string name="msg_device_removed_remotely">تم تسجيل الدخول من جهاز آخر وإزالة هذا الجهاز من الحساب</string>
+    <string name="confirm_remove_device_title">تأكيد إزالة الجهاز</string>
+    <string name="confirm_remove_device_msg">سيتم تسجيل خروج الجهاز (%s) فوراً ليتمكن جهازك الحالي من الدخول. هل تريد المتابعة؟</string>
 </resources>

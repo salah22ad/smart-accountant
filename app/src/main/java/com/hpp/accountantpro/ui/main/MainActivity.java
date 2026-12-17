@@ -59,6 +59,7 @@ import java.util.Locale;
 import java.util.concurrent.Executors;
 
 public class MainActivity extends BasicActivity {
+    private final com.hpp.accountantpro.data.cloud.DeviceSessionWatcher deviceSessionWatcher = new com.hpp.accountantpro.data.cloud.DeviceSessionWatcher();
 
     public static final String EXTRA_SHOW_ONBOARDING = "extra_show_onboarding";
     private static final String TAG_ONBOARDING_SHEET = "sheet_onboarding";
@@ -347,7 +348,8 @@ public class MainActivity extends BasicActivity {
             case "ACT_LOGOUT":
                 try { com.google.firebase.auth.FirebaseAuth.getInstance().signOut(); } catch (Throwable ignored) {}
                 prefsManager.saveBoolean(PrefsManager.KEY_PENDING_NEW_USER, false);
-                SessionManager.getInstance(this).logout();
+                com.hpp.accountantpro.data.cloud.CloudAuthRepository.unregisterCurrentDeviceOnLogout(this);
+        SessionManager.getInstance(this).logout();
                 startActivity(new Intent(this, LoginActivity.class));
                 finish();
                 return;
@@ -810,6 +812,36 @@ public class MainActivity extends BasicActivity {
                         });
                     }));
             sheet.show(getSupportFragmentManager(), "sheet_clear_demo");
+        });
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        deviceSessionWatcher.start(this, this::handleRemoteSessionRevoked);
+    }
+
+    @Override
+    protected void onStop() {
+        deviceSessionWatcher.stop();
+        super.onStop();
+    }
+
+    private void handleRemoteSessionRevoked(int reasonCode) {
+        runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed()) return;
+            SessionManager.getInstance(this).logout();
+            try {
+                com.google.firebase.auth.FirebaseAuth.getInstance().signOut();
+            } catch (Throwable ignored) {}
+            int msgRes = (reasonCode == com.hpp.accountantpro.data.cloud.DeviceSessionWatcher.REASON_ACCOUNT_DISABLED)
+                    ? R.string.err_account_disabled
+                    : R.string.msg_device_removed_remotely;
+            Toast.makeText(this, msgRes, Toast.LENGTH_LONG).show();
+            Intent intent = new Intent(this, com.hpp.accountantpro.ui.auth.LoginActivity.class);
+            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            startActivity(intent);
+            finish();
         });
     }
 }

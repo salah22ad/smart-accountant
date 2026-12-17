@@ -95,6 +95,8 @@ public class PrefsManager {
     public static final String KEY_LAST_SHIFT_CLOSE_TIME = "last_shift_close_time";
     public static final String KEY_CUSTOM_UNITS_JSON = "custom_units_json";
     public static final String KEY_CUSTOM_CATEGORIES_JSON = "custom_categories_json";
+    public static final String KEY_MAX_DEVICES = "max_devices";
+    public static final String KEY_ACTIVE_MEMBER_ID = "active_member_id";
 
     public PrefsManager(Context context) {
         pref = context.getApplicationContext().getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);

@@ -218,6 +218,37 @@ public class UnitConversionVerificationTest {
         assertTrue(rulesSrc.contains("isMaxDevicesUnchanged"));
     }
 
+    @Test
+    public void phaseS2DeviceLimit_enforcesSingleAndMultiDeviceQuotaCleanly() throws Exception {
+        // 1. max_devices = 1
+        assertTrue(com.hpp.accountantpro.data.models.ActiveDeviceInfo.isDeviceAllowed(1, Collections.emptyList(), "dev-A"));
+        assertTrue(com.hpp.accountantpro.data.models.ActiveDeviceInfo.isDeviceAllowed(1, Collections.singletonList("dev-A"), "dev-A"));
+        assertFalse(com.hpp.accountantpro.data.models.ActiveDeviceInfo.isDeviceAllowed(1, Collections.singletonList("dev-A"), "dev-B"));
+
+        // 2. max_devices = 2 (مدير تم توسيع حصته إلى جهازين)
+        assertTrue(com.hpp.accountantpro.data.models.ActiveDeviceInfo.isDeviceAllowed(2, Collections.singletonList("dev-A"), "dev-B"));
+        assertFalse(com.hpp.accountantpro.data.models.ActiveDeviceInfo.isDeviceAllowed(2, Arrays.asList("dev-A", "dev-B"), "dev-C"));
+        // بعد إزالة أحد الجهازين يُسمح بدخول الجهاز الثالث
+        assertTrue(com.hpp.accountantpro.data.models.ActiveDeviceInfo.isDeviceAllowed(2, Collections.singletonList("dev-B"), "dev-C"));
+
+        // 3. Verify JSON roundtrip (R8-safe without Gson TypeToken)
+        List<com.hpp.accountantpro.data.models.ActiveDeviceInfo> sample = Arrays.asList(
+                new com.hpp.accountantpro.data.models.ActiveDeviceInfo("dev-1", "Xiaomi Redmi Note 10", "21121119SG", "Android 13", 1765940000000L),
+                new com.hpp.accountantpro.data.models.ActiveDeviceInfo("dev-2", "Samsung A54", "SM-A546E", "Android 14", 1765945000000L)
+        );
+        String json = com.hpp.accountantpro.data.models.ActiveDeviceInfo.toJsonString(sample);
+        List<com.hpp.accountantpro.data.models.ActiveDeviceInfo> decoded = com.hpp.accountantpro.data.models.ActiveDeviceInfo.fromJsonString(json);
+        assertEquals(2, decoded.size());
+        assertEquals("dev-1", decoded.get(0).deviceId);
+        assertEquals("Samsung A54", decoded.get(1).deviceName);
+
+        // 4. Architecture & XML checks
+        File resRoot = resolveDir("src/main/res", "app/src/main/res");
+        String sheetXml = new String(Files.readAllBytes(new File(resRoot, "layout/sheet_device_limit.xml").toPath()));
+        assertTrue(sheetXml.contains("android:paddingHorizontal=\"20dp\""));
+        assertTrue(sheetXml.contains("rvActiveDevices"));
+    }
+
     private File resolveDir(String directPath, String modulePath) throws Exception {
         File direct = new File(directPath);
         if (direct.exists()) return direct.getCanonicalFile();

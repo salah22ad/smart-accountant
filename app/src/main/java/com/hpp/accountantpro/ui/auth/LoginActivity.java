@@ -463,12 +463,63 @@ public class LoginActivity extends BasicActivity {
                 email,
                 authProvider,
                 hintIsNewUser,
-                (isNewAccount, syncedWithCloud) -> {
-                    // المستخدم الجديد -> تحديد الموقع + معالج التهيئة + الجولة التعريفية
-                    // المستخدم القديم -> استيراد بياناته من Firestore والدخول مباشرة للرئيسية
-                    completeOwnerLocalSession(fullName, email, authProvider, isNewAccount);
+                new CloudAuthRepository.UserSyncCallback() {
+                    @Override
+                    public void onComplete(boolean isNewAccount, boolean syncedWithCloud) {
+                        completeOwnerLocalSession(fullName, email, authProvider, isNewAccount);
+                    }
+
+                    @Override
+                    public void onDeviceLimitReached(int maxDevices,
+                                                     @NonNull java.util.List<com.hpp.accountantpro.data.models.ActiveDeviceInfo> activeDevices,
+                                                     @NonNull String targetDocPath,
+                                                     boolean isMemberDoc) {
+                        runOnUiThread(() -> {
+                            setLoading(false, null);
+                            showDeviceLimitSheet(maxDevices, activeDevices, targetDocPath, isMemberDoc,
+                                    () -> {
+                                        setLoading(true, getString(R.string.login_syncing_cloud));
+                                        syncRegisteredUserAndFinish(fUser, fullName, email, authProvider, hintIsNewUser);
+                                    },
+                                    () -> {
+                                        if (firebaseAuth != null) firebaseAuth.signOut();
+                                    });
+                        });
+                    }
+
+                    @Override
+                    public void onAccountDisabled() {
+                        runOnUiThread(() -> {
+                            setLoading(false, null);
+                            if (firebaseAuth != null) firebaseAuth.signOut();
+                            Toast.makeText(LoginActivity.this, R.string.err_account_disabled, Toast.LENGTH_LONG).show();
+                        });
+                    }
                 }
         );
+    }
+
+    private void showDeviceLimitSheet(int maxDevices,
+                                      @NonNull java.util.List<com.hpp.accountantpro.data.models.ActiveDeviceInfo> activeDevices,
+                                      @NonNull String targetDocPath,
+                                      boolean isMemberDoc,
+                                      @NonNull Runnable onSlotFreed,
+                                      @NonNull Runnable onCancelled) {
+        if (isFinishing() || isDestroyed()) return;
+        if (getSupportFragmentManager().findFragmentByTag("sheet_device_limit") != null) return;
+        DeviceLimitBottomSheet sheet = DeviceLimitBottomSheet.newInstance(maxDevices, activeDevices, targetDocPath, isMemberDoc);
+        sheet.setActionListener(new DeviceLimitBottomSheet.OnDeviceLimitActionListener() {
+            @Override
+            public void onDeviceSlotFreed() {
+                onSlotFreed.run();
+            }
+
+            @Override
+            public void onCancelled() {
+                onCancelled.run();
+            }
+        });
+        sheet.show(getSupportFragmentManager(), "sheet_device_limit");
     }
 
     private void performPasswordReset(String targetEmail) {
@@ -584,7 +635,7 @@ public class LoginActivity extends BasicActivity {
                     owner.isSuperAdmin = true;
                     owner.isActive = true;
                     owner.isDeleted = false;
-                    owner.maxDevices = Math.max(1, owner.maxDevices);
+                    owner.maxDevices = Math.max(1, prefs.getInt(PrefsManager.KEY_MAX_DEVICES, 1));
                     owner.roleTitle = getString(R.string.system_admin);
                     grantFullOwnerPermissions(owner);
                     userDao.upsert(owner);
@@ -599,7 +650,7 @@ public class LoginActivity extends BasicActivity {
                     owner.isSuperAdmin = true;
                     owner.isActive = true;
                     owner.isDeleted = false;
-                    if (owner.maxDevices < 1) owner.maxDevices = 1;
+                    owner.maxDevices = Math.max(1, prefs.getInt(PrefsManager.KEY_MAX_DEVICES, Math.max(1, owner.maxDevices)));
                     owner.roleTitle = getString(R.string.system_admin);
                     grantFullOwnerPermissions(owner);
                     owner.updatedAt = now;
