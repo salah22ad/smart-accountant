@@ -42,6 +42,13 @@ public interface BoxDao {
     @Query("SELECT account_id FROM boxes WHERE id = :boxId LIMIT 1")
     String getAccountIdByBoxId(String boxId);
 
+    // الصناديق النشطة فقط (للواجهات والمحرك) — تبقى getAllBoxesSync شاملة للمزامنة والزرع
+    @Query("SELECT * FROM boxes WHERE is_deleted = 0 ORDER BY name ASC")
+    List<Box> getAllActiveBoxesSync();
+
+    @Query("SELECT * FROM boxes WHERE account_id = :accountId AND is_deleted = 0 LIMIT 1")
+    Box getBoxByAccountIdSync(String accountId);
+
     @Query("SELECT * FROM boxes WHERE is_synced = 0")
     List<Box> getUnsyncedBoxesSync();
 

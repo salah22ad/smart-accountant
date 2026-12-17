@@ -28,6 +28,10 @@ public interface StoreDao {
     @Query("SELECT * FROM stores WHERE is_deleted = 0 ORDER BY name ASC")
     List<Store> getAllStoresFullSync();
 
+    // المخزن الافتراضي الصريح (أول مخزن نشط أبجدياً)
+    @Query("SELECT * FROM stores WHERE is_deleted = 0 ORDER BY name ASC LIMIT 1")
+    Store getDefaultStoreSync();
+
     @Query("SELECT * FROM stores WHERE is_synced = 0")
     List<Store> getUnsyncedStoresSync();
 

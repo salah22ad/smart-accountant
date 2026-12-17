@@ -1469,4 +1469,5 @@
     <string name="msg_labels_pdf_saved">تم إنشاء ملف ملصقات A4 بنجاح (%s)</string>
     <string name="barcode_auto_assigned_note">تم توليد وحفظ باركود تلقائي للصنف</string>
     <string name="btn_barcode_studio_short">الباركود</string>
+    <string name="acc_opening_balance_offset">أرصدة افتتاحية / تسوية رأس المال</string>
 </resources>

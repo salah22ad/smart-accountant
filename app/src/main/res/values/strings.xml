@@ -1471,4 +1471,5 @@ Invoice</string>
     <string name="msg_labels_pdf_saved">A4 labels PDF created successfully (%s)</string>
     <string name="barcode_auto_assigned_note">Auto-generated &amp; saved barcode for product</string>
     <string name="btn_barcode_studio_short">Labels</string>
+    <string name="acc_opening_balance_offset">Opening Balances Offset</string>
 </resources>

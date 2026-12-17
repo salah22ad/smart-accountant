@@ -26,6 +26,7 @@ public class AccountConstants {
     public static final String CODE_INVENTORY = "1104";            // مخزون البضاعة
     public static final String CODE_VAT_OUTPUT = "2102";           // ضريبة القيمة المضافة - مخرجات
     public static final String CODE_CAPITAL = "3101";              // رأس المال
+    public static final String CODE_OPENING_OFFSET = "3102";       // أرصدة افتتاحية / تسوية رأس المال
     public static final String CODE_SALES_REVENUE = "4101";        // إيرادات المبيعات
     public static final String CODE_SERVICE_REVENUE = "4102";      // إيرادات خدمات
     public static final String CODE_SALES_RETURNS = "4103";        // مرتجعات ومسموحات المبيعات
@@ -38,7 +39,7 @@ public class AccountConstants {
     private static final List<String> SYSTEM_CODES_LIST = Collections.unmodifiableList(Arrays.asList(
             CODE_ASSETS, "11", CODE_CASH_BOXES, CODE_BANKS, CODE_CUSTOMERS, CODE_INVENTORY, "12", "1201",
             CODE_LIABILITIES, "21", CODE_SUPPLIERS, CODE_VAT_OUTPUT, CODE_EMPLOYEES,
-            CODE_EQUITY, CODE_CAPITAL,
+            CODE_EQUITY, CODE_CAPITAL, CODE_OPENING_OFFSET,
             CODE_REVENUE, CODE_SALES_REVENUE, CODE_SERVICE_REVENUE, CODE_SALES_RETURNS, CODE_SALES_DISCOUNT, CODE_CASH_SURPLUS,
             CODE_EXPENSES, CODE_COGS, CODE_INVENTORY_ADJUSTMENTS, "52", "5201", "5202", "5203", CODE_CASH_SHORTAGE
     ));

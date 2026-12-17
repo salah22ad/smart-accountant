@@ -277,7 +277,7 @@ public class AccountingEngine {
         }
 
         long now = System.currentTimeMillis();
-        long invDate = now; // اعتماد لحظة الترحيل الفعلية لظهور الفاتورة في اليوم والوردية وكشف الحساب
+        long invDate = (header.date != null && header.date > 0L) ? header.date : now; // G1-06: الحفاظ على تاريخ الفاتورة المختار
         if (needsOfficialNumber(header.invoiceNumber, InvoiceType.SALES.name())) {
             header.invoiceNumber = nextDocumentNumberSync(InvoiceType.SALES.name(), invDate);
         }
@@ -287,9 +287,11 @@ public class AccountingEngine {
             subTotal += it.total;
         }
         subTotal = round2(subTotal);
-        double discount = round2(Math.max(0.0, header.discountAmount));
+        double discount = round2(Math.min(subTotal, Math.max(0.0, header.discountAmount)));
         double tax = round2(Math.max(0.0, header.taxAmount));
         double netAmount = round2(subTotal - discount + tax);
+        header.discountAmount = discount;
+        header.taxAmount = tax;
 
         // للعميل النقدي بدون شريك مسجل، يُعتبر السداد مساوياً لصافي الفاتورة دائماً للحفاظ على التوازن
         boolean hasPartner = header.partnerId != null && !header.partnerId.trim().isEmpty();
@@ -299,11 +301,18 @@ public class AccountingEngine {
         }
 
         String resolvedBoxId = resolveBoxIdSync(boxId != null ? boxId : header.boxId);
-        double boxRate = resolveBoxRateSync(resolvedBoxId);
-        double effectiveRate = (exchangeRate > 0 && Math.abs(exchangeRate - 1.0) > 0.0001) ? exchangeRate : boxRate;
+        // G1-09 أ: التحويل دائماً بسعر عملة الصندوق الفعلي، ولا يُعتمد foreignAmount إلا إن طابق سعره سعر الصندوق
+        Currency boxCurrency = resolveBoxCurrencySync(resolvedBoxId);
+        double boxRate = (boxCurrency != null && boxCurrency.exchangeRate > 0.0) ? boxCurrency.exchangeRate : 1.0;
+        boolean rateMatchesBox = exchangeRate > 0.0 && Math.abs(exchangeRate - boxRate) < 0.0001;
+        double effectiveRate = boxRate;
         double effectiveForeign = (!hasPartner)
-                ? round2(effectivePaidLocal / effectiveRate)
-                : (foreignAmount > 0 ? round2(foreignAmount) : round2(effectivePaidLocal / effectiveRate));
+                ? round2(effectivePaidLocal / boxRate)
+                : ((foreignAmount > 0.0 && rateMatchesBox) ? round2(foreignAmount) : round2(effectivePaidLocal / boxRate));
+        if (header.currencyId == null || header.currencyId.trim().isEmpty()) {
+            Currency baseCurrency = db.currencyDao().getBaseCurrencySync();
+            header.currencyId = baseCurrency != null ? baseCurrency.id : null;
+        }
 
         header.type = InvoiceType.SALES.name();
         header.status = InvoiceStatus.POSTED.name();
@@ -357,7 +366,9 @@ public class AccountingEngine {
             partnerAccountId = resolvePartnerAccountIdSync(header.partnerId, AccountConstants.CODE_CUSTOMERS);
             invoiceLines.add(new JournalEntryLine(partnerAccountId, header.partnerId, invDesc, netAmount, 0.0));
         } else {
-            invoiceLines.add(new JournalEntryLine(cashAccId, null, invDesc, netAmount, 0.0));
+            JournalEntryLine cashLine = new JournalEntryLine(cashAccId, null, invDesc, netAmount, 0.0);
+            tagBoxLine(cashLine, boxCurrency, boxRate, round2(netAmount / boxRate));
+            invoiceLines.add(cashLine);
         }
 
         if (discount > 0.0) {
@@ -397,7 +408,7 @@ public class AccountingEngine {
 
         // 4. تحديث رصيد العميل وسند القبض والصندوق
         if (hasPartner) {
-            partnerDao.increaseBalance(header.partnerId, netAmount);
+            applyPartnerBalanceDeltaSync(header.partnerId, netAmount, 0.0);
             if (effectivePaidLocal > 0.0) {
                 Voucher v = buildInvoiceVoucher("RECEIPT", header, resolvedBoxId, effectivePaidLocal,
                         effectiveForeign, effectiveRate, currencySymbol,
@@ -451,7 +462,7 @@ public class AccountingEngine {
         }
 
         long now = System.currentTimeMillis();
-        long invDate = now; // اعتماد لحظة الترحيل الفعلية لظهور الفاتورة في اليوم والوردية وكشف الحساب
+        long invDate = (header.date != null && header.date > 0L) ? header.date : now; // G1-06: الحفاظ على تاريخ الفاتورة المختار
         if (needsOfficialNumber(header.invoiceNumber, InvoiceType.PURCHASE.name())) {
             header.invoiceNumber = nextDocumentNumberSync(InvoiceType.PURCHASE.name(), invDate);
         }
@@ -461,9 +472,11 @@ public class AccountingEngine {
             subTotal += it.total;
         }
         subTotal = round2(subTotal);
-        double discount = round2(Math.max(0.0, header.discountAmount));
+        double discount = round2(Math.min(subTotal, Math.max(0.0, header.discountAmount)));
         double tax = round2(Math.max(0.0, header.taxAmount));
         double inventoryCostNet = round2(Math.max(0.0, subTotal - discount));
+        header.discountAmount = discount;
+        header.taxAmount = tax;
         double netAmount = round2(inventoryCostNet + tax);
 
         boolean hasSupplier = header.partnerId != null && !header.partnerId.trim().isEmpty();
@@ -473,11 +486,18 @@ public class AccountingEngine {
         }
 
         String resolvedBoxId = resolveBoxIdSync(boxId != null ? boxId : header.boxId);
-        double boxRate = resolveBoxRateSync(resolvedBoxId);
-        double effectiveRate = (exchangeRate > 0 && Math.abs(exchangeRate - 1.0) > 0.0001) ? exchangeRate : boxRate;
+        // G1-09 أ: التحويل دائماً بسعر عملة الصندوق الفعلي
+        Currency boxCurrency = resolveBoxCurrencySync(resolvedBoxId);
+        double boxRate = (boxCurrency != null && boxCurrency.exchangeRate > 0.0) ? boxCurrency.exchangeRate : 1.0;
+        boolean rateMatchesBox = exchangeRate > 0.0 && Math.abs(exchangeRate - boxRate) < 0.0001;
+        double effectiveRate = boxRate;
         double effectiveForeign = (!hasSupplier)
-                ? round2(effectivePaidLocal / effectiveRate)
-                : (foreignAmount > 0 ? round2(foreignAmount) : round2(effectivePaidLocal / effectiveRate));
+                ? round2(effectivePaidLocal / boxRate)
+                : ((foreignAmount > 0.0 && rateMatchesBox) ? round2(foreignAmount) : round2(effectivePaidLocal / boxRate));
+        if (header.currencyId == null || header.currencyId.trim().isEmpty()) {
+            Currency baseCurrency = db.currencyDao().getBaseCurrencySync();
+            header.currencyId = baseCurrency != null ? baseCurrency.id : null;
+        }
 
         header.type = InvoiceType.PURCHASE.name();
         header.status = InvoiceStatus.POSTED.name();
@@ -499,7 +519,23 @@ public class AccountingEngine {
         String defaultStoreId = resolveDefaultStoreIdSync();
         String stockNote = appContext.getString(R.string.stock_move_purchase, header.invoiceNumber);
 
-        for (InvoiceDetailItem item : effectiveItems) {
+        // G1-05: توزيع خصم الفاتورة الكلي نسبياً على البنود المادية المسعَّرة فقط (حماية البنود المجانية)
+        double allocatableSubTotal = 0.0;
+        int lastGoodsIndex = -1;
+        for (int i = 0; i < effectiveItems.size(); i++) {
+            InvoiceDetailItem it = effectiveItems.get(i);
+            Product prod = productDao.getProductByIdSync(it.productId);
+            if (prod != null && "SERVICE".equals(prod.type)) continue;
+            if (it.total <= 0.0) continue;
+            allocatableSubTotal += it.total;
+            lastGoodsIndex = i;
+        }
+        allocatableSubTotal = round2(allocatableSubTotal);
+        double discountToAllocate = Math.min(discount, allocatableSubTotal);
+        double allocatedDiscountSoFar = 0.0;
+
+        for (int i = 0; i < effectiveItems.size(); i++) {
+            InvoiceDetailItem item = effectiveItems.get(i);
             Product product = productDao.getProductByIdSync(item.productId);
             if (product != null && "SERVICE".equals(product.type)) {
                 continue;
@@ -507,8 +543,19 @@ public class AccountingEngine {
             String storeId = resolveItemStoreId(item.storeId, product != null ? product.defaultStoreId : null, defaultStoreId);
             double factor = resolveFactorSync(item);
             double baseQty = UnitConversionHelper.toBaseQuantity(item.quantity, factor);
+            double itemDiscount = 0.0;
+            if (discountToAllocate > 0.0 && allocatableSubTotal > 0.0 && item.total > 0.0) {
+                if (i == lastGoodsIndex) {
+                    itemDiscount = round2(discountToAllocate - allocatedDiscountSoFar);
+                } else {
+                    itemDiscount = round2(discountToAllocate * (item.total / allocatableSubTotal));
+                    allocatedDiscountSoFar += itemDiscount;
+                }
+                itemDiscount = Math.max(0.0, Math.min(itemDiscount, item.total));
+            }
+            double netItemTotal = Math.max(0.0, item.total - itemDiscount);
             double baseUnitPurchaseCost = baseQty > 0.0
-                    ? round4(item.total / baseQty)
+                    ? round4(netItemTotal / baseQty)
                     : UnitConversionHelper.calculateBaseUnitCost(item.price, factor);
 
             if (product != null) {
@@ -545,7 +592,9 @@ public class AccountingEngine {
             String supplierAccId = resolvePartnerAccountIdSync(header.partnerId, AccountConstants.CODE_SUPPLIERS);
             purLines.add(new JournalEntryLine(supplierAccId, header.partnerId, purDesc, 0.0, netAmount));
         } else {
-            purLines.add(new JournalEntryLine(cashAccId, null, purDesc, 0.0, netAmount));
+            JournalEntryLine cashLine = new JournalEntryLine(cashAccId, null, purDesc, 0.0, netAmount);
+            tagBoxLine(cashLine, boxCurrency, boxRate, round2(netAmount / boxRate));
+            purLines.add(cashLine);
         }
 
         JournalEntry purEntry = new JournalEntry();
@@ -558,7 +607,7 @@ public class AccountingEngine {
 
         // 3. تحديث رصيد المورد وسند الصرف والصندوق
         if (hasSupplier) {
-            partnerDao.increaseBalance(header.partnerId, netAmount);
+            applyPartnerBalanceDeltaSync(header.partnerId, 0.0, netAmount);
             if (effectivePaidLocal > 0.0) {
                 Voucher v = buildInvoiceVoucher("PAYMENT", header, resolvedBoxId, effectivePaidLocal,
                         effectiveForeign, effectiveRate, currencySymbol,
@@ -603,7 +652,7 @@ public class AccountingEngine {
         }
 
         long now = System.currentTimeMillis();
-        long invDate = now; // اعتماد لحظة الترحيل الفعلية لظهور الفاتورة في اليوم والوردية وكشف الحساب
+        long invDate = (header.date != null && header.date > 0L) ? header.date : now; // G1-06: الحفاظ على تاريخ المرتجع المختار
         if (needsOfficialNumber(header.invoiceNumber, InvoiceType.SALES_RETURN.name())) {
             header.invoiceNumber = nextDocumentNumberSync(InvoiceType.SALES_RETURN.name(), invDate);
         }
@@ -611,19 +660,35 @@ public class AccountingEngine {
         double subTotal = 0.0;
         for (InvoiceDetailItem it : effectiveItems) subTotal += it.total;
         subTotal = round2(subTotal);
-        double discount = round2(Math.max(0.0, header.discountAmount));
+        double discount = round2(Math.min(subTotal, Math.max(0.0, header.discountAmount)));
         double tax = round2(Math.max(0.0, header.taxAmount));
         double returnNet = round2(Math.max(0.0, subTotal - discount));
         double grandNet = round2(returnNet + tax);
 
+        // G1-02: حفظ boxId وسعر الصرف التاريخي والمبلغ المحوّل ونوع الدفع قبل تحديث الرأس
+        boolean hasPartner = header.partnerId != null && !header.partnerId.trim().isEmpty();
+        boolean effectiveCashRefund = isCashRefund || !hasPartner;
         String resolvedBoxId = resolveBoxIdSync(boxId != null ? boxId : header.boxId);
+        Currency boxCurrency = effectiveCashRefund ? resolveBoxCurrencySync(resolvedBoxId) : null;
+        double boxRate = (boxCurrency != null && boxCurrency.exchangeRate > 0.0) ? boxCurrency.exchangeRate : 1.0;
+        double foreignRefund = effectiveCashRefund ? round2(grandNet / boxRate) : 0.0;
+        Currency baseCurrency = db.currencyDao().getBaseCurrencySync();
+
         header.type = InvoiceType.SALES_RETURN.name();
         header.status = InvoiceStatus.POSTED.name();
+        header.paymentType = effectiveCashRefund ? "CASH" : "CREDIT";
         header.date = invDate;
+        header.discountAmount = discount;
+        header.taxAmount = tax;
+        header.boxId = effectiveCashRefund ? resolvedBoxId : null;
+        header.currencyId = baseCurrency != null ? baseCurrency.id : header.currencyId;
+        header.exchangeRate = effectiveCashRefund ? boxRate : 1.0;
         header.totalAmount = subTotal;
         header.netAmount = grandNet;
-        header.paidAmount = isCashRefund ? grandNet : 0.0;
-        header.remainingAmount = isCashRefund ? 0.0 : grandNet;
+        header.paidAmount = effectiveCashRefund ? grandNet : 0.0;
+        header.remainingAmount = effectiveCashRefund ? 0.0 : grandNet;
+        header.receivedAmount = foreignRefund;
+        header.localEquivalent = effectiveCashRefund ? grandNet : 0.0;
         header.userId = resolveValidUserIdSync(header.userId);
         header.updatedAt = now;
         header.isSynced = false;
@@ -659,15 +724,16 @@ public class AccountingEngine {
             lines.add(new JournalEntryLine(vatAccId, header.partnerId, desc, tax, 0.0));
         }
 
-        boolean hasPartner = header.partnerId != null && !header.partnerId.trim().isEmpty();
-        if (isCashRefund || !hasPartner) {
+        if (effectiveCashRefund) {
             String cashAccId = resolveBoxAccountIdSync(resolvedBoxId);
-            lines.add(new JournalEntryLine(cashAccId, header.partnerId, desc, 0.0, grandNet));
-            if (resolvedBoxId != null) boxDao.updateBoxBalance(resolvedBoxId, -round2(grandNet / resolveBoxRateSync(resolvedBoxId)));
+            JournalEntryLine cashLine = new JournalEntryLine(cashAccId, header.partnerId, desc, 0.0, grandNet);
+            tagBoxLine(cashLine, boxCurrency, boxRate, foreignRefund);
+            lines.add(cashLine);
+            if (resolvedBoxId != null) boxDao.updateBoxBalance(resolvedBoxId, -foreignRefund);
         } else {
             String custAccId = resolvePartnerAccountIdSync(header.partnerId, AccountConstants.CODE_CUSTOMERS);
             lines.add(new JournalEntryLine(custAccId, header.partnerId, desc, 0.0, grandNet));
-            partnerDao.decreaseBalance(header.partnerId, grandNet);
+            applyPartnerBalanceDeltaSync(header.partnerId, 0.0, grandNet);
         }
 
         JournalEntry retEntry = new JournalEntry();
@@ -713,7 +779,7 @@ public class AccountingEngine {
         }
 
         long now = System.currentTimeMillis();
-        long invDate = now; // اعتماد لحظة الترحيل الفعلية لظهور الفاتورة في اليوم والوردية وكشف الحساب
+        long invDate = (header.date != null && header.date > 0L) ? header.date : now; // G1-06: الحفاظ على تاريخ المرتجع المختار
         if (needsOfficialNumber(header.invoiceNumber, InvoiceType.PURCHASE_RETURN.name())) {
             header.invoiceNumber = nextDocumentNumberSync(InvoiceType.PURCHASE_RETURN.name(), invDate);
         }
@@ -721,19 +787,35 @@ public class AccountingEngine {
         double subTotal = 0.0;
         for (InvoiceDetailItem it : effectiveItems) subTotal += it.total;
         subTotal = round2(subTotal);
-        double discount = round2(Math.max(0.0, header.discountAmount));
+        double discount = round2(Math.min(subTotal, Math.max(0.0, header.discountAmount)));
         double tax = round2(Math.max(0.0, header.taxAmount));
         double returnNet = round2(Math.max(0.0, subTotal - discount));
         double grandNet = round2(returnNet + tax);
 
+        // G1-02: حفظ boxId وسعر الصرف التاريخي والمبلغ المحوّل ونوع الدفع قبل تحديث الرأس
+        boolean hasSupplier = header.partnerId != null && !header.partnerId.trim().isEmpty();
+        boolean effectiveCashRefund = isCashRefund || !hasSupplier;
         String resolvedBoxId = resolveBoxIdSync(boxId != null ? boxId : header.boxId);
+        Currency boxCurrency = effectiveCashRefund ? resolveBoxCurrencySync(resolvedBoxId) : null;
+        double boxRate = (boxCurrency != null && boxCurrency.exchangeRate > 0.0) ? boxCurrency.exchangeRate : 1.0;
+        double foreignRefund = effectiveCashRefund ? round2(grandNet / boxRate) : 0.0;
+        Currency baseCurrency = db.currencyDao().getBaseCurrencySync();
+
         header.type = InvoiceType.PURCHASE_RETURN.name();
         header.status = InvoiceStatus.POSTED.name();
+        header.paymentType = effectiveCashRefund ? "CASH" : "CREDIT";
         header.date = invDate;
+        header.discountAmount = discount;
+        header.taxAmount = tax;
+        header.boxId = effectiveCashRefund ? resolvedBoxId : null;
+        header.currencyId = baseCurrency != null ? baseCurrency.id : header.currencyId;
+        header.exchangeRate = effectiveCashRefund ? boxRate : 1.0;
         header.totalAmount = subTotal;
         header.netAmount = grandNet;
-        header.paidAmount = isCashRefund ? grandNet : 0.0;
-        header.remainingAmount = isCashRefund ? 0.0 : grandNet;
+        header.paidAmount = effectiveCashRefund ? grandNet : 0.0;
+        header.remainingAmount = effectiveCashRefund ? 0.0 : grandNet;
+        header.receivedAmount = foreignRefund;
+        header.localEquivalent = effectiveCashRefund ? grandNet : 0.0;
         header.userId = resolveValidUserIdSync(header.userId);
         header.updatedAt = now;
         header.isSynced = false;
@@ -762,15 +844,16 @@ public class AccountingEngine {
         String desc = appContext.getString(R.string.journal_desc_purchase_return, header.invoiceNumber);
 
         List<JournalEntryLine> lines = new ArrayList<>();
-        boolean hasSupplier = header.partnerId != null && !header.partnerId.trim().isEmpty();
-        if (isCashRefund || !hasSupplier) {
+        if (effectiveCashRefund) {
             String cashAccId = resolveBoxAccountIdSync(resolvedBoxId);
-            lines.add(new JournalEntryLine(cashAccId, header.partnerId, desc, grandNet, 0.0));
-            if (resolvedBoxId != null) boxDao.updateBoxBalance(resolvedBoxId, round2(grandNet / resolveBoxRateSync(resolvedBoxId)));
+            JournalEntryLine cashLine = new JournalEntryLine(cashAccId, header.partnerId, desc, grandNet, 0.0);
+            tagBoxLine(cashLine, boxCurrency, boxRate, foreignRefund);
+            lines.add(cashLine);
+            if (resolvedBoxId != null) boxDao.updateBoxBalance(resolvedBoxId, foreignRefund);
         } else {
             String supAccId = resolvePartnerAccountIdSync(header.partnerId, AccountConstants.CODE_SUPPLIERS);
             lines.add(new JournalEntryLine(supAccId, header.partnerId, desc, grandNet, 0.0));
-            partnerDao.decreaseBalance(header.partnerId, grandNet);
+            applyPartnerBalanceDeltaSync(header.partnerId, grandNet, 0.0);
         }
 
         lines.add(new JournalEntryLine(invAccId, header.partnerId, desc, 0.0, returnNet));
@@ -813,7 +896,17 @@ public class AccountingEngine {
         voucher.updatedAt = now;
         voucherDao.insert(voucher);
 
-        double boxAmount = voucher.currencyAmount > 0 ? round2(voucher.currencyAmount) : voucher.amount;
+        // G1-08: الأثر على الصندوق يُحوَّل دائماً إلى عملة الصندوق (لا يُضاف المبلغ المحلي خاماً)
+        Currency boxCurrency = resolveBoxCurrencySync(resolvedBoxId);
+        double boxRate = (boxCurrency != null && boxCurrency.exchangeRate > 0.0) ? boxCurrency.exchangeRate : 1.0;
+        boolean sameCurrencyAsBox = isSameCurrencyAsBox(voucher.currencySymbol, voucher.exchangeRate, boxCurrency, boxRate);
+        double boxAmount = (sameCurrencyAsBox && voucher.currencyAmount > 0.0)
+                ? round2(voucher.currencyAmount)
+                : round2(voucher.amount / boxRate);
+        // حفظ سعر الصرف الفعلي للسند عند تطابق عملته مع الصندوق (بدلاً من فرض السعر الحي عند اختلافه)
+        double boxLineRate = (sameCurrencyAsBox && voucher.currencyAmount > 0.0 && voucher.exchangeRate > 0.0)
+                ? voucher.exchangeRate
+                : boxRate;
         boolean isReceipt = "RECEIPT".equals(type);
 
         // 1. تحديث رصيد الصندوق
@@ -826,15 +919,9 @@ public class AccountingEngine {
         if (voucher.partnerId != null && !voucher.partnerId.trim().isEmpty()) {
             Partner partner = partnerDao.getPartnerByIdSync(voucher.partnerId);
             boolean isSupplier = partner != null && "SUPPLIER".equals(partner.type);
-            if (isSupplier) {
-                // المورد: سند الصرف يُنقص دينه، وسند القبض (استرداد) يزيده
-                if (isReceipt) partnerDao.increaseBalance(voucher.partnerId, voucher.amount);
-                else partnerDao.decreaseBalance(voucher.partnerId, voucher.amount);
-            } else {
-                // العميل: سند القبض يُنقص دينه، وسند الصرف (استرداد) يزيده
-                if (isReceipt) partnerDao.decreaseBalance(voucher.partnerId, voucher.amount);
-                else partnerDao.increaseBalance(voucher.partnerId, voucher.amount);
-            }
+            // G1-03: توحيد إشارة رصيد الشريك مع طبيعة حسابه في الأستاذ العام (يشمل BOTH تحت 1103)
+            if (isReceipt) applyPartnerBalanceDeltaSync(voucher.partnerId, 0.0, voucher.amount);
+            else applyPartnerBalanceDeltaSync(voucher.partnerId, voucher.amount, 0.0);
             counterpartAccountId = resolvePartnerAccountIdSync(voucher.partnerId,
                     isSupplier ? AccountConstants.CODE_SUPPLIERS : AccountConstants.CODE_CUSTOMERS);
         } else if (voucher.accountId != null && !voucher.accountId.trim().isEmpty()) {
@@ -850,11 +937,15 @@ public class AccountingEngine {
 
             List<JournalEntryLine> lines = new ArrayList<>();
             if (isReceipt) {
-                lines.add(new JournalEntryLine(boxAccountId, voucher.partnerId, desc, voucher.amount, 0.0));
+                JournalEntryLine boxLine = new JournalEntryLine(boxAccountId, voucher.partnerId, desc, voucher.amount, 0.0);
+                tagBoxLine(boxLine, boxCurrency, boxLineRate, boxAmount);
+                lines.add(boxLine);
                 lines.add(new JournalEntryLine(counterpartAccountId, voucher.partnerId, desc, 0.0, voucher.amount));
             } else {
                 lines.add(new JournalEntryLine(counterpartAccountId, voucher.partnerId, desc, voucher.amount, 0.0));
-                lines.add(new JournalEntryLine(boxAccountId, voucher.partnerId, desc, 0.0, voucher.amount));
+                JournalEntryLine boxLine = new JournalEntryLine(boxAccountId, voucher.partnerId, desc, 0.0, voucher.amount);
+                tagBoxLine(boxLine, boxCurrency, boxLineRate, boxAmount);
+                lines.add(boxLine);
             }
 
             JournalEntry entry = new JournalEntry();
@@ -894,16 +985,10 @@ public class AccountingEngine {
             throw new IllegalStateException(appContext.getString(R.string.err_select_box));
         }
 
-        double fromRate = 1.0;
-        if (fromBox.currencyId != null) {
-            Currency c = db.currencyDao().getCurrencyByIdSync(fromBox.currencyId);
-            if (c != null && c.exchangeRate > 0) fromRate = c.exchangeRate;
-        }
-        double toRate = 1.0;
-        if (toBox.currencyId != null) {
-            Currency c = db.currencyDao().getCurrencyByIdSync(toBox.currencyId);
-            if (c != null && c.exchangeRate > 0) toRate = c.exchangeRate;
-        }
+        Currency fromCurrency = resolveBoxCurrencySync(fromBoxId);
+        Currency toCurrency = resolveBoxCurrencySync(toBoxId);
+        double fromRate = (fromCurrency != null && fromCurrency.exchangeRate > 0.0) ? fromCurrency.exchangeRate : 1.0;
+        double toRate = (toCurrency != null && toCurrency.exchangeRate > 0.0) ? toCurrency.exchangeRate : 1.0;
 
         double localEquivalent = round2(cleanAmount * fromRate);
         double toBoxAmount = (Math.abs(fromRate - toRate) < 0.0001)
@@ -928,8 +1013,12 @@ public class AccountingEngine {
                 : baseDesc;
 
         List<JournalEntryLine> lines = new ArrayList<>();
-        lines.add(new JournalEntryLine(toAccId, null, fullDesc, localEquivalent, 0.0));
-        lines.add(new JournalEntryLine(fromAccId, null, fullDesc, 0.0, localEquivalent));
+        JournalEntryLine toLine = new JournalEntryLine(toAccId, null, fullDesc, localEquivalent, 0.0);
+        tagBoxLine(toLine, toCurrency, toRate, toBoxAmount);
+        lines.add(toLine);
+        JournalEntryLine fromLine = new JournalEntryLine(fromAccId, null, fullDesc, 0.0, localEquivalent);
+        tagBoxLine(fromLine, fromCurrency, fromRate, cleanAmount);
+        lines.add(fromLine);
 
         JournalEntry entry = new JournalEntry();
         entry.entryNumber = transferNumber;
@@ -989,22 +1078,61 @@ public class AccountingEngine {
         if (absVal < 0.01) return;
         Account capAcc = accountDao.getAccountByCodeSync(AccountConstants.CODE_CAPITAL);
         boolean isCreditNature = AccountNature.CREDIT.name().equals(account.nature);
-        if (capAcc == null || capAcc.id.equals(account.id)) {
+        boolean creditTarget = (isCreditNature && openingAmount > 0.0) || (!isCreditNature && openingAmount < 0.0);
+
+        // G1-04: قيد افتتاحي متوازن دائماً (حتى لرأس المال 3101 عبر حساب التسوية 3102)
+        // حتى لا يُصفَّر الرصيد عند تشغيل recalculateDerivedBalancesSync()
+        Account contraAcc = (capAcc != null && !capAcc.id.equals(account.id))
+                ? capAcc
+                : accountDao.getAccountByIdSync(ensureSystemLeafAccountSync(
+                        AccountConstants.CODE_OPENING_OFFSET,
+                        appContext.getString(R.string.acc_opening_balance_offset),
+                        AccountConstants.CODE_EQUITY,
+                        AccountConstants.CODE_EQUITY,
+                        com.hpp.accountantpro.data.enums.AccountType.EQUITY.name(),
+                        AccountNature.CREDIT.name()));
+        if (contraAcc == null || contraAcc.id.equals(account.id)) {
             applyBalanceHierarchySync(account.id,
                     isCreditNature ? 0.0 : openingAmount,
                     isCreditNature ? openingAmount : 0.0);
             return;
         }
-        boolean creditTarget = (isCreditNature && openingAmount > 0.0) || (!isCreditNature && openingAmount < 0.0);
+
         String desc = appContext.getString(R.string.opening_balance_row) + " - " + account.name;
-        List<JournalEntryLine> lines = new ArrayList<>();
+        JournalEntryLine targetLine;
+        JournalEntryLine contraLine;
         if (creditTarget) {
-            lines.add(new JournalEntryLine(capAcc.id, null, desc, absVal, 0.0));
-            lines.add(new JournalEntryLine(account.id, null, desc, 0.0, absVal));
+            contraLine = new JournalEntryLine(contraAcc.id, null, desc, absVal, 0.0);
+            targetLine = new JournalEntryLine(account.id, null, desc, 0.0, absVal);
         } else {
-            lines.add(new JournalEntryLine(account.id, null, desc, absVal, 0.0));
-            lines.add(new JournalEntryLine(capAcc.id, null, desc, 0.0, absVal));
+            targetLine = new JournalEntryLine(account.id, null, desc, absVal, 0.0);
+            contraLine = new JournalEntryLine(contraAcc.id, null, desc, 0.0, absVal);
         }
+
+        // تحديث الصندوق فقط إذا كان الحساب مملوكاً لصندوق نشط واحد حصراً (تطابقاً مع uniqueAccountIdToBoxId)
+        List<Box> activeBoxes = boxDao.getAllActiveBoxesSync();
+        Box linkedBox = null;
+        int matchedBoxCount = 0;
+        if (activeBoxes != null) {
+            for (Box b : activeBoxes) {
+                String bAccId = resolveBoxAccountIdSync(b.id);
+                if (account.id.equals(bAccId)) {
+                    linkedBox = b;
+                    matchedBoxCount++;
+                }
+            }
+        }
+        if (matchedBoxCount == 1 && linkedBox != null) {
+            Currency boxCurrency = resolveBoxCurrencySync(linkedBox.id);
+            double boxRate = (boxCurrency != null && boxCurrency.exchangeRate > 0.0) ? boxCurrency.exchangeRate : 1.0;
+            double foreignOpening = round2(absVal / boxRate);
+            tagBoxLine(targetLine, boxCurrency, boxRate, foreignOpening);
+            boxDao.updateBoxBalance(linkedBox.id, creditTarget ? -foreignOpening : foreignOpening);
+        }
+
+        List<JournalEntryLine> lines = new ArrayList<>();
+        lines.add(contraLine);
+        lines.add(targetLine);
         JournalEntry entry = new JournalEntry();
         entry.entryDate = System.currentTimeMillis();
         entry.referenceType = "OPENING";
@@ -1045,11 +1173,8 @@ public class AccountingEngine {
         double cleanActual = round2(actualCounted);
         double variance = round2(cleanActual - cleanExpected);
 
-        double boxRate = 1.0;
-        if (box.currencyId != null) {
-            Currency c = db.currencyDao().getCurrencyByIdSync(box.currencyId);
-            if (c != null && c.exchangeRate > 0) boxRate = c.exchangeRate;
-        }
+        Currency boxCurrency = resolveBoxCurrencySync(boxId);
+        double boxRate = (boxCurrency != null && boxCurrency.exchangeRate > 0.0) ? boxCurrency.exchangeRate : 1.0;
         double localVarianceAbs = round2(Math.abs(variance) * boxRate);
         boolean adjustmentPosted = false;
 
@@ -1072,7 +1197,9 @@ public class AccountingEngine {
                         com.hpp.accountantpro.data.enums.AccountType.EXPENSE.name(),
                         AccountNature.DEBIT.name());
                 lines.add(new JournalEntryLine(shortageAccId, null, desc, localVarianceAbs, 0.0));
-                lines.add(new JournalEntryLine(boxAccId, null, desc, 0.0, localVarianceAbs));
+                JournalEntryLine boxLine = new JournalEntryLine(boxAccId, null, desc, 0.0, localVarianceAbs);
+                tagBoxLine(boxLine, boxCurrency, boxRate, Math.abs(variance));
+                lines.add(boxLine);
             } else {
                 String surplusAccId = ensureSystemLeafAccountSync(
                         AccountConstants.CODE_CASH_SURPLUS,
@@ -1080,7 +1207,9 @@ public class AccountingEngine {
                         "42", AccountConstants.CODE_REVENUE,
                         com.hpp.accountantpro.data.enums.AccountType.REVENUE.name(),
                         AccountNature.CREDIT.name());
-                lines.add(new JournalEntryLine(boxAccId, null, desc, localVarianceAbs, 0.0));
+                JournalEntryLine boxLine = new JournalEntryLine(boxAccId, null, desc, localVarianceAbs, 0.0);
+                tagBoxLine(boxLine, boxCurrency, boxRate, Math.abs(variance));
+                lines.add(boxLine);
                 lines.add(new JournalEntryLine(surplusAccId, null, desc, 0.0, localVarianceAbs));
             }
 
@@ -1306,9 +1435,9 @@ public class AccountingEngine {
     }
 
     private String resolveDefaultStoreIdSync() {
-        List<Store> stores = storeDao.getAllStoresSync();
-        if (stores != null && !stores.isEmpty()) {
-            return stores.get(0).id;
+        Store defaultStore = storeDao.getDefaultStoreSync();
+        if (defaultStore != null) {
+            return defaultStore.id;
         }
         Store s = new Store();
         s.name = appContext.getString(R.string.seed_main_store_name);
@@ -1335,7 +1464,7 @@ public class AccountingEngine {
         if (boxId != null && !boxId.trim().isEmpty() && boxDao.getBoxByIdSync(boxId) != null) {
             return boxId;
         }
-        List<Box> boxes = boxDao.getAllBoxesSync();
+        List<Box> boxes = boxDao.getAllActiveBoxesSync();
         if (boxes != null && !boxes.isEmpty()) {
             return boxes.get(0).id;
         }
@@ -1462,27 +1591,68 @@ public class AccountingEngine {
                 }
             }
 
-            // 4. إعادة احتساب أرصدة الصناديق (السندات + المرتجعات النقدية + التحويلات + تسويات الوردية)
-            List<Box> allBoxes = boxDao.getAllBoxesSync();
+            // 4. إعادة احتساب أرصدة الصناديق (السندات + المرتجعات النقدية + التحويلات + تسويات الوردية + القيود الافتتاحية)
+            List<Box> allBoxes = boxDao.getAllActiveBoxesSync();
             if (allBoxes != null && !allBoxes.isEmpty()) {
                 java.util.Map<String, Double> boxBalances = new java.util.HashMap<>();
                 java.util.Map<String, Double> boxRates = new java.util.HashMap<>();
                 java.util.Map<String, String> boxAccountIds = new java.util.HashMap<>();
+                java.util.Map<String, Currency> boxCurrencies = new java.util.HashMap<>();
+                java.util.Map<String, Integer> accountBoxCount = new java.util.HashMap<>();
 
                 for (Box b : allBoxes) {
                     boxBalances.put(b.id, 0.0);
                     boxRates.put(b.id, resolveBoxRateSync(b.id));
-                    boxAccountIds.put(b.id, resolveBoxAccountIdSync(b.id));
+                    String accId = resolveBoxAccountIdSync(b.id);
+                    boxAccountIds.put(b.id, accId);
+                    boxCurrencies.put(b.id, resolveBoxCurrencySync(b.id));
+                    Integer cnt = accountBoxCount.get(accId);
+                    accountBoxCount.put(accId, (cnt != null ? cnt : 0) + 1);
+                }
+                // حسابات الصناديق الفريدة فقط (لمنع مضاعفة الأثر لو اشترك صندوقان قديمان في 1101)
+                java.util.Map<String, String> uniqueAccountIdToBoxId = new java.util.HashMap<>();
+                for (Box b : allBoxes) {
+                    String accId = boxAccountIds.get(b.id);
+                    Integer cnt = accountBoxCount.get(accId);
+                    if (cnt != null && cnt == 1) uniqueAccountIdToBoxId.put(accId, b.id);
                 }
 
                 boolean hasBoxActivity = false;
+
+                // السندات: تجاهل المعكوسة (REVERSED) واعتماد السعر التاريخي المحفوظ على سطر الصندوق
+                java.util.Set<String> reversedVoucherIds = new java.util.HashSet<>();
+                List<String> reversedIds = journalDao.getReversedVoucherIdsSync();
+                if (reversedIds != null) reversedVoucherIds.addAll(reversedIds);
 
                 List<Voucher> vouchers = voucherDao.getAllActiveVouchersSync();
                 if (vouchers != null && !vouchers.isEmpty()) {
                     hasBoxActivity = true;
                     for (Voucher v : vouchers) {
                         if (v.boxId == null || !boxBalances.containsKey(v.boxId)) continue;
-                        double amt = v.currencyAmount > 0.0 ? round2(v.currencyAmount) : round2(v.amount);
+                        if (reversedVoucherIds.contains(v.id)) continue;
+                        double liveRate = boxRates.get(v.boxId) != null ? boxRates.get(v.boxId) : 1.0;
+                        double amt = -1.0;
+                        String bAccId = boxAccountIds.get(v.boxId);
+                        List<JournalEntry> vEntries = journalDao.getEntriesByReferenceSync(v.id);
+                        if (vEntries != null && bAccId != null) {
+                            for (JournalEntry ve : vEntries) {
+                                if ("REVERSED".equals(ve.status)) continue;
+                                List<JournalEntryLine> vLines = journalDao.getLinesByEntryIdSync(ve.id);
+                                if (vLines == null) continue;
+                                for (JournalEntryLine vl : vLines) {
+                                    if (bAccId.equals(vl.accountId) && vl.foreignAmount > 0.0) {
+                                        amt = round2(vl.foreignAmount);
+                                        break;
+                                    }
+                                }
+                                if (amt > 0.0) break;
+                            }
+                        }
+                        if (amt <= 0.0) {
+                            // fallback للسندات القديمة: نفس عملة الصندوق → currencyAmount، وإلا تحويل بالسعر الحي
+                            boolean sameCur = isSameCurrencyAsBox(v.currencySymbol, v.exchangeRate, boxCurrencies.get(v.boxId), liveRate);
+                            amt = (sameCur && v.currencyAmount > 0.0) ? round2(v.currencyAmount) : round2(v.amount / liveRate);
+                        }
                         double signed = "PAYMENT".equals(v.type) ? -amt : amt;
                         boxBalances.put(v.boxId, boxBalances.get(v.boxId) + signed);
                     }
@@ -1493,8 +1663,35 @@ public class AccountingEngine {
                     hasBoxActivity = true;
                     for (InvoiceHeader h : cashReturns) {
                         if (h.boxId == null || !boxBalances.containsKey(h.boxId)) continue;
-                        double rate = boxRates.get(h.boxId) != null ? boxRates.get(h.boxId) : 1.0;
-                        double foreignVal = round2(h.paidAmount / rate);
+                        double liveRate = boxRates.get(h.boxId) != null ? boxRates.get(h.boxId) : 1.0;
+                        double foreignVal = -1.0;
+                        if (h.receivedAmount > 0.0) {
+                            foreignVal = round2(h.receivedAmount);
+                        } else {
+                            String bAccId = boxAccountIds.get(h.boxId);
+                            List<JournalEntry> rEntries = journalDao.getEntriesByReferenceSync(h.id);
+                            if (rEntries != null && bAccId != null) {
+                                for (JournalEntry re : rEntries) {
+                                    if ("REVERSED".equals(re.status)) continue;
+                                    List<JournalEntryLine> rLines = journalDao.getLinesByEntryIdSync(re.id);
+                                    if (rLines == null) continue;
+                                    for (JournalEntryLine rl : rLines) {
+                                        if (bAccId.equals(rl.accountId) && rl.foreignAmount > 0.0) {
+                                            foreignVal = round2(rl.foreignAmount);
+                                            break;
+                                        }
+                                    }
+                                    if (foreignVal > 0.0) break;
+                                }
+                            }
+                            if (foreignVal <= 0.0) {
+                                // تفادي تضخيم المرتجعات القديمة التي احتفظت بقيمة افتراضية exchangeRate = 1.0 على صندوق أجنبي
+                                boolean useHeaderRate = h.exchangeRate > 0.0
+                                        && (Math.abs(h.exchangeRate - 1.0) > 0.0001 || Math.abs(liveRate - 1.0) < 0.0001);
+                                double rate = useHeaderRate ? h.exchangeRate : liveRate;
+                                foreignVal = round2(h.paidAmount / rate);
+                            }
+                        }
                         double signed = InvoiceType.SALES_RETURN.name().equals(h.type) ? -foreignVal : foreignVal;
                         boxBalances.put(h.boxId, boxBalances.get(h.boxId) + signed);
                     }
@@ -1504,19 +1701,37 @@ public class AccountingEngine {
                 if (transfers != null && !transfers.isEmpty()) {
                     hasBoxActivity = true;
                     for (JournalEntry tr : transfers) {
+                        if ("REVERSED".equals(tr.status)) continue;
                         if (tr.referenceId == null || !tr.referenceId.contains("->")) continue;
                         String[] parts = tr.referenceId.split("->");
                         if (parts.length != 2) continue;
                         String fromId = parts[0].trim();
                         String toId = parts[1].trim();
                         double localVal = round2(tr.totalDebit);
+                        String fromAcc = boxAccountIds.get(fromId);
+                        String toAcc = boxAccountIds.get(toId);
+                        double fromForeign = -1.0;
+                        double toForeign = -1.0;
+                        List<JournalEntryLine> trLines = journalDao.getLinesByEntryIdSync(tr.id);
+                        if (trLines != null) {
+                            for (JournalEntryLine tl : trLines) {
+                                if (toAcc != null && toAcc.equals(tl.accountId) && tl.debit > 0.0 && tl.foreignAmount > 0.0) {
+                                    toForeign = round2(tl.foreignAmount);
+                                }
+                                if (fromAcc != null && fromAcc.equals(tl.accountId) && tl.credit > 0.0 && tl.foreignAmount > 0.0) {
+                                    fromForeign = round2(tl.foreignAmount);
+                                }
+                            }
+                        }
                         if (boxBalances.containsKey(fromId)) {
                             double rFrom = boxRates.get(fromId) != null ? boxRates.get(fromId) : 1.0;
-                            boxBalances.put(fromId, boxBalances.get(fromId) - round2(localVal / rFrom));
+                            double val = fromForeign > 0.0 ? fromForeign : round2(localVal / rFrom);
+                            boxBalances.put(fromId, boxBalances.get(fromId) - val);
                         }
                         if (boxBalances.containsKey(toId)) {
                             double rTo = boxRates.get(toId) != null ? boxRates.get(toId) : 1.0;
-                            boxBalances.put(toId, boxBalances.get(toId) + round2(localVal / rTo));
+                            double val = toForeign > 0.0 ? toForeign : round2(localVal / rTo);
+                            boxBalances.put(toId, boxBalances.get(toId) + val);
                         }
                     }
                 }
@@ -1525,6 +1740,7 @@ public class AccountingEngine {
                 if (shiftCloses != null && !shiftCloses.isEmpty()) {
                     hasBoxActivity = true;
                     for (JournalEntry sc : shiftCloses) {
+                        if ("REVERSED".equals(sc.status)) continue;
                         if (sc.referenceId == null || !boxBalances.containsKey(sc.referenceId)) continue;
                         String bId = sc.referenceId;
                         String bAccId = boxAccountIds.get(bId);
@@ -1533,10 +1749,34 @@ public class AccountingEngine {
                         if (lines != null) {
                             for (JournalEntryLine l : lines) {
                                 if (bAccId != null && bAccId.equals(l.accountId)) {
-                                    double localDelta = l.debit - l.credit;
-                                    boxBalances.put(bId, boxBalances.get(bId) + round2(localDelta / rate));
+                                    double foreignDelta = l.foreignAmount > 0.0
+                                            ? round2(l.foreignAmount)
+                                            : round2(Math.abs(l.debit - l.credit) / rate);
+                                    double sign = l.debit >= l.credit ? 1.0 : -1.0;
+                                    boxBalances.put(bId, boxBalances.get(bId) + sign * foreignDelta);
                                 }
                             }
+                        }
+                    }
+                }
+
+                // القيود الافتتاحية للصناديق (OPENING) — G1-04 ب
+                List<JournalEntry> openings = journalDao.getEntriesByReferenceTypeSync("OPENING");
+                if (openings != null && !openings.isEmpty()) {
+                    for (JournalEntry op : openings) {
+                        if ("REVERSED".equals(op.status)) continue;
+                        List<JournalEntryLine> opLines = journalDao.getLinesByEntryIdSync(op.id);
+                        if (opLines == null) continue;
+                        for (JournalEntryLine ol : opLines) {
+                            String bId = uniqueAccountIdToBoxId.get(ol.accountId);
+                            if (bId == null || !boxBalances.containsKey(bId)) continue;
+                            hasBoxActivity = true;
+                            double rate = boxRates.get(bId) != null ? boxRates.get(bId) : 1.0;
+                            double foreignDelta = ol.foreignAmount > 0.0
+                                    ? round2(ol.foreignAmount)
+                                    : round2(Math.abs(ol.debit - ol.credit) / rate);
+                            double sign = ol.debit >= ol.credit ? 1.0 : -1.0;
+                            boxBalances.put(bId, boxBalances.get(bId) + sign * foreignDelta);
                         }
                     }
                 }
@@ -1548,6 +1788,63 @@ public class AccountingEngine {
                 }
             }
         });
+    }
+
+    /** إرجاع كائن عملة الصندوق أو null إذا كان الصندوق/العملة غير محددة */
+    @Nullable
+    private Currency resolveBoxCurrencySync(@Nullable String boxId) {
+        if (boxId == null || boxId.trim().isEmpty()) return null;
+        Box box = boxDao.getBoxByIdSync(boxId);
+        if (box == null || box.currencyId == null || box.currencyId.trim().isEmpty()) return null;
+        return db.currencyDao().getCurrencyByIdSync(box.currencyId);
+    }
+
+    /** طبيعة حساب الشريك: دائنة للمورد البحت (2101)، مدينة للعميل وBOTH (1103) — G1-03 */
+    private boolean isPartnerCreditNatureSync(@NonNull String partnerId) {
+        Partner partner = partnerDao.getPartnerByIdSync(partnerId);
+        if (partner != null && partner.accountId != null && !partner.accountId.trim().isEmpty()) {
+            Account acc = accountDao.getAccountByIdSync(partner.accountId);
+            if (acc != null && acc.nature != null) {
+                return AccountNature.CREDIT.name().equals(acc.nature);
+            }
+        }
+        return partner != null && "SUPPLIER".equals(partner.type);
+    }
+
+    /** تحديث رصيد الشريك بما يطابق إشارة حركة الأستاذ العام (مدين/دائن) دائماً — G1-03 */
+    private void applyPartnerBalanceDeltaSync(@NonNull String partnerId, double debit, double credit) {
+        boolean creditNature = isPartnerCreditNatureSync(partnerId);
+        double delta = round2(creditNature ? (credit - debit) : (debit - credit));
+        if (delta > 0.0) {
+            partnerDao.increaseBalance(partnerId, delta);
+        } else if (delta < 0.0) {
+            partnerDao.decreaseBalance(partnerId, Math.abs(delta));
+        }
+    }
+
+    /** حفظ بيانات العملة التاريخية على سطر الصندوق حتى لا تتغير الأرصدة عند إعادة المطابقة — G1-08 */
+    private JournalEntryLine tagBoxLine(@NonNull JournalEntryLine line,
+                                        @Nullable Currency boxCurrency,
+                                        double boxRate,
+                                        double boxForeignAmount) {
+        if (boxCurrency != null) {
+            line.currencyId = boxCurrency.id;
+        }
+        line.exchangeRate = boxRate > 0.0 ? boxRate : 1.0;
+        line.foreignAmount = round2(Math.abs(boxForeignAmount));
+        return line;
+    }
+
+    /** هل عملة السند/الدفعة هي نفس عملة الصندوق؟ (رمز مطابق، أو سعر مطابق عند غياب الرمز) */
+    private boolean isSameCurrencyAsBox(@Nullable String currencySymbol, double rate,
+                                        @Nullable Currency boxCurrency, double boxRate) {
+        if (boxCurrency == null) return true;
+        if (currencySymbol != null && !currencySymbol.trim().isEmpty()) {
+            String sym = currencySymbol.trim();
+            return sym.equalsIgnoreCase(boxCurrency.symbol)
+                    || sym.equalsIgnoreCase(boxCurrency.code);
+        }
+        return rate > 0.0 && Math.abs(rate - boxRate) < 0.0001;
     }
 
     private String resolveValidUserIdSync(@Nullable String candidateUserId) {

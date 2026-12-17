@@ -88,6 +88,10 @@ public interface JournalDao {
     @Query("SELECT COUNT(*) FROM journal_entries WHERE is_deleted = 0")
     int countActiveEntriesSync();
 
+    // معرّفات السندات التي عُكست قيودها (مصفاة من NULL والفراغ)
+    @Query("SELECT reference_id FROM journal_entries WHERE status = 'REVERSED' AND is_deleted = 0 AND reference_type IN ('RECEIPT', 'PAYMENT') AND reference_id IS NOT NULL AND TRIM(reference_id) != ''")
+    List<String> getReversedVoucherIdsSync();
+
     @Query("SELECT l.account_id AS accountId, " +
            "COALESCE(SUM(l.debit), 0.0) AS sumDebit, " +
            "COALESCE(SUM(l.credit), 0.0) AS sumCredit " +
