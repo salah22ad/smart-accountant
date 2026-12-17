@@ -457,6 +457,8 @@
 - **التاريخ:** `2026-12-17`
 - **ما تم إنجازه:** إنشاء `CloudSyncEngine` و`CloudSyncWorker` و`CloudBeaconWatcher` وتفعيل `SyncManager` تلقائياً لحسابات المنشآت المسجّلة، مع الاستعادة الكاملة عند الدخول من جهاز جديد، وربط `AccountingEngine.recalculateDerivedBalancesSync()` لإعادة مطابقة أرصدة المخزون ودليل الحسابات والشركاء والصناديق من الدفاتر غير القابلة للتعديل. تطابق النصوص: **`1241 / 1241`**.
 
+- **إصلاح ترتيب التهيئة في `MainActivity` (`S.5b` — كوميت `8a79c9c`):** تحويل `cloudSyncRefreshListener` إلى مرجع دالة `this::refreshDashboardFromCloudSync` لحل خطأ `illegal forward reference` على `viewModel`.
+
 ---
 
 ## 6. نقطة الانطلاق التالية (Next Up — Phase D)

@@ -61,11 +61,7 @@ import java.util.concurrent.Executors;
 public class MainActivity extends BasicActivity {
     private final com.hpp.accountantpro.data.cloud.DeviceSessionWatcher deviceSessionWatcher = new com.hpp.accountantpro.data.cloud.DeviceSessionWatcher();
     private final com.hpp.accountantpro.sync.CloudBeaconWatcher cloudBeaconWatcher = new com.hpp.accountantpro.sync.CloudBeaconWatcher();
-    private final Runnable cloudSyncRefreshListener = () -> runOnUiThread(() -> {
-        if (!isFinishing() && !isDestroyed() && viewModel != null) {
-            viewModel.refreshCurrentFilter();
-        }
-    });
+    private final Runnable cloudSyncRefreshListener = this::refreshDashboardFromCloudSync;
 
     public static final String EXTRA_SHOW_ONBOARDING = "extra_show_onboarding";
     private static final String TAG_ONBOARDING_SHEET = "sheet_onboarding";
@@ -837,6 +833,15 @@ public class MainActivity extends BasicActivity {
         cloudBeaconWatcher.stop();
         com.hpp.accountantpro.sync.CloudSyncEngine.removeSyncListener(cloudSyncRefreshListener);
         super.onStop();
+    }
+
+
+    private void refreshDashboardFromCloudSync() {
+        runOnUiThread(() -> {
+            if (!isFinishing() && !isDestroyed() && this.viewModel != null) {
+                this.viewModel.refreshCurrentFilter();
+            }
+        });
     }
 
     private void handleRemoteSessionRevoked(int reasonCode) {
