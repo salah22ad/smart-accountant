@@ -27,6 +27,8 @@ import com.hpp.accountantpro.data.entities.User;
 import com.hpp.accountantpro.ui.base.ExpressiveBottomSheetDialogFragment;
 import com.hpp.accountantpro.utils.AppFontHelper;
 import com.hpp.accountantpro.utils.RoleManager;
+import com.hpp.accountantpro.data.cloud.CloudEmployeeRepository;
+import com.hpp.accountantpro.utils.EmployeeAuthHelper;
 import com.hpp.accountantpro.utils.SecurityHelper;
 
 import java.util.ArrayList;
@@ -46,6 +48,8 @@ public class UserEditorBottomSheet extends ExpressiveBottomSheetDialogFragment {
 
     private User tempUser = new User();
     private boolean isEditMode = false;
+    private String originalEmail = null;
+    private String originalPhone = null;
 
     private String[] rolesDisplay;
     private final String[] rolesCodes = {
@@ -109,6 +113,7 @@ public class UserEditorBottomSheet extends ExpressiveBottomSheetDialogFragment {
         if (isEditMode) {
             tilPassword.setHelperText(getString(R.string.password_leave_blank_hint));
         }
+        hideInputFieldContainer(etUsername);
 
         setupRoleDropdown();
         setupOperationalSpinners();
@@ -204,6 +209,8 @@ public class UserEditorBottomSheet extends ExpressiveBottomSheetDialogFragment {
             User found = AppDatabase.getDatabase(appCtx).userDao().getUserByIdSync(userId);
             if (found != null && isAdded() && getActivity() != null) {
                 tempUser = found;
+                originalEmail = found.email;
+                originalPhone = found.phone;
                 selectedBoxId = found.defaultBoxId;
                 selectedStoreId = found.defaultStoreId;
                 getActivity().runOnUiThread(() -> {
@@ -369,24 +376,49 @@ public class UserEditorBottomSheet extends ExpressiveBottomSheetDialogFragment {
         return cb != null && cb.isChecked();
     }
 
+    private void hideInputFieldContainer(@Nullable View field) {
+        if (field == null) return;
+        android.view.ViewParent parent = field.getParent();
+        for (int i = 0; i < 3 && parent != null; i++) {
+            if (parent instanceof TextInputLayout) {
+                ((View) parent).setVisibility(View.GONE);
+                return;
+            }
+            parent = parent.getParent();
+        }
+        field.setVisibility(View.GONE);
+    }
+
     private void saveUserToDb() {
         String fullName = etFullName.getText() != null ? etFullName.getText().toString().trim() : "";
-        String username = etUsername.getText() != null ? etUsername.getText().toString().trim() : "";
         String rawPass = etPassword.getText() != null ? etPassword.getText().toString().trim() : "";
-        String phone = etPhone.getText() != null ? etPhone.getText().toString().trim() : "";
-        String email = etEmail.getText() != null ? etEmail.getText().toString().trim() : "";
+        String rawPhone = etPhone.getText() != null ? etPhone.getText().toString().trim() : "";
+        String rawEmail = etEmail.getText() != null ? etEmail.getText().toString().trim() : "";
         String maxDiscStr = etMaxDiscount.getText() != null ? etMaxDiscount.getText().toString().trim() : "0";
 
-        if (username.isEmpty()) {
-            etUsername.setError(getString(R.string.err_username_required));
+        if (fullName.isEmpty()) {
+            etFullName.setError(getString(R.string.err_fullname_required));
+            etFullName.requestFocus();
+            return;
+        }
+        if (!EmployeeAuthHelper.isValidEmail(rawEmail)) {
+            etEmail.setError(getString(R.string.err_valid_email_required));
+            etEmail.requestFocus();
+            return;
+        }
+        if (!EmployeeAuthHelper.isValidPhone(rawPhone)) {
+            etPhone.setError(getString(R.string.err_valid_phone_required));
+            etPhone.requestFocus();
             return;
         }
         if (!isEditMode && rawPass.length() < 6) {
             etPassword.setError(getString(R.string.err_weak_password));
+            etPassword.requestFocus();
             return;
         }
         if (isEditMode && !rawPass.isEmpty() && rawPass.length() < 6) {
             etPassword.setError(getString(R.string.err_weak_password));
+            etPassword.requestFocus();
             return;
         }
 
@@ -399,10 +431,13 @@ public class UserEditorBottomSheet extends ExpressiveBottomSheetDialogFragment {
             return;
         }
 
-        tempUser.fullName = fullName.isEmpty() ? username : fullName;
-        tempUser.username = username;
-        tempUser.phone = phone.isEmpty() ? null : phone;
-        tempUser.email = email.isEmpty() ? null : email;
+        final String normEmail = EmployeeAuthHelper.normalizeEmail(rawEmail);
+        final String normPhone = EmployeeAuthHelper.normalizePhone(rawPhone);
+
+        tempUser.fullName = fullName;
+        tempUser.email = normEmail;
+        tempUser.phone = normPhone;
+        tempUser.username = normEmail;
         tempUser.defaultBoxId = selectedBoxId;
         tempUser.defaultStoreId = selectedStoreId;
         tempUser.maxDiscountPercent = maxDiscount;
@@ -410,6 +445,7 @@ public class UserEditorBottomSheet extends ExpressiveBottomSheetDialogFragment {
             tempUser.passwordHash = SecurityHelper.hashPassword(rawPass);
         }
         tempUser.isActive = swIsActive.isChecked();
+        if (tempUser.maxDevices < 1) tempUser.maxDevices = 1;
         String roleInput = actRoleTemplate.getText() != null ? actRoleTemplate.getText().toString().trim() : "";
         if (!roleInput.isEmpty()) {
             tempUser.roleTitle = roleInput;
@@ -449,32 +485,72 @@ public class UserEditorBottomSheet extends ExpressiveBottomSheetDialogFragment {
         tempUser.updatedAt = System.currentTimeMillis();
 
         btnSaveUser.setEnabled(false);
-        Context appCtx = requireContext().getApplicationContext();
+        final Context appCtx = requireContext().getApplicationContext();
         Executors.newSingleThreadExecutor().execute(() -> {
             UserDao dao = AppDatabase.getDatabase(appCtx).userDao();
-            if (dao.countByUsername(username, tempUser.id) > 0) {
-                if (isAdded() && getActivity() != null) {
-                    getActivity().runOnUiThread(() -> {
-                        btnSaveUser.setEnabled(true);
-                        etUsername.setError(getString(R.string.err_username_exists));
-                        Toast.makeText(appCtx, appCtx.getString(R.string.err_username_exists), Toast.LENGTH_SHORT).show();
-                    });
-                }
+            if (dao.countByEmailExcluding(normEmail, tempUser.id) > 0) {
+                postFieldError(etEmail, R.string.err_email_exists_employee);
                 return;
             }
-            if (isEditMode) {
-                dao.update(tempUser);
-            } else {
-                dao.insert(tempUser);
+            if (dao.countByPhoneExcluding(normPhone, tempUser.id) > 0) {
+                postFieldError(etPhone, R.string.err_phone_exists_employee);
+                return;
             }
-            if (isAdded() && getActivity() != null) {
-                getActivity().runOnUiThread(() -> {
-                    Toast.makeText(appCtx,
-                            appCtx.getString(isEditMode ? R.string.msg_user_updated_successfully : R.string.msg_user_added_successfully),
-                            Toast.LENGTH_SHORT).show();
-                    dismissAllowingStateLoss();
+
+            if (tempUser.isSuperAdmin) {
+                if (isEditMode) dao.update(tempUser); else dao.insert(tempUser);
+                finishSaveOnUi(appCtx, isEditMode ? R.string.msg_user_updated_successfully : R.string.msg_user_added_successfully, null);
+                return;
+            }
+
+            // فحص ومزامنة الموظف سحابياً مع فهرس الدخول employee_login_index
+            CloudEmployeeRepository.saveEmployeeToCloud(appCtx, tempUser, originalEmail, originalPhone, isEditMode, (code, errMsg) -> {
+                if (code == CloudEmployeeRepository.SAVE_CONFLICT_EMAIL) {
+                    postFieldError(etEmail, R.string.err_email_exists_employee);
+                    return;
+                }
+                if (code == CloudEmployeeRepository.SAVE_CONFLICT_PHONE) {
+                    postFieldError(etPhone, R.string.err_phone_exists_employee);
+                    return;
+                }
+
+                Executors.newSingleThreadExecutor().execute(() -> {
+                    if (isEditMode) {
+                        dao.update(tempUser);
+                    } else {
+                        dao.insert(tempUser);
+                    }
+                    if (code == CloudEmployeeRepository.SAVE_OK) {
+                        finishSaveOnUi(appCtx, R.string.msg_employee_synced_cloud, null);
+                    } else if (code == CloudEmployeeRepository.SAVE_ERROR && errMsg != null) {
+                        finishSaveOnUi(appCtx, R.string.err_employee_cloud_sync_failed, errMsg);
+                    } else {
+                        finishSaveOnUi(appCtx, isEditMode ? R.string.msg_user_updated_successfully : R.string.msg_user_added_successfully, null);
+                    }
                 });
-            }
+            });
+        });
+    }
+
+    private void postFieldError(TextInputEditText field, @StringRes int msgRes) {
+        if (!isAdded() || getActivity() == null) return;
+        getActivity().runOnUiThread(() -> {
+            if (!isAdded()) return;
+            btnSaveUser.setEnabled(true);
+            String msg = getString(msgRes);
+            field.setError(msg);
+            field.requestFocus();
+            Toast.makeText(requireContext(), msg, Toast.LENGTH_LONG).show();
+        });
+    }
+
+    private void finishSaveOnUi(Context appCtx, @StringRes int msgRes, @Nullable String arg) {
+        if (!isAdded() || getActivity() == null) return;
+        getActivity().runOnUiThread(() -> {
+            if (!isAdded()) return;
+            String msg = arg != null ? appCtx.getString(msgRes, arg) : appCtx.getString(msgRes);
+            Toast.makeText(appCtx, msg, Toast.LENGTH_LONG).show();
+            dismissAllowingStateLoss();
         });
     }
 }

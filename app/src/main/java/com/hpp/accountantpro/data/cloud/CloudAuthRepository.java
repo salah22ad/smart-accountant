@@ -221,7 +221,7 @@ public class CloudAuthRepository {
     /**
      * استيراد بيانات المنشأة والعملات للمستخدم القديم من Firestore إلى PrefsManager و Room.
      */
-    private static void restoreCompanyProfileFromCloud(
+    public static void restoreCompanyProfileFromCloud(
             @NonNull Context appCtx,
             @NonNull FirebaseFirestore db,
             @NonNull String companyId,

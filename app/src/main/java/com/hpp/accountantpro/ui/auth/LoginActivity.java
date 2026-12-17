@@ -40,6 +40,8 @@ import com.google.firebase.auth.UserProfileChangeRequest;
 import com.hpp.accountantpro.R;
 import com.hpp.accountantpro.data.AppDatabase;
 import com.hpp.accountantpro.data.cloud.CloudAuthRepository;
+import com.hpp.accountantpro.data.cloud.CloudEmployeeRepository;
+import com.hpp.accountantpro.utils.EmployeeAuthHelper;
 import com.hpp.accountantpro.data.dao.UserDao;
 import com.hpp.accountantpro.data.entities.User;
 import com.hpp.accountantpro.databinding.ActivityLoginBinding;
@@ -301,7 +303,22 @@ public class LoginActivity extends BasicActivity {
     }
 
     private void setupEmployeeAuthListeners() {
+        applyEmployeeIdentifierHint();
         binding.btnEmployeeLogin.setOnClickListener(v -> attemptEmployeeLogin());
+    }
+
+    private void applyEmployeeIdentifierHint() {
+        binding.etUsername.setInputType(
+                android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+        android.view.ViewParent parent = binding.etUsername.getParent();
+        for (int i = 0; i < 3 && parent != null; i++) {
+            if (parent instanceof com.google.android.material.textfield.TextInputLayout) {
+                ((com.google.android.material.textfield.TextInputLayout) parent).setHint(getString(R.string.hint_email_or_phone));
+                return;
+            }
+            parent = parent.getParent();
+        }
+        binding.etUsername.setHint(R.string.hint_email_or_phone);
     }
 
     // =========================================================================
@@ -554,41 +571,137 @@ public class LoginActivity extends BasicActivity {
     }
 
     // =========================================================================
-    // 4. دخول الموظف ببيانات مدير النظام
+    // 4. دخول الموظف بالبريد الإلكتروني أو رقم الهاتف + كلمة المرور (بدون Firebase Auth)
     // =========================================================================
     private void attemptEmployeeLogin() {
-        String username = binding.etUsername.getText() != null ? binding.etUsername.getText().toString().trim() : "";
-        String password = binding.etPassword.getText() != null ? binding.etPassword.getText().toString().trim() : "";
+        final String identifierRaw = binding.etUsername.getText() != null ? binding.etUsername.getText().toString().trim() : "";
+        final String password = binding.etPassword.getText() != null ? binding.etPassword.getText().toString().trim() : "";
 
-        if (username.isEmpty()) {
-            binding.etUsername.setError(getString(R.string.err_required));
+        if (identifierRaw.isEmpty()) {
+            binding.etUsername.setError(getString(R.string.hint_email_or_phone));
+            binding.etUsername.requestFocus();
+            return;
+        }
+        boolean validEmail = EmployeeAuthHelper.isEmailIdentifier(identifierRaw) && EmployeeAuthHelper.isValidEmail(identifierRaw);
+        boolean validPhone = !EmployeeAuthHelper.isEmailIdentifier(identifierRaw) && EmployeeAuthHelper.isValidPhone(identifierRaw);
+        if (!validEmail && !validPhone) {
+            binding.etUsername.setError(getString(
+                    EmployeeAuthHelper.isEmailIdentifier(identifierRaw)
+                            ? R.string.err_valid_email_required
+                            : R.string.err_valid_phone_required));
+            binding.etUsername.requestFocus();
             return;
         }
         if (password.isEmpty()) {
             binding.etPassword.setError(getString(R.string.err_required));
+            binding.etPassword.requestFocus();
             return;
         }
 
-        setLoading(true, null);
-        String passwordHash = SecurityHelper.hashPassword(password);
-        LiveData<User> loginLive = viewModel.login(username, passwordHash);
-        loginLive.removeObservers(this);
-        loginLive.observe(this, user -> {
-            setLoading(false, null);
-            if (user != null) {
-                if (!user.isActive) {
-                    Toast.makeText(this, getString(R.string.err_account_disabled), Toast.LENGTH_LONG).show();
-                    return;
-                }
-                prefs.saveString(PrefsManager.KEY_AUTH_TYPE, "EMPLOYEE");
-                prefs.saveBoolean(PrefsManager.KEY_ONBOARDING_DONE, true);
-                prefs.saveBoolean(PrefsManager.KEY_TOUR_DONE, true);
-                SessionManager.getInstance(this).loginUser(user);
-                goToMain();
-            } else {
-                Toast.makeText(this, getString(R.string.err_invalid_credentials), Toast.LENGTH_SHORT).show();
+        if (!isNetworkAvailable()) {
+            attemptOfflineEmployeeLogin(identifierRaw, password, true);
+            return;
+        }
+
+        setLoading(true, getString(R.string.msg_employee_checking_cloud));
+        CloudEmployeeRepository.authenticateEmployee(this, identifierRaw, password, new CloudEmployeeRepository.EmployeeLoginCallback() {
+            @Override
+            public void onSuccess(@NonNull User employee, @NonNull String companyId, int maxDevices) {
+                runOnUiThread(() -> completeEmployeeSession(employee, companyId, maxDevices));
+            }
+
+            @Override
+            public void onDeviceLimitReached(int maxDevices,
+                                             @NonNull java.util.List<com.hpp.accountantpro.data.models.ActiveDeviceInfo> activeDevices,
+                                             @NonNull String targetDocPath) {
+                runOnUiThread(() -> {
+                    setLoading(false, null);
+                    showDeviceLimitSheet(maxDevices, activeDevices, targetDocPath, true,
+                            () -> attemptEmployeeLogin(),
+                            () -> {});
+                });
+            }
+
+            @Override
+            public void onAccountDisabled() {
+                runOnUiThread(() -> {
+                    setLoading(false, null);
+                    Toast.makeText(LoginActivity.this, R.string.err_account_disabled, Toast.LENGTH_LONG).show();
+                });
+            }
+
+            @Override
+            public void onInvalidCredentials() {
+                runOnUiThread(() -> {
+                    setLoading(false, null);
+                    Toast.makeText(LoginActivity.this, R.string.err_invalid_credentials, Toast.LENGTH_LONG).show();
+                });
+            }
+
+            @Override
+            public void onNotFoundInCloud() {
+                attemptOfflineEmployeeLogin(identifierRaw, password, false);
+            }
+
+            @Override
+            public void onNetworkError(@Nullable String errorMessage) {
+                attemptOfflineEmployeeLogin(identifierRaw, password, true);
             }
         });
+    }
+
+    private void attemptOfflineEmployeeLogin(@NonNull String identifierRaw,
+                                             @NonNull String password,
+                                             boolean showOfflineHintOnMiss) {
+        executor.execute(() -> {
+            String passwordHash = SecurityHelper.hashPassword(password);
+            String normalized = EmployeeAuthHelper.isEmailIdentifier(identifierRaw)
+                    ? EmployeeAuthHelper.normalizeEmail(identifierRaw)
+                    : EmployeeAuthHelper.normalizePhone(identifierRaw);
+
+            UserDao dao = AppDatabase.getDatabase(this).userDao();
+            User user = dao.loginByIdentifierSync(normalized, passwordHash);
+            if (user == null && !normalized.equals(identifierRaw)) {
+                user = dao.loginByIdentifierSync(identifierRaw, passwordHash);
+            }
+
+            final User matched = user;
+            runOnUiThread(() -> {
+                if (matched != null) {
+                    if (!matched.isActive) {
+                        setLoading(false, null);
+                        Toast.makeText(LoginActivity.this, R.string.err_account_disabled, Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    String existingComp = prefs.getString(PrefsManager.KEY_ACTIVE_COMPANY_ID, "");
+                    completeEmployeeSession(matched, existingComp, Math.max(1, matched.maxDevices));
+                } else {
+                    setLoading(false, null);
+                    Toast.makeText(LoginActivity.this,
+                            showOfflineHintOnMiss ? R.string.err_employee_login_offline_not_found : R.string.err_invalid_credentials,
+                            Toast.LENGTH_LONG).show();
+                }
+            });
+        });
+    }
+
+    private void completeEmployeeSession(@NonNull User employee, @Nullable String companyId, int maxDevices) {
+        prefs.saveString(PrefsManager.KEY_AUTH_TYPE, "EMPLOYEE");
+        if (companyId != null && !companyId.trim().isEmpty()) {
+            prefs.saveString(PrefsManager.KEY_ACTIVE_COMPANY_ID, companyId.trim());
+        }
+        prefs.saveString(PrefsManager.KEY_ACTIVE_MEMBER_ID, employee.id);
+        prefs.saveInt(PrefsManager.KEY_MAX_DEVICES, Math.max(1, maxDevices));
+        if (employee.email != null && !employee.email.trim().isEmpty()) {
+            prefs.saveString(PrefsManager.KEY_AUTH_EMAIL, employee.email);
+        }
+        prefs.saveBoolean(PrefsManager.KEY_ONBOARDING_DONE, true);
+        prefs.saveBoolean(PrefsManager.KEY_TOUR_DONE, true);
+        prefs.saveBoolean(PrefsManager.KEY_PENDING_NEW_USER, false);
+
+        SessionManager.getInstance(this).loginUser(employee);
+        setLoading(false, null);
+        goToMain();
     }
 
     // =========================================================================

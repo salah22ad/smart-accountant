@@ -249,6 +249,41 @@ public class UnitConversionVerificationTest {
         assertTrue(sheetXml.contains("rvActiveDevices"));
     }
 
+    @Test
+    public void phaseS3EmployeeAuth_normalizesEmailPhoneAndLookupKeys() throws Exception {
+        // 1. Email normalization & lookup key
+        assertEquals("cashier@enan.net", com.hpp.accountantpro.utils.EmployeeAuthHelper.normalizeEmail("  Cashier@ENAN.NET "));
+        assertTrue(com.hpp.accountantpro.utils.EmployeeAuthHelper.isValidEmail("cashier@enan.net"));
+        assertFalse(com.hpp.accountantpro.utils.EmployeeAuthHelper.isValidEmail("invalid-email"));
+
+        String emKey = com.hpp.accountantpro.utils.EmployeeAuthHelper.buildLookupKeyForInput("Cashier@Enan.net");
+        assertTrue(emKey.startsWith("em_"));
+        assertTrue(emKey.length() >= 10 && emKey.length() <= 128);
+
+        // 2. Phone normalization (Arabic digits, +, spaces, leading 00)
+        assertEquals("967771234567", com.hpp.accountantpro.utils.EmployeeAuthHelper.normalizePhone("+967 771-234-567"));
+        assertEquals("967771234567", com.hpp.accountantpro.utils.EmployeeAuthHelper.normalizePhone("00967 ٧٧١٢٣٤٥٦٧"));
+        assertTrue(com.hpp.accountantpro.utils.EmployeeAuthHelper.isValidPhone("٧٧١٢٣٤٥٦٧"));
+        assertFalse(com.hpp.accountantpro.utils.EmployeeAuthHelper.isValidPhone("12345"));
+
+        String phKey1 = com.hpp.accountantpro.utils.EmployeeAuthHelper.buildLookupKeyForInput("+967 771-234-567");
+        String phKey2 = com.hpp.accountantpro.utils.EmployeeAuthHelper.buildLookupKeyForInput("00967٧٧١٢٣٤٥٦٧");
+        assertEquals(phKey1, phKey2);
+        assertTrue(phKey1.startsWith("ph_"));
+
+        // 3. Employee role never promoted to owner
+        assertEquals("admin", com.hpp.accountantpro.utils.EmployeeAuthHelper.mapRoleCodeToCloudRole("ADMIN", false));
+        assertEquals("cashier", com.hpp.accountantpro.utils.EmployeeAuthHelper.mapRoleCodeToCloudRole("CASHIER", false));
+
+        // 4. Architecture checks
+        File javaRoot = resolveDir("src/main/java/com/hpp/accountantpro", "app/src/main/java/com/hpp/accountantpro");
+        assertTrue(new File(javaRoot, "data/cloud/CloudEmployeeRepository.java").exists());
+        String loginSrc = new String(Files.readAllBytes(new File(javaRoot, "ui/auth/LoginActivity.java").toPath()));
+        assertTrue(loginSrc.contains("CloudEmployeeRepository.authenticateEmployee("));
+        String editorSrc = new String(Files.readAllBytes(new File(javaRoot, "ui/settings/UserEditorBottomSheet.java").toPath()));
+        assertTrue(editorSrc.contains("CloudEmployeeRepository.saveEmployeeToCloud("));
+    }
+
     private File resolveDir(String directPath, String modulePath) throws Exception {
         File direct = new File(directPath);
         if (direct.exists()) return direct.getCanonicalFile();

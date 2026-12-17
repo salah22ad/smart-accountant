@@ -1314,4 +1314,16 @@ Invoice</string>
     <string name="msg_device_removed_remotely">Signed in from another device; this device has been removed</string>
     <string name="confirm_remove_device_title">Confirm Device Removal</string>
     <string name="confirm_remove_device_msg">The device (%s) will be signed out immediately so this device can log in. Continue?</string>
+
+    <!-- Phase S.3: Cloud Employee Management & Email/Phone Login -->
+    <string name="hint_email_or_phone">Email or Phone Number</string>
+    <string name="err_fullname_required">Please enter the employee full name</string>
+    <string name="err_valid_email_required">Please enter a valid email address</string>
+    <string name="err_valid_phone_required">Please enter a valid phone number (at least 7 digits)</string>
+    <string name="err_email_exists_employee">This email is already used by another employee</string>
+    <string name="err_phone_exists_employee">This phone number is already used by another employee</string>
+    <string name="err_employee_cloud_sync_failed">Saved locally, cloud sync failed: %s</string>
+    <string name="msg_employee_synced_cloud">Employee saved and synced to cloud</string>
+    <string name="msg_employee_checking_cloud">Verifying employee credentials...</string>
+    <string name="err_employee_login_offline_not_found">No internet connection and employee not found locally on this device</string>
 </resources>

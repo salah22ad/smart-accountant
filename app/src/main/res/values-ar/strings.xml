@@ -1312,4 +1312,16 @@
     <string name="msg_device_removed_remotely">تم تسجيل الدخول من جهاز آخر وإزالة هذا الجهاز من الحساب</string>
     <string name="confirm_remove_device_title">تأكيد إزالة الجهاز</string>
     <string name="confirm_remove_device_msg">سيتم تسجيل خروج الجهاز (%s) فوراً ليتمكن جهازك الحالي من الدخول. هل تريد المتابعة؟</string>
+
+    <!-- المرحلة S.3: إدارة الموظفين السحابية والدخول بالبريد أو الهاتف -->
+    <string name="hint_email_or_phone">البريد الإلكتروني أو رقم الهاتف</string>
+    <string name="err_fullname_required">يرجى إدخال الاسم الكامل للموظف</string>
+    <string name="err_valid_email_required">يرجى إدخال بريد إلكتروني صحيح</string>
+    <string name="err_valid_phone_required">يرجى إدخال رقم هاتف صحيح (7 أرقام على الأقل)</string>
+    <string name="err_email_exists_employee">هذا البريد الإلكتروني مستخدم مسبقاً لموظف آخر</string>
+    <string name="err_phone_exists_employee">رقم الهاتف هذا مستخدم مسبقاً لموظف آخر</string>
+    <string name="err_employee_cloud_sync_failed">تم الحفظ محلياً، تعذرت المزامنة السحابية: %s</string>
+    <string name="msg_employee_synced_cloud">تم حفظ الموظف ومزامنته سحابياً بنجاح</string>
+    <string name="msg_employee_checking_cloud">جاري التحقق من بيانات الموظف...</string>
+    <string name="err_employee_login_offline_not_found">تعذر الاتصال بالسحابة ولم يتم العثور على الموظف محلياً على هذا الجهاز</string>
 </resources>
