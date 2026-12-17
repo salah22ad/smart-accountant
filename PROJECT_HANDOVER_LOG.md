@@ -421,6 +421,8 @@
 
 - **تحديث حد التنبيه للوحدة الأكبر وإصلاح `SalesViewModel` (`U.4b` — كوميت `1fd2d5e`):** ربط حقل «حد التنبيه (الأدنى)» في `AddProductActivity` تلقائياً بأكبر وحدة تعبئة (مثل الكرتون) مع معاينة المعادل بالوحدة الأساسية (`5 كرتون = 120 حبة`) وتحويله آلياً، وإصلاح علامة `@Nullable` في `SalesViewModel.java`.
 
+- **إصلاح تواقيع Generics (`U.4c` — كوميت `31ede9b`):** استعادة توقيع `Consumer` في `SalesViewModel.loadAllProductUnitsMapAsync` و`ProductViewModel.loadAllUnitsMapAsync` لحل خطأ `compileReleaseJavaWithJavac`.
+
 ---
 
 ## 6. نقطة الانطلاق التالية (Next Up — Phase D)

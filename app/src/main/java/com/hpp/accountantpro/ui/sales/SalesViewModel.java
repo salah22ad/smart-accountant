@@ -482,7 +482,7 @@ public class SalesViewModel extends AndroidViewModel {
         });
     }
 
-    public void loadAllProductUnitsMapAsync(Consumer>> callback) {
+    public void loadAllProductUnitsMapAsync(Consumer<Map<String, List<ProductUnit>>> callback) {
         if (callback == null) return;
         executor.execute(() -> {
             List<ProductUnit> all = repository.getAllActiveUnitsSync();

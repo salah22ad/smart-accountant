@@ -61,7 +61,7 @@ public class ProductViewModel extends AndroidViewModel {
     public LiveData<List<Partner>> getAllSuppliers() { return repository.getAllSuppliers(); }
     public LiveData<List<ProductUnit>> getUnitsForProduct(String productId) { return productUnitDao.getUnitsForProduct(productId); }
 
-    public void loadAllUnitsMapAsync(Consumer>> callback) {
+    public void loadAllUnitsMapAsync(Consumer<Map<String, List<UnitConversionHelper.UnitSpec>>> callback) {
         if (callback == null) return;
         executor.execute(() -> {
             List<ProductUnit> all = productUnitDao.getAllActiveUnitsSync();
