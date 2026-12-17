@@ -16,12 +16,12 @@
 | **لغة البرمجة و SDK** | Java 11، `minSdk = 26`، `compileSdk = 36`، `targetSdk = 36` |
 | **أداة البناء والتوزيع** | Gradle `9.5.0` (Kotlin DSL `build.gradle.kts`) + GitHub Actions (Signed APK / AAB / R8) |
 | **النمط المعماري** | MVVM (`ViewModel` + `LiveData` + `ViewBinding`) + **Offline-First Room DB** |
-| **قاعدة البيانات المحلية** | Room `2.8.4` — الإصدار الحالي **`version = 4`** (18 جدولاً، `MIGRATION_1_2`, `MIGRATION_2_3`, `MIGRATION_3_4`, schema exported at `app/schemas/.../4.json`) |
+| **قاعدة البيانات المحلية** | Room `2.8.4` — الإصدار الحالي **`version = 5`** (18 جدولاً، `MIGRATION_1_2` ← `MIGRATION_4_5`, schema exported at `app/schemas/.../5.json`) |
 | **الخدمات السحابية و GMS** | Firebase BOM `33.14.0` (`auth`, `firestore`, `database`, `messaging`, `crashlytics`) + `play-services-auth:21.3.0` + `play-services-location:21.3.0` + `play-services-code-scanner:16.1.0` (كلها محمية عبر `GmsHelper`) |
 | **مخطط Cloud Firestore وقواعده** | • `users/{uid}`: للحسابات المسجلة (Google / Email) — خريطة أجهزة واحدة فقط `devices.{deviceId}` + `activeCompanyId`, `companyIds`, `appVersion`, `loginCount`, `createdAt`, `lastLoginAt`<br>• `guests/{guestUid}`: مستند وحيد فقط لكل ضيف بمعرّف محلي دائم `guestUid` وخريطة `device` واحدة (مع حظر أي مجموعات فرعية نهائياً)<br>• `companies/{companyId}`: المنشآت، الأعضاء `members`، الفروع `branches`، المخازن `warehouses`، العملات `currencies`، منارات المزامنة `sync_beacons/{scopeId}`، والعمليات بسطور مضمّنة ودفاتر Append-Only<br>• **قواعد الأمان الجاهزة:** [`firestore.rules`](firestore.rules) في جذر المستودع |
 | **الرسوم البيانية والوسائط** | `MPAndroidChart:v3.1.0`, `Glide:4.16.0`, `Gson:2.10.1`, `WorkManager:2.11.0` |
 | **نظام التصميم والتجربة** | **Android 17 Material 3 Expressive (`1.13.0`)** + فلسفة **Sheet-First UX** + شاشة الدخول **المقترح 1 (الهيبة المصرفية العائمة)** + سلوك Material القياسي لحركة لوحة المفاتيح IME بدون قص |
-| **اللغات والخطوط** | العربية (`values-ar/strings.xml`) والإنجليزية (`values/strings.xml`) بتطابق تام (**`1215 / 1215`** مفتاح)، خط **Cairo الأصلي متعدد الأوزان** (`res/font/cairo.xml` + `cairo_variable.ttf`) + `NotoSans.ttf` في `assets/` فقط عبر `AppFontHelper` و`SmartAccountantApp` |
+| **اللغات والخطوط** | العربية (`values-ar/strings.xml`) والإنجليزية (`values/strings.xml`) بتطابق تام (**`1241 / 1241`** مفتاح)، خط **Cairo الأصلي متعدد الأوزان** (`res/font/cairo.xml` + `cairo_variable.ttf`) + `NotoSans.ttf` في `assets/` فقط عبر `AppFontHelper` و`SmartAccountantApp` |
 
 ---
 
@@ -61,6 +61,7 @@
 | **المرحلة B** | استكمال الدورة المالية اليومية (شيت سند قبض/صرف سريع، شيت مصروف تشغيلي سريع، شيت مرتجعات المبيعات والمشتريات، التحويل بين الصناديق، العملات وأسعار الصرف، ترقية POS بوضع الشبكة السريعة وتبديل نقدي/آجل وقيود `InvoiceSettings` وسقف الخصم، وإصلاح قص نصوص الأزرار وهوامش الشيتات وأيقونات التولبار الملونة والزر العائم بالمنتصف اليميني وتبويبات الإغلاق `×` + اختبارات JUnit 13/13) | ✅ مكتملة | `911ac48` ← `12e86da` |
 | **المرحلة C** | الرقابة والجرد وتحصيل الديون (`ShiftClosingBottomSheet` / Z-Report، `StockAuditBottomSheet` وتنبيهات الصلاحية، `DebtCollectionBottomSheet` وتذكير واتساب + إصلاح انهيار `PaymentBottomSheetFragment` ومراجعة الاستقرار `C.4` + اختبارات JUnit 17/17) | ✅ مكتملة | `C.1` ← `C.4` |
 | **المرحلة U (الوحدات المتعددة)** | نظام الوحدات المتعددة (`1..N` via `product_units`, `Room v4`)، ترتيب الوحدات (`حبة ← كرتون`)، 16 مجموعة قابلة للتوسيع، القيود الصارمة، محرك `WAC/COGS` بالوحدة الأساسية، الباركود الموحد وتبديل الوحدة في POS والمرتجعات والطباعة | ✅ مكتملة | `95c1ba1` ← `0606fba` |
+| **المرحلة S (المستخدمون والأجهزة والصور والمزامنة)** | توحيد حساب المالك/الأدمن (`Room v5`), حصة الأجهزة `max_devices` و`DeviceLimitBottomSheet`, موظفو الشركة بالبريد/الهاتف بدون Firebase Auth, محرك الصور المضغوط `ImageMediaManager`, والمزامنة السحابية الشاملة مع إعادة توازن الأستاذ | ✅ مكتملة | `21fffb5` ← `154dfea` |
 | **المرحلة D** | الأمان والاستمرارية وحواجز المنع المحاسبي (النسخ الاحتياطي محلي + Google Drive عبر WorkManager، حواجز منع الحذف وتجاوز رصيد الصندوق، إقفال السنة المالية) | 🔜 المرحلة التالية | — |
 | **المرحلة E (النهائية)** | صفحات المساعدة التفاعلية المتحركة (`assets/help/*.html`) داخل `WebView` مدمج في `ScreenHelpBottomSheet` بدون إنترنت | ⏳ قادمة | — |
 
@@ -427,9 +428,40 @@
 
 ---
 
+---
+
+### ✅ المرحلة S — نظام المستخدمين والأجهزة والصور والمزامنة السحابية الشاملة (`S.1` – `S.5`)
+
+#### 28. الخطوة `S.1` — توحيد حساب المالك/الأدمن + `Room v5` + قواعد `firestore.rules`
+- **الكوميت:** `21fffb5`
+- **التاريخ:** `2026-12-17`
+- **ما تم إنجازه:** إلغاء زرع حساب `admin` المكرر وتوحيد حساب المالك/المدير الوحيد في `AppDatabase` و`LoginActivity`، ترقية `Room v4 → v5` (`MIGRATION_4_5`: عمود `max_devices` لجدول `users` وعمودا `image_media_id`/`image_hash` للأصناف)، وتحديث `firestore.rules` لحماية `max_devices` وإضافة `employee_login_index` و`boxes` و`vouchers` و`media`.
+
+#### 29. الخطوة `S.2` — حصة الأجهزة (`max_devices`) وشيت إزالة الأجهزة ومراقب الجلسة
+- **الكوميت:** `40928ea`
+- **التاريخ:** `2026-12-17`
+- **ما تم إنجازه:** إنشاء `ActiveDeviceInfo` و`DeviceLimitBottomSheet` (`sheet_device_limit.xml` + `item_active_device_row.xml`) و`DeviceSessionWatcher`، وفرض قيد `max_devices` (الافتراضي `1` مع دعم التوسعة من لوحة Firebase Console للمدير فقط) وإخراج الجهاز تلقائياً عند إزالته عن بُعد أو تحرير مقعده عند الخروج اليدوي.
+
+#### 30. الخطوة `S.3` — نظام الموظفين السحابي والدخول بالبريد أو الهاتف (بدون Firebase Auth)
+- **الكوميت:** `5145d7c`
+- **التاريخ:** `2026-12-17`
+- **ما تم إنجازه:** إنشاء `EmployeeAuthHelper` و`CloudEmployeeRepository`، إلزامية **(الاسم، البريد، الهاتف، كلمة المرور)** في `UserEditorBottomSheet`، فهرسة الموظف عبر جميع الشركات في `employee_login_index` (قراءة `get` فقط وممنوع `list`)، وترقية دخول الموظف في `LoginActivity` بالبريد أو الهاتف مع فحص `max_devices` والعمل أوفلاين لاحقاً.
+
+#### 31. الخطوة `S.4` — المحرك العام للصور (`ImageMediaManager`) وإصلاح اختفاء الصور
+- **الكوميت:** `f774433`
+- **التاريخ:** `2026-12-17`
+- **ما تم إنجازه:** إنشاء `ImageMediaManager` لضغط الصور (`360px`, JPEG تكيّفي ~15–28 KB) وحفظها دائماً في `filesDir/media/` ورفعها كـ `Blob` إلى `companies/{companyId}/media/{mediaId}` واستيرادها تلقائياً على أي جهاز آخر، وإصلاح ثبات صور الأصناف والشعار والختم والتوقيع في `AddProductActivity` و`ProductListAdapter` و`ShopProfileActivity`.
+
+#### 32. الخطوة `S.5` — محرك المزامنة السحابية الشامل وإعادة توازن دفتر الأستاذ
+- **الكوميت:** `154dfea`
+- **التاريخ:** `2026-12-17`
+- **ما تم إنجازه:** إنشاء `CloudSyncEngine` و`CloudSyncWorker` و`CloudBeaconWatcher` وتفعيل `SyncManager` تلقائياً لحسابات المنشآت المسجّلة، مع الاستعادة الكاملة عند الدخول من جهاز جديد، وربط `AccountingEngine.recalculateDerivedBalancesSync()` لإعادة مطابقة أرصدة المخزون ودليل الحسابات والشركاء والصناديق من الدفاتر غير القابلة للتعديل. تطابق النصوص: **`1241 / 1241`**.
+
+---
+
 ## 6. نقطة الانطلاق التالية (Next Up — Phase D)
 
-عند اعتماد المرحلة U والانتقال إلى **المرحلة D — الأمان والاستمرارية وحواجز المنع المحاسبي**:
+عند التحقق الميداني من المرحلة S (ونشر `firestore.rules` المحدّث في Firebase Console)، ننتقل إلى **المرحلة D — الأمان والاستمرارية وحواجز المنع المحاسبي**:
 1. **`Phase D.1`** — النسخ الاحتياطي المحلي والسحابي (Google Drive) وجدولته عبر `WorkManager` مع استعادة آمنة لقاعدة البيانات.
 2. **`Phase D.2`** — حواجز المنع المحاسبي الصارمة (منع حذف/تعديل المستندات المرحّلة، وتفعيل ضابط `KEY_CHECK_BOX_BALANCE` في `AccountingEngine`).
 3. **`Phase D.3`** — إقفال السنة المالية وتدوير الأرصدة الافتتاحية.
