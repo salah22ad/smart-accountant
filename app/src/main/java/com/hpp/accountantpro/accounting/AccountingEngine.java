@@ -114,8 +114,9 @@ public class AccountingEngine {
 
     private boolean needsOfficialNumber(@Nullable String currentNumber, @NonNull String docType) {
         if (currentNumber == null || currentNumber.trim().isEmpty()) return true;
-        String expectedPrefix = resolvePrefix(docType) + "-";
-        return !currentNumber.startsWith(expectedPrefix);
+        // G1-01: لا يُعتمد الرقم إلا إذا طابق الصيغة الرسمية PREFIX-YYYY-NNNN (وليس مجرد البادئة)
+        String expectedPrefix = resolvePrefix(docType);
+        return !currentNumber.trim().matches("^" + java.util.regex.Pattern.quote(expectedPrefix) + "-\\d{4}-\\d{4,}$");
     }
 
     // =========================================================================

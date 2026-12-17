@@ -165,8 +165,9 @@ public class SalesViewModel extends AndroidViewModel {
                 header.type = isPurchase ? InvoiceType.PURCHASE.name() : InvoiceType.SALES.name();
                 header.status = InvoiceStatus.DRAFT.name();
                 header.paymentType = "CASH";
+                // G1-01: بادئة مسودة صريحة حتى لا تُحفظ الفاتورة بالرقم المؤقت عند الترحيل
                 header.invoiceNumber = String.format(Locale.US,
-                        isPurchase ? "PUR-%04d" : "SAL-%04d",
+                        isPurchase ? "TMP-PUR-%04d" : "TMP-SAL-%04d",
                         System.currentTimeMillis() % 10000);
                 header.date = System.currentTimeMillis();
                 header.userId = resolveValidUserIdSync();
