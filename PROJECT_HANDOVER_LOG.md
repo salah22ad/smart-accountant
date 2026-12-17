@@ -515,6 +515,22 @@
 
 ---
 
+#### 41. الخطوة `G1-02..06 + G1-08 + G1-09 أ` — قلب المحرك المحاسبي وتعدد العملات والسعر التاريخي
+- **الكوميت:** `e872134`
+- **التاريخ:** `2026-12-17`
+- **ما تم إنجازه:**
+  - **`G1-02`** حفظ `boxId` و`exchangeRate` و`receivedAmount` و`paidAmount` و`localEquivalent` و`currencyId` و`paymentType` و`discountAmount`/`taxAmount` في رأس المرتجع النقدي (بيع/شراء) قبل `updateHeader`، وتوحيد `effectiveCashRefund = isCashRefund || !hasPartner`.
+  - **`G1-03`** دوال `isPartnerCreditNatureSync` + `applyPartnerBalanceDeltaSync` لتوحيد إشارة رصيد الشريك مع طبيعة حسابه في الأستاذ العام في المبيعات والمشتريات والمرتجعات والسندات (يشمل `BOTH` تحت `1103`).
+  - **`G1-04`** الرصيد الافتتاحي بقيد `OPENING` متوازن دائماً (`3101` عبر `3102` `CODE_OPENING_OFFSET` المحمي نظامياً)، وتحديث رصيد الصندوق عند `OPENING` وإعادة المطابقة فقط للحسابات المملوكة لصندوق نشط واحد حصراً عبر `resolveBoxAccountIdSync`. **ملاحظة ترحيل:** أرصدة `3101` الافتتاحية القديمة بدون قيد يلزم إعادة إدخالها مرة واحدة عبر مسار الرصيد الافتتاحي بعد التحديث.
+  - **`G1-05`** توزيع خصم المشتريات الكلي نسبياً على البنود المادية المسعَّرة فقط (`item.total > 0`) مع حماية البنود المجانية وسقف `[0, item.total]` قبل حساب `WAC`.
+  - **`G1-06`** الحفاظ على `header.date` في الترحيل والمرتجعات إذا كان `> 0`.
+  - **`G1-08`** `postVoucherSync` يحوّل أثر السند دائماً إلى عملة الصندوق، ويحفظ السعر التاريخي الفعلي (`voucher.exchangeRate` عند تطابق العملة وإلا `boxRate`) والمبلغ على سطر الصندوق عبر `tagBoxLine`؛ إعادة المطابقة تعتمد `line.foreignAmount` التاريخي أولاً.
+  - **`G1-09 أ`** تعبئة `InvoiceHeader.currencyId` بعملة الأساس، وحفظ `discountAmount`/`taxAmount` المقيَّدة، ووسم سطر الصندوق النقدي في الفاتورة بـ `netAmount / boxRate` والسعر التاريخي.
+  - **إضافات وتحصينات:** استبعاد السندات المعكوسة (مع فلترة `NULL` والفراغ في `JournalDao.getReversedVoucherIdsSync`) وقيود `REVERSED`؛ حماية المرتجعات القديمة ذات `exchangeRate = 1.0` على صناديق أجنبية بقراءة قيد المرتجع أولاً ثم السعر الحي؛ حفظ السعر التاريخي في التحويل وإغلاق الوردية؛ `BoxDao.getAllActiveBoxesSync`/`getBoxByAccountIdSync` و`StoreDao.getDefaultStoreSync`.
+  - النصوص: إضافة `acc_opening_balance_offset` في `values` و`values-ar` معاً (**1373 / 1373**).
+
+---
+
 ## 6. نقطة الانطلاق التالية (Next Up — Phase G.2 / G.3)
 
 بعد اكتمال دفعات `G.1` الست والتحقق الميداني (بناء Debug + مصفوفة المطابقة المحاسبية)، ننطلق إلى:
