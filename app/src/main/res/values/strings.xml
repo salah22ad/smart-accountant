@@ -1472,4 +1472,5 @@ Invoice</string>
     <string name="barcode_auto_assigned_note">Auto-generated &amp; saved barcode for product</string>
     <string name="btn_barcode_studio_short">Labels</string>
     <string name="acc_opening_balance_offset">Opening Balances Offset</string>
+    <string name="err_reverse_use_return">Invoices, stock, and reversal entries cannot be reversed directly — create a return or adjustment entry instead</string>
 </resources>

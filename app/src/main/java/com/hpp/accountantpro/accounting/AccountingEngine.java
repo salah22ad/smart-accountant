@@ -214,6 +214,18 @@ public class AccountingEngine {
             throw new IllegalStateException(appContext.getString(R.string.err_already_reversed));
         }
 
+        // G1-07 (معيار SAP): الفواتير وقيود المخزون والقيود العكسية تُصحَّح عبر مرتجع/تسوية وليس بالعكس المباشر
+        String refType = original.referenceType != null
+                ? original.referenceType.trim().toUpperCase(java.util.Locale.US)
+                : "";
+        if ("SALES".equals(refType) || "PURCHASE".equals(refType)
+                || "SALES_RETURN".equals(refType) || "PURCHASE_RETURN".equals(refType)
+                || "COGS".equals(refType) || "COGS_RETURN".equals(refType)
+                || "STOCK_AUDIT".equals(refType) || "OPENING_STOCK".equals(refType)
+                || "REVERSAL".equals(refType)) {
+            throw new IllegalStateException(appContext.getString(R.string.err_reverse_use_return));
+        }
+
         List<JournalEntryLine> origLines = journalDao.getLinesByEntryIdSync(entryId);
         List<JournalEntryLine> revLines = new ArrayList<>();
         for (JournalEntryLine ol : origLines) {
@@ -245,7 +257,12 @@ public class AccountingEngine {
         original.status = "REVERSED";
         original.reversedByEntryId = reversal.id;
         original.updatedAt = System.currentTimeMillis();
+        original.isSynced = false;
         journalDao.updateEntry(original);
+
+        // G1-07: إعادة مطابقة أرصدة الحسابات والشركاء والموظفين والصناديق ذرّياً
+        // (الاستدعاء يتم داخل db.runInTransaction() الخارجي فتبقى العملية كلها ذرّية)
+        recalculateDerivedBalancesSync();
 
         logAuditSync(userId, userName, "REVERSAL", reversal.entryNumber + " <- " + original.entryNumber);
         return reversal;
