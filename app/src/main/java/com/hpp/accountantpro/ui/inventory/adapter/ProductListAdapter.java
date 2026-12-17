@@ -65,15 +65,15 @@ public class ProductListAdapter extends RecyclerView.Adapter<ProductListAdapter.
                 item.totalQuantity, item.product.unitName, extraUnits);
         holder.tvStock.setText(holder.itemView.getContext().getString(R.string.label_quantity_value, smartStock));
 
-        if (item.product.imagePath != null && !item.product.imagePath.isEmpty()) {
-            try {
-                holder.ivImage.setImageURI(Uri.parse(item.product.imagePath));
-            } catch (Exception e) {
-                holder.ivImage.setImageResource(R.drawable.ic_shopping_cart);
-            }
-        } else {
-            holder.ivImage.setImageResource(R.drawable.ic_shopping_cart);
-        }
+        com.hpp.accountantpro.utils.ImageMediaManager.loadIntoImageView(
+                holder.itemView.getContext(),
+                holder.ivImage,
+                item.product.imagePath,
+                item.product.imageMediaId,
+                item.product.imageHash,
+                R.drawable.ic_shopping_cart,
+                false
+        );
 
         holder.itemView.setOnClickListener(v -> listener.onProductClick(item));
     }

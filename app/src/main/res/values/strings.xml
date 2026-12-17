@@ -1326,4 +1326,8 @@ Invoice</string>
     <string name="msg_employee_synced_cloud">Employee saved and synced to cloud</string>
     <string name="msg_employee_checking_cloud">Verifying employee credentials...</string>
     <string name="err_employee_login_offline_not_found">No internet connection and employee not found locally on this device</string>
+
+    <!-- Phase S.4: General Image Media Engine & Cloud Sync -->
+    <string name="msg_image_saved_compressed">Image saved and compressed successfully</string>
+    <string name="err_image_process_failed">Could not process the selected image</string>
 </resources>

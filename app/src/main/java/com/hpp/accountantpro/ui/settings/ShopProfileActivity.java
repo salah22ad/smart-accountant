@@ -1,16 +1,25 @@
 package com.hpp.accountantpro.ui.settings;
 
-import com.hpp.accountantpro.ui.base.BasicActivity;
-import com.hpp.accountantpro.R;
 import android.net.Uri;
 import android.os.Bundle;
+import android.widget.ImageView;
 import android.widget.Toast;
+
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
-import androidx.appcompat.app.AppCompatActivity;
-import com.bumptech.glide.Glide; // يفضل استخدام Glide لعرض الصور
+
+import com.google.firebase.firestore.FieldValue;
+import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.SetOptions;
+import com.hpp.accountantpro.R;
 import com.hpp.accountantpro.databinding.ActivityShopProfileBinding;
+import com.hpp.accountantpro.ui.base.BasicActivity;
+import com.hpp.accountantpro.utils.ImageMediaManager;
 import com.hpp.accountantpro.utils.PrefsManager;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.concurrent.Executors;
 
 public class ShopProfileActivity extends BasicActivity {
 
@@ -53,30 +62,86 @@ public class ShopProfileActivity extends BasicActivity {
     }
 
     private void saveImageUri(Uri uri) {
-        // ملاحظة: الأفضل نسخ الصورة لمجلد التطبيق، هنا نحفظ المسار فقط للتبسيط
-        String path = uri.toString();
-        if (currentImageType.equals("logo")) {
-            prefs.saveString(PrefsManager.KEY_LOGO_PATH, path);
-            binding.ivLogoPreview.setImageURI(uri);
-        } else if (currentImageType.equals("stamp")) {
-            prefs.saveString(PrefsManager.KEY_STAMP_PATH, path);
-            binding.ivStampPreview.setImageURI(uri);
-        } else if (currentImageType.equals("signature")) {
-            prefs.saveString(PrefsManager.KEY_SIGNATURE_PATH, path);
-            binding.ivSignaturePreview.setImageURI(uri);
-        }
+        final String type = currentImageType;
+        if (type == null || type.isEmpty()) return;
+        final String mediaId = ImageMediaManager.buildCompanyMediaId(type);
+
+        Executors.newSingleThreadExecutor().execute(() -> {
+            ImageMediaManager.MediaResult res = ImageMediaManager.persistCompressedImageFromUri(this, uri, mediaId);
+            if (res == null) {
+                runOnUiThread(() -> Toast.makeText(this, R.string.err_image_process_failed, Toast.LENGTH_SHORT).show());
+                return;
+            }
+
+            if ("logo".equals(type)) {
+                prefs.saveString(PrefsManager.KEY_LOGO_PATH, res.localPath);
+                prefs.saveString(PrefsManager.KEY_LOGO_HASH, res.hash);
+            } else if ("stamp".equals(type)) {
+                prefs.saveString(PrefsManager.KEY_STAMP_PATH, res.localPath);
+                prefs.saveString(PrefsManager.KEY_STAMP_HASH, res.hash);
+            } else if ("signature".equals(type)) {
+                prefs.saveString(PrefsManager.KEY_SIGNATURE_PATH, res.localPath);
+                prefs.saveString(PrefsManager.KEY_SIGNATURE_HASH, res.hash);
+            }
+
+            ImageMediaManager.uploadMediaAsync(this, res.mediaId, "COMPANY_BRAND", res.localPath, res.hash);
+            syncBrandMetadataToCloud();
+
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                ImageView target = "logo".equals(type) ? binding.ivLogoPreview
+                        : ("stamp".equals(type) ? binding.ivStampPreview : binding.ivSignaturePreview);
+                ImageMediaManager.displayLocalFile(target, res.localPath, R.drawable.ic_image_placeholder, false);
+                Toast.makeText(this, R.string.msg_image_saved_compressed, Toast.LENGTH_SHORT).show();
+            });
+        });
     }
 
     private void saveData() {
-        prefs.saveString(PrefsManager.KEY_SHOP_NAME_AR, binding.etNameAr.getText().toString());
-        prefs.saveString(PrefsManager.KEY_SHOP_NAME_EN, binding.etNameEn.getText().toString());
-        prefs.saveString(PrefsManager.KEY_ADDRESS, binding.etAddress.getText().toString());
-        prefs.saveString(PrefsManager.KEY_PHONE, binding.etPhone.getText().toString());
-        prefs.saveString(PrefsManager.KEY_TAX_NUMBER, binding.etTaxNumber.getText().toString());
-        prefs.saveString(PrefsManager.KEY_CR_NUMBER, binding.etCrNumber.getText().toString());
+        String nameAr = binding.etNameAr.getText() != null ? binding.etNameAr.getText().toString().trim() : "";
+        String nameEn = binding.etNameEn.getText() != null ? binding.etNameEn.getText().toString().trim() : "";
+        String address = binding.etAddress.getText() != null ? binding.etAddress.getText().toString().trim() : "";
+        String phone = binding.etPhone.getText() != null ? binding.etPhone.getText().toString().trim() : "";
+        String taxNum = binding.etTaxNumber.getText() != null ? binding.etTaxNumber.getText().toString().trim() : "";
+        String crNum = binding.etCrNumber.getText() != null ? binding.etCrNumber.getText().toString().trim() : "";
+
+        prefs.saveString(PrefsManager.KEY_SHOP_NAME_AR, nameAr);
+        prefs.saveString(PrefsManager.KEY_SHOP_NAME_EN, nameEn);
+        prefs.saveString(PrefsManager.KEY_ADDRESS, address);
+        prefs.saveString(PrefsManager.KEY_PHONE, phone);
+        prefs.saveString(PrefsManager.KEY_TAX_NUMBER, taxNum);
+        prefs.saveString(PrefsManager.KEY_CR_NUMBER, crNum);
+
+        syncBrandMetadataToCloud();
 
         Toast.makeText(this, getString(R.string.msg_saved_successfully), Toast.LENGTH_SHORT).show();
         finish();
+    }
+
+    private void syncBrandMetadataToCloud() {
+        String authType = prefs.getString(PrefsManager.KEY_AUTH_TYPE, "GUEST");
+        String companyId = prefs.getString(PrefsManager.KEY_ACTIVE_COMPANY_ID, "");
+        if ("GUEST".equals(authType) || "EMPLOYEE".equals(authType) || companyId.trim().isEmpty()) return;
+
+        try {
+            Map<String, Object> upd = new HashMap<>();
+            upd.put("name", prefs.getString(PrefsManager.KEY_SHOP_NAME_AR, ""));
+            upd.put("nameEn", prefs.getString(PrefsManager.KEY_SHOP_NAME_EN, ""));
+            upd.put("address", prefs.getString(PrefsManager.KEY_ADDRESS, ""));
+            upd.put("phone", prefs.getString(PrefsManager.KEY_PHONE, ""));
+            upd.put("taxNumber", prefs.getString(PrefsManager.KEY_TAX_NUMBER, ""));
+            upd.put("crNumber", prefs.getString(PrefsManager.KEY_CR_NUMBER, ""));
+            upd.put("logoHash", prefs.getString(PrefsManager.KEY_LOGO_HASH, ""));
+            upd.put("stampHash", prefs.getString(PrefsManager.KEY_STAMP_HASH, ""));
+            upd.put("signatureHash", prefs.getString(PrefsManager.KEY_SIGNATURE_HASH, ""));
+            upd.put("serverUpdatedAt", FieldValue.serverTimestamp());
+
+            FirebaseFirestore.getInstance()
+                    .collection("companies")
+                    .document(companyId)
+                    .set(upd, SetOptions.merge());
+        } catch (Throwable ignored) {
+        }
     }
 
     private void loadData() {
@@ -87,16 +152,25 @@ public class ShopProfileActivity extends BasicActivity {
         binding.etTaxNumber.setText(prefs.getString(PrefsManager.KEY_TAX_NUMBER, ""));
         binding.etCrNumber.setText(prefs.getString(PrefsManager.KEY_CR_NUMBER, ""));
 
-        // تحميل الصور (استخدمنا try-catch لتجنب الأخطاء في المسارات)
-        try {
-            String logo = prefs.getString(PrefsManager.KEY_LOGO_PATH, "");
-            if (!logo.isEmpty()) binding.ivLogoPreview.setImageURI(Uri.parse(logo));
+        ImageMediaManager.loadIntoImageView(
+                this, binding.ivLogoPreview,
+                prefs.getString(PrefsManager.KEY_LOGO_PATH, ""),
+                ImageMediaManager.MEDIA_COMPANY_LOGO,
+                prefs.getString(PrefsManager.KEY_LOGO_HASH, ""),
+                R.drawable.ic_image_placeholder, false);
 
-            String stamp = prefs.getString(PrefsManager.KEY_STAMP_PATH, "");
-            if (!stamp.isEmpty()) binding.ivStampPreview.setImageURI(Uri.parse(stamp));
+        ImageMediaManager.loadIntoImageView(
+                this, binding.ivStampPreview,
+                prefs.getString(PrefsManager.KEY_STAMP_PATH, ""),
+                ImageMediaManager.MEDIA_COMPANY_STAMP,
+                prefs.getString(PrefsManager.KEY_STAMP_HASH, ""),
+                R.drawable.ic_image_placeholder, false);
 
-            String sig = prefs.getString(PrefsManager.KEY_SIGNATURE_PATH, "");
-            if (!sig.isEmpty()) binding.ivSignaturePreview.setImageURI(Uri.parse(sig));
-        } catch (Exception e) { e.printStackTrace(); }
+        ImageMediaManager.loadIntoImageView(
+                this, binding.ivSignaturePreview,
+                prefs.getString(PrefsManager.KEY_SIGNATURE_PATH, ""),
+                ImageMediaManager.MEDIA_COMPANY_SIGNATURE,
+                prefs.getString(PrefsManager.KEY_SIGNATURE_HASH, ""),
+                R.drawable.ic_image_placeholder, false);
     }
 }

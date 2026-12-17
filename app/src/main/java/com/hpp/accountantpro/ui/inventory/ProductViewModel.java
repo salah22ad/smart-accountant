@@ -152,6 +152,11 @@ public class ProductViewModel extends AndroidViewModel {
                     }
                 });
 
+                if (product.imagePath != null && !product.imagePath.trim().isEmpty()
+                        && product.imageMediaId != null && !product.imageMediaId.trim().isEmpty()) {
+                    com.hpp.accountantpro.utils.ImageMediaManager.uploadMediaAsync(
+                            getApplication(), product.imageMediaId, "PRODUCT", product.imagePath, product.imageHash);
+                }
                 statusMessage.postValue(isEditMode ? "UPDATED" : "ADDED");
             } catch (Exception e) {
                 e.printStackTrace();

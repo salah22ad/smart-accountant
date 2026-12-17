@@ -97,6 +97,9 @@ public class PrefsManager {
     public static final String KEY_CUSTOM_CATEGORIES_JSON = "custom_categories_json";
     public static final String KEY_MAX_DEVICES = "max_devices";
     public static final String KEY_ACTIVE_MEMBER_ID = "active_member_id";
+    public static final String KEY_LOGO_HASH = "logo_hash";
+    public static final String KEY_STAMP_HASH = "stamp_hash";
+    public static final String KEY_SIGNATURE_HASH = "signature_hash";
 
     public PrefsManager(Context context) {
         pref = context.getApplicationContext().getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);

@@ -1324,4 +1324,8 @@
     <string name="msg_employee_synced_cloud">تم حفظ الموظف ومزامنته سحابياً بنجاح</string>
     <string name="msg_employee_checking_cloud">جاري التحقق من بيانات الموظف...</string>
     <string name="err_employee_login_offline_not_found">تعذر الاتصال بالسحابة ولم يتم العثور على الموظف محلياً على هذا الجهاز</string>
+
+    <!-- المرحلة S.4: المحرك العام للصور والرفع السحابي -->
+    <string name="msg_image_saved_compressed">تم حفظ الصورة وضغطها بنجاح</string>
+    <string name="err_image_process_failed">تعذرت معالجة الصورة المختارة</string>
 </resources>

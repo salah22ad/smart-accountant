@@ -284,6 +284,45 @@ public class UnitConversionVerificationTest {
         assertTrue(editorSrc.contains("CloudEmployeeRepository.saveEmployeeToCloud("));
     }
 
+    @Test
+    public void phaseS4ImageMedia_compressionMathHashesAndWiring() throws Exception {
+        assertEquals("prod_p123", com.hpp.accountantpro.utils.ImageMediaManager.buildProductMediaId("p123"));
+        assertEquals("company_logo", com.hpp.accountantpro.utils.ImageMediaManager.buildCompanyMediaId("logo"));
+        assertEquals("company_stamp", com.hpp.accountantpro.utils.ImageMediaManager.buildCompanyMediaId("company_stamp"));
+
+        // Sample size downscaling for large camera photos (4000x3000 -> 8x -> <= 500px before exact scale to 360px)
+        assertTrue(com.hpp.accountantpro.utils.ImageMediaManager.calculateSampleSize(4000, 3000, 360) >= 4);
+        assertEquals(1, com.hpp.accountantpro.utils.ImageMediaManager.calculateSampleSize(300, 300, 360));
+
+        // Adaptive low-quality JPEG guard
+        assertEquals(com.hpp.accountantpro.utils.ImageMediaManager.PRIMARY_JPEG_QUALITY,
+                com.hpp.accountantpro.utils.ImageMediaManager.selectAdaptiveJpegQuality(20 * 1024));
+        assertEquals(com.hpp.accountantpro.utils.ImageMediaManager.FALLBACK_JPEG_QUALITY,
+                com.hpp.accountantpro.utils.ImageMediaManager.selectAdaptiveJpegQuality(90 * 1024));
+
+        // Deterministic SHA-256 hash
+        String h1 = com.hpp.accountantpro.utils.ImageMediaManager.computeSha256Hex("safi-pro-img".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        String h2 = com.hpp.accountantpro.utils.ImageMediaManager.computeSha256Hex("safi-pro-img".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        assertEquals(64, h1.length());
+        assertEquals(h1, h2);
+
+        // Architecture wiring verification
+        File javaRoot = resolveDir("src/main/java/com/hpp/accountantpro", "app/src/main/java/com/hpp/accountantpro");
+        String addSrc = new String(Files.readAllBytes(new File(javaRoot, "ui/inventory/AddProductActivity.java").toPath()));
+        assertTrue(addSrc.contains("processAndPersistProductImage("));
+        assertTrue(addSrc.contains("currentProduct.imageMediaId = selectedImageMediaId;"));
+
+        String pvmSrc = new String(Files.readAllBytes(new File(javaRoot, "ui/inventory/ProductViewModel.java").toPath()));
+        assertTrue(pvmSrc.contains("ImageMediaManager.uploadMediaAsync("));
+
+        String adSrc = new String(Files.readAllBytes(new File(javaRoot, "ui/inventory/adapter/ProductListAdapter.java").toPath()));
+        assertTrue(adSrc.contains("ImageMediaManager.loadIntoImageView("));
+
+        String shopSrc = new String(Files.readAllBytes(new File(javaRoot, "ui/settings/ShopProfileActivity.java").toPath()));
+        assertTrue(shopSrc.contains("ImageMediaManager.persistCompressedImageFromUri("));
+        assertTrue(shopSrc.contains("syncBrandMetadataToCloud("));
+    }
+
     private File resolveDir(String directPath, String modulePath) throws Exception {
         File direct = new File(directPath);
         if (direct.exists()) return direct.getCanonicalFile();

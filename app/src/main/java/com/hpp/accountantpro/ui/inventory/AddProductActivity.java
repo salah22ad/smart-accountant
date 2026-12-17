@@ -40,6 +40,7 @@ import com.hpp.accountantpro.databinding.ActivityAddProductBinding;
 import com.hpp.accountantpro.ui.base.BasicActivity;
 import com.hpp.accountantpro.utils.CatalogPrefsHelper;
 import com.hpp.accountantpro.utils.GmsHelper;
+import com.hpp.accountantpro.utils.ImageMediaManager;
 import com.hpp.accountantpro.utils.PrefsManager;
 import com.hpp.accountantpro.utils.SessionManager;
 import com.hpp.accountantpro.utils.UnitConversionHelper;
@@ -60,6 +61,10 @@ public class AddProductActivity extends BasicActivity {
     private PrefsManager prefs;
 
     private String selectedImagePath = null;
+    private String selectedImageMediaId = null;
+    private String selectedImageHash = null;
+    private String draftProductId = null;
+    private File tempCameraFile = null;
     private Long selectedExpiryDate = null;
     private boolean isEditMode = false;
     private boolean existingUnitsLoaded = false;
@@ -108,9 +113,8 @@ public class AddProductActivity extends BasicActivity {
     private final ActivityResultLauncher<Uri> takePictureLauncher = registerForActivityResult(
             new ActivityResultContracts.TakePicture(),
             success -> {
-                if (success) {
-                    binding.ivProductImage.setImageURI(photoURI);
-                    selectedImagePath = photoURI != null ? photoURI.toString() : null;
+                if (success && photoURI != null) {
+                    processAndPersistProductImage(photoURI, true);
                 }
             }
     );
@@ -119,9 +123,8 @@ public class AddProductActivity extends BasicActivity {
             new ActivityResultContracts.GetContent(),
             uri -> {
                 if (uri != null) {
-                    binding.ivProductImage.setImageURI(uri);
                     photoURI = uri;
-                    selectedImagePath = uri.toString();
+                    processAndPersistProductImage(uri, false);
                 }
             }
     );
@@ -186,9 +189,20 @@ public class AddProductActivity extends BasicActivity {
                     SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
                     binding.etExpiryDate.setText(sdf.format(new Date(product.expiryDate)));
                 }
-                if (product.imagePath != null && !product.imagePath.isEmpty()) {
-                    selectedImagePath = product.imagePath;
-                    try { binding.ivProductImage.setImageURI(Uri.parse(product.imagePath)); } catch (Exception ignored) {}
+                selectedImagePath = product.imagePath;
+                selectedImageMediaId = product.imageMediaId;
+                selectedImageHash = product.imageHash;
+                if ((selectedImagePath != null && !selectedImagePath.isEmpty())
+                        || (selectedImageMediaId != null && !selectedImageMediaId.isEmpty())) {
+                    ImageMediaManager.loadIntoImageView(
+                            this,
+                            binding.ivProductImage,
+                            selectedImagePath,
+                            selectedImageMediaId,
+                            selectedImageHash,
+                            R.drawable.ic_image_placeholder,
+                            true
+                    );
                 }
                 if (product.defaultStoreId != null && !product.defaultStoreId.isEmpty()) {
                     selectedStoreId = product.defaultStoreId;
@@ -729,10 +743,43 @@ public class AddProductActivity extends BasicActivity {
         }
     }
 
+    private String ensureProductIdForMedia() {
+        if (currentProduct != null && currentProduct.id != null && !currentProduct.id.trim().isEmpty()) {
+            return currentProduct.id;
+        }
+        if (draftProductId == null || draftProductId.isEmpty()) {
+            draftProductId = java.util.UUID.randomUUID().toString();
+        }
+        return draftProductId;
+    }
+
+    private void processAndPersistProductImage(Uri sourceUri, boolean deleteTempCameraAfter) {
+        final String mediaId = ImageMediaManager.buildProductMediaId(ensureProductIdForMedia());
+        java.util.concurrent.Executors.newSingleThreadExecutor().execute(() -> {
+            ImageMediaManager.MediaResult res = ImageMediaManager.persistCompressedImageFromUri(this, sourceUri, mediaId);
+            if (deleteTempCameraAfter && tempCameraFile != null && tempCameraFile.exists()) {
+                try { tempCameraFile.delete(); } catch (Exception ignored) {}
+                tempCameraFile = null;
+            }
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                if (res != null) {
+                    selectedImagePath = res.localPath;
+                    selectedImageMediaId = res.mediaId;
+                    selectedImageHash = res.hash;
+                    ImageMediaManager.displayLocalFile(binding.ivProductImage, res.localPath, R.drawable.ic_image_placeholder, true);
+                    Toast.makeText(this, R.string.msg_image_saved_compressed, Toast.LENGTH_SHORT).show();
+                } else {
+                    Toast.makeText(this, R.string.err_image_process_failed, Toast.LENGTH_SHORT).show();
+                }
+            });
+        });
+    }
+
     private void openCamera() {
         try {
-            File photoFile = new File(getExternalCacheDir(), "product_" + System.currentTimeMillis() + ".jpg");
-            photoURI = FileProvider.getUriForFile(this, getPackageName() + ".provider", photoFile);
+            tempCameraFile = new File(getExternalCacheDir(), "product_" + System.currentTimeMillis() + ".jpg");
+            photoURI = FileProvider.getUriForFile(this, getPackageName() + ".provider", tempCameraFile);
             takePictureLauncher.launch(photoURI);
         } catch (Exception e) {
             Toast.makeText(this, getString(R.string.err_open_camera, e.getMessage()), Toast.LENGTH_SHORT).show();
@@ -888,7 +935,12 @@ public class AddProductActivity extends BasicActivity {
                 ? entryUnitOptions.get(selectedOpeningUnitIndex).factorToBase : 1.0;
         double openingStockBase = UnitConversionHelper.toBaseQuantity(enteredOpening, openingFactor);
 
-        if (currentProduct == null) currentProduct = new Product();
+        if (currentProduct == null) {
+            currentProduct = new Product();
+            if (draftProductId != null && !draftProductId.isEmpty()) {
+                currentProduct.id = draftProductId;
+            }
+        }
         currentProduct.name = name;
         currentProduct.barcode = barcode.isEmpty() ? null : barcode;
         currentProduct.sellPriceRetail = sellPrice;
@@ -898,6 +950,8 @@ public class AddProductActivity extends BasicActivity {
         currentProduct.categoryName = binding.actCategory.getText() != null ? binding.actCategory.getText().toString().trim() : "";
         currentProduct.type = ProductType.GOODS.name();
         currentProduct.imagePath = selectedImagePath;
+        currentProduct.imageMediaId = selectedImageMediaId;
+        currentProduct.imageHash = selectedImageHash;
         currentProduct.expiryDate = selectedExpiryDate;
         double enteredMinStock = parseDoubleSafe(minStockStr, 0.0);
         double minStockFactor = (selectedMinStockUnitIndex >= 0 && selectedMinStockUnitIndex < entryUnitOptions.size())

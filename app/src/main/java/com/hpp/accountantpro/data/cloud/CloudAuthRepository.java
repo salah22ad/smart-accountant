@@ -263,6 +263,15 @@ public class CloudAuthRepository {
                         if (modeVal != null) {
                             prefs.saveInt(PrefsManager.KEY_EXPERIENCE_MODE, modeVal.intValue());
                         }
+                        String nameEn = compDoc.getString("nameEn");
+                        String address = compDoc.getString("address");
+                        String taxNumber = compDoc.getString("taxNumber");
+                        String crNumber = compDoc.getString("crNumber");
+                        if (nameEn != null && !nameEn.trim().isEmpty()) prefs.saveString(PrefsManager.KEY_SHOP_NAME_EN, nameEn);
+                        if (address != null && !address.trim().isEmpty()) prefs.saveString(PrefsManager.KEY_ADDRESS, address);
+                        if (taxNumber != null && !taxNumber.trim().isEmpty()) prefs.saveString(PrefsManager.KEY_TAX_NUMBER, taxNumber);
+                        if (crNumber != null && !crNumber.trim().isEmpty()) prefs.saveString(PrefsManager.KEY_CR_NUMBER, crNumber);
+                        com.hpp.accountantpro.utils.ImageMediaManager.restoreCompanyBrandImagesFromDoc(appCtx, compDoc);
                         if (curName != null && !curName.trim().isEmpty()) {
                             final String safeCode = (curCode != null && !curCode.isEmpty()) ? curCode : curName;
                             final String safeSym = (curSymbol != null && !curSymbol.isEmpty()) ? curSymbol : safeCode;
