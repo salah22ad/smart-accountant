@@ -1,5 +1,6 @@
 package com.hpp.accountantpro.ui.employees;
 
+import android.annotation.SuppressLint;
 import android.content.Intent;
 import android.os.Bundle;
 import android.text.Editable;
@@ -155,6 +156,7 @@ public class EmployeesActivity extends BasicActivity {
             this.onEdit = onEdit;
         }
 
+        @SuppressLint("NotifyDataSetChanged")
         void setItems(List<Employee> list, boolean showEdit) {
             this.items.clear();
             this.items.addAll(list);
