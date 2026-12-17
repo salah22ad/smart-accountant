@@ -1,9 +1,13 @@
 package com.hpp.accountantpro.ui.settings;
 
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ArrayAdapter;
+import android.widget.AutoCompleteTextView;
 import android.widget.ImageButton;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -19,7 +23,10 @@ import com.google.android.material.textfield.TextInputLayout;
 import com.hpp.accountantpro.R;
 import com.hpp.accountantpro.data.AppDatabase;
 import com.hpp.accountantpro.data.entities.Currency;
+import com.hpp.accountantpro.sync.SyncManager;
+import com.hpp.accountantpro.ui.base.BasicActivity;
 import com.hpp.accountantpro.ui.base.ExpressiveBottomSheetDialogFragment;
+import com.hpp.accountantpro.utils.CurrencySubunitHelper;
 import com.hpp.accountantpro.utils.PrefsManager;
 
 import java.util.ArrayList;
@@ -28,22 +35,27 @@ import java.util.Locale;
 import java.util.concurrent.Executors;
 
 /**
- * شيت إدارة العملات وأسعار الصرف اليومية (Sheet-First — Android 17 Material 3 Expressive).
- * يتيح استعراض العملات، تعديل سعر الصرف اليومي مقابل العملة الأساسية، وإضافة عملات جديدة فوراً.
+ * شيت إدارة العملات وأسعار الصرف والفكة (المرحلة F.4):
+ * - عند الفتح: يعرض قائمة العملات الحالية فقط وأسفلها زر (+ إضافة عملة جديدة).
+ * - عند اختيار تعديل عملة: يفتح النموذج ببياناتها وزر (حفظ التعديل).
+ * - عند النقر على (+ إضافة عملة جديدة): يفتح النموذج فارغاً مع زر (حفظ العملة) واقتراح الفكة تلقائياً.
  */
 public class CurrencyManagerBottomSheet extends ExpressiveBottomSheetDialogFragment {
 
     private AppDatabase db;
     private PrefsManager prefs;
     private Currency editingCurrency = null;
-    private String baseCode = "YER";
+    private String baseSymbolOrCode = CurrencySubunitHelper.RIAL_UNICODE_SYMBOL;
+    private boolean isArabicUi = true;
 
     private RecyclerView rvCurrencies;
     private CurrencyAdapter adapter;
+    private View cardCurrencyForm;
     private TextView tvCurrencyFormTitle, tvCurRateHint;
-    private MaterialButton btnResetCurrencyForm, btnSaveCurrency;
+    private MaterialButton btnShowAddCurrencyForm, btnResetCurrencyForm, btnSaveCurrency;
     private TextInputLayout tilCurName, tilCurCode, tilCurSymbol, tilCurRate;
     private TextInputEditText etCurName, etCurCode, etCurSymbol, etCurRate;
+    private AutoCompleteTextView actCurSubunit;
 
     public static CurrencyManagerBottomSheet newInstance() {
         return new CurrencyManagerBottomSheet();
@@ -58,10 +70,17 @@ public class CurrencyManagerBottomSheet extends ExpressiveBottomSheetDialogFragm
     protected void onSheetViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         db = AppDatabase.getDatabase(requireContext());
         prefs = PrefsManager.getInstance(requireContext());
-        String savedBaseCode = prefs.getString(PrefsManager.KEY_CURRENCY_CODE, "");
-        if (!savedBaseCode.isEmpty()) baseCode = savedBaseCode;
+        isArabicUi = "ar".equalsIgnoreCase(BasicActivity.getSavedLanguage(requireContext()));
+
+        String savedBaseSym = prefs.getString(PrefsManager.KEY_CURRENCY_SYMBOL, "");
+        if (!savedBaseSym.isEmpty()) {
+            baseSymbolOrCode = CurrencySubunitHelper.normalizeSymbol(
+                    prefs.getString(PrefsManager.KEY_CURRENCY_CODE, ""), savedBaseSym);
+        }
 
         rvCurrencies = view.findViewById(R.id.rvCurrencies);
+        cardCurrencyForm = view.findViewById(R.id.cardCurrencyForm);
+        btnShowAddCurrencyForm = view.findViewById(R.id.btnShowAddCurrencyForm);
         tvCurrencyFormTitle = view.findViewById(R.id.tvCurrencyFormTitle);
         tvCurRateHint = view.findViewById(R.id.tvCurRateHint);
         btnResetCurrencyForm = view.findViewById(R.id.btnResetCurrencyForm);
@@ -74,21 +93,48 @@ public class CurrencyManagerBottomSheet extends ExpressiveBottomSheetDialogFragm
         etCurCode = view.findViewById(R.id.etCurCode);
         etCurSymbol = view.findViewById(R.id.etCurSymbol);
         etCurRate = view.findViewById(R.id.etCurRate);
+        actCurSubunit = view.findViewById(R.id.actCurSubunit);
         ImageButton btnClose = view.findViewById(R.id.btnCloseCurrencySheet);
 
+        setupSubunitDropdown();
+
         btnClose.setOnClickListener(v -> dismiss());
-        btnResetCurrencyForm.setOnClickListener(v -> clearForm());
+        btnShowAddCurrencyForm.setOnClickListener(v -> openAddForm());
+        btnResetCurrencyForm.setOnClickListener(v -> collapseForm());
         btnSaveCurrency.setOnClickListener(v -> saveCurrency());
+
+        // اقتراح الفكة ورمز الريال تلقائياً عند كتابة كود العملة في وضع الإضافة
+        etCurCode.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            @Override public void afterTextChanged(Editable s) {
+                if (editingCurrency != null || s == null) return;
+                String code = s.toString().trim().toUpperCase(Locale.US);
+                if (code.length() == 3) {
+                    if (actCurSubunit.getText() == null || actCurSubunit.getText().toString().trim().isEmpty()) {
+                        actCurSubunit.setText(CurrencySubunitHelper.resolveDefaultSubunit(code, isArabicUi), false);
+                    }
+                    if ((etCurSymbol.getText() == null || etCurSymbol.getText().toString().trim().isEmpty())
+                            && CurrencySubunitHelper.isRialCurrency(code)) {
+                        etCurSymbol.setText(CurrencySubunitHelper.RIAL_UNICODE_SYMBOL);
+                    }
+                }
+            }
+        });
 
         rvCurrencies.setLayoutManager(new LinearLayoutManager(requireContext()));
         adapter = new CurrencyAdapter(this::populateForEdit);
         rvCurrencies.setAdapter(adapter);
 
+        // الحالة الابتدائية: إخفاء النموذج وإظهار القائمة + زر الإضافة فقط
+        collapseForm();
+
         db.currencyDao().getAllCurrencies().observe(getViewLifecycleOwner(), list -> {
             List<Currency> safe = list != null ? list : new ArrayList<>();
             for (Currency c : safe) {
-                if (c.isBaseCurrency && c.code != null && !c.code.isEmpty()) {
-                    baseCode = c.code;
+                if (c.isBaseCurrency) {
+                    String s = CurrencySubunitHelper.normalizeSymbol(c.code, c.symbol);
+                    if (!s.isEmpty()) baseSymbolOrCode = s;
                     break;
                 }
             }
@@ -96,34 +142,68 @@ public class CurrencyManagerBottomSheet extends ExpressiveBottomSheetDialogFragm
         });
     }
 
+    private void setupSubunitDropdown() {
+        List<String> options = CurrencySubunitHelper.getStandardSubunitOptions(isArabicUi);
+        actCurSubunit.setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_dropdown_item_1line, options));
+    }
+
+    private void openAddForm() {
+        editingCurrency = null;
+        cardCurrencyForm.setVisibility(View.VISIBLE);
+        btnShowAddCurrencyForm.setVisibility(View.GONE);
+        tvCurrencyFormTitle.setText(R.string.currency_add_new_title);
+        btnSaveCurrency.setText(R.string.btn_save_currency_new);
+
+        etCurName.setText("");
+        etCurCode.setText("");
+        etCurCode.setEnabled(true);
+        etCurSymbol.setText("");
+        actCurSubunit.setText("", false);
+        etCurRate.setText("");
+        etCurRate.setEnabled(true);
+        tvCurRateHint.setVisibility(View.GONE);
+        clearFieldErrors();
+        etCurName.requestFocus();
+    }
+
     private void populateForEdit(Currency c) {
         editingCurrency = c;
-        btnResetCurrencyForm.setVisibility(View.VISIBLE);
-        tvCurrencyFormTitle.setText(getString(R.string.edit) + " — " + (c.name != null ? c.name : c.code));
+        cardCurrencyForm.setVisibility(View.VISIBLE);
+        btnShowAddCurrencyForm.setVisibility(View.GONE);
+        tvCurrencyFormTitle.setText(getString(R.string.currency_edit_title_fmt, c.name != null ? c.name : c.code));
+        btnSaveCurrency.setText(R.string.btn_save_currency_edit);
+
         etCurName.setText(c.name);
         etCurCode.setText(c.code);
         etCurCode.setEnabled(!c.isBaseCurrency);
-        etCurSymbol.setText(c.symbol);
+        etCurSymbol.setText(CurrencySubunitHelper.normalizeSymbol(c.code, c.symbol));
+        String sub = (c.subunitName != null && !c.subunitName.trim().isEmpty())
+                ? c.subunitName.trim()
+                : CurrencySubunitHelper.resolveDefaultSubunit(c.code, isArabicUi);
+        actCurSubunit.setText(sub, false);
+
         etCurRate.setText(formatRate(c.isBaseCurrency ? 1.0 : c.exchangeRate));
         etCurRate.setEnabled(!c.isBaseCurrency);
         tvCurRateHint.setVisibility(c.isBaseCurrency ? View.VISIBLE : View.GONE);
         if (c.isBaseCurrency) {
             tvCurRateHint.setText(R.string.currency_base_rate_locked_hint);
         }
-        etCurRate.requestFocus();
+        clearFieldErrors();
+        if (!c.isBaseCurrency) {
+            etCurRate.requestFocus();
+        } else {
+            etCurName.requestFocus();
+        }
     }
 
-    private void clearForm() {
+    private void collapseForm() {
         editingCurrency = null;
-        btnResetCurrencyForm.setVisibility(View.GONE);
-        tvCurrencyFormTitle.setText(R.string.currency_add_edit_title);
-        etCurName.setText("");
-        etCurCode.setText("");
-        etCurCode.setEnabled(true);
-        etCurSymbol.setText("");
-        etCurRate.setText("");
-        etCurRate.setEnabled(true);
-        tvCurRateHint.setVisibility(View.GONE);
+        cardCurrencyForm.setVisibility(View.GONE);
+        btnShowAddCurrencyForm.setVisibility(View.VISIBLE);
+        clearFieldErrors();
+    }
+
+    private void clearFieldErrors() {
         tilCurName.setError(null);
         tilCurCode.setError(null);
         tilCurRate.setError(null);
@@ -132,7 +212,8 @@ public class CurrencyManagerBottomSheet extends ExpressiveBottomSheetDialogFragm
     private void saveCurrency() {
         String name = etCurName.getText() != null ? etCurName.getText().toString().trim() : "";
         String code = etCurCode.getText() != null ? etCurCode.getText().toString().trim().toUpperCase(Locale.US) : "";
-        String symbol = etCurSymbol.getText() != null ? etCurSymbol.getText().toString().trim() : "";
+        String rawSymbol = etCurSymbol.getText() != null ? etCurSymbol.getText().toString().trim() : "";
+        String rawSubunit = actCurSubunit.getText() != null ? actCurSubunit.getText().toString().trim() : "";
         String rateStr = etCurRate.getText() != null ? etCurRate.getText().toString().trim() : "";
 
         if (name.isEmpty()) {
@@ -147,13 +228,16 @@ public class CurrencyManagerBottomSheet extends ExpressiveBottomSheetDialogFragm
         }
         tilCurCode.setError(null);
 
-        if (symbol.isEmpty()) symbol = code;
+        final String finalSymbol = CurrencySubunitHelper.normalizeSymbol(code, rawSymbol.isEmpty() ? code : rawSymbol);
+        final String finalSubunit = rawSubunit.isEmpty()
+                ? CurrencySubunitHelper.resolveDefaultSubunit(code, isArabicUi)
+                : rawSubunit;
 
         boolean isEditingBase = (editingCurrency != null && editingCurrency.isBaseCurrency);
         double rate = 1.0;
         if (!isEditingBase) {
             try {
-                rate = Double.parseDouble(rateStr.replace(",", "."));
+                rate = Double.parseDouble(rateStr.replace(",", ""));
             } catch (NumberFormatException e) {
                 rate = 0.0;
             }
@@ -164,52 +248,62 @@ public class CurrencyManagerBottomSheet extends ExpressiveBottomSheetDialogFragm
         }
         tilCurRate.setError(null);
 
-        final String finalSymbol = symbol;
         final double finalRate = rate;
         final Currency targetEdit = editingCurrency;
+        final android.content.Context appCtx = requireContext().getApplicationContext();
 
         btnSaveCurrency.setEnabled(false);
 
         Executors.newSingleThreadExecutor().execute(() -> {
             try {
                 db.runInTransaction(() -> {
+                    long now = System.currentTimeMillis();
                     if (targetEdit != null) {
                         targetEdit.name = name;
                         if (!targetEdit.isBaseCurrency) targetEdit.code = code;
                         targetEdit.symbol = finalSymbol;
+                        targetEdit.subunitName = finalSubunit;
                         targetEdit.exchangeRate = targetEdit.isBaseCurrency ? 1.0 : finalRate;
-                        targetEdit.updatedAt = System.currentTimeMillis();
+                        targetEdit.isSynced = false;
+                        targetEdit.updatedAt = now;
                         db.currencyDao().update(targetEdit);
 
                         if (targetEdit.isBaseCurrency) {
                             prefs.saveString(PrefsManager.KEY_CURRENCY_NAME, name);
                             prefs.saveString(PrefsManager.KEY_CURRENCY_SYMBOL, finalSymbol);
+                            prefs.saveString(PrefsManager.KEY_CURRENCY_SUBUNIT, finalSubunit);
                         }
                     } else {
                         Currency byCode = db.currencyDao().getCurrencyByCodeSync(code);
                         if (byCode != null) {
                             byCode.name = name;
                             byCode.symbol = finalSymbol;
+                            byCode.subunitName = finalSubunit;
                             byCode.exchangeRate = byCode.isBaseCurrency ? 1.0 : finalRate;
-                            byCode.updatedAt = System.currentTimeMillis();
+                            byCode.isSynced = false;
+                            byCode.updatedAt = now;
                             db.currencyDao().update(byCode);
                         } else {
                             Currency fresh = new Currency();
                             fresh.name = name;
                             fresh.code = code;
                             fresh.symbol = finalSymbol;
+                            fresh.subunitName = finalSubunit;
                             fresh.exchangeRate = finalRate;
                             fresh.isBaseCurrency = false;
+                            fresh.isSynced = false;
                             db.currencyDao().insert(fresh);
                         }
                     }
                 });
 
+                SyncManager.triggerSync(appCtx);
+
                 if (!isAdded()) return;
                 requireActivity().runOnUiThread(() -> {
                     btnSaveCurrency.setEnabled(true);
                     Toast.makeText(requireContext(), R.string.msg_currency_saved, Toast.LENGTH_SHORT).show();
-                    clearForm();
+                    collapseForm();
                 });
             } catch (Exception e) {
                 if (!isAdded()) return;
@@ -253,16 +347,22 @@ public class CurrencyManagerBottomSheet extends ExpressiveBottomSheetDialogFragm
         @Override
         public void onBindViewHolder(@NonNull VH h, int position) {
             Currency c = items.get(position);
-            String sym = (c.symbol != null && !c.symbol.isEmpty()) ? c.symbol : c.code;
-            h.tvSymbol.setText(sym);
+            String sym = CurrencySubunitHelper.normalizeSymbol(c.code, c.symbol);
+            h.tvSymbol.setText(!sym.isEmpty() ? sym : c.code);
             h.tvName.setText(c.name + " (" + c.code + ")");
             h.tvBaseBadge.setVisibility(c.isBaseCurrency ? View.VISIBLE : View.GONE);
 
+            String sub = (c.subunitName != null && !c.subunitName.trim().isEmpty())
+                    ? c.subunitName.trim()
+                    : CurrencySubunitHelper.resolveDefaultSubunit(c.code, isArabicUi);
+            String subPart = getString(R.string.currency_subunit_preview_fmt, sub);
+
             if (c.isBaseCurrency) {
-                h.tvRate.setText(R.string.currency_base_rate_locked_hint);
+                h.tvRate.setText(subPart + " • " + getString(R.string.currency_base_rate_locked_hint));
             } else {
-                h.tvRate.setText(getString(R.string.currency_rate_preview_fmt,
-                        c.code, formatRate(c.exchangeRate), baseCode));
+                String ratePreview = getString(R.string.currency_rate_preview_fmt,
+                        c.code, formatRate(c.exchangeRate), baseSymbolOrCode);
+                h.tvRate.setText(ratePreview + " • " + subPart);
             }
             h.itemView.setOnClickListener(v -> listener.onSelect(c));
         }

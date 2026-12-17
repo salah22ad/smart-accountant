@@ -56,14 +56,29 @@ public class CountryCurrencyResolver {
         public final String codeAr;
         public final String codeEn;
         public final String symbol;
+        public final String subunitAr;
+        public final String subunitEn;
         public final boolean isLocalFallback;
 
         public CurrencySpec(String nameAr, String nameEn, String codeAr, String codeEn, String symbol, boolean isLocalFallback) {
+            this(nameAr, nameEn, codeAr, codeEn,
+                    CurrencySubunitHelper.normalizeSymbol(codeEn, symbol),
+                    CurrencySubunitHelper.resolveDefaultSubunit(codeEn, true),
+                    CurrencySubunitHelper.resolveDefaultSubunit(codeEn, false),
+                    isLocalFallback);
+        }
+
+        public CurrencySpec(String nameAr, String nameEn, String codeAr, String codeEn, String symbol,
+                            String subunitAr, String subunitEn, boolean isLocalFallback) {
             this.nameAr = nameAr;
             this.nameEn = nameEn;
             this.codeAr = codeAr;
             this.codeEn = codeEn;
-            this.symbol = symbol;
+            this.symbol = CurrencySubunitHelper.normalizeSymbol(codeEn, symbol);
+            this.subunitAr = (subunitAr != null && !subunitAr.trim().isEmpty())
+                    ? subunitAr.trim() : CurrencySubunitHelper.resolveDefaultSubunit(codeEn, true);
+            this.subunitEn = (subunitEn != null && !subunitEn.trim().isEmpty())
+                    ? subunitEn.trim() : CurrencySubunitHelper.resolveDefaultSubunit(codeEn, false);
             this.isLocalFallback = isLocalFallback;
         }
 
@@ -74,19 +89,23 @@ public class CountryCurrencyResolver {
         public String getDisplayCode(Context ctx) {
             return isArabic(ctx) ? codeAr : codeEn;
         }
+
+        public String getDisplaySubunit(Context ctx) {
+            return isArabic(ctx) ? subunitAr : subunitEn;
+        }
     }
 
     private static final Map<String, CurrencySpec> COUNTRY_MAP = new HashMap<>();
     private static final Map<String, String> TIMEZONE_TO_ISO = new HashMap<>();
 
     static {
-        COUNTRY_MAP.put("YE", new CurrencySpec("ريال يمني", "Yemeni Rial", "ر.ي", "YER", "ر.ي", false));
-        COUNTRY_MAP.put("SA", new CurrencySpec("ريال سعودي", "Saudi Riyal", "ر.س", "SAR", "﷼", false));
+        COUNTRY_MAP.put("YE", new CurrencySpec("ريال يمني", "Yemeni Rial", "ر.ي", "YER", CurrencySubunitHelper.RIAL_UNICODE_SYMBOL, "فلس", "Fils", false));
+        COUNTRY_MAP.put("SA", new CurrencySpec("ريال سعودي", "Saudi Riyal", "ر.س", "SAR", CurrencySubunitHelper.RIAL_UNICODE_SYMBOL, "هللة", "Halala", false));
         COUNTRY_MAP.put("AE", new CurrencySpec("درهم إماراتي", "UAE Dirham", "د.إ", "AED", "د.إ", false));
         COUNTRY_MAP.put("EG", new CurrencySpec("جنيه مصري", "Egyptian Pound", "ج.م", "EGP", "ج.م", false));
         COUNTRY_MAP.put("KW", new CurrencySpec("دينار كويتي", "Kuwaiti Dinar", "د.ك", "KWD", "د.ك", false));
-        COUNTRY_MAP.put("QA", new CurrencySpec("ريال قطري", "Qatari Riyal", "ر.ق", "QAR", "ر.ق", false));
-        COUNTRY_MAP.put("OM", new CurrencySpec("ريال عماني", "Omani Rial", "ر.ع", "OMR", "ر.ع", false));
+        COUNTRY_MAP.put("QA", new CurrencySpec("ريال قطري", "Qatari Riyal", "ر.ق", "QAR", CurrencySubunitHelper.RIAL_UNICODE_SYMBOL, "درهم", "Dirham", false));
+        COUNTRY_MAP.put("OM", new CurrencySpec("ريال عماني", "Omani Rial", "ر.ع", "OMR", CurrencySubunitHelper.RIAL_UNICODE_SYMBOL, "بيسة", "Baisa", false));
         COUNTRY_MAP.put("BH", new CurrencySpec("دينار بحريني", "Bahraini Dinar", "د.ب", "BHD", "د.ب", false));
         COUNTRY_MAP.put("JO", new CurrencySpec("دينار أردني", "Jordanian Dinar", "د.أ", "JOD", "د.أ", false));
         COUNTRY_MAP.put("IQ", new CurrencySpec("دينار عراقي", "Iraqi Dinar", "د.ع", "IQD", "د.ع", false));
@@ -411,12 +430,14 @@ public class CountryCurrencyResolver {
     public static void applyBaseCurrencySync(@NonNull Context ctx, @NonNull CurrencySpec spec) {
         String name = spec.getDisplayName(ctx);
         String code = spec.getDisplayCode(ctx);
-        String symbol = spec.symbol;
+        String symbol = CurrencySubunitHelper.normalizeSymbol(spec.codeEn, spec.symbol);
+        String subunit = spec.getDisplaySubunit(ctx);
 
         PrefsManager prefs = PrefsManager.getInstance(ctx);
         prefs.saveString(PrefsManager.KEY_CURRENCY_NAME, name);
         prefs.saveString(PrefsManager.KEY_CURRENCY_CODE, code);
         prefs.saveString(PrefsManager.KEY_CURRENCY_SYMBOL, symbol);
+        prefs.saveString(PrefsManager.KEY_CURRENCY_SUBUNIT, subunit);
 
         AppDatabase db = AppDatabase.getDatabase(ctx);
         CurrencyDao dao = db.currencyDao();
@@ -427,16 +448,20 @@ public class CountryCurrencyResolver {
                 dao.clearBaseCurrencyFlags();
                 byCode.name = name;
                 byCode.symbol = symbol;
+                byCode.subunitName = subunit;
                 byCode.exchangeRate = 1.0;
                 byCode.isBaseCurrency = true;
+                byCode.isSynced = false;
                 byCode.updatedAt = System.currentTimeMillis();
                 dao.update(byCode);
             } else if (base != null) {
                 base.name = name;
                 base.code = code;
                 base.symbol = symbol;
+                base.subunitName = subunit;
                 base.exchangeRate = 1.0;
                 base.isBaseCurrency = true;
+                base.isSynced = false;
                 base.updatedAt = System.currentTimeMillis();
                 dao.update(base);
             } else {
@@ -444,12 +469,14 @@ public class CountryCurrencyResolver {
                 c.name = name;
                 c.code = code;
                 c.symbol = symbol;
+                c.subunitName = subunit;
                 c.exchangeRate = 1.0;
                 c.isBaseCurrency = true;
+                c.isSynced = false;
                 dao.insert(c);
             }
 
-            // ضمان وجود الدولار الأمريكي (USD) كعملة ثانية جاهزة (إلا إذا كان هو العملة الأساسية)
+            // ضمان وجود الدولار الأمريكي (USD) مع فكته التلقائية (سنت / Cent)
             if (!"USD".equalsIgnoreCase(code) && !"$".equals(symbol)) {
                 Currency usdExisting = dao.getCurrencyByCodeSync("USD");
                 if (usdExisting == null) {
@@ -457,9 +484,16 @@ public class CountryCurrencyResolver {
                     usd.name = isArabic(ctx) ? "دولار أمريكي" : "US Dollar";
                     usd.code = "USD";
                     usd.symbol = "$";
+                    usd.subunitName = CurrencySubunitHelper.resolveDefaultSubunit("USD", isArabic(ctx));
                     usd.exchangeRate = 1.0;
                     usd.isBaseCurrency = false;
+                    usd.isSynced = false;
                     dao.insert(usd);
+                } else if (usdExisting.subunitName == null || usdExisting.subunitName.trim().isEmpty()) {
+                    usdExisting.subunitName = CurrencySubunitHelper.resolveDefaultSubunit("USD", isArabic(ctx));
+                    usdExisting.isSynced = false;
+                    usdExisting.updatedAt = System.currentTimeMillis();
+                    dao.update(usdExisting);
                 }
             }
         });

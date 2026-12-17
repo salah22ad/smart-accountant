@@ -444,7 +444,8 @@ public class CloudAuthRepository {
         baseCurData.put("id", "cur_base");
         baseCurData.put("name", curName);
         baseCurData.put("code", curCode);
-        baseCurData.put("symbol", curSymbol);
+        baseCurData.put("symbol", com.hpp.accountantpro.utils.CurrencySubunitHelper.normalizeSymbol(curCode, curSymbol));
+        baseCurData.put("subunitName", baseSpec.getDisplaySubunit(appCtx));
         baseCurData.put("exchangeRate", 1.0);
         baseCurData.put("isBaseCurrency", true);
         baseCurData.put("createdBy", uid);
@@ -462,6 +463,7 @@ public class CloudAuthRepository {
             usdData.put("name", appCtx.getString(R.string.cur_pill_usd_label));
             usdData.put("code", "USD");
             usdData.put("symbol", "$");
+            usdData.put("subunitName", com.hpp.accountantpro.utils.CurrencySubunitHelper.resolveDefaultSubunit("USD", true));
             usdData.put("exchangeRate", 1.0);
             usdData.put("isBaseCurrency", false);
             usdData.put("createdBy", uid);

@@ -478,6 +478,38 @@ public class UnitConversionVerificationTest {
         assertTrue(cseSrc.contains("compRef.collection(\"employees\")"));
     }
 
+    @Test
+    public void phaseF4Currencies_subunitsRialSymbolAndCollapsibleSheet() throws Exception {
+        // 1. Auto subunits (Arabic & English)
+        assertEquals("فلس", com.hpp.accountantpro.utils.CurrencySubunitHelper.resolveDefaultSubunit("YER", true));
+        assertEquals("Fils", com.hpp.accountantpro.utils.CurrencySubunitHelper.resolveDefaultSubunit("YER", false));
+        assertEquals("هللة", com.hpp.accountantpro.utils.CurrencySubunitHelper.resolveDefaultSubunit("SAR", true));
+        assertEquals("سنت", com.hpp.accountantpro.utils.CurrencySubunitHelper.resolveDefaultSubunit("USD", true));
+        assertEquals("قرش", com.hpp.accountantpro.utils.CurrencySubunitHelper.resolveDefaultSubunit("EGP", true));
+        assertEquals("بيسة", com.hpp.accountantpro.utils.CurrencySubunitHelper.resolveDefaultSubunit("OMR", true));
+
+        // 2. Rial Unicode Symbol (﷼) normalization
+        assertEquals("\uFDFC", com.hpp.accountantpro.utils.CurrencySubunitHelper.normalizeSymbol("YER", "ر.ي"));
+        assertEquals("\uFDFC", com.hpp.accountantpro.utils.CurrencySubunitHelper.normalizeSymbol("SAR", "ر.س"));
+        assertEquals("$", com.hpp.accountantpro.utils.CurrencySubunitHelper.normalizeSymbol("USD", "$"));
+
+        // 3. Collapsible Currency Sheet XML & Controller verification
+        File resRoot = resolveDir("src/main/res", "app/src/main/res");
+        String curXml = new String(Files.readAllBytes(new File(resRoot, "layout/sheet_currency_manager.xml").toPath()));
+        assertTrue(curXml.contains("btnShowAddCurrencyForm"));
+        assertTrue(curXml.contains("cardCurrencyForm"));
+        assertTrue(curXml.contains("actCurSubunit"));
+        assertTrue(curXml.contains("android:visibility=\"gone\""));
+
+        File javaRoot = resolveDir("src/main/java/com/hpp/accountantpro", "app/src/main/java/com/hpp/accountantpro");
+        String curJava = new String(Files.readAllBytes(new File(javaRoot, "ui/settings/CurrencyManagerBottomSheet.java").toPath()));
+        assertTrue(curJava.contains("openAddForm()"));
+        assertTrue(curJava.contains("collapseForm()"));
+        assertTrue(curJava.contains("btn_save_currency_edit"));
+        assertTrue(curJava.contains("btn_save_currency_new"));
+        assertTrue(curJava.contains("SyncManager.triggerSync("));
+    }
+
     private File resolveDir(String directPath, String modulePath) throws Exception {
         File direct = new File(directPath);
         if (direct.exists()) return direct.getCanonicalFile();

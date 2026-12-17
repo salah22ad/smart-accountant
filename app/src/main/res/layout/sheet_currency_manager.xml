@@ -11,15 +11,15 @@
         android:orientation="vertical"
         android:paddingHorizontal="20dp"
         android:paddingTop="4dp"
-        android:paddingBottom="12dp">
+        android:paddingBottom="16dp">
 
         <!-- Header -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
             android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:layout_marginBottom="12dp">
+            android:orientation="horizontal">
 
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="44dp"
@@ -33,16 +33,16 @@
                     android:layout_width="22dp"
                     android:layout_height="22dp"
                     android:layout_gravity="center"
+                    android:contentDescription="@null"
                     android:src="@drawable/ic_monetization_on"
-                    app:tint="@color/primary_color"
-                    android:contentDescription="@null" />
+                    app:tint="@color/primary_color" />
             </com.google.android.material.card.MaterialCardView>
 
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
                 android:layout_marginStart="12dp"
+                android:layout_weight="1"
                 android:orientation="vertical">
 
                 <TextView
@@ -72,18 +72,37 @@
                 app:tint="@color/secondary_text_color" />
         </LinearLayout>
 
-        <!-- Existing Currencies List -->
+        <!-- قائمة العملات الحالية -->
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rvCurrencies"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
+            android:layout_marginBottom="10dp"
             android:nestedScrollingEnabled="false" />
 
-        <!-- Add / Edit Currency Form Card -->
+        <!-- زر إظهار نموذج إضافة عملة جديدة (الوضع الافتراضي عند فتح الشيت) -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnShowAddCurrencyForm"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginBottom="8dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:paddingVertical="0dp"
+            android:text="@string/btn_add_new_currency"
+            android:textColor="@color/primary_color"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            app:cornerRadius="14dp"
+            app:strokeColor="@color/primary_color" />
+
+        <!-- نموذج الإضافة / التعديل (مخفي افتراضياً حتى يختار المستخدم التعديل أو الإضافة) -->
         <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardCurrencyForm"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:visibility="gone"
             app:cardBackgroundColor="?attr/colorSurfaceVariant"
             app:cardCornerRadius="16dp"
             app:cardElevation="0dp"
@@ -94,21 +113,21 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="12dp">
+                android:padding="14dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginBottom="10dp"
                     android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:layout_marginBottom="8dp">
+                    android:orientation="horizontal">
 
                     <TextView
                         android:id="@+id/tvCurrencyFormTitle"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="@string/currency_add_edit_title"
+                        android:text="@string/currency_add_new_title"
                         android:textColor="?attr/colorOnSurface"
                         android:textSize="14sp"
                         android:textStyle="bold" />
@@ -119,9 +138,9 @@
                         android:layout_width="wrap_content"
                         android:layout_height="34dp"
                         android:minWidth="0dp"
-                        android:text="@string/action_add"
-                        android:textSize="12sp"
-                        android:visibility="gone" />
+                        android:text="@string/cancel"
+                        android:textColor="@color/secondary_text_color"
+                        android:textSize="12sp" />
                 </LinearLayout>
 
                 <com.google.android.material.textfield.TextInputLayout
@@ -141,22 +160,23 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:inputType="text"
+                        android:maxLines="1"
                         android:textAlignment="viewStart" />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:layout_marginBottom="8dp">
+                    android:layout_marginBottom="8dp"
+                    android:orientation="horizontal">
 
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/tilCurCode"
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
                         android:layout_marginEnd="6dp"
+                        android:layout_weight="1"
                         android:hint="@string/currency_code_input_hint"
                         app:boxCornerRadiusBottomEnd="12dp"
                         app:boxCornerRadiusBottomStart="12dp"
@@ -169,6 +189,7 @@
                             android:layout_height="wrap_content"
                             android:inputType="textCapCharacters"
                             android:maxLength="6"
+                            android:maxLines="1"
                             android:textAlignment="viewStart" />
                     </com.google.android.material.textfield.TextInputLayout>
 
@@ -177,8 +198,8 @@
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
                         android:layout_marginStart="6dp"
+                        android:layout_weight="1"
                         android:hint="@string/currency_symbol_input_hint"
                         app:boxCornerRadiusBottomEnd="12dp"
                         app:boxCornerRadiusBottomStart="12dp"
@@ -191,9 +212,32 @@
                             android:layout_height="wrap_content"
                             android:inputType="text"
                             android:maxLength="6"
+                            android:maxLines="1"
                             android:textAlignment="viewStart" />
                     </com.google.android.material.textfield.TextInputLayout>
                 </LinearLayout>
+
+                <!-- الفكة (فلس / هللة / سنت / قرش / بيسة ...) -->
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/tilCurSubunit"
+                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:hint="@string/currency_subunit_input_hint"
+                    app:boxCornerRadiusBottomEnd="12dp"
+                    app:boxCornerRadiusBottomStart="12dp"
+                    app:boxCornerRadiusTopEnd="12dp"
+                    app:boxCornerRadiusTopStart="12dp">
+
+                    <AutoCompleteTextView
+                        android:id="@+id/actCurSubunit"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="text"
+                        android:maxLines="1"
+                        android:textAlignment="viewStart" />
+                </com.google.android.material.textfield.TextInputLayout>
 
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/tilCurRate"
@@ -212,6 +256,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:inputType="numberDecimal"
+                        android:maxLines="1"
                         android:textAlignment="viewStart" />
                 </com.google.android.material.textfield.TextInputLayout>
 
@@ -232,7 +277,7 @@
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
                     android:paddingVertical="0dp"
-                    android:text="@string/btn_save_currency"
+                    android:text="@string/btn_save_currency_new"
                     android:textColor="@android:color/white"
                     android:textSize="14sp"
                     android:textStyle="bold"

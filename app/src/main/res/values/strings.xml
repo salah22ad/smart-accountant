@@ -1122,9 +1122,9 @@ Invoice</string>
     <string name="currency_base_badge">Base</string>
     <string name="currency_rate_preview_fmt">1 %1$s = %2$s %3$s</string>
     <string name="currency_add_edit_title">Add / Edit Currency</string>
-    <string name="currency_name_input_hint">Currency Name (e.g. Saudi Riyal)</string>
-    <string name="currency_code_input_hint">Code (e.g. SAR)</string>
-    <string name="currency_symbol_input_hint">Symbol (e.g. SAR / $)</string>
+    <string name="currency_name_input_hint">Currency Name</string>
+    <string name="currency_code_input_hint">ISO Code (USD)</string>
+    <string name="currency_symbol_input_hint">Symbol (﷼ / $)</string>
     <string name="currency_rate_input_hint">Rate vs Base Currency</string>
     <string name="btn_save_currency">Save Currency &amp; Rate</string>
     <string name="msg_currency_saved">Currency saved successfully</string>
@@ -1370,4 +1370,22 @@ Invoice</string>
     <string name="msg_employee_saved">Employee saved and linked to General Ledger</string>
     <string name="msg_employee_updated">Employee updated successfully</string>
     <string name="employee_salary_badge_fmt">Salary: %s</string>
+
+    <!-- Phase F.4: Interactive Currency Sheet, Subunits & Rial Unicode Symbol -->
+    <string name="btn_add_new_currency">+ Add New Currency</string>
+    <string name="currency_add_new_title">Add New Currency</string>
+    <string name="currency_edit_title_fmt">Edit Currency — %s</string>
+    <string name="btn_save_currency_new">Save Currency</string>
+    <string name="btn_save_currency_edit">Save Changes</string>
+    <string name="currency_subunit_input_hint">Subunit (Fils / Halala / Cent)</string>
+    <string name="currency_subunit_preview_fmt">Subunit: %s</string>
+    <string name="subunit_fils">Fils</string>
+    <string name="subunit_halala">Halala</string>
+    <string name="subunit_cent">Cent</string>
+    <string name="subunit_piastre">Piastre</string>
+    <string name="subunit_baisa">Baisa</string>
+    <string name="subunit_millime">Millime</string>
+    <string name="subunit_dirham">Dirham</string>
+    <string name="subunit_centime">Centime</string>
+    <string name="subunit_penny">Penny</string>
 </resources>

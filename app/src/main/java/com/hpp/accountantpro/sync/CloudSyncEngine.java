@@ -173,6 +173,7 @@ public final class CloudSyncEngine {
                 m.put("name", safeStr(c.name));
                 m.put("code", safeStr(c.code));
                 m.put("symbol", safeStr(c.symbol));
+                m.put("subunitName", safeStr(c.subunitName));
                 m.put("exchangeRate", c.exchangeRate);
                 m.put("isBaseCurrency", c.isBaseCurrency);
                 writes.add(new PendingWrite(compRef.collection("currencies").document(c.id), m, true));
@@ -1276,7 +1277,9 @@ public final class CloudSyncEngine {
     private static void fillCurrencyFromDoc(Currency c, DocumentSnapshot doc) {
         c.name = safeStr(doc.getString("name"));
         c.code = safeStr(doc.getString("code"));
-        c.symbol = safeStr(doc.getString("symbol"));
+        c.symbol = com.hpp.accountantpro.utils.CurrencySubunitHelper.normalizeSymbol(c.code, safeStr(doc.getString("symbol")));
+        String sub = safeStr(doc.getString("subunitName"));
+        c.subunitName = !sub.isEmpty() ? sub : com.hpp.accountantpro.utils.CurrencySubunitHelper.resolveDefaultSubunit(c.code, true);
         double rate = readDouble(doc, "exchangeRate", 1.0);
         c.exchangeRate = rate > 0.0 ? rate : 1.0;
         c.isBaseCurrency = Boolean.TRUE.equals(doc.getBoolean("isBaseCurrency"));

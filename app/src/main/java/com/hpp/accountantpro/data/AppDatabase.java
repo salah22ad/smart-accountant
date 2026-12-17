@@ -384,7 +384,8 @@ public abstract class AppDatabase extends RoomDatabase {
             currency = new Currency();
             currency.name = appContext.getString(R.string.seed_currency_name);
             currency.code = "YER";
-            currency.symbol = appContext.getString(R.string.default_currency_symbol);
+            currency.symbol = com.hpp.accountantpro.utils.CurrencySubunitHelper.RIAL_UNICODE_SYMBOL;
+            currency.subunitName = appContext.getString(R.string.subunit_fils);
             currency.exchangeRate = 1.0;
             currency.isBaseCurrency = true;
             currencyDao.insert(currency);
@@ -446,6 +447,39 @@ public abstract class AppDatabase extends RoomDatabase {
 
         // تأكيد حماية كل الحسابات الأساسية المزروعة مع النظام
         accountDao.markSystemAccountsByCodesSync(AccountConstants.getSystemAccountCodes());
+
+        // ترحيل رمز الريال القديم (ر.ي) إلى الرمز البرمجي ﷼ وتعبئة الفكة التلقائية للعملات القائمة
+        try {
+            CurrencyDao curDao = INSTANCE.currencyDao();
+            java.util.List<Currency> allCurs = curDao.getAllCurrenciesSync();
+            boolean isAr = "ar".equalsIgnoreCase(com.hpp.accountantpro.ui.base.BasicActivity.getSavedLanguage(appContext));
+            if (allCurs != null) {
+                for (Currency c : allCurs) {
+                    boolean changed = false;
+                    String normSym = com.hpp.accountantpro.utils.CurrencySubunitHelper.normalizeSymbol(c.code, c.symbol);
+                    if (normSym != null && !normSym.equals(c.symbol)) {
+                        c.symbol = normSym;
+                        changed = true;
+                    }
+                    if (c.subunitName == null || c.subunitName.trim().isEmpty()) {
+                        c.subunitName = com.hpp.accountantpro.utils.CurrencySubunitHelper.resolveDefaultSubunit(c.code, isAr);
+                        changed = true;
+                    }
+                    if (changed) {
+                        c.updatedAt = System.currentTimeMillis();
+                        curDao.update(c);
+                    }
+                }
+            }
+            com.hpp.accountantpro.utils.PrefsManager pm = com.hpp.accountantpro.utils.PrefsManager.getInstance(appContext);
+            String savedSym = pm.getString(com.hpp.accountantpro.utils.PrefsManager.KEY_CURRENCY_SYMBOL, "");
+            String normPrefSym = com.hpp.accountantpro.utils.CurrencySubunitHelper.normalizeSymbol(
+                    pm.getString(com.hpp.accountantpro.utils.PrefsManager.KEY_CURRENCY_CODE, ""), savedSym);
+            if (!savedSym.isEmpty() && !savedSym.equals(normPrefSym)) {
+                pm.saveString(com.hpp.accountantpro.utils.PrefsManager.KEY_CURRENCY_SYMBOL, normPrefSym);
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     /**
