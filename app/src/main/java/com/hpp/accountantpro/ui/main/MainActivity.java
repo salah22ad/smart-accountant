@@ -368,8 +368,8 @@ public class MainActivity extends BasicActivity {
             case "ACT_LOGOUT":
                 try { com.google.firebase.auth.FirebaseAuth.getInstance().signOut(); } catch (Throwable ignored) {}
                 prefsManager.saveBoolean(PrefsManager.KEY_PENDING_NEW_USER, false);
-                com.hpp.accountantpro.data.cloud.com.hpp.accountantpro.sync.AppSyncLifecycleManager.stopAllOnLogout();
-                CloudAuthRepository.unregisterCurrentDeviceOnLogout(this);
+                com.hpp.accountantpro.sync.AppSyncLifecycleManager.stopAllOnLogout();
+                com.hpp.accountantpro.data.cloud.CloudAuthRepository.unregisterCurrentDeviceOnLogout(this);
         SessionManager.getInstance(this).logout();
                 startActivity(new Intent(this, LoginActivity.class));
                 finish();

@@ -81,7 +81,7 @@ public final class BarcodeGenerator {
         if (clean.isEmpty()) return null;
         try {
             BarcodeFormat format = asQrCode ? BarcodeFormat.QR_CODE : resolve1DFormat(clean);
-            Map<EncodeHintType, Object> hints = new EnumMap<EncodeHintType.class>(EncodeHintType.class);
+            Map<EncodeHintType, Object> hints = new EnumMap<>(EncodeHintType.class);
             hints.put(EncodeHintType.MARGIN, asQrCode ? 1 : 2);
             hints.put(EncodeHintType.CHARACTER_SET, "UTF-8");
 
