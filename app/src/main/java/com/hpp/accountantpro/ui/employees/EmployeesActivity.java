@@ -142,9 +142,9 @@ public class EmployeesActivity extends BasicActivity {
         binding.rvEmployees.setVisibility(empty ? View.GONE : View.VISIBLE);
         binding.layoutEmptyEmployees.setVisibility(empty ? View.VISIBLE : View.GONE);
     }
-
+    interface OnClick { void onSelect(Employee e); }
     private class EmployeesAdapter extends RecyclerView.Adapter<EmployeesAdapter.VH> {
-        interface OnClick { void onSelect(Employee e); }
+//        interface OnClick { void onSelect(Employee e); }
         private final OnClick onStatement;
         private final OnClick onEdit;
         private final List<Employee> items = new ArrayList<>();
