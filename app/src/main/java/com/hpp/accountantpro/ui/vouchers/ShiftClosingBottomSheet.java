@@ -24,6 +24,7 @@ import com.hpp.accountantpro.data.AppDatabase;
 import com.hpp.accountantpro.data.dao.DashboardDao;
 import com.hpp.accountantpro.data.dao.ReportsDao;
 import com.hpp.accountantpro.data.entities.Box;
+import com.hpp.accountantpro.data.entities.Currency;
 import com.hpp.accountantpro.data.entities.User;
 import com.hpp.accountantpro.ui.base.ExpressiveBottomSheetDialogFragment;
 import com.hpp.accountantpro.utils.PdfReportManager;
@@ -68,6 +69,7 @@ public class ShiftClosingBottomSheet extends ExpressiveBottomSheetDialogFragment
     private MaterialButton btnMatchExpected, btnConfirmCloseShift, btnPrintZReport, btnShareZReport;
 
     private List<Box> boxesCache = new ArrayList<>();
+    private final java.util.Map<String, Currency> currencyMap = new java.util.HashMap<>();
     private Box selectedBox;
 
     private long shiftStartMillis;
@@ -157,7 +159,8 @@ public class ShiftClosingBottomSheet extends ExpressiveBottomSheetDialogFragment
 
         Executors.newSingleThreadExecutor().execute(() -> {
             DashboardDao dDao = db.dashboardDao();
-            List<Box> boxes = db.boxDao().getAllBoxesSync();
+            List<Box> boxes = db.boxDao().getAllActiveBoxesSync();
+            List<Currency> currencies = db.currencyDao().getAllActiveCurrenciesSync();
             int sCount = dDao.getInvoiceCountSync(shiftStartMillis, shiftEndMillis);
             double sTotal = dDao.getSalesTotalSync(shiftStartMillis, shiftEndMillis);
             double sCash = dDao.getShiftSalesCashSync(shiftStartMillis, shiftEndMillis);
@@ -172,6 +175,10 @@ public class ShiftClosingBottomSheet extends ExpressiveBottomSheetDialogFragment
             requireActivity().runOnUiThread(() -> {
                 if (!isAdded()) return;
                 boxesCache = boxes != null ? boxes : new ArrayList<>();
+                currencyMap.clear();
+                if (currencies != null) {
+                    for (Currency c : currencies) currencyMap.put(c.id, c);
+                }
                 salesCount = sCount;
                 totalSales = sTotal;
                 cashSales = sCash;
@@ -204,7 +211,8 @@ public class ShiftClosingBottomSheet extends ExpressiveBottomSheetDialogFragment
         int defaultIdx = 0;
         for (int i = 0; i < boxesCache.size(); i++) {
             Box b = boxesCache.get(i);
-            labels.add(b.name + " (" + UIHelper.formatCurrency(b.balance, prefs) + ")");
+            String sym = boxCurrencySymbol(b);
+            labels.add(b.name + " (" + UIHelper.formatCurrency(b.balance) + (sym.isEmpty() ? "" : " " + sym) + ")");
             if (b.id.equals(defaultBoxId)) defaultIdx = i;
         }
         ArrayAdapter<String> adapter = new ArrayAdapter<>(requireContext(),
@@ -224,19 +232,29 @@ public class ShiftClosingBottomSheet extends ExpressiveBottomSheetDialogFragment
     private void selectBox(@NonNull Box box) {
         selectedBox = box;
         expectedBookBalance = box.balance;
-        tvExpectedBookCash.setText(UIHelper.formatCurrency(expectedBookBalance, prefs));
+        tvExpectedBookCash.setText(formatInBoxCurrency(expectedBookBalance));
         etActualCountedCash.setText(String.format(Locale.US, "%.2f", expectedBookBalance));
         recalculateVariance();
+    }
+
+    private String boxCurrencySymbol(Box box) {
+        Currency c = (box != null && box.currencyId != null) ? currencyMap.get(box.currencyId) : null;
+        if (c != null) {
+            return (c.symbol != null && !c.symbol.isEmpty()) ? c.symbol : (c.code != null ? c.code : "");
+        }
+        return prefs.getString(PrefsManager.KEY_CURRENCY_SYMBOL, "");
+    }
+
+    private String formatInBoxCurrency(double value) {
+        String sym = boxCurrencySymbol(selectedBox);
+        return UIHelper.formatCurrency(value) + (sym.isEmpty() ? "" : " " + sym);
     }
 
     private double parseActualCash() {
         String raw = etActualCountedCash.getText() != null ? etActualCountedCash.getText().toString().trim() : "";
         if (raw.isEmpty()) return expectedBookBalance;
-        try {
-            return Double.parseDouble(raw.replace(",", ""));
-        } catch (NumberFormatException e) {
-            return expectedBookBalance;
-        }
+        // يدعم الأرقام العربية والفواصل عبر المحرك الموحد (NumericInputHelper)
+        return com.hpp.accountantpro.utils.NumericInputHelper.parseDouble(raw, expectedBookBalance);
     }
 
     private void recalculateVariance() {
@@ -244,7 +262,7 @@ public class ShiftClosingBottomSheet extends ExpressiveBottomSheetDialogFragment
         double variance = ShiftClosingHelper.calculateVariance(expectedBookBalance, actual);
         int status = ShiftClosingHelper.classifyVariance(variance);
 
-        String formatted = (variance > 0 ? "+" : "") + UIHelper.formatCurrency(variance, prefs);
+        String formatted = (variance > 0 ? "+" : "") + formatInBoxCurrency(variance);
         tvVarianceAmount.setText(formatted);
 
         if (status == ShiftClosingHelper.STATUS_MATCHED) {
@@ -337,11 +355,13 @@ public class ShiftClosingBottomSheet extends ExpressiveBottomSheetDialogFragment
                 : "-";
         String boxName = selectedBox != null ? selectedBox.name : "-";
         String sym = prefs.getString(PrefsManager.KEY_CURRENCY_SYMBOL, getString(R.string.local_currency_symbol));
+        String boxSym = boxCurrencySymbol(selectedBox);
+        if (boxSym.isEmpty()) boxSym = sym;
         String notes = etShiftNotes.getText() != null ? etShiftNotes.getText().toString().trim() : "";
         boolean isArabic = Locale.getDefault().getLanguage().startsWith("ar");
 
         return ShiftClosingHelper.buildZReportText(
-                shopName, cashier, boxName, sym,
+                shopName, cashier, boxName, sym, boxSym,
                 shiftStartMillis, shiftEndMillis,
                 salesCount, totalSales, cashSales, creditSales,
                 returnsCount, salesReturns, purchasesTotal, receiptsTotal, paymentsTotal,

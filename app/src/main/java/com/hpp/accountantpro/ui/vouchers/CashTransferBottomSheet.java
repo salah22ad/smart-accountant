@@ -54,11 +54,15 @@ public class CashTransferBottomSheet extends ExpressiveBottomSheetDialogFragment
     private User currentUser;
 
     private final List<Box> boxesCache = new ArrayList<>();
+    private final List<com.hpp.accountantpro.data.entities.Currency> currenciesCache = new ArrayList<>();
+    private final java.util.Map<String, com.hpp.accountantpro.data.entities.Currency> currencyMap = new java.util.HashMap<>();
+    private String selectedNewBoxCurrencyId = null;
+    private android.content.Context appContext;
     private String fromBoxId = null;
     private String toBoxId = null;
     private double fromBoxBalance = 0.0;
 
-    private AutoCompleteTextView actFromBox, actToBox;
+    private AutoCompleteTextView actFromBox, actToBox, actNewBoxCurrency;
     private MaterialCardView cardNewBoxForm;
     private MaterialButtonToggleGroup toggleNewBoxType;
     private TextInputEditText etNewBoxName, etTransferAmount, etTransferNote;
@@ -87,6 +91,7 @@ public class CashTransferBottomSheet extends ExpressiveBottomSheetDialogFragment
 
         actFromBox = view.findViewById(R.id.actFromBox);
         actToBox = view.findViewById(R.id.actToBox);
+        actNewBoxCurrency = view.findViewById(R.id.actNewBoxCurrency);
         cardNewBoxForm = view.findViewById(R.id.cardNewBoxForm);
         toggleNewBoxType = view.findViewById(R.id.toggleNewBoxType);
         etNewBoxName = view.findViewById(R.id.etNewBoxName);
@@ -115,8 +120,100 @@ public class CashTransferBottomSheet extends ExpressiveBottomSheetDialogFragment
             @Override public void afterTextChanged(Editable s) { updateBalanceWarning(); }
         });
 
+        appContext = requireContext().getApplicationContext();
         observeBoxes();
+        observeCurrencies();
         btnExecuteTransfer.setOnClickListener(v -> executeTransfer());
+    }
+
+    private void observeCurrencies() {
+        db.currencyDao().getAllCurrencies().observe(getViewLifecycleOwner(), currencies -> {
+            if (!isAdded() || getContext() == null) return;
+            currenciesCache.clear();
+            currencyMap.clear();
+            if (currencies != null) {
+                currenciesCache.addAll(currencies);
+                for (com.hpp.accountantpro.data.entities.Currency c : currenciesCache) currencyMap.put(c.id, c);
+            }
+            List<String> labels = new ArrayList<>();
+            int baseIdx = 0;
+            for (int i = 0; i < currenciesCache.size(); i++) {
+                com.hpp.accountantpro.data.entities.Currency c = currenciesCache.get(i);
+                String sym = (c.symbol != null && !c.symbol.isEmpty()) ? c.symbol : (c.code != null ? c.code : "");
+                labels.add(c.name + " (" + sym + ")");
+                if (c.isBaseCurrency) baseIdx = i;
+            }
+            actNewBoxCurrency.setAdapter(new ArrayAdapter<>(getContext(), android.R.layout.simple_dropdown_item_1line, labels));
+            if (!currenciesCache.isEmpty() && selectedNewBoxCurrencyId == null) {
+                com.hpp.accountantpro.data.entities.Currency def = currenciesCache.get(baseIdx);
+                selectedNewBoxCurrencyId = def.id;
+                actNewBoxCurrency.setText(labels.get(baseIdx), false);
+            }
+            actNewBoxCurrency.setOnItemClickListener((parent, v, pos, id) -> {
+                if (pos >= 0 && pos < currenciesCache.size()) {
+                    selectedNewBoxCurrencyId = currenciesCache.get(pos).id;
+                }
+            });
+            // إعادة بناء قوائم الصناديق بالرموز الفعلية إذا وصلت الصناديق قبل العملات
+            if (!boxesCache.isEmpty()) {
+                refreshBoxDropdowns();
+            }
+        });
+    }
+
+    private String boxCurrencySymbol(Box box) {
+        com.hpp.accountantpro.data.entities.Currency c = (box != null && box.currencyId != null) ? currencyMap.get(box.currencyId) : null;
+        if (c != null) {
+            return (c.symbol != null && !c.symbol.isEmpty()) ? c.symbol : (c.code != null ? c.code : "");
+        }
+        return prefs.getString(PrefsManager.KEY_CURRENCY_SYMBOL, "");
+    }
+
+    /** تحديث قوائم الصناديق وأرصدتها والنص الظاهر ليتوافق دائماً مع fromBoxId / toBoxId */
+    private void refreshBoxDropdowns() {
+        if (!isAdded() || getContext() == null) return;
+        List<String> labels = new ArrayList<>();
+        for (Box b : boxesCache) {
+            String sym = boxCurrencySymbol(b);
+            labels.add(b.name + " (" + UIHelper.formatCurrency(b.balance) + (sym.isEmpty() ? "" : " " + sym) + ")");
+        }
+
+        actFromBox.setAdapter(new ArrayAdapter<>(getContext(), android.R.layout.simple_dropdown_item_1line, labels));
+        actToBox.setAdapter(new ArrayAdapter<>(getContext(), android.R.layout.simple_dropdown_item_1line, labels));
+
+        if (!boxesCache.isEmpty()) {
+            if (fromBoxId == null) {
+                Box b0 = boxesCache.get(0);
+                fromBoxId = b0.id;
+                fromBoxBalance = b0.balance;
+                actFromBox.setText(labels.get(0), false);
+            } else {
+                for (int i = 0; i < boxesCache.size(); i++) {
+                    Box b = boxesCache.get(i);
+                    if (b != null && fromBoxId.equals(b.id)) {
+                        fromBoxBalance = b.balance;
+                        actFromBox.setText(labels.get(i), false);
+                        break;
+                    }
+                }
+            }
+
+            if (boxesCache.size() >= 2 && (toBoxId == null || toBoxId.equals(fromBoxId))) {
+                int targetIdx = fromBoxId.equals(boxesCache.get(0).id) ? 1 : 0;
+                toBoxId = boxesCache.get(targetIdx).id;
+                actToBox.setText(labels.get(targetIdx), false);
+            } else if (toBoxId != null) {
+                for (int i = 0; i < boxesCache.size(); i++) {
+                    Box b = boxesCache.get(i);
+                    if (b != null && toBoxId.equals(b.id)) {
+                        actToBox.setText(labels.get(i), false);
+                        break;
+                    }
+                }
+            }
+        }
+
+        updateBalanceWarning();
     }
 
     private void observeBoxes() {
@@ -124,27 +221,7 @@ public class CashTransferBottomSheet extends ExpressiveBottomSheetDialogFragment
             boxesCache.clear();
             if (boxes != null) boxesCache.addAll(boxes);
 
-            List<String> labels = new ArrayList<>();
-            for (Box b : boxesCache) {
-                labels.add(b.name + " (" + UIHelper.formatCurrency(b.balance, prefs) + ")");
-            }
-
-            actFromBox.setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_dropdown_item_1line, labels));
-            actToBox.setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_dropdown_item_1line, labels));
-
-            if (!boxesCache.isEmpty()) {
-                if (fromBoxId == null) {
-                    Box b0 = boxesCache.get(0);
-                    fromBoxId = b0.id;
-                    fromBoxBalance = b0.balance;
-                    actFromBox.setText(labels.get(0), false);
-                }
-                if (boxesCache.size() >= 2 && (toBoxId == null || toBoxId.equals(fromBoxId))) {
-                    int targetIdx = boxesCache.get(0).id.equals(fromBoxId) ? 1 : 0;
-                    toBoxId = boxesCache.get(targetIdx).id;
-                    actToBox.setText(labels.get(targetIdx), false);
-                }
-            }
+            refreshBoxDropdowns();
 
             // إذا كان هناك صندوق واحد فقط، نفتح بطاقة إنشاء صندوق/بنك تلقائياً للتسهيل
             if (boxesCache.size() < 2) {
@@ -165,8 +242,6 @@ public class CashTransferBottomSheet extends ExpressiveBottomSheetDialogFragment
                     toBoxId = boxesCache.get(pos).id;
                 }
             });
-
-            updateBalanceWarning();
         });
     }
 
@@ -191,6 +266,8 @@ public class CashTransferBottomSheet extends ExpressiveBottomSheetDialogFragment
                         // إنشاء حساب فرعي مستقل للصندوق/البنك الجديد حتى يظهر رصيده منفصلاً بدقة في القيود
                         if (parent.isLeaf) {
                             parent.isLeaf = false;
+                            parent.isSynced = false;
+                            parent.updatedAt = System.currentTimeMillis();
                             db.accountDao().update(parent);
                         }
                         String maxCode = db.accountDao().getMaxCodeInParent(parent.id);
@@ -213,23 +290,44 @@ public class CashTransferBottomSheet extends ExpressiveBottomSheetDialogFragment
                         linkedAccountId = boxAcc.id;
                     }
 
-                    Currency base = db.currencyDao().getBaseCurrencySync();
+                    // G1-11: عملة الصندوق الجديد من القائمة (افتراضياً العملة الأساسية)
+                    com.hpp.accountantpro.data.entities.Currency base = db.currencyDao().getBaseCurrencySync();
+                    String chosenCurrencyId = selectedNewBoxCurrencyId;
+                    if (chosenCurrencyId == null || db.currencyDao().getCurrencyByIdSync(chosenCurrencyId) == null) {
+                        chosenCurrencyId = base != null ? base.id : null;
+                    }
                     Box box = new Box();
                     box.name = name;
-                    box.currencyId = base != null ? base.id : null;
+                    box.currencyId = chosenCurrencyId;
                     box.accountId = linkedAccountId;
                     box.balance = 0.0;
+                    box.isSynced = false;
+                    box.updatedAt = System.currentTimeMillis();
                     db.boxDao().insert(box);
                     createdBoxId[0] = box.id;
                 });
 
+                // G1-17: مزامنة سحابية فورية باستخدام appContext الملتقط على خيط الواجهة (آمن حتى لو أُغلقت الشاشة)
+                if (appContext != null) {
+                    com.hpp.accountantpro.sync.SyncManager.triggerSync(appContext);
+                }
+
                 if (!isAdded()) return;
-                requireActivity().runOnUiThread(() -> {
+                androidx.fragment.app.FragmentActivity activity = getActivity();
+                if (activity == null) return;
+                activity.runOnUiThread(() -> {
+                    if (!isAdded()) return;
                     btnCreateBoxNow.setEnabled(true);
                     etNewBoxName.setText("");
                     cardNewBoxForm.setVisibility(View.GONE);
-                    if (createdBoxId[0] != null) toBoxId = createdBoxId[0];
-                    Toast.makeText(requireContext(), R.string.msg_box_created, Toast.LENGTH_SHORT).show();
+                    if (createdBoxId[0] != null) {
+                        toBoxId = createdBoxId[0];
+                        refreshBoxDropdowns();
+                    }
+                    android.content.Context toastCtx = appContext != null ? appContext : getContext();
+                    if (toastCtx != null) {
+                        Toast.makeText(toastCtx, R.string.msg_box_created, Toast.LENGTH_SHORT).show();
+                    }
                 });
             } catch (Exception e) {
                 if (!isAdded()) return;
@@ -246,9 +344,16 @@ public class CashTransferBottomSheet extends ExpressiveBottomSheetDialogFragment
     private void updateBalanceWarning() {
         double amount = parseDoubleSafe(etTransferAmount.getText() != null ? etTransferAmount.getText().toString() : "");
         if (amount > 0 && amount > fromBoxBalance) {
+            Box fromBox = null;
+            if (fromBoxId != null) {
+                for (Box b : boxesCache) {
+                    if (b != null && fromBoxId.equals(b.id)) { fromBox = b; break; }
+                }
+            }
+            String sym = boxCurrencySymbol(fromBox);
             tvTransferWarning.setVisibility(View.VISIBLE);
             tvTransferWarning.setText(getString(R.string.warn_exceeds_box_balance,
-                    UIHelper.formatCurrency(fromBoxBalance, prefs)));
+                    UIHelper.formatCurrency(fromBoxBalance) + (sym.isEmpty() ? "" : " " + sym)));
         } else {
             tvTransferWarning.setVisibility(View.GONE);
         }

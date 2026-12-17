@@ -71,6 +71,8 @@ public class QuickVoucherBottomSheet extends ExpressiveBottomSheetDialogFragment
     private List<Partner> partnersCache = new ArrayList<>();
     private List<Account> accountsCache = new ArrayList<>();
     private List<Currency> currenciesCache = new ArrayList<>();
+    private final java.util.Map<String, Currency> currencyMap = new java.util.HashMap<>();
+    private boolean boxCurrencyInitialized = false;
 
     private MaterialCardView cardVoucherIcon, cardTypeReceipt, cardTypePayment;
     private ImageView ivVoucherHeaderIcon, ivTypeReceipt, ivTypePayment;
@@ -242,12 +244,17 @@ public class QuickVoucherBottomSheet extends ExpressiveBottomSheetDialogFragment
                 selectedBoxId = preferred.id;
                 actBox.setText(preferred.name, false);
                 updateBoxBalanceHint(preferred);
+                if (applyBoxCurrencyToSelection(preferred)) {
+                    boxCurrencyInitialized = true;
+                }
             }
             actBox.setOnItemClickListener((parent, v, pos, id) -> {
                 if (pos >= 0 && pos < boxesCache.size()) {
                     Box b = boxesCache.get(pos);
                     selectedBoxId = b.id;
                     updateBoxBalanceHint(b);
+                    applyBoxCurrencyToSelection(b);
+                    boxCurrencyInitialized = true;
                     if (!isPartnerMode) bindAccountsDropdown();
                 }
             });
@@ -265,6 +272,8 @@ public class QuickVoucherBottomSheet extends ExpressiveBottomSheetDialogFragment
 
         repository.getAllCurrencies().observe(getViewLifecycleOwner(), currencies -> {
             currenciesCache = currencies != null ? currencies : new ArrayList<>();
+            currencyMap.clear();
+            for (Currency c : currenciesCache) currencyMap.put(c.id, c);
             List<String> labels = new ArrayList<>();
             for (Currency c : currenciesCache) {
                 String sym = (c.symbol != null && !c.symbol.isEmpty()) ? c.symbol : c.code;
@@ -277,6 +286,20 @@ public class QuickVoucherBottomSheet extends ExpressiveBottomSheetDialogFragment
                 etExchangeRate.setText(formatRate(selectedCurrency.exchangeRate));
                 etExchangeRate.setEnabled(!selectedCurrency.isBaseCurrency);
                 updateLocalEquivalentPreview();
+            }
+            // G1-11: تحديث تلميح الرصيد دائماً، وفرض عملة الصندوق تلقائياً مرة واحدة فقط حتى لا يُمسح اختيار المستخدم لاحقاً
+            if (selectedBoxId != null) {
+                for (Box b : boxesCache) {
+                    if (b != null && selectedBoxId.equals(b.id)) {
+                        updateBoxBalanceHint(b);
+                        if (!boxCurrencyInitialized && applyBoxCurrencyToSelection(b)) {
+                            boxCurrencyInitialized = true;
+                        } else {
+                            updateLocalEquivalentPreview();
+                        }
+                        break;
+                    }
+                }
             }
             actCurrency.setOnItemClickListener((parent, v, pos, id) -> {
                 if (pos >= 0 && pos < currenciesCache.size()) {
@@ -300,8 +323,36 @@ public class QuickVoucherBottomSheet extends ExpressiveBottomSheetDialogFragment
 
     private void updateBoxBalanceHint(Box box) {
         if (box == null || tvBoxBalanceHint == null) return;
-        String formatted = UIHelper.formatCurrency(box.balance, prefs);
+        // G1-11: عرض رصيد الصندوق برمز عملته الفعلية (وليس عملة PrefsManager الافتراضية)
+        String sym = boxCurrencySymbol(box);
+        String formatted = UIHelper.formatCurrency(box.balance) + (sym.isEmpty() ? "" : " " + sym);
         tvBoxBalanceHint.setText(getString(R.string.box_balance_fmt, formatted));
+    }
+
+    private String boxCurrencySymbol(Box box) {
+        Currency c = (box != null && box.currencyId != null) ? currencyMap.get(box.currencyId) : null;
+        if (c != null) {
+            return (c.symbol != null && !c.symbol.isEmpty()) ? c.symbol : (c.code != null ? c.code : "");
+        }
+        return prefs.getString(PrefsManager.KEY_CURRENCY_SYMBOL, "");
+    }
+
+    /** ضبط عملة السند تلقائياً على عملة الصندوق المختار (G1-08 / G1-11) */
+    private boolean applyBoxCurrencyToSelection(Box box) {
+        if (box == null || box.currencyId == null || currenciesCache.isEmpty()) return false;
+        for (int i = 0; i < currenciesCache.size(); i++) {
+            Currency c = currenciesCache.get(i);
+            if (box.currencyId.equals(c.id)) {
+                selectedCurrency = c;
+                String sym = (c.symbol != null && !c.symbol.isEmpty()) ? c.symbol : (c.code != null ? c.code : "");
+                actCurrency.setText(c.name + " (" + sym + ")", false);
+                etExchangeRate.setText(formatRate(c.exchangeRate));
+                etExchangeRate.setEnabled(!c.isBaseCurrency);
+                updateLocalEquivalentPreview();
+                return true;
+            }
+        }
+        return false;
     }
 
     private void bindPartnersDropdown() {
@@ -356,11 +407,32 @@ public class QuickVoucherBottomSheet extends ExpressiveBottomSheetDialogFragment
         double rate = parseDoubleSafe(etExchangeRate != null && etExchangeRate.getText() != null ? etExchangeRate.getText().toString() : "1");
         if (rate <= 0) rate = 1.0;
 
-        boolean showEquiv = (selectedCurrency != null && !selectedCurrency.isBaseCurrency && foreign > 0);
-        if (showEquiv) {
+        Box selBox = null;
+        if (selectedBoxId != null) {
+            for (Box b : boxesCache) {
+                if (b != null && selectedBoxId.equals(b.id)) { selBox = b; break; }
+            }
+        }
+        Currency boxCur = (selBox != null && selBox.currencyId != null) ? currencyMap.get(selBox.currencyId) : null;
+        double boxRate = (boxCur != null) ? ((!boxCur.isBaseCurrency && boxCur.exchangeRate > 0.0) ? boxCur.exchangeRate : 1.0) : 0.0;
+        boolean isForeignVoucher = (selectedCurrency != null && !selectedCurrency.isBaseCurrency);
+        boolean isDiffFromBox = (boxCur != null && selectedCurrency != null && !boxCur.id.equals(selectedCurrency.id) && boxRate > 0.0);
+
+        if (foreign > 0 && (isForeignVoucher || isDiffFromBox)) {
             double local = Math.round(foreign * rate * 100.0) / 100.0;
+            StringBuilder text = new StringBuilder();
+            if (isForeignVoucher) {
+                text.append(getString(R.string.voucher_local_equivalent_fmt, UIHelper.formatCurrency(local, prefs)));
+            }
+            // G1-08: عرض المعادل الذي يؤثر على الصندوق فعلياً عند اختلاف العملتين (حتى لو كان السند بالعملة الأساسية)
+            if (isDiffFromBox) {
+                double boxAmt = Math.round((local / boxRate) * 100.0) / 100.0;
+                String boxSym = (boxCur.symbol != null && !boxCur.symbol.isEmpty()) ? boxCur.symbol : (boxCur.code != null ? boxCur.code : "");
+                if (text.length() > 0) text.append("\n");
+                text.append(getString(R.string.voucher_box_equivalent_fmt, UIHelper.formatCurrency(boxAmt), boxSym));
+            }
             tvLocalEquivalent.setVisibility(View.VISIBLE);
-            tvLocalEquivalent.setText(getString(R.string.voucher_local_equivalent_fmt, UIHelper.formatCurrency(local, prefs)));
+            tvLocalEquivalent.setText(text.toString());
         } else {
             tvLocalEquivalent.setVisibility(View.GONE);
         }

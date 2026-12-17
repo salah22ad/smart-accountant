@@ -44,10 +44,14 @@ public class InvoiceFragment extends Fragment {
     private double currentSubTotal = 0.0;
     private double currentDiscount = 0.0;
     private double currentInvoiceNet = 0.0;
+    private double currentTax = 0.0;
     private double customerPreviousBalance = 0.0;
     private boolean isPosted = false;
+    private boolean isCashPayment = true;
+    private double postedPaidAmount = 0.0;
     private boolean isPurchaseInvoice = false;
     private String observedPartnerId = null;
+    private String observedPartnerType = null;
     private LiveData<Partner> partnerLiveData = null;
 
     private MediaPlayer mpBeep;
@@ -139,8 +143,8 @@ public class InvoiceFragment extends Fragment {
                 currentSubTotal = 0.0;
                 for (InvoiceDetailItem i : items) currentSubTotal += i.total;
             }
-            currentInvoiceNet = Math.max(0.0, currentSubTotal - currentDiscount);
-            if (!isPosted && getString(R.string.cash).equals(binding.tvPaymentType.getText().toString())) {
+            currentInvoiceNet = Math.max(0.0, currentSubTotal - currentDiscount + currentTax);
+            if (!isPosted && isCashPayment && !binding.etPaidAmount.hasFocus()) {
                 binding.etPaidAmount.setText(com.hpp.accountantpro.utils.UIHelper.formatSmartAmount(currentInvoiceNet));
             }
             updateCalculations();
@@ -171,7 +175,10 @@ public class InvoiceFragment extends Fragment {
         isPosted = "POSTED".equals(header.status);
         isPurchaseInvoice = InvoiceType.PURCHASE.name().equals(header.type);
         currentDiscount = Math.max(0.0, header.discountAmount);
-        currentInvoiceNet = Math.max(0.0, currentSubTotal - currentDiscount);
+        currentTax = Math.max(0.0, header.taxAmount);
+        postedPaidAmount = header.paidAmount;
+        isCashPayment = "CASH".equals(header.paymentType) || header.paymentType == null;
+        currentInvoiceNet = Math.max(0.0, currentSubTotal - currentDiscount + currentTax);
         binding.rowInvoiceDiscount.setVisibility(currentDiscount > 0.001 ? View.VISIBLE : View.GONE);
         binding.tvInvoiceDiscount.setText("-" + com.hpp.accountantpro.utils.UIHelper.formatSmartAmount(currentDiscount));
 
@@ -198,6 +205,7 @@ public class InvoiceFragment extends Fragment {
                     if (binding == null) return;
                     if (partner != null) {
                         binding.tvCustomerName.setText(partner.name);
+                        observedPartnerType = partner.type;
                         customerPreviousBalance = partner.currentBalance;
                         boolean showBal = com.hpp.accountantpro.utils.PrefsManager
                                 .getInstance(requireContext())
@@ -212,19 +220,25 @@ public class InvoiceFragment extends Fragment {
             }
         } else {
             observedPartnerId = null;
+            observedPartnerType = null;
             binding.tvCustomerName.setText(getString(isPurchaseInvoice ? R.string.cash_supplier : R.string.cash_customer));
             customerPreviousBalance = 0.0;
             binding.rowPreviousBalance.setVisibility(View.GONE);
             updateCalculations();
         }
 
-        if ("CASH".equals(header.paymentType) || header.paymentType == null) {
+        if (isCashPayment) {
             binding.tvPaymentType.setText(getString(R.string.cash));
             binding.tvPaymentType.setTextColor(ContextCompat.getColor(requireContext(), R.color.credit_color));
             binding.btnAddVoucher.setVisibility(View.GONE);
             binding.etPaidAmount.setEnabled(!isPosted);
             if (!isPosted) {
-                binding.etPaidAmount.setText(com.hpp.accountantpro.utils.UIHelper.formatSmartAmount(currentInvoiceNet));
+                if (!binding.etPaidAmount.hasFocus()) {
+                    binding.etPaidAmount.setText(com.hpp.accountantpro.utils.UIHelper.formatSmartAmount(currentInvoiceNet));
+                }
+            } else {
+                // G1-18: الفاتورة النقدية المرحّلة تعرض المدفوع الفعلي
+                binding.etPaidAmount.setText(com.hpp.accountantpro.utils.UIHelper.formatSmartAmount(header.paidAmount));
             }
         } else {
             binding.tvPaymentType.setText(getString(R.string.credit_short));
@@ -244,7 +258,17 @@ public class InvoiceFragment extends Fragment {
         double paidAmount = 0.0;
         try { paidAmount = com.hpp.accountantpro.utils.NumericInputHelper.parseDouble(paidStr, 0.0); } catch (Exception ignored) {}
 
-        double finalBalance = (customerPreviousBalance + currentInvoiceNet) - paidAmount;
+        // G1-18: بعد الترحيل لا يُضاف أثر الفاتورة مرة أخرى (رصيد الشريك يتضمنها بالفعل)
+        double finalBalance;
+        if (isPosted) {
+            finalBalance = (observedPartnerId != null)
+                    ? customerPreviousBalance
+                    : Math.max(0.0, currentInvoiceNet - postedPaidAmount);
+        } else {
+            // شريك BOTH في فاتورة شراء تحت 1103 (طبيعة مدينة): الفاتورة تُطرح بدلاً من أن تُضاف
+            double sign = (isPurchaseInvoice && "BOTH".equals(observedPartnerType)) ? -1.0 : 1.0;
+            finalBalance = customerPreviousBalance + sign * currentInvoiceNet - sign * paidAmount;
+        }
         binding.tvFinalBalance.setText(com.hpp.accountantpro.utils.UIHelper.formatSmartAmount(finalBalance));
 
         if (finalBalance > 0.01) {

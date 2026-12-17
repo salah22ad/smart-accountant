@@ -171,7 +171,11 @@ public class SalesViewModel extends AndroidViewModel {
                         System.currentTimeMillis() % 10000);
                 header.date = System.currentTimeMillis();
                 header.userId = resolveValidUserIdSync();
-                header.boxId = repository.getDefaultBoxIdSync();
+                header.boxId = resolveDefaultBoxIdSync();
+                // G1-09: تعبئة عملة الفاتورة (الأساس) وسعر الصرف منذ إنشاء المسودة
+                com.hpp.accountantpro.data.entities.Currency base = db.currencyDao().getBaseCurrencySync();
+                header.currencyId = base != null ? base.id : null;
+                header.exchangeRate = 1.0;
                 db.invoiceDao().insertHeader(header);
                 activeInvoiceId.postValue(header.id);
             } catch (Exception e) {
@@ -181,6 +185,20 @@ public class SalesViewModel extends AndroidViewModel {
                 if (onDone != null) onDone.run();
             }
         });
+    }
+
+    /** الصندوق الافتراضي الموحد (G1-20): صندوق الموظف ← تفضيلات الجهاز ← أول صندوق نشط */
+    private String resolveDefaultBoxIdSync() {
+        if (currentUser != null && currentUser.defaultBoxId != null && !currentUser.defaultBoxId.trim().isEmpty()) {
+            Box b = boxDao.getBoxByIdSync(currentUser.defaultBoxId);
+            if (b != null && !b.isDeleted) return b.id;
+        }
+        String prefBoxId = prefs.getString(PrefsManager.KEY_DEFAULT_BOX_ID, "");
+        if (prefBoxId != null && !prefBoxId.trim().isEmpty()) {
+            Box b = boxDao.getBoxByIdSync(prefBoxId);
+            if (b != null && !b.isDeleted) return b.id;
+        }
+        return repository.getDefaultBoxIdSync();
     }
 
     private String resolveValidUserIdSync() {
@@ -537,22 +555,16 @@ public class SalesViewModel extends AndroidViewModel {
                                 String.format(Locale.US, "%.0f", maxPct)));
                         return;
                     }
-                    header.discountAmount = Math.round(discountAmount * 100.0) / 100.0;
-                    header.totalDiscount = header.discountAmount;
+                    // G1-19: الحقل المرجعي الوحيد discountAmount مقيّداً بين 0 و subTotal
+                    double safeSub = Math.max(0.0, subTotal);
+                    header.discountAmount = Math.round(Math.max(0.0, Math.min(discountAmount, safeSub)) * 100.0) / 100.0;
                 }
                 header.partnerId = partnerId;
                 header.paymentType = paymentType;
                 header.totalAmount = subTotal;
                 header.netAmount = Math.max(0.0, subTotal - header.discountAmount + header.taxAmount);
                 if ("CASH".equals(paymentType)) {
-                    String targetBoxId = prefs.getString(PrefsManager.KEY_DEFAULT_BOX_ID, "");
-                    if (targetBoxId.isEmpty() || boxDao.getBoxByIdSync(targetBoxId) == null) {
-                        targetBoxId = repository.getDefaultBoxIdSync();
-                        if (targetBoxId != null) {
-                            prefs.saveString(PrefsManager.KEY_DEFAULT_BOX_ID, targetBoxId);
-                        }
-                    }
-                    header.boxId = targetBoxId;
+                    header.boxId = resolveDefaultBoxIdSync();
                 } else {
                     header.boxId = null;
                 }
@@ -579,7 +591,7 @@ public class SalesViewModel extends AndroidViewModel {
                 toastMessage.postValue(getApplication().getString(R.string.msg_payment_switched_credit));
             } else {
                 header.paymentType = "CASH";
-                header.boxId = repository.getDefaultBoxIdSync();
+                header.boxId = resolveDefaultBoxIdSync();
                 db.invoiceDao().updateHeader(header);
                 toastMessage.postValue(getApplication().getString(R.string.msg_payment_switched_cash));
             }
@@ -595,18 +607,33 @@ public class SalesViewModel extends AndroidViewModel {
             List<InvoiceDetailItem> items = db.invoiceDao().getInvoiceDetailsSync(invoiceId);
             if (header == null) return;
 
-            String targetBoxId = header.boxId != null ? header.boxId : repository.getDefaultBoxIdSync();
+            String targetBoxId = header.boxId != null ? header.boxId : resolveDefaultBoxIdSync();
             boolean isCash = "CASH".equals(header.paymentType) || header.partnerId == null;
+
+            // G1-09: حساب المعادل بعملة الصندوق وسعره الفعلي قبل استدعاء المحرك (لا يُمرَّر المبلغ المحلي خاماً)
+            double boxRate = 1.0;
+            String boxSymbol = null;
+            if (targetBoxId != null) {
+                Box box = boxDao.getBoxByIdSync(targetBoxId);
+                if (box != null && box.currencyId != null && !box.currencyId.trim().isEmpty()) {
+                    com.hpp.accountantpro.data.entities.Currency c = db.currencyDao().getCurrencyByIdSync(box.currencyId);
+                    if (c != null) {
+                        boxRate = (!c.isBaseCurrency && c.exchangeRate > 0.0) ? c.exchangeRate : 1.0;
+                        boxSymbol = (c.symbol != null && !c.symbol.trim().isEmpty()) ? c.symbol : c.code;
+                    }
+                }
+            }
+            double foreignPaid = Math.round((paidAmount / boxRate) * 100.0) / 100.0;
 
             if (InvoiceType.PURCHASE.name().equals(header.type)) {
                 repository.processPurchasePosting(
-                        invoiceId, targetBoxId, isCash, paidAmount, paidAmount, 1.0, null, "",
+                        invoiceId, targetBoxId, isCash, paidAmount, foreignPaid, boxRate, boxSymbol, "",
                         () -> toastMessage.postValue(getApplication().getString(R.string.msg_purchase_posted)),
                         err -> toastMessage.postValue(getApplication().getString(R.string.err_generic, err))
                 );
             } else {
                 repository.processInvoicePosting(
-                        header, items, isCash, paidAmount, targetBoxId, paidAmount, 1.0, null, "",
+                        header, items, isCash, paidAmount, targetBoxId, foreignPaid, boxRate, boxSymbol, "",
                         () -> toastMessage.postValue(getApplication().getString(R.string.msg_invoice_posted)),
                         err -> toastMessage.postValue(getApplication().getString(R.string.err_generic, err))
                 );
@@ -624,17 +651,43 @@ public class SalesViewModel extends AndroidViewModel {
             if (header == null) return;
 
             double rate = exchangeRate > 0 ? exchangeRate : 1.0;
-            double localPaid = foreignAmount * rate;
+            double localPaid = Math.round(foreignAmount * rate * 100.0) / 100.0;
+
+            // G1-09 ب: التحقق من عملة الصندوق المختار دون المساس بسعر الصرف المخصّص إذا طابقت العملة
+            double effectiveForeign = foreignAmount;
+            String effectiveSymbol = symbol;
+            Box box = boxId != null ? boxDao.getBoxByIdSync(boxId) : null;
+            if (box != null && box.currencyId != null && !box.currencyId.trim().isEmpty()) {
+                com.hpp.accountantpro.data.entities.Currency c = db.currencyDao().getCurrencyByIdSync(box.currencyId);
+                if (c != null) {
+                    double boxRate = (!c.isBaseCurrency && c.exchangeRate > 0.0) ? c.exchangeRate : 1.0;
+                    String boxSym = (c.symbol != null && !c.symbol.trim().isEmpty())
+                            ? c.symbol
+                            : (c.code != null ? c.code : "");
+                    boolean hasInputSymbol = effectiveSymbol != null && !effectiveSymbol.trim().isEmpty();
+                    boolean sameCurrencyBySymbol = hasInputSymbol && (
+                            (c.symbol != null && effectiveSymbol.trim().equalsIgnoreCase(c.symbol.trim()))
+                                    || (c.code != null && effectiveSymbol.trim().equalsIgnoreCase(c.code.trim()))
+                    );
+                    if (hasInputSymbol ? !sameCurrencyBySymbol : Math.abs(rate - boxRate) > 0.0001) {
+                        effectiveForeign = Math.round((localPaid / boxRate) * 100.0) / 100.0;
+                        rate = boxRate;
+                        effectiveSymbol = boxSym;
+                    } else if (!hasInputSymbol) {
+                        effectiveSymbol = boxSym;
+                    }
+                }
+            }
 
             if (InvoiceType.PURCHASE.name().equals(header.type)) {
                 repository.processPurchasePosting(
-                        invId, boxId, true, localPaid, foreignAmount, rate, symbol, note,
+                        invId, boxId, true, localPaid, effectiveForeign, rate, effectiveSymbol, note,
                         () -> toastMessage.postValue(getApplication().getString(R.string.msg_purchase_posted)),
                         err -> toastMessage.postValue(getApplication().getString(R.string.err_generic, err))
                 );
             } else {
                 repository.processInvoicePosting(
-                        header, items, true, localPaid, boxId, foreignAmount, rate, symbol, note,
+                        header, items, true, localPaid, boxId, effectiveForeign, rate, effectiveSymbol, note,
                         () -> toastMessage.postValue(getApplication().getString(R.string.msg_invoice_posted_with_voucher)),
                         err -> toastMessage.postValue(getApplication().getString(R.string.err_generic, err))
                 );

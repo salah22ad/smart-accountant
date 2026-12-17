@@ -26,6 +26,7 @@ public final class ShiftClosingHelper {
         return variance < 0 ? STATUS_SHORTAGE : STATUS_SURPLUS;
     }
 
+    /** توافق خلفي للمستدعين والاختبارات (مثل PhaseCVerificationTest) التي لا تمرر عملة الصندوق */
     public static String buildZReportText(String shopName,
                                           String cashierName,
                                           String boxName,
@@ -48,8 +49,35 @@ public final class ShiftClosingHelper {
                                           String refNumber,
                                           String notes,
                                           boolean isArabic) {
+        return buildZReportText(shopName, cashierName, boxName, currencySymbol, currencySymbol, shiftStartMillis, shiftEndMillis, salesCount, totalSales, cashSales, creditSales, returnsCount, salesReturns, purchasesTotal, receiptsTotal, paymentsTotal, expectedBookBalance, actualCounted, variance, statusLabel, refNumber, notes, isArabic);
+    }
+
+    public static String buildZReportText(String shopName,
+                                          String cashierName,
+                                          String boxName,
+                                          String currencySymbol,
+                                          String boxCurrencySymbol,
+                                          long shiftStartMillis,
+                                          long shiftEndMillis,
+                                          int salesCount,
+                                          double totalSales,
+                                          double cashSales,
+                                          double creditSales,
+                                          int returnsCount,
+                                          double salesReturns,
+                                          double purchasesTotal,
+                                          double receiptsTotal,
+                                          double paymentsTotal,
+                                          double expectedBookBalance,
+                                          double actualCounted,
+                                          double variance,
+                                          String statusLabel,
+                                          String refNumber,
+                                          String notes,
+                                          boolean isArabic) {
         SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US);
         String sym = (currencySymbol != null && !currencySymbol.trim().isEmpty()) ? (" " + currencySymbol.trim()) : "";
+        String boxSym = (boxCurrencySymbol != null && !boxCurrencySymbol.trim().isEmpty()) ? (" " + boxCurrencySymbol.trim()) : sym;
         StringBuilder sb = new StringBuilder();
         if (isArabic) {
             sb.append("تقرير إغلاق الوردية (Z-Report)\n");
@@ -69,10 +97,10 @@ public final class ShiftClosingHelper {
             sb.append("سندات القبض: ").append(fmt(receiptsTotal)).append(sym).append("\n");
             sb.append("سندات الصرف والمصروفات: ").append(fmt(paymentsTotal)).append(sym).append("\n");
             sb.append("------------------------------\n");
-            sb.append("الرصيد الدفتري المتوقع: ").append(fmt(expectedBookBalance)).append(sym).append("\n");
-            sb.append("النقد الفعلي المعدود: ").append(fmt(actualCounted)).append(sym).append("\n");
+            sb.append("الرصيد الدفتري المتوقع: ").append(fmt(expectedBookBalance)).append(boxSym).append("\n");
+            sb.append("النقد الفعلي المعدود: ").append(fmt(actualCounted)).append(boxSym).append("\n");
             sb.append("الفارق (").append(statusLabel).append("): ")
-                    .append(variance > 0 ? "+" : "").append(fmt(variance)).append(sym).append("\n");
+                    .append(variance > 0 ? "+" : "").append(fmt(variance)).append(boxSym).append("\n");
             if (notes != null && !notes.trim().isEmpty()) {
                 sb.append("ملاحظات: ").append(notes.trim()).append("\n");
             }
@@ -94,10 +122,10 @@ public final class ShiftClosingHelper {
             sb.append("Cash Receipts: ").append(fmt(receiptsTotal)).append(sym).append("\n");
             sb.append("Payments & Expenses: ").append(fmt(paymentsTotal)).append(sym).append("\n");
             sb.append("------------------------------\n");
-            sb.append("Expected Book Cash: ").append(fmt(expectedBookBalance)).append(sym).append("\n");
-            sb.append("Actual Counted Cash: ").append(fmt(actualCounted)).append(sym).append("\n");
+            sb.append("Expected Book Cash: ").append(fmt(expectedBookBalance)).append(boxSym).append("\n");
+            sb.append("Actual Counted Cash: ").append(fmt(actualCounted)).append(boxSym).append("\n");
             sb.append("Variance (").append(statusLabel).append("): ")
-                    .append(variance > 0 ? "+" : "").append(fmt(variance)).append(sym).append("\n");
+                    .append(variance > 0 ? "+" : "").append(fmt(variance)).append(boxSym).append("\n");
             if (notes != null && !notes.trim().isEmpty()) {
                 sb.append("Notes: ").append(notes.trim()).append("\n");
             }

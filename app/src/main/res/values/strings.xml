@@ -1473,4 +1473,6 @@ Invoice</string>
     <string name="btn_barcode_studio_short">Labels</string>
     <string name="acc_opening_balance_offset">Opening Balances Offset</string>
     <string name="err_reverse_use_return">Invoices, stock, and reversal entries cannot be reversed directly — create a return or adjustment entry instead</string>
+    <string name="new_box_currency_hint">Box currency</string>
+    <string name="voucher_box_equivalent_fmt">Box amount: %1$s %2$s</string>
 </resources>

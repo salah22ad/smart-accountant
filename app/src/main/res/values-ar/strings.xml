@@ -1471,4 +1471,6 @@
     <string name="btn_barcode_studio_short">الباركود</string>
     <string name="acc_opening_balance_offset">أرصدة افتتاحية / تسوية رأس المال</string>
     <string name="err_reverse_use_return">لا يمكن عكس الفواتير أو قيود المخزون أو القيود العكسية مباشرة — أنشئ فاتورة مرتجع أو قيد تسوية بدلاً من ذلك</string>
+    <string name="new_box_currency_hint">عملة الصندوق</string>
+    <string name="voucher_box_equivalent_fmt">المبلغ على الصندوق: %1$s %2$s</string>
 </resources>
