@@ -37,4 +37,6 @@ public interface StockDao {
     @Query("SELECT * FROM stock_balances WHERE product_id = :pId AND store_id = :sId LIMIT 1")
     StockBalance getStockBalanceSync(String pId, String sId);
 
+    @Query("DELETE FROM stock_balances")
+    void deleteAllSync();
 }

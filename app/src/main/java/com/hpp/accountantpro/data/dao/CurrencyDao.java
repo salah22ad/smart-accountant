@@ -43,4 +43,13 @@ public interface CurrencyDao {
 
     @Query("UPDATE currencies SET is_base_currency = 0")
     void clearBaseCurrencyFlags();
+
+    @Query("SELECT * FROM currencies ORDER BY is_base_currency DESC, name ASC")
+    List<Currency> getAllCurrenciesSync();
+
+    @Query("SELECT * FROM currencies WHERE is_synced = 0")
+    List<Currency> getUnsyncedCurrenciesSync();
+
+    @Query("UPDATE currencies SET is_synced = 1 WHERE id = :id")
+    void markSyncedSync(String id);
 }

@@ -4,6 +4,7 @@ import androidx.lifecycle.LiveData;
 import androidx.room.Dao;
 import androidx.room.Insert;
 import androidx.room.Query;
+import androidx.room.Update;
 import com.hpp.accountantpro.data.entities.Store;
 import java.util.List;
 
@@ -18,6 +19,21 @@ public interface StoreDao {
     @Query("SELECT * FROM stores LIMIT 1")
     List<Store> getAllStoresSync();
 
+    @Update
+    void update(Store store);
+
+    @Query("SELECT * FROM stores WHERE id = :id LIMIT 1")
+    Store getStoreByIdSync(String id);
+
     @Query("SELECT * FROM stores WHERE is_deleted = 0 ORDER BY name ASC")
     List<Store> getAllStoresFullSync();
+
+    @Query("SELECT * FROM stores WHERE is_synced = 0")
+    List<Store> getUnsyncedStoresSync();
+
+    @Query("UPDATE stores SET is_synced = 1 WHERE id = :id")
+    void markSyncedSync(String id);
+
+    @Query("DELETE FROM stores WHERE id = :id")
+    void deleteStoreByIdSync(String id);
 }

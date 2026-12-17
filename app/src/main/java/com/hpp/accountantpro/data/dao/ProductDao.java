@@ -97,4 +97,12 @@ public interface ProductDao {
     @Query("SELECT * FROM products WHERE is_deleted = 0 AND expiry_date IS NOT NULL AND expiry_date > 0 AND expiry_date <= :thresholdMillis ORDER BY expiry_date ASC")
     List<Product> getExpiringProductsSync(long thresholdMillis);
 
+    @Query("SELECT * FROM products WHERE is_synced = 0")
+    List<Product> getUnsyncedProductsSync();
+
+    @Query("UPDATE products SET is_synced = 1 WHERE id = :id")
+    void markSyncedSync(String id);
+
+    @Query("SELECT COUNT(*) FROM products WHERE default_store_id = :storeId")
+    int countProductsByStoreSync(String storeId);
 }

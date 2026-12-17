@@ -91,6 +91,27 @@ public interface InvoiceDao {
     @Query("DELETE FROM invoice_headers WHERE id = :invoiceId")
     void deleteHeaderById(String invoiceId);
 
+    @Query("DELETE FROM invoice_details WHERE invoice_id = :invoiceId")
+    void deleteDetailsByInvoiceIdSync(String invoiceId);
+
+    @Query("SELECT * FROM invoice_details WHERE invoice_id = :invoiceId")
+    List<InvoiceDetail> getRawDetailsByInvoiceIdSync(String invoiceId);
+
+    @Query("SELECT * FROM invoice_headers WHERE status = 'POSTED' AND is_synced = 0")
+    List<InvoiceHeader> getUnsyncedPostedHeadersSync();
+
+    @Query("UPDATE invoice_headers SET is_synced = 1 WHERE id = :id")
+    void markHeaderSyncedSync(String id);
+
+    @Query("SELECT * FROM invoice_headers WHERE status = 'POSTED' AND is_deleted = 0 AND type IN ('SALES_RETURN', 'PURCHASE_RETURN') AND paid_amount > 0")
+    List<InvoiceHeader> getPostedCashReturnsSync();
+
+    @Query("SELECT COUNT(*) FROM invoice_headers WHERE box_id = :boxId")
+    int countInvoicesByBoxSync(String boxId);
+
+    @Query("SELECT COUNT(*) FROM invoice_details WHERE store_id = :storeId")
+    int countDetailsByStoreSync(String storeId);
+
     // نسخة مع callback للـ Enhanced POS UI
     default void getInvoiceDetails(String invoiceId, OnInvoiceDetailsCallback callback) {
         List<InvoiceDetailItem> details = getInvoiceDetailsSync(invoiceId);

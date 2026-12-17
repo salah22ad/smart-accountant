@@ -1,63 +1,92 @@
 package com.hpp.accountantpro.sync;
 
 import android.content.Context;
+
+import androidx.annotation.NonNull;
 import androidx.work.Constraints;
+import androidx.work.ExistingPeriodicWorkPolicy;
+import androidx.work.ExistingWorkPolicy;
 import androidx.work.NetworkType;
 import androidx.work.OneTimeWorkRequest;
+import androidx.work.PeriodicWorkRequest;
 import androidx.work.WorkManager;
+
+import com.hpp.accountantpro.utils.PrefsManager;
 import com.hpp.accountantpro.utils.SessionManager;
 
+import java.util.concurrent.TimeUnit;
+
+/**
+ * مدير جدولة المزامنة السحابية الموحد (Debounced + Immediate + Periodic).
+ */
 public class SyncManager {
 
-    // علامات (Tags) للتعرف على المهام
     public static final String TAG_SYNC_LOCAL = "sync_local_server";
     public static final String TAG_SYNC_CLOUD = "sync_cloud_firebase";
+    private static final String UNIQUE_CLOUD_SYNC = "safi_unique_cloud_sync";
+    private static final String UNIQUE_PERIODIC_SYNC = "safi_periodic_cloud_sync";
 
-    public static void triggerSync(Context context) {
-        SessionManager session = SessionManager.getInstance(context);
-
-        // 1. التحقق من النسخة المدفوعة
-        if (!session.isProVersion()) {
-            return;
+    private static boolean canRunCloudSync(@NonNull Context context) {
+        Context appCtx = context.getApplicationContext();
+        PrefsManager prefs = PrefsManager.getInstance(appCtx);
+        String authType = prefs.getString(PrefsManager.KEY_AUTH_TYPE, "GUEST");
+        String companyId = prefs.getString(PrefsManager.KEY_ACTIVE_COMPANY_ID, "");
+        if ("GUEST".equals(authType) || companyId.trim().isEmpty()) {
+            return false;
         }
+        return prefs.getBoolean(PrefsManager.KEY_ENABLE_CLOUD_SYNC, true);
+    }
 
-        // 2. فحص الإعدادات وتوجيه المزامنة
-        if (session.isLocalServerEnabled()) {
-            scheduleLocalSync(context);
-        } 
-        
-        if (session.isCloudSyncEnabled()) {
-            scheduleCloudSync(context);
+    /**
+     * يُستدعى بعد أي عملية محلية (فاتورة/صنف/سند/قيد): ينتظر ثانية واحدة لتجميع المعاملات ثم يزامن.
+     */
+    public static void triggerSync(@NonNull Context context) {
+        if (!canRunCloudSync(context)) return;
+        scheduleCloudSync(context.getApplicationContext(), 1L, ExistingWorkPolicy.REPLACE);
+    }
+
+    /**
+     * مزامنة فورية بدون تأخير (عند فتح التطبيق أو تسجيل الدخول أو إشعار منارة المزامنة).
+     */
+    public static void triggerSyncNow(@NonNull Context context) {
+        if (!canRunCloudSync(context)) return;
+        scheduleCloudSync(context.getApplicationContext(), 0L, ExistingWorkPolicy.REPLACE);
+    }
+
+    /**
+     * مزامنة دورية احتياطية كل 15 دقيقة عند توفر الاتصال بالإنترنت.
+     */
+    public static void schedulePeriodicSync(@NonNull Context context) {
+        if (!canRunCloudSync(context)) return;
+        try {
+            Constraints constraints = new Constraints.Builder()
+                    .setRequiredNetworkType(NetworkType.CONNECTED)
+                    .build();
+            PeriodicWorkRequest periodic = new PeriodicWorkRequest.Builder(
+                    CloudSyncWorker.class, 15, TimeUnit.MINUTES)
+                    .setConstraints(constraints)
+                    .addTag(TAG_SYNC_CLOUD)
+                    .build();
+            WorkManager.getInstance(context.getApplicationContext())
+                    .enqueueUniquePeriodicWork(UNIQUE_PERIODIC_SYNC, ExistingPeriodicWorkPolicy.KEEP, periodic);
+        } catch (Throwable ignored) {
         }
     }
 
-    private static void scheduleLocalSync(Context context) {
-        // يتطلب اتصال بالواي فاي عادة
-        Constraints constraints = new Constraints.Builder()
-                .setRequiredNetworkType(NetworkType.CONNECTED)
-                .build();
-
-        // يفترض وجود كلاس LocalServerWorker (سيتم إنشاؤه لاحقاً في البكج sync)
-        /* OneTimeWorkRequest syncRequest = new OneTimeWorkRequest.Builder(LocalServerWorker.class)
-                .setConstraints(constraints)
-                .addTag(TAG_SYNC_LOCAL)
-                .build();
-        WorkManager.getInstance(context).enqueue(syncRequest);
-        */
-    }
-
-    private static void scheduleCloudSync(Context context) {
-        Constraints constraints = new Constraints.Builder()
-                .setRequiredNetworkType(NetworkType.CONNECTED)
-                .build();
-
-        // يفترض وجود كلاس CloudSyncWorker
-        /*
-        OneTimeWorkRequest syncRequest = new OneTimeWorkRequest.Builder(CloudSyncWorker.class)
-                .setConstraints(constraints)
-                .addTag(TAG_SYNC_CLOUD)
-                .build();
-        WorkManager.getInstance(context).enqueue(syncRequest);
-        */
+    private static void scheduleCloudSync(Context appCtx, long delaySeconds, ExistingWorkPolicy policy) {
+        try {
+            Constraints constraints = new Constraints.Builder()
+                    .setRequiredNetworkType(NetworkType.CONNECTED)
+                    .build();
+            OneTimeWorkRequest.Builder builder = new OneTimeWorkRequest.Builder(CloudSyncWorker.class)
+                    .setConstraints(constraints)
+                    .addTag(TAG_SYNC_CLOUD);
+            if (delaySeconds > 0L) {
+                builder.setInitialDelay(delaySeconds, TimeUnit.SECONDS);
+            }
+            WorkManager.getInstance(appCtx)
+                    .enqueueUniqueWork(UNIQUE_CLOUD_SYNC, policy, builder.build());
+        } catch (Throwable ignored) {
+        }
     }
 }

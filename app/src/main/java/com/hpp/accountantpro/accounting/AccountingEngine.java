@@ -317,6 +317,7 @@ public class AccountingEngine {
         header.localEquivalent = effectivePaidLocal;
         header.userId = resolveValidUserIdSync(header.userId);
         header.updatedAt = now;
+        header.isSynced = false;
         invoiceDao.updateHeader(header);
 
         // 1. خصم المخزون + تسجيل كارت الصنف + احتساب تكلفة البضاعة المباعة (COGS)
@@ -490,6 +491,7 @@ public class AccountingEngine {
         header.localEquivalent = effectivePaidLocal;
         header.userId = resolveValidUserIdSync(header.userId);
         header.updatedAt = now;
+        header.isSynced = false;
         invoiceDao.updateHeader(header);
 
         // 1. زيادة المخزون + تحديث متوسط التكلفة المرجح (WAC) + تسجيل كارت الصنف
@@ -623,6 +625,7 @@ public class AccountingEngine {
         header.remainingAmount = isCashRefund ? 0.0 : grandNet;
         header.userId = resolveValidUserIdSync(header.userId);
         header.updatedAt = now;
+        header.isSynced = false;
         invoiceDao.updateHeader(header);
 
         String defaultStoreId = resolveDefaultStoreIdSync();
@@ -732,6 +735,7 @@ public class AccountingEngine {
         header.remainingAmount = isCashRefund ? 0.0 : grandNet;
         header.userId = resolveValidUserIdSync(header.userId);
         header.updatedAt = now;
+        header.isSynced = false;
         invoiceDao.updateHeader(header);
 
         String defaultStoreId = resolveDefaultStoreIdSync();
@@ -1376,6 +1380,166 @@ public class AccountingEngine {
                 details
         );
         auditLogDao.insert(log);
+        com.hpp.accountantpro.sync.SyncManager.triggerSync(appContext);
+    }
+
+    /**
+     * إعادة احتساب ومطابقة جميع الأرصدة المشتقة من الدفاتر غير القابلة للتعديل (Append-Only Ledger Reconciliation).
+     * يُستدعى بعد السحب السحابي لضمان تطابق 100% بين الأجهزة في:
+     * 1) أرصدة المخزون (stock_balances) من stock_movements
+     * 2) أرصدة شجرة الحسابات هرمياً (accounts) من journal_entry_lines
+     * 3) أرصدة العملاء والموردين (partners) من حساباتهم الفرعية
+     * 4) أرصدة الصناديق (boxes) من السندات والمرتجعات النقدية والتحويلات وتسويات الوردية
+     */
+    public void recalculateDerivedBalancesSync() {
+        db.runInTransaction(() -> {
+            // 1. إعادة بناء أرصدة المخزون من كارت الصنف (stock_movements)
+            if (stockMovementDao.countActiveMovementsSync() > 0) {
+                stockDao.deleteAllSync();
+                List<StockMovementDao.StockAggregateRow> stockRows = stockMovementDao.getStockAggregatesSync();
+                if (stockRows != null) {
+                    for (StockMovementDao.StockAggregateRow row : stockRows) {
+                        if (row.productId == null || row.storeId == null) continue;
+                        StockBalance sb = new StockBalance(row.productId, row.storeId, round4(row.netQty));
+                        sb.lastUpdated = row.lastDate > 0L ? row.lastDate : System.currentTimeMillis();
+                        stockDao.insert(sb);
+                    }
+                }
+            }
+
+            // 2. إعادة بناء أرصدة دليل الحسابات هرمياً من قيود اليومية (journal_entry_lines)
+            if (journalDao.countActiveEntriesSync() > 0) {
+                List<Account> allAccounts = accountDao.getAllAccountsFullSync();
+                java.util.Map<String, Account> accMap = new java.util.HashMap<>();
+                java.util.Map<String, Double> computedBal = new java.util.HashMap<>();
+                if (allAccounts != null) {
+                    for (Account a : allAccounts) {
+                        accMap.put(a.id, a);
+                        computedBal.put(a.id, 0.0);
+                    }
+                }
+
+                List<JournalDao.AccountTotalRow> totals = journalDao.getAccountTotalsSync();
+                if (totals != null) {
+                    for (JournalDao.AccountTotalRow row : totals) {
+                        String curId = row.accountId;
+                        int guard = 0;
+                        while (curId != null && !curId.isEmpty() && guard < 12) {
+                            Account acc = accMap.get(curId);
+                            if (acc == null) break;
+                            double delta = AccountNature.CREDIT.name().equals(acc.nature)
+                                    ? (row.sumCredit - row.sumDebit)
+                                    : (row.sumDebit - row.sumCredit);
+                            Double prev = computedBal.get(acc.id);
+                            computedBal.put(acc.id, (prev != null ? prev : 0.0) + delta);
+                            curId = acc.parentId;
+                            guard++;
+                        }
+                    }
+                }
+
+                accountDao.resetAllBalancesSync();
+                for (java.util.Map.Entry<String, Double> e : computedBal.entrySet()) {
+                    accountDao.setAccountBalanceSync(e.getKey(), round2(e.getValue()));
+                }
+
+                // 3. مطابقة أرصدة الشركاء (العملاء والموردين) من حساباتهم الفرعية
+                List<Partner> allPartners = partnerDao.getAllPartnersSync();
+                if (allPartners != null) {
+                    for (Partner p : allPartners) {
+                        if (p.accountId != null && computedBal.containsKey(p.accountId)) {
+                            partnerDao.setPartnerBalanceSync(p.id, round2(computedBal.get(p.accountId)));
+                        }
+                    }
+                }
+            }
+
+            // 4. إعادة احتساب أرصدة الصناديق (السندات + المرتجعات النقدية + التحويلات + تسويات الوردية)
+            List<Box> allBoxes = boxDao.getAllBoxesSync();
+            if (allBoxes != null && !allBoxes.isEmpty()) {
+                java.util.Map<String, Double> boxBalances = new java.util.HashMap<>();
+                java.util.Map<String, Double> boxRates = new java.util.HashMap<>();
+                java.util.Map<String, String> boxAccountIds = new java.util.HashMap<>();
+
+                for (Box b : allBoxes) {
+                    boxBalances.put(b.id, 0.0);
+                    boxRates.put(b.id, resolveBoxRateSync(b.id));
+                    boxAccountIds.put(b.id, resolveBoxAccountIdSync(b.id));
+                }
+
+                boolean hasBoxActivity = false;
+
+                List<Voucher> vouchers = voucherDao.getAllActiveVouchersSync();
+                if (vouchers != null && !vouchers.isEmpty()) {
+                    hasBoxActivity = true;
+                    for (Voucher v : vouchers) {
+                        if (v.boxId == null || !boxBalances.containsKey(v.boxId)) continue;
+                        double amt = v.currencyAmount > 0.0 ? round2(v.currencyAmount) : round2(v.amount);
+                        double signed = "PAYMENT".equals(v.type) ? -amt : amt;
+                        boxBalances.put(v.boxId, boxBalances.get(v.boxId) + signed);
+                    }
+                }
+
+                List<InvoiceHeader> cashReturns = invoiceDao.getPostedCashReturnsSync();
+                if (cashReturns != null && !cashReturns.isEmpty()) {
+                    hasBoxActivity = true;
+                    for (InvoiceHeader h : cashReturns) {
+                        if (h.boxId == null || !boxBalances.containsKey(h.boxId)) continue;
+                        double rate = boxRates.get(h.boxId) != null ? boxRates.get(h.boxId) : 1.0;
+                        double foreignVal = round2(h.paidAmount / rate);
+                        double signed = InvoiceType.SALES_RETURN.name().equals(h.type) ? -foreignVal : foreignVal;
+                        boxBalances.put(h.boxId, boxBalances.get(h.boxId) + signed);
+                    }
+                }
+
+                List<JournalEntry> transfers = journalDao.getEntriesByReferenceTypeSync("TRANSFER");
+                if (transfers != null && !transfers.isEmpty()) {
+                    hasBoxActivity = true;
+                    for (JournalEntry tr : transfers) {
+                        if (tr.referenceId == null || !tr.referenceId.contains("->")) continue;
+                        String[] parts = tr.referenceId.split("->");
+                        if (parts.length != 2) continue;
+                        String fromId = parts[0].trim();
+                        String toId = parts[1].trim();
+                        double localVal = round2(tr.totalDebit);
+                        if (boxBalances.containsKey(fromId)) {
+                            double rFrom = boxRates.get(fromId) != null ? boxRates.get(fromId) : 1.0;
+                            boxBalances.put(fromId, boxBalances.get(fromId) - round2(localVal / rFrom));
+                        }
+                        if (boxBalances.containsKey(toId)) {
+                            double rTo = boxRates.get(toId) != null ? boxRates.get(toId) : 1.0;
+                            boxBalances.put(toId, boxBalances.get(toId) + round2(localVal / rTo));
+                        }
+                    }
+                }
+
+                List<JournalEntry> shiftCloses = journalDao.getEntriesByReferenceTypeSync("SHIFT_CLOSE");
+                if (shiftCloses != null && !shiftCloses.isEmpty()) {
+                    hasBoxActivity = true;
+                    for (JournalEntry sc : shiftCloses) {
+                        if (sc.referenceId == null || !boxBalances.containsKey(sc.referenceId)) continue;
+                        String bId = sc.referenceId;
+                        String bAccId = boxAccountIds.get(bId);
+                        double rate = boxRates.get(bId) != null ? boxRates.get(bId) : 1.0;
+                        List<JournalEntryLine> lines = journalDao.getLinesByEntryIdSync(sc.id);
+                        if (lines != null) {
+                            for (JournalEntryLine l : lines) {
+                                if (bAccId != null && bAccId.equals(l.accountId)) {
+                                    double localDelta = l.debit - l.credit;
+                                    boxBalances.put(bId, boxBalances.get(bId) + round2(localDelta / rate));
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (hasBoxActivity) {
+                    for (java.util.Map.Entry<String, Double> e : boxBalances.entrySet()) {
+                        boxDao.setBoxBalanceSync(e.getKey(), round2(e.getValue()));
+                    }
+                }
+            }
+        });
     }
 
     private String resolveValidUserIdSync(@Nullable String candidateUserId) {

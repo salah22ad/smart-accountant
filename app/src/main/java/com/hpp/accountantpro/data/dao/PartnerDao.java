@@ -37,6 +37,18 @@ public interface PartnerDao {
     @Query("UPDATE partners SET current_balance = current_balance + :amount WHERE id = :partnerId")
     void increaseBalance(String partnerId, double amount);
 
+    @Query("SELECT * FROM partners WHERE is_deleted = 0 ORDER BY name ASC")
+    List<Partner> getAllPartnersSync();
+
+    @Query("SELECT * FROM partners WHERE is_synced = 0")
+    List<Partner> getUnsyncedPartnersSync();
+
+    @Query("UPDATE partners SET is_synced = 1 WHERE id = :id")
+    void markSyncedSync(String id);
+
+    @Query("UPDATE partners SET current_balance = :balance WHERE id = :partnerId")
+    void setPartnerBalanceSync(String partnerId, double balance);
+
     @Query("SELECT p.id AS id, p.name AS name, p.phone AS phone, p.type AS type, " +
             "p.account_id AS accountId, p.current_balance AS currentBalance, p.credit_limit AS creditLimit, " +
             "MAX(" +

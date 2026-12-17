@@ -323,6 +323,34 @@ public class UnitConversionVerificationTest {
         assertTrue(shopSrc.contains("syncBrandMetadataToCloud("));
     }
 
+    @Test
+    public void phaseS5CloudSync_bidirectionalEngineBeaconAndLedgerReconciliation() throws Exception {
+        File javaRoot = resolveDir("src/main/java/com/hpp/accountantpro", "app/src/main/java/com/hpp/accountantpro");
+
+        assertTrue(new File(javaRoot, "sync/CloudSyncEngine.java").exists());
+        assertTrue(new File(javaRoot, "sync/CloudSyncWorker.java").exists());
+        assertTrue(new File(javaRoot, "sync/CloudBeaconWatcher.java").exists());
+
+        String engSrc = new String(Files.readAllBytes(new File(javaRoot, "accounting/AccountingEngine.java").toPath()));
+        assertTrue(engSrc.contains("public void recalculateDerivedBalancesSync()"));
+        assertTrue(engSrc.contains("SyncManager.triggerSync(appContext)"));
+
+        String cseSrc = new String(Files.readAllBytes(new File(javaRoot, "sync/CloudSyncEngine.java").toPath()));
+        assertTrue(cseSrc.contains("recalculateDerivedBalancesSync()"));
+        assertTrue(cseSrc.contains("sync_beacons"));
+        assertTrue(cseSrc.contains("journal_entries"));
+        assertTrue(cseSrc.contains("stock_movements"));
+        assertTrue(cseSrc.contains("ImageMediaManager.downloadMediaAsync("));
+
+        String smSrc = new String(Files.readAllBytes(new File(javaRoot, "sync/SyncManager.java").toPath()));
+        assertTrue(smSrc.contains("CloudSyncWorker.class"));
+        assertTrue(smSrc.contains("triggerSyncNow("));
+
+        String mainSrc = new String(Files.readAllBytes(new File(javaRoot, "ui/main/MainActivity.java").toPath()));
+        assertTrue(mainSrc.contains("cloudBeaconWatcher.start(this)"));
+        assertTrue(mainSrc.contains("CloudSyncEngine.addSyncListener("));
+    }
+
     private File resolveDir(String directPath, String modulePath) throws Exception {
         File direct = new File(directPath);
         if (direct.exists()) return direct.getCanonicalFile();

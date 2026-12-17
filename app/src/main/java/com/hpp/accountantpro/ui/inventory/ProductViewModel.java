@@ -131,6 +131,7 @@ public class ProductViewModel extends AndroidViewModel {
                 db.runInTransaction(() -> {
                     long now = System.currentTimeMillis();
                     product.updatedAt = now;
+                    product.isSynced = false;
 
                     if (!isEditMode) {
                         productDao.insert(product);
@@ -157,6 +158,7 @@ public class ProductViewModel extends AndroidViewModel {
                     com.hpp.accountantpro.utils.ImageMediaManager.uploadMediaAsync(
                             getApplication(), product.imageMediaId, "PRODUCT", product.imagePath, product.imageHash);
                 }
+                com.hpp.accountantpro.sync.SyncManager.triggerSync(getApplication());
                 statusMessage.postValue(isEditMode ? "UPDATED" : "ADDED");
             } catch (Exception e) {
                 e.printStackTrace();

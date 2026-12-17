@@ -22,4 +22,32 @@ public interface StockMovementDao {
 
     @Query("SELECT * FROM stock_movements WHERE reference_id = :referenceId AND is_deleted = 0")
     List<StockMovement> getMovementsByReferenceSync(String referenceId);
+
+    @Query("SELECT * FROM stock_movements WHERE id = :id LIMIT 1")
+    StockMovement getMovementByIdSync(String id);
+
+    @Query("SELECT * FROM stock_movements WHERE is_synced = 0 ORDER BY movement_date ASC")
+    List<StockMovement> getUnsyncedMovementsSync();
+
+    @Query("UPDATE stock_movements SET is_synced = 1 WHERE id = :id")
+    void markSyncedSync(String id);
+
+    @Query("SELECT COUNT(*) FROM stock_movements WHERE is_deleted = 0")
+    int countActiveMovementsSync();
+
+    @Query("SELECT COUNT(*) FROM stock_movements WHERE store_id = :storeId")
+    int countMovementsByStoreSync(String storeId);
+
+    @Query("SELECT product_id AS productId, store_id AS storeId, " +
+            "COALESCE(SUM(quantity_in - quantity_out), 0.0) AS netQty, " +
+            "COALESCE(MAX(movement_date), 0) AS lastDate " +
+            "FROM stock_movements WHERE is_deleted = 0 GROUP BY product_id, store_id")
+    List<StockAggregateRow> getStockAggregatesSync();
+
+    class StockAggregateRow {
+        public String productId;
+        public String storeId;
+        public double netQty;
+        public long lastDate;
+    }
 }

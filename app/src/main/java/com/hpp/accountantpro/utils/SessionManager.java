@@ -81,6 +81,11 @@ public class SessionManager {
     }
     
     public boolean isCloudSyncEnabled() {
-        return isProVersion() && appPrefs.getBoolean(PrefsManager.KEY_ENABLE_CLOUD_SYNC, false);
+        String authType = appPrefs.getString(PrefsManager.KEY_AUTH_TYPE, "GUEST");
+        String companyId = appPrefs.getString(PrefsManager.KEY_ACTIVE_COMPANY_ID, "");
+        if ("GUEST".equals(authType) || companyId.trim().isEmpty()) {
+            return false;
+        }
+        return appPrefs.getBoolean(PrefsManager.KEY_ENABLE_CLOUD_SYNC, true);
     }
 }

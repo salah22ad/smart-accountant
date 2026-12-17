@@ -26,7 +26,21 @@ public interface VoucherDao {
 
     @Query("SELECT * FROM vouchers WHERE partner_id = :partnerId ORDER BY date DESC")
     LiveData<List<Voucher>> getVouchersByPartner(String partnerId);
-       @Query("SELECT * FROM vouchers ORDER BY created_at DESC")
+    @Query("SELECT * FROM vouchers ORDER BY created_at DESC")
     List<Voucher> getAllVouchers();
 
+    @Query("SELECT * FROM vouchers WHERE id = :id LIMIT 1")
+    Voucher getVoucherByIdSync(String id);
+
+    @Query("SELECT * FROM vouchers WHERE is_synced = 0")
+    List<Voucher> getUnsyncedVouchersSync();
+
+    @Query("UPDATE vouchers SET is_synced = 1 WHERE id = :id")
+    void markSyncedSync(String id);
+
+    @Query("SELECT * FROM vouchers WHERE is_deleted = 0")
+    List<Voucher> getAllActiveVouchersSync();
+
+    @Query("SELECT COUNT(*) FROM vouchers WHERE box_id = :boxId")
+    int countVouchersByBoxSync(String boxId);
 }

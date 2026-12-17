@@ -483,6 +483,7 @@ public class AppRepository {
                 User u = SessionManager.getInstance(app).getCurrentUser();
                 accountingEngine.postAccountOpeningBalanceSync(account, openingBal, u != null ? u.id : null);
             }
+            com.hpp.accountantpro.sync.SyncManager.triggerSync(app);
             Account parent = accountDao.getAccountByIdSync(account.parentId);
             if (parent != null) {
                 if (AccountConstants.CODE_CUSTOMERS.equals(parent.code)) {

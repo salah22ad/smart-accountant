@@ -699,6 +699,8 @@ public class LoginActivity extends BasicActivity {
         prefs.saveBoolean(PrefsManager.KEY_TOUR_DONE, true);
         prefs.saveBoolean(PrefsManager.KEY_PENDING_NEW_USER, false);
 
+        prefs.saveLong(PrefsManager.KEY_SYNC_CURSOR_MS, 0L);
+        com.hpp.accountantpro.sync.SyncManager.triggerSyncNow(this);
         SessionManager.getInstance(this).loginUser(employee);
         setLoading(false, null);
         goToMain();
@@ -785,6 +787,10 @@ public class LoginActivity extends BasicActivity {
             prefs.saveString(PrefsManager.KEY_AUTH_TYPE, authType);
             if (isRegistered) {
                 prefs.saveString(PrefsManager.KEY_AUTH_EMAIL, emailOrUsername);
+            }
+            if (isRegistered) {
+                prefs.saveLong(PrefsManager.KEY_SYNC_CURSOR_MS, 0L);
+                com.hpp.accountantpro.sync.SyncManager.triggerSyncNow(this);
             }
             SessionManager.getInstance(this).loginUser(resolvedOwner[0]);
 

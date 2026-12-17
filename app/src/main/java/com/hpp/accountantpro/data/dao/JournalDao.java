@@ -69,4 +69,37 @@ public interface JournalDao {
            "GROUP BY a.id " +
            "ORDER BY a.code ASC")
     List<TrialBalanceRow> getTrialBalanceSync(long fromDate, long toDate);
+
+    @Query("SELECT * FROM journal_entries WHERE entry_number = :entryNumber LIMIT 1")
+    JournalEntry getEntryByNumberSync(String entryNumber);
+
+    @Query("SELECT * FROM journal_entries WHERE is_synced = 0 ORDER BY entry_date ASC")
+    List<JournalEntry> getUnsyncedEntriesSync();
+
+    @Query("UPDATE journal_entries SET is_synced = 1 WHERE id = :id")
+    void markEntrySyncedSync(String id);
+
+    @Query("DELETE FROM journal_entry_lines WHERE journal_entry_id = :entryId")
+    void deleteLinesByEntryIdSync(String entryId);
+
+    @Query("SELECT * FROM journal_entries WHERE reference_type = :refType AND is_deleted = 0")
+    List<JournalEntry> getEntriesByReferenceTypeSync(String refType);
+
+    @Query("SELECT COUNT(*) FROM journal_entries WHERE is_deleted = 0")
+    int countActiveEntriesSync();
+
+    @Query("SELECT l.account_id AS accountId, " +
+           "COALESCE(SUM(l.debit), 0.0) AS sumDebit, " +
+           "COALESCE(SUM(l.credit), 0.0) AS sumCredit " +
+           "FROM journal_entry_lines l " +
+           "INNER JOIN journal_entries e ON l.journal_entry_id = e.id " +
+           "WHERE l.is_deleted = 0 AND e.is_deleted = 0 " +
+           "GROUP BY l.account_id")
+    List<AccountTotalRow> getAccountTotalsSync();
+
+    class AccountTotalRow {
+        public String accountId;
+        public double sumDebit;
+        public double sumCredit;
+    }
 }

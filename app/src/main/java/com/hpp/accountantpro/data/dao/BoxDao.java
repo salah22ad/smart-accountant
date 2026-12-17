@@ -41,4 +41,16 @@ public interface BoxDao {
 
     @Query("SELECT account_id FROM boxes WHERE id = :boxId LIMIT 1")
     String getAccountIdByBoxId(String boxId);
+
+    @Query("SELECT * FROM boxes WHERE is_synced = 0")
+    List<Box> getUnsyncedBoxesSync();
+
+    @Query("UPDATE boxes SET is_synced = 1 WHERE id = :id")
+    void markSyncedSync(String id);
+
+    @Query("UPDATE boxes SET balance = :balance WHERE id = :boxId")
+    void setBoxBalanceSync(String boxId, double balance);
+
+    @Query("DELETE FROM boxes WHERE id = :id")
+    void deleteBoxByIdSync(String id);
 }

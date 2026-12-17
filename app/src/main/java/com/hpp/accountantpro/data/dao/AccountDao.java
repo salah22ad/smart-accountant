@@ -39,4 +39,15 @@ public interface AccountDao {
     @Query("SELECT * FROM accounts WHERE is_deleted = 0 ORDER BY code ASC")
     List<Account> getAllAccountsFullSync();
 
+    @Query("SELECT * FROM accounts WHERE is_synced = 0 ORDER BY level ASC, code ASC")
+    List<Account> getUnsyncedAccountsSync();
+
+    @Query("UPDATE accounts SET is_synced = 1 WHERE id = :id")
+    void markSyncedSync(String id);
+
+    @Query("UPDATE accounts SET current_balance = 0.0")
+    void resetAllBalancesSync();
+
+    @Query("UPDATE accounts SET current_balance = :balance WHERE id = :accountId")
+    void setAccountBalanceSync(String accountId, double balance);
 }
