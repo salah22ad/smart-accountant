@@ -538,6 +538,20 @@
 
 ---
 
+#### 43. الخطوة `G1-10 + G1-12..16` — إصلاح الـ DAOs والمستودع وتوحيد التقارير
+- **الكوميت:** `2a0e995`
+- **التاريخ:** `2026-12-17`
+- **ما تم إنجازه:**
+  - **`G1-10`** `DashboardDao.getCurrentCashBalance()` يربط الصناديق بالعملات ويحسب `SUM(b.balance * CASE WHEN c.exchange_rate > 0.0 THEN c.exchange_rate ELSE 1.0 END)` مع `b.is_deleted = 0` — إجمالي سيولة صحيح متعدد العملات ومحمي من القيم الصفرية أو السالبة. وتوحيد `getLowStockCount()` مع `ReportsDao` (تجميع `GROUP BY p.id` + استبعاد `SERVICE`).
+  - **`G1-12`** `InvoiceDao.updateInvoiceTotal` يطابق المحرك (`ROUND(MAX(0.0, sub - MIN(sub, MAX(0.0, discount))) + MAX(0.0, tax), 2)`).
+  - **`G1-13`** `ReportsDao`: المبيعات والمشتريات (حسب العميل/المورد والصنف والملخص اليومي) تخصم المرتجعات بإشارة سالبة وتعدّ الفواتير الأصلية فقط مع `is_deleted = 0` و`COALESCE` لمنع `NULL`؛ تقييم المخزون والنواقص تستبعد `SERVICE` والمحذوف وتجمّع عبر `GROUP BY p.id`؛ كشف الحساب يستخدم `NOT EXISTS` بدلاً من `NOT IN` في `getPartnerVouchers` (حماية كاملة من `reference_id = NULL`) مع `je.is_deleted = 0`.
+  - **`G1-14`** `AppRepository.checkStockQuantity` يقلّم `storeId` ويرجع رصيد المخزن المحدد الفعلي حتى لو كان `0.0` بالضبط (عبر `getStockBalanceSync`) ولا يرجع لرصيد كل المخازن إلا عند غياب مخزن صالح.
+  - **`G1-15`** إزالة `LIMIT 1` من `StoreDao.getAllStoresSync()` مع فلتر الحذف المنطقي (المخزن الافتراضي صراحةً عبر `getDefaultStoreSync()` المضافة في الدفعة 3).
+  - **`G1-16`** فلاتر `is_deleted = 0` لقوائم العرض: `BoxDao` (`getAllBoxes`/`getBoxesByCurrency`/`getCurrentBalance`)، `CurrencyDao` (`getAllCurrencies`/`getBaseCurrencySync` + `getAllActiveCurrenciesSync` جديدة)، `ProductDao` (القوائم والبحث مع أقواس حول `OR` وفحص الباركود)، `InvoiceDao` (المسودات والفلترة والمرحّلة)، `VoucherDao` (قوائم العرض) مع حفظ استعلامات المزامنة وTombstones بلا فلتر.
+  - **إضافات وتحصينات:** `processInvoicePayment` يقرّب `paidAmount` و`remainingAmount` ويطبّع `-0.0` ويضبط `isSynced = false` و`updatedAt`؛ `processPurchasePosting` يقيّد الخصم غير السالب ويجمع الضريبة غير السالبة مع التقريب؛ `getDefaultBoxIdSync` يعتمد الصناديق النشطة فقط.
+
+---
+
 ## 6. نقطة الانطلاق التالية (Next Up — Phase G.2 / G.3)
 
 بعد اكتمال دفعات `G.1` الست والتحقق الميداني (بناء Debug + مصفوفة المطابقة المحاسبية)، ننطلق إلى:
