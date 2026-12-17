@@ -666,6 +666,7 @@ public class SalesViewModel extends AndroidViewModel {
 
     public LiveData<List<ProductWithStock>> searchProducts(String query) { return repository.searchProductsWithStock(query); }
     public LiveData<List<Partner>> getAllPartners() { return repository.getAllPartners(); }
+    public LiveData<List<Partner>> getAllCustomers() { return repository.getAllCustomers(); }
     public LiveData<List<Partner>> getAllSuppliers() { return repository.getAllSuppliers(); }
     public LiveData<Partner> getPartnerById(String id) { return repository.getPartnerById(id); }
     public LiveData<List<Box>> getBoxes() { return repository.getAllBoxes(); }

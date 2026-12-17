@@ -51,6 +51,13 @@ public class AccountsActivity extends BasicActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        com.hpp.accountantpro.data.entities.User curUser =
+                com.hpp.accountantpro.utils.SessionManager.getInstance(this).getCurrentUser();
+        if (!com.hpp.accountantpro.utils.RoleManager.canAccessChartOfAccounts(curUser)) {
+            Toast.makeText(this, R.string.err_no_chart_of_accounts_permission, Toast.LENGTH_LONG).show();
+            finish();
+            return;
+        }
         binding = ActivityAccountsBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
@@ -80,8 +87,88 @@ public class AccountsActivity extends BasicActivity {
                 startActivity(intent);
             }
         });
+        adapter.setOnAccountLongClickListener(this::showAccountManageDialog);
         binding.rvAccounts.setLayoutManager(new LinearLayoutManager(this));
         binding.rvAccounts.setAdapter(adapter);
+    }
+
+    private void showAccountManageDialog(Account account) {
+        if (account == null) return;
+        if (com.hpp.accountantpro.utils.SapAccountGuard.isSystemAccount(account)) {
+            Toast.makeText(this, R.string.err_system_account_protected, Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        List<String> labels = new ArrayList<>();
+        List<Integer> actions = new ArrayList<>();
+        if (account.isLeaf) {
+            labels.add(getString(R.string.action_open_statement));
+            actions.add(0);
+        }
+        labels.add(getString(R.string.action_edit_account_name));
+        actions.add(1);
+        labels.add(getString(R.string.action_delete_account));
+        actions.add(2);
+
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle(account.code + " - " + account.name)
+                .setItems(labels.toArray(new String[0]), (d, which) -> {
+                    int act = actions.get(which);
+                    if (act == 0) {
+                        Intent intent = new Intent(this, AccountStatementActivity.class);
+                        intent.putExtra(AccountStatementActivity.EXTRA_ACCOUNT_ID, account.id);
+                        intent.putExtra(AccountStatementActivity.EXTRA_TITLE, account.code + " - " + account.name);
+                        startActivity(intent);
+                    } else if (act == 1) {
+                        showRenameAccountDialog(account);
+                    } else if (act == 2) {
+                        confirmDeleteAccount(account);
+                    }
+                })
+                .show();
+    }
+
+    private void showRenameAccountDialog(Account account) {
+        TextInputEditText etNewName = new TextInputEditText(this);
+        etNewName.setText(account.name);
+        etNewName.setHint(R.string.hint_new_account_name);
+        etNewName.setSelection(etNewName.getText() != null ? etNewName.getText().length() : 0);
+        int pad = Math.round(20 * getResources().getDisplayMetrics().density);
+        android.widget.FrameLayout container = new android.widget.FrameLayout(this);
+        container.setPadding(pad, pad / 2, pad, 0);
+        container.addView(etNewName);
+
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.action_edit_account_name)
+                .setView(container)
+                .setPositiveButton(R.string.save, (d, w) -> {
+                    String newName = etNewName.getText() != null ? etNewName.getText().toString().trim() : "";
+                    if (newName.isEmpty()) {
+                        Toast.makeText(this, R.string.err_required, Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    viewModel.renameCustomAccount(
+                            account.id,
+                            newName,
+                            () -> runOnUiThread(() -> Toast.makeText(this, R.string.msg_account_renamed, Toast.LENGTH_SHORT).show()),
+                            err -> runOnUiThread(() -> Toast.makeText(this, err, Toast.LENGTH_LONG).show())
+                    );
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    private void confirmDeleteAccount(Account account) {
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.confirm_delete_account_title)
+                .setMessage(getString(R.string.confirm_delete_account_msg, account.code + " - " + account.name))
+                .setPositiveButton(R.string.action_delete_account, (d, w) -> viewModel.deleteCustomAccount(
+                        account.id,
+                        () -> runOnUiThread(() -> Toast.makeText(this, R.string.msg_account_deleted, Toast.LENGTH_SHORT).show()),
+                        err -> runOnUiThread(() -> Toast.makeText(this, err, Toast.LENGTH_LONG).show())
+                ))
+                .setNegativeButton(R.string.cancel, null)
+                .show();
     }
 
     private void setupSearch() {
@@ -122,7 +209,8 @@ public class AccountsActivity extends BasicActivity {
         for (AccountNature n : AccountNature.values()) natureLabels.add(n.getDisplayName(this));
         actNature.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line, natureLabels));
 
-        actParent.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line, allAccountsList));
+        List<Account> eligibleParents = com.hpp.accountantpro.utils.SapAccountGuard.filterEligibleParentAccounts(allAccountsList);
+        actParent.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line, eligibleParents));
 
         actParent.setOnItemClickListener((parent, v, position, id) -> {
             Account selected = (Account) parent.getItemAtPosition(position);
@@ -152,8 +240,8 @@ public class AccountsActivity extends BasicActivity {
                 actParent.setError(getString(R.string.err_required));
                 return;
             }
-            if (isRestrictedParent(selectedParent[0].code)) {
-                Toast.makeText(this, getString(R.string.err_operation_not_allowed_parent), Toast.LENGTH_SHORT).show();
+            if (!com.hpp.accountantpro.utils.SapAccountGuard.isValidParentForManualAccount(selectedParent[0])) {
+                Toast.makeText(this, getString(R.string.err_parent_must_be_group), Toast.LENGTH_LONG).show();
                 return;
             }
 
@@ -191,10 +279,7 @@ public class AccountsActivity extends BasicActivity {
     }
 
     private boolean isRestrictedParent(String code) {
-        return AccountConstants.CODE_CUSTOMERS.equals(code)
-                || AccountConstants.CODE_SUPPLIERS.equals(code)
-                || AccountConstants.CODE_CASH_BOXES.equals(code)
-                || AccountConstants.CODE_BANKS.equals(code);
+        return AccountConstants.isRestrictedControlCode(code);
     }
 
     private void exportAccountsCsv() {

@@ -25,6 +25,7 @@ public class VoucherActivity extends BasicActivity {
     private String selectedAccountId = null;
     private boolean isPartnerMode = true;
 
+    private List<Box> boxesCache = new ArrayList<>();
     private List<Partner> partnersCache = new ArrayList<>();
     private List<Account> accountsCache = new ArrayList<>();
 
@@ -58,14 +59,19 @@ public class VoucherActivity extends BasicActivity {
         });
 
         viewModel.getAllBoxes().observe(this, boxes -> {
+            boxesCache = boxes != null ? boxes : new ArrayList<>();
             List<String> names = new ArrayList<>();
-            for (Box b : boxes) names.add(b.name);
+            for (Box b : boxesCache) names.add(b.name);
             binding.actBox.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line, names));
-            if (!boxes.isEmpty() && selectedBoxId == null) {
-                selectedBoxId = boxes.get(0).id;
-                binding.actBox.setText(boxes.get(0).name, false);
+            if (!boxesCache.isEmpty() && selectedBoxId == null) {
+                selectedBoxId = boxesCache.get(0).id;
+                binding.actBox.setText(boxesCache.get(0).name, false);
+                if (!isPartnerMode) bindAccountsDropdown();
             }
-            binding.actBox.setOnItemClickListener((parent, view, position, id) -> selectedBoxId = boxes.get(position).id);
+            binding.actBox.setOnItemClickListener((parent, view, position, id) -> {
+                selectedBoxId = boxesCache.get(position).id;
+                if (!isPartnerMode) bindAccountsDropdown();
+            });
         });
 
         viewModel.getAllPartners().observe(this, partners -> {
@@ -114,8 +120,18 @@ public class VoucherActivity extends BasicActivity {
         });
     }
 
+    private String getSelectedBoxAccountId() {
+        if (selectedBoxId == null) return null;
+        for (Box b : boxesCache) {
+            if (selectedBoxId.equals(b.id)) return b.accountId;
+        }
+        return null;
+    }
+
     private void bindAccountsDropdown() {
-        ArrayAdapter<Account> adapter = new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line, accountsCache);
+        List<Account> filteredAccounts = com.hpp.accountantpro.utils.SapAccountGuard
+                .filterVoucherGeneralAccounts(accountsCache, getSelectedBoxAccountId());
+        ArrayAdapter<Account> adapter = new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line, filteredAccounts);
         binding.actBeneficiary.setAdapter(adapter);
         binding.actBeneficiary.setOnItemClickListener((parent, view, position, id) -> {
             Account a = adapter.getItem(position);

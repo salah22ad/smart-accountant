@@ -248,6 +248,7 @@ public class QuickVoucherBottomSheet extends ExpressiveBottomSheetDialogFragment
                     Box b = boxesCache.get(pos);
                     selectedBoxId = b.id;
                     updateBoxBalanceHint(b);
+                    if (!isPartnerMode) bindAccountsDropdown();
                 }
             });
         });
@@ -328,8 +329,18 @@ public class QuickVoucherBottomSheet extends ExpressiveBottomSheetDialogFragment
         }
     }
 
+    private String getSelectedBoxAccountId() {
+        if (selectedBoxId == null) return null;
+        for (Box b : boxesCache) {
+            if (selectedBoxId.equals(b.id)) return b.accountId;
+        }
+        return null;
+    }
+
     private void bindAccountsDropdown() {
-        ArrayAdapter<Account> adapter = new ArrayAdapter<>(requireContext(), android.R.layout.simple_dropdown_item_1line, accountsCache);
+        List<Account> filteredAccounts = com.hpp.accountantpro.utils.SapAccountGuard
+                .filterVoucherGeneralAccounts(accountsCache, getSelectedBoxAccountId());
+        ArrayAdapter<Account> adapter = new ArrayAdapter<>(requireContext(), android.R.layout.simple_dropdown_item_1line, filteredAccounts);
         actBeneficiary.setAdapter(adapter);
         actBeneficiary.setOnItemClickListener((parent, view, position, id) -> {
             Account a = adapter.getItem(position);
@@ -438,7 +449,9 @@ public class QuickVoucherBottomSheet extends ExpressiveBottomSheetDialogFragment
                 }
             }
         } else {
-            for (Account a : accountsCache) {
+            List<Account> eligible = com.hpp.accountantpro.utils.SapAccountGuard
+                    .filterVoucherGeneralAccounts(accountsCache, getSelectedBoxAccountId());
+            for (Account a : eligible) {
                 if (typed.equalsIgnoreCase(a.name) || typed.equalsIgnoreCase(a.toString())) {
                     selectedAccountId = a.id;
                     return;

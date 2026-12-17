@@ -65,6 +65,11 @@ public class Account extends BaseEntity {
     @SerializedName("is_active")
     public boolean isActive;
 
+    @ColumnInfo(name = "is_system")
+    @PropertyName("is_system")
+    @SerializedName("is_system")
+    public boolean isSystem = false;
+
     public Account() { super(); }
 
     @Ignore
@@ -79,6 +84,7 @@ public class Account extends BaseEntity {
         this.parentId = parentId;
         this.currentBalance = 0.0;
         this.isActive = true;
+        this.isSystem = com.hpp.accountantpro.utils.AccountConstants.isSystemCode(code);
     }
     @Override
     public String toString() {

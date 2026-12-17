@@ -37,8 +37,9 @@ import java.util.concurrent.Executors;
         JournalEntryLine.class,
         StockMovement.class,
         DocumentSequence.class,
-        ProductUnit.class
-}, version = 5, exportSchema = true)
+        ProductUnit.class,
+        Employee.class
+}, version = 6, exportSchema = true)
 public abstract class AppDatabase extends RoomDatabase {
 
     public abstract UserDao userDao();
@@ -59,6 +60,7 @@ public abstract class AppDatabase extends RoomDatabase {
     public abstract StockMovementDao stockMovementDao();
     public abstract SequenceDao sequenceDao();
     public abstract ProductUnitDao productUnitDao();
+    public abstract EmployeeDao employeeDao();
 
     private static volatile AppDatabase INSTANCE;
     private static final int NUMBER_OF_THREADS = 4;
@@ -235,13 +237,56 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
 
+    /**
+     * ترقية موحّدة من الإصدار 5 إلى الإصدار 6 (حزمة الهيكلة النهائية F.1-F.4):
+     * - إضافة is_system لحماية الحسابات الأساسية في دليل الحسابات.
+     * - إضافة subunit_name لجدول العملات (الفكة: فلس/سنت/هللة).
+     * - إضافة job_description و employee_id لجدول المستخدمين وإنشاء جدول employees المربوط بالأستاذ العام.
+     */
+    public static final Migration MIGRATION_5_6 = new Migration(5, 6) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("ALTER TABLE `accounts` ADD COLUMN `is_system` INTEGER NOT NULL DEFAULT 0");
+            db.execSQL("UPDATE `accounts` SET `is_system` = 1 WHERE `code` IN (" +
+                    "'1','11','1101','1102','1103','1104','12','1201'," +
+                    "'2','21','2101','2102','2103'," +
+                    "'3','3101'," +
+                    "'4','4101','4102','4103','4104','4201'," +
+                    "'5','5101','5102','52','5201','5202','5203','5206')");
+            db.execSQL("ALTER TABLE `currencies` ADD COLUMN `subunit_name` TEXT");
+            db.execSQL("ALTER TABLE `users` ADD COLUMN `job_description` TEXT");
+            db.execSQL("ALTER TABLE `users` ADD COLUMN `employee_id` TEXT");
+            db.execSQL("CREATE TABLE IF NOT EXISTS `employees` (" +
+                    "`full_name` TEXT, " +
+                    "`phone` TEXT, " +
+                    "`email` TEXT, " +
+                    "`job_title` TEXT, " +
+                    "`job_description` TEXT, " +
+                    "`base_salary` REAL NOT NULL, " +
+                    "`hire_date` INTEGER NOT NULL, " +
+                    "`account_id` TEXT, " +
+                    "`current_balance` REAL NOT NULL, " +
+                    "`is_active` INTEGER NOT NULL, " +
+                    "`notes` TEXT, " +
+                    "`id` TEXT NOT NULL, " +
+                    "`created_at` INTEGER, " +
+                    "`updated_at` INTEGER, " +
+                    "`is_synced` INTEGER NOT NULL, " +
+                    "`is_deleted` INTEGER NOT NULL, " +
+                    "PRIMARY KEY(`id`), " +
+                    "FOREIGN KEY(`account_id`) REFERENCES `accounts`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_employees_phone` ON `employees` (`phone`)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_employees_account_id` ON `employees` (`account_id`)");
+        }
+    };
+
     public static AppDatabase getDatabase(final Context context) {
         if (INSTANCE == null) {
             synchronized (AppDatabase.class) {
                 if (INSTANCE == null) {
                     INSTANCE = Room.databaseBuilder(context.getApplicationContext(),
                                     AppDatabase.class, "accountant_pro_db")
-                            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                             .addCallback(createCallback(context.getApplicationContext()))
                             .build();
                 }
@@ -302,6 +347,7 @@ public abstract class AppDatabase extends RoomDatabase {
 
             accountDao.insert(new Account(appContext.getString(R.string.seed_acc_suppliers), AccountConstants.CODE_SUPPLIERS, AccountType.LIABILITY.name(), AccountNature.CREDIT.name(), 3, false, currentLiab.id));
             accountDao.insert(new Account(appContext.getString(R.string.seed_acc_vat_output), AccountConstants.CODE_VAT_OUTPUT, AccountType.LIABILITY.name(), AccountNature.CREDIT.name(), 3, true, currentLiab.id));
+            accountDao.insert(new Account(appContext.getString(R.string.seed_acc_employees), AccountConstants.CODE_EMPLOYEES, AccountType.LIABILITY.name(), AccountNature.CREDIT.name(), 3, false, currentLiab.id));
 
             // 3. حقوق الملكية
             Account equity = new Account(appContext.getString(R.string.seed_acc_equity), AccountConstants.CODE_EQUITY, AccountType.EQUITY.name(), AccountNature.CREDIT.name(), 1, false, null);
@@ -374,8 +420,13 @@ public abstract class AppDatabase extends RoomDatabase {
         if (accountDao.getCount() == 0) return;
 
         Account currentLiab = accountDao.getAccountByCodeSync("21");
-        if (currentLiab != null && accountDao.getAccountByCodeSync(AccountConstants.CODE_VAT_OUTPUT) == null) {
-            accountDao.insert(new Account(appContext.getString(R.string.seed_acc_vat_output), AccountConstants.CODE_VAT_OUTPUT, AccountType.LIABILITY.name(), AccountNature.CREDIT.name(), 3, true, currentLiab.id));
+        if (currentLiab != null) {
+            if (accountDao.getAccountByCodeSync(AccountConstants.CODE_VAT_OUTPUT) == null) {
+                accountDao.insert(new Account(appContext.getString(R.string.seed_acc_vat_output), AccountConstants.CODE_VAT_OUTPUT, AccountType.LIABILITY.name(), AccountNature.CREDIT.name(), 3, true, currentLiab.id));
+            }
+            if (accountDao.getAccountByCodeSync(AccountConstants.CODE_EMPLOYEES) == null) {
+                accountDao.insert(new Account(appContext.getString(R.string.seed_acc_employees), AccountConstants.CODE_EMPLOYEES, AccountType.LIABILITY.name(), AccountNature.CREDIT.name(), 3, false, currentLiab.id));
+            }
         }
 
         Account revenue = accountDao.getAccountByCodeSync(AccountConstants.CODE_REVENUE);
@@ -392,6 +443,9 @@ public abstract class AppDatabase extends RoomDatabase {
         if (expenses != null && accountDao.getAccountByCodeSync(AccountConstants.CODE_INVENTORY_ADJUSTMENTS) == null) {
             accountDao.insert(new Account(appContext.getString(R.string.seed_acc_inventory_adjustments), AccountConstants.CODE_INVENTORY_ADJUSTMENTS, AccountType.EXPENSE.name(), AccountNature.DEBIT.name(), 3, true, expenses.id));
         }
+
+        // تأكيد حماية كل الحسابات الأساسية المزروعة مع النظام
+        accountDao.markSystemAccountsByCodesSync(AccountConstants.getSystemAccountCodes());
     }
 
     /**

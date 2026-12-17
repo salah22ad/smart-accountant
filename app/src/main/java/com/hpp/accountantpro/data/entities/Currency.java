@@ -34,6 +34,11 @@ public class Currency extends BaseEntity {
     @SerializedName("is_base_currency")
     public boolean isBaseCurrency;
 
+    @ColumnInfo(name = "subunit_name")
+    @PropertyName("subunit_name")
+    @SerializedName("subunit_name")
+    public String subunitName;
+
     public Currency() {
         super();
     }

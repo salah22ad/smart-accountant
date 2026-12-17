@@ -74,6 +74,16 @@ public class User extends BaseEntity {
     @SerializedName("max_devices")
     public int maxDevices = 1;
 
+    @ColumnInfo(name = "job_description")
+    @PropertyName("job_description")
+    @SerializedName("job_description")
+    public String jobDescription;
+
+    @ColumnInfo(name = "employee_id")
+    @PropertyName("employee_id")
+    @SerializedName("employee_id")
+    public String employeeId;
+
     // ==========================================
     // 1. صلاحيات المبيعات (POS)
     // ==========================================

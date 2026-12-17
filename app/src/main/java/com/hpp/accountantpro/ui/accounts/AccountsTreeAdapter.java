@@ -30,9 +30,14 @@ public class AccountsTreeAdapter extends RecyclerView.Adapter<AccountsTreeAdapte
     private boolean showBalances = true;
     private final Context context;
     private OnAccountClickListener clickListener;
+    private OnAccountLongClickListener longClickListener;
 
     public interface OnAccountClickListener {
         void onAccountClick(Account account);
+    }
+
+    public interface OnAccountLongClickListener {
+        void onAccountLongClick(Account account);
     }
 
     public AccountsTreeAdapter(Context context) {
@@ -41,6 +46,10 @@ public class AccountsTreeAdapter extends RecyclerView.Adapter<AccountsTreeAdapte
 
     public void setOnAccountClickListener(OnAccountClickListener listener) {
         this.clickListener = listener;
+    }
+
+    public void setOnAccountLongClickListener(OnAccountLongClickListener listener) {
+        this.longClickListener = listener;
     }
 
     public void setShowBalances(boolean show) {
@@ -163,6 +172,14 @@ public class AccountsTreeAdapter extends RecyclerView.Adapter<AccountsTreeAdapte
             if (clickListener != null) {
                 clickListener.onAccountClick(account);
             }
+        });
+
+        holder.layoutRow.setOnLongClickListener(v -> {
+            if (longClickListener != null) {
+                longClickListener.onAccountLongClick(account);
+                return true;
+            }
+            return false;
         });
     }
 

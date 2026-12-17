@@ -1328,4 +1328,22 @@
     <!-- المرحلة S.4: المحرك العام للصور والرفع السحابي -->
     <string name="msg_image_saved_compressed">تم حفظ الصورة وضغطها بنجاح</string>
     <string name="err_image_process_failed">تعذرت معالجة الصورة المختارة</string>
+
+    <!-- المرحلة F.1: حوكمة SAP لدليل الحسابات والسندات والشركاء -->
+    <string name="seed_acc_employees">ذمم ومستحقات الموظفين</string>
+    <string name="partner_option_both">عميل ومورد معاً</string>
+    <string name="err_no_chart_of_accounts_permission">دليل الحسابات مخصص لمدير النظام والمحاسب فقط</string>
+    <string name="err_system_account_protected">حساب أساسي محمي للنظام — لا يمكن تعديله أو حذفه</string>
+    <string name="err_parent_must_be_group">يجب اختيار حساب أب تجميعي فقط؛ لا يمكن التفريع من حساب فرعي أو حساب رقابة</string>
+    <string name="account_actions_title">إدارة الحساب</string>
+    <string name="action_open_statement">عرض كشف الحساب</string>
+    <string name="action_edit_account_name">تعديل اسم الحساب</string>
+    <string name="action_delete_account">حذف الحساب</string>
+    <string name="confirm_delete_account_title">تأكيد حذف الحساب</string>
+    <string name="confirm_delete_account_msg">هل أنت متأكد من حذف الحساب (%s) نهائياً؟</string>
+    <string name="err_account_has_transactions">لا يمكن حذف هذا الحساب لوجود قيود أو حسابات فرعية أو سجلات مرتبطة به</string>
+    <string name="msg_account_renamed">تم تعديل اسم الحساب بنجاح</string>
+    <string name="msg_account_deleted">تم حذف الحساب بنجاح</string>
+    <string name="hint_new_account_name">الاسم الجديد للحساب</string>
+    <string name="badge_system_account">أساسي</string>
 </resources>

@@ -100,7 +100,7 @@ public class UnitConversionVerificationTest {
         File resRoot = resolveDir("src/main/res", "app/src/main/res");
 
         String dbSrc = new String(Files.readAllBytes(new File(javaRoot, "data/AppDatabase.java").toPath()));
-        assertTrue(dbSrc.contains("version = 5") || dbSrc.contains("version = 4"));
+        assertTrue(dbSrc.contains("version = 6") || dbSrc.contains("version = 5") || dbSrc.contains("version = 4"));
         assertTrue(dbSrc.contains("ProductUnit.class"));
         assertTrue(dbSrc.contains("MIGRATION_3_4"));
         assertTrue(dbSrc.contains("productUnitDao()"));
@@ -201,7 +201,7 @@ public class UnitConversionVerificationTest {
         File repoRoot = javaRoot.getParentFile().getParentFile().getParentFile().getParentFile().getParentFile().getParentFile().getParentFile();
 
         String dbSrc = new String(Files.readAllBytes(new File(javaRoot, "data/AppDatabase.java").toPath()));
-        assertTrue(dbSrc.contains("version = 5"));
+        assertTrue(dbSrc.contains("version = 6") || dbSrc.contains("version = 5"));
         assertTrue(dbSrc.contains("MIGRATION_4_5"));
         assertTrue(dbSrc.contains("deduplicateSuperAdminsIfNeeded"));
         assertFalse(dbSrc.contains("admin.username = \"admin\""));
@@ -349,6 +349,81 @@ public class UnitConversionVerificationTest {
         String mainSrc = new String(Files.readAllBytes(new File(javaRoot, "ui/main/MainActivity.java").toPath()));
         assertTrue(mainSrc.contains("cloudBeaconWatcher.start(this)"));
         assertTrue(mainSrc.contains("CloudSyncEngine.addSyncListener("));
+    }
+
+    @Test
+    public void phaseF1SapGovernance_enforcesLeafVouchersParentFilterSystemLockAndRoles() throws Exception {
+        com.hpp.accountantpro.data.entities.Account assets =
+                new com.hpp.accountantpro.data.entities.Account("الأصول", "1", "ASSET", "DEBIT", 1, false, null);
+        com.hpp.accountantpro.data.entities.Account currAssets =
+                new com.hpp.accountantpro.data.entities.Account("الأصول المتداولة", "11", "ASSET", "DEBIT", 2, false, assets.id);
+        com.hpp.accountantpro.data.entities.Account cashBox =
+                new com.hpp.accountantpro.data.entities.Account("النقدية بالصناديق", "1101", "ASSET", "DEBIT", 3, true, currAssets.id);
+        com.hpp.accountantpro.data.entities.Account customers =
+                new com.hpp.accountantpro.data.entities.Account("العملاء", "1103", "ASSET", "DEBIT", 3, false, currAssets.id);
+        com.hpp.accountantpro.data.entities.Account custLeaf =
+                new com.hpp.accountantpro.data.entities.Account("عميل تجريبي", "1103001", "ASSET", "DEBIT", 4, true, customers.id);
+        com.hpp.accountantpro.data.entities.Account inventory =
+                new com.hpp.accountantpro.data.entities.Account("المخزون", "1104", "ASSET", "DEBIT", 3, true, currAssets.id);
+        com.hpp.accountantpro.data.entities.Account suppliers =
+                new com.hpp.accountantpro.data.entities.Account("الموردون", "2101", "LIABILITY", "CREDIT", 3, false, null);
+        com.hpp.accountantpro.data.entities.Account supLeaf =
+                new com.hpp.accountantpro.data.entities.Account("مورد تجريبي", "2101001", "LIABILITY", "CREDIT", 4, true, suppliers.id);
+        com.hpp.accountantpro.data.entities.Account adminExp =
+                new com.hpp.accountantpro.data.entities.Account("مصروفات إدارية", "52", "EXPENSE", "DEBIT", 2, false, null);
+        com.hpp.accountantpro.data.entities.Account rent =
+                new com.hpp.accountantpro.data.entities.Account("إيجار المحل", "5202", "EXPENSE", "DEBIT", 3, true, adminExp.id);
+        com.hpp.accountantpro.data.entities.Account customExp =
+                new com.hpp.accountantpro.data.entities.Account("ضيافة", "5209", "EXPENSE", "DEBIT", 3, true, adminExp.id);
+
+        List<com.hpp.accountantpro.data.entities.Account> all = Arrays.asList(
+                assets, currAssets, cashBox, customers, custLeaf, inventory, suppliers, supLeaf, adminExp, rent, customExp);
+
+        // 1. System account protection
+        assertTrue(com.hpp.accountantpro.utils.SapAccountGuard.isSystemAccount(assets));
+        assertTrue(com.hpp.accountantpro.utils.SapAccountGuard.isSystemAccount(rent));
+        assertFalse(com.hpp.accountantpro.utils.SapAccountGuard.isSystemAccount(customExp));
+
+        // 2. Parent filter: ONLY grouping accounts (is_leaf=false), excluding 1103/2101/1101/1104 & leaf nodes
+        List<com.hpp.accountantpro.data.entities.Account> parents =
+                com.hpp.accountantpro.utils.SapAccountGuard.filterEligibleParentAccounts(all);
+        assertTrue(parents.contains(assets));
+        assertTrue(parents.contains(currAssets));
+        assertTrue(parents.contains(adminExp));
+        assertFalse(parents.contains(cashBox));
+        assertFalse(parents.contains(customers));
+        assertFalse(parents.contains(suppliers));
+        assertFalse(parents.contains(supLeaf));
+        assertFalse(parents.contains(rent));
+
+        // 3. Voucher general accounts: ONLY postable leaf accounts, excluding customers, suppliers, inventory & cash box
+        List<com.hpp.accountantpro.data.entities.Account> voucherAccs =
+                com.hpp.accountantpro.utils.SapAccountGuard.filterVoucherGeneralAccounts(all, cashBox.id);
+        assertTrue(voucherAccs.contains(rent));
+        assertTrue(voucherAccs.contains(customExp));
+        assertFalse(voucherAccs.contains(assets));
+        assertFalse(voucherAccs.contains(currAssets));
+        assertFalse(voucherAccs.contains(cashBox));
+        assertFalse(voucherAccs.contains(customers));
+        assertFalse(voucherAccs.contains(custLeaf));
+        assertFalse(voucherAccs.contains(inventory));
+        assertFalse(voucherAccs.contains(suppliers));
+        assertFalse(voucherAccs.contains(supLeaf));
+
+        // 4. Role access gate: Admin & Accountant only
+        com.hpp.accountantpro.data.entities.User cashier = new com.hpp.accountantpro.data.entities.User();
+        com.hpp.accountantpro.utils.RoleManager.applyTemplate(cashier, com.hpp.accountantpro.utils.RoleManager.ROLE_CASHIER);
+        assertFalse(com.hpp.accountantpro.utils.RoleManager.canAccessChartOfAccounts(cashier));
+
+        com.hpp.accountantpro.data.entities.User accountant = new com.hpp.accountantpro.data.entities.User();
+        com.hpp.accountantpro.utils.RoleManager.applyTemplate(accountant, com.hpp.accountantpro.utils.RoleManager.ROLE_ACCOUNTANT);
+        assertTrue(com.hpp.accountantpro.utils.RoleManager.canAccessChartOfAccounts(accountant));
+
+        // 5. Room v6 migration present
+        File javaRoot = resolveDir("src/main/java/com/hpp/accountantpro", "app/src/main/java/com/hpp/accountantpro");
+        String dbSrc = new String(Files.readAllBytes(new File(javaRoot, "data/AppDatabase.java").toPath()));
+        assertTrue(dbSrc.contains("version = 6"));
+        assertTrue(dbSrc.contains("MIGRATION_5_6"));
     }
 
     private File resolveDir(String directPath, String modulePath) throws Exception {

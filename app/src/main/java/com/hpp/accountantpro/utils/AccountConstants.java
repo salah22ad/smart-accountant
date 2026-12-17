@@ -1,5 +1,11 @@
 package com.hpp.accountantpro.utils;
 
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
 public class AccountConstants {
 
     // --- المستوى الأول (Root) ---
@@ -9,11 +15,12 @@ public class AccountConstants {
     public static final String CODE_REVENUE = "4";                 // الإيرادات
     public static final String CODE_EXPENSES = "5";                // المصروفات
 
-    // --- الحسابات الرئيسية التي يمنع الإضافة تحتها يدوياً ---
+    // --- حسابات الرقابة التي يُمنع التفريع اليدوي تحتها من دليل الحسابات (SAP Reconciliation Accounts) ---
     public static final String CODE_CASH_BOXES = "1101";           // النقدية بالصناديق
     public static final String CODE_BANKS = "1102";                // البنوك
     public static final String CODE_CUSTOMERS = "1103";            // العملاء
     public static final String CODE_SUPPLIERS = "2101";            // الموردين
+    public static final String CODE_EMPLOYEES = "2103";            // ذمم ومستحقات الموظفين
 
     // --- الحسابات التشغيلية القياسية للمحرك المحاسبي ---
     public static final String CODE_INVENTORY = "1104";            // مخزون البضاعة
@@ -27,4 +34,36 @@ public class AccountConstants {
     public static final String CODE_INVENTORY_ADJUSTMENTS = "5102";// فروق وتسويات الجرد
     public static final String CODE_CASH_SHORTAGE = "5206";        // عجز الصندوق
     public static final String CODE_CASH_SURPLUS = "4201";         // فائض الصندوق
+
+    private static final List<String> SYSTEM_CODES_LIST = Collections.unmodifiableList(Arrays.asList(
+            CODE_ASSETS, "11", CODE_CASH_BOXES, CODE_BANKS, CODE_CUSTOMERS, CODE_INVENTORY, "12", "1201",
+            CODE_LIABILITIES, "21", CODE_SUPPLIERS, CODE_VAT_OUTPUT, CODE_EMPLOYEES,
+            CODE_EQUITY, CODE_CAPITAL,
+            CODE_REVENUE, CODE_SALES_REVENUE, CODE_SERVICE_REVENUE, CODE_SALES_RETURNS, CODE_SALES_DISCOUNT, CODE_CASH_SURPLUS,
+            CODE_EXPENSES, CODE_COGS, CODE_INVENTORY_ADJUSTMENTS, "52", "5201", "5202", "5203", CODE_CASH_SHORTAGE
+    ));
+
+    private static final Set<String> SYSTEM_CODES_SET = Collections.unmodifiableSet(new HashSet<>(SYSTEM_CODES_LIST));
+
+    public static List<String> getSystemAccountCodes() {
+        return SYSTEM_CODES_LIST;
+    }
+
+    public static boolean isSystemCode(String code) {
+        return code != null && SYSTEM_CODES_SET.contains(code.trim());
+    }
+
+    /**
+     * حسابات الرقابة التي تُدار حصراً من شاشاتها المختصة (العملاء/الموردون، الموظفون، الصناديق، المخزون).
+     */
+    public static boolean isRestrictedControlCode(String code) {
+        if (code == null) return false;
+        String c = code.trim();
+        return CODE_CUSTOMERS.equals(c)
+                || CODE_SUPPLIERS.equals(c)
+                || CODE_EMPLOYEES.equals(c)
+                || CODE_CASH_BOXES.equals(c)
+                || CODE_BANKS.equals(c)
+                || CODE_INVENTORY.equals(c);
+    }
 }

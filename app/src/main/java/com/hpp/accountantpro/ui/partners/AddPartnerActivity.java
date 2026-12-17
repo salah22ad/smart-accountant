@@ -45,7 +45,8 @@ public class AddPartnerActivity extends BasicActivity {
     private void setupTypeSpinner() {
         String[] types = {
                 getString(R.string.partner_option_customer),
-                getString(R.string.partner_option_supplier)
+                getString(R.string.partner_option_supplier),
+                getString(R.string.partner_option_both)
         };
         ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line, types);
         binding.actType.setAdapter(adapter);
@@ -60,9 +61,11 @@ public class AddPartnerActivity extends BasicActivity {
                 binding.etPhone.setText(partner.phone);
                 binding.etAddress.setText(partner.address);
                 binding.etTaxNumber.setText(partner.taxNumber);
-                String typeLabel = "SUPPLIER".equals(partner.type)
-                        ? getString(R.string.partner_option_supplier)
-                        : getString(R.string.partner_option_customer);
+                String typeLabel = "BOTH".equals(partner.type)
+                        ? getString(R.string.partner_option_both)
+                        : ("SUPPLIER".equals(partner.type)
+                            ? getString(R.string.partner_option_supplier)
+                            : getString(R.string.partner_option_customer));
                 binding.actType.setText(typeLabel, false);
                 binding.actType.setEnabled(false);
             }
@@ -87,7 +90,13 @@ public class AddPartnerActivity extends BasicActivity {
         partner.taxNumber = tax;
         if (!isEditMode) {
             String typeSelection = binding.actType.getText().toString();
-            partner.type = typeSelection.equals(getString(R.string.partner_option_supplier)) ? "SUPPLIER" : "CUSTOMER";
+            if (typeSelection.equals(getString(R.string.partner_option_both))) {
+                partner.type = "BOTH";
+            } else if (typeSelection.equals(getString(R.string.partner_option_supplier))) {
+                partner.type = "SUPPLIER";
+            } else {
+                partner.type = "CUSTOMER";
+            }
         }
         partner.updatedAt = System.currentTimeMillis();
 

@@ -16,7 +16,7 @@ public interface AccountDao {
     @Update
     void update(Account account);
 
-    @Query("SELECT * FROM accounts ORDER BY code ASC")
+    @Query("SELECT * FROM accounts WHERE is_deleted = 0 ORDER BY code ASC")
     LiveData<List<Account>> getAllAccounts();
 
     // تحديث الرصيد باستخدام UUID
@@ -50,4 +50,31 @@ public interface AccountDao {
 
     @Query("UPDATE accounts SET current_balance = :balance WHERE id = :accountId")
     void setAccountBalanceSync(String accountId, double balance);
+
+    @Query("UPDATE accounts SET is_system = 1 WHERE code IN (:codes)")
+    void markSystemAccountsByCodesSync(List<String> codes);
+
+    @Query("UPDATE accounts SET name = :newName, is_synced = 0, updated_at = :updatedAt WHERE id = :accountId AND is_system = 0")
+    void renameCustomAccountSync(String accountId, String newName, long updatedAt);
+
+    @Query("UPDATE accounts SET is_deleted = 1, is_active = 0, is_synced = 0, updated_at = :updatedAt WHERE id = :accountId AND is_system = 0")
+    void softDeleteCustomAccountSync(String accountId, long updatedAt);
+
+    @Query("SELECT COUNT(*) FROM accounts WHERE parent_id = :accountId AND is_deleted = 0")
+    int countActiveChildrenSync(String accountId);
+
+    @Query("SELECT COUNT(*) FROM journal_entry_lines WHERE account_id = :accountId AND is_deleted = 0")
+    int countJournalLinesForAccountSync(String accountId);
+
+    @Query("SELECT COUNT(*) FROM partners WHERE account_id = :accountId AND is_deleted = 0")
+    int countPartnersForAccountSync(String accountId);
+
+    @Query("SELECT COUNT(*) FROM boxes WHERE account_id = :accountId AND is_deleted = 0")
+    int countBoxesForAccountSync(String accountId);
+
+    @Query("SELECT COUNT(*) FROM vouchers WHERE account_id = :accountId AND is_deleted = 0")
+    int countVouchersForAccountSync(String accountId);
+
+    @Query("SELECT COUNT(*) FROM employees WHERE account_id = :accountId AND is_deleted = 0")
+    int countEmployeesForAccountSync(String accountId);
 }

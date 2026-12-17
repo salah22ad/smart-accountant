@@ -19,10 +19,13 @@ public interface PartnerDao {
     @Query("SELECT * FROM partners WHERE id = :id LIMIT 1")
     Partner getPartnerByIdSync(String id);
 
-    @Query("SELECT * FROM partners ORDER BY name ASC")
+    @Query("SELECT * FROM partners WHERE is_deleted = 0 ORDER BY name ASC")
     LiveData<List<Partner>> getAllPartners();
 
-    @Query("SELECT * FROM partners WHERE type = 'SUPPLIER' OR type = 'BOTH' ORDER BY name ASC")
+    @Query("SELECT * FROM partners WHERE is_deleted = 0 AND (type = 'CUSTOMER' OR type = 'BOTH') ORDER BY name ASC")
+    LiveData<List<Partner>> getAllCustomers();
+
+    @Query("SELECT * FROM partners WHERE is_deleted = 0 AND (type = 'SUPPLIER' OR type = 'BOTH') ORDER BY name ASC")
     LiveData<List<Partner>> getAllSuppliers();
 
     @Query("SELECT account_id FROM partners WHERE id = :partnerId LIMIT 1")

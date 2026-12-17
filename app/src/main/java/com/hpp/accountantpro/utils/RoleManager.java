@@ -13,6 +13,17 @@ public class RoleManager {
     public static final String ROLE_SALES_REP = "SALES_REP";
     public static final String ROLE_AUDITOR = "AUDITOR";
 
+    /**
+     * دليل الحسابات محصور بمدير النظام والمحاسب فقط وفق حوكمة SAP.
+     */
+    public static boolean canAccessChartOfAccounts(User user) {
+        if (user == null) return false;
+        if (user.isSuperAdmin) return true;
+        if (ROLE_ADMIN.equalsIgnoreCase(user.roleCode)) return true;
+        if (ROLE_ACCOUNTANT.equalsIgnoreCase(user.roleCode)) return true;
+        return user.canManageAccounts;
+    }
+
     public static void applyTemplate(User user, String roleType) {
         applyTemplate(null, user, roleType);
     }

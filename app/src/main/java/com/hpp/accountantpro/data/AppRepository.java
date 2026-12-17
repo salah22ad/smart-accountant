@@ -461,6 +461,7 @@ public class AppRepository {
     }
 
     public LiveData<List<Partner>> getAllPartners() { return partnerDao.getAllPartners(); }
+    public LiveData<List<Partner>> getAllCustomers() { return partnerDao.getAllCustomers(); }
     public LiveData<List<Partner>> getAllSuppliers() { return partnerDao.getAllSuppliers(); }
     public LiveData<Partner> getPartnerById(String partnerId) { return partnerDao.getPartnerById(partnerId); }
     public void insertPartner(Partner partner) { executor.execute(() -> partnerDao.insert(partner)); }
@@ -476,31 +477,77 @@ public class AppRepository {
 
     public void insertAccount(Account account) {
         executor.execute(() -> db.runInTransaction(() -> {
+            Account parent = account.parentId != null ? accountDao.getAccountByIdSync(account.parentId) : null;
+            if (!com.hpp.accountantpro.utils.SapAccountGuard.isValidParentForManualAccount(parent)) {
+                throw new IllegalStateException(app.getString(R.string.err_parent_must_be_group));
+            }
             double openingBal = account.currentBalance;
             account.currentBalance = 0.0;
+            account.isSystem = false;
+            account.isSynced = false;
+            account.updatedAt = System.currentTimeMillis();
             accountDao.insert(account);
             if (Math.abs(openingBal) >= 0.01) {
                 User u = SessionManager.getInstance(app).getCurrentUser();
                 accountingEngine.postAccountOpeningBalanceSync(account, openingBal, u != null ? u.id : null);
             }
             com.hpp.accountantpro.sync.SyncManager.triggerSync(app);
-            Account parent = accountDao.getAccountByIdSync(account.parentId);
-            if (parent != null) {
-                if (AccountConstants.CODE_CUSTOMERS.equals(parent.code)) {
-                    Partner p = new Partner();
-                    p.name = account.name;
-                    p.type = "CUSTOMER";
-                    p.accountId = account.id;
-                    partnerDao.insert(p);
-                } else if (AccountConstants.CODE_SUPPLIERS.equals(parent.code)) {
-                    Partner p = new Partner();
-                    p.name = account.name;
-                    p.type = "SUPPLIER";
-                    p.accountId = account.id;
-                    partnerDao.insert(p);
-                }
-            }
         }));
+    }
+
+    public void renameCustomAccount(String accountId, String newName,
+                                    @Nullable Runnable onSuccess, @Nullable Consumer<String> onError) {
+        executor.execute(() -> {
+            try {
+                Account acc = accountDao.getAccountByIdSync(accountId);
+                if (acc == null) {
+                    if (onError != null) onError.accept(app.getString(R.string.err_entry_not_found));
+                    return;
+                }
+                if (com.hpp.accountantpro.utils.SapAccountGuard.isSystemAccount(acc)) {
+                    if (onError != null) onError.accept(app.getString(R.string.err_system_account_protected));
+                    return;
+                }
+                accountDao.renameCustomAccountSync(accountId, newName.trim(), System.currentTimeMillis());
+                com.hpp.accountantpro.sync.SyncManager.triggerSync(app);
+                if (onSuccess != null) onSuccess.run();
+            } catch (Exception e) {
+                if (onError != null) onError.accept(e.getMessage() != null ? e.getMessage() : "Error");
+            }
+        });
+    }
+
+    public void deleteCustomAccount(String accountId,
+                                    @Nullable Runnable onSuccess, @Nullable Consumer<String> onError) {
+        executor.execute(() -> {
+            try {
+                Account acc = accountDao.getAccountByIdSync(accountId);
+                if (acc == null) {
+                    if (onError != null) onError.accept(app.getString(R.string.err_entry_not_found));
+                    return;
+                }
+                if (com.hpp.accountantpro.utils.SapAccountGuard.isSystemAccount(acc)) {
+                    if (onError != null) onError.accept(app.getString(R.string.err_system_account_protected));
+                    return;
+                }
+                boolean hasLinks = Math.abs(acc.currentBalance) >= 0.005
+                        || accountDao.countActiveChildrenSync(accountId) > 0
+                        || accountDao.countJournalLinesForAccountSync(accountId) > 0
+                        || accountDao.countPartnersForAccountSync(accountId) > 0
+                        || accountDao.countBoxesForAccountSync(accountId) > 0
+                        || accountDao.countVouchersForAccountSync(accountId) > 0
+                        || accountDao.countEmployeesForAccountSync(accountId) > 0;
+                if (hasLinks) {
+                    if (onError != null) onError.accept(app.getString(R.string.err_account_has_transactions));
+                    return;
+                }
+                accountDao.softDeleteCustomAccountSync(accountId, System.currentTimeMillis());
+                com.hpp.accountantpro.sync.SyncManager.triggerSync(app);
+                if (onSuccess != null) onSuccess.run();
+            } catch (Exception e) {
+                if (onError != null) onError.accept(e.getMessage() != null ? e.getMessage() : "Error");
+            }
+        });
     }
 
     public void createPartnerWithAccount(String name, String phone, String type) {

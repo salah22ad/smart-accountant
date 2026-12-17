@@ -216,7 +216,9 @@ public class MainActivity extends BasicActivity {
         List<NavMenuItem> list = new ArrayList<>();
 
         NavMenuItem accounts = new NavMenuItem(getString(R.string.menu_accounts), R.drawable.ic_account_tree, R.color.icon_accounts, R.color.pastel_indigo_bg);
-        accounts.children.add(new NavMenuItem(getString(R.string.accounts_chart), "ACT_ACCOUNTS"));
+        if (com.hpp.accountantpro.utils.RoleManager.canAccessChartOfAccounts(currentUser)) {
+            accounts.children.add(new NavMenuItem(getString(R.string.accounts_chart), "ACT_ACCOUNTS"));
+        }
         accounts.children.add(new NavMenuItem(getString(R.string.menu_customers_suppliers), "ACT_CUSTOMERS_LIST"));
         accounts.children.add(new NavMenuItem(getString(R.string.menu_debt_collection), "ACT_DEBT_COLLECTION"));
         list.add(accounts);
@@ -258,7 +260,9 @@ public class MainActivity extends BasicActivity {
                 finance.children.add(new NavMenuItem(getString(R.string.menu_shift_closing), "ACT_SHIFT_CLOSING"));
             }
             finance.children.add(new NavMenuItem(getString(R.string.menu_currencies_rates), "ACT_CURRENCIES"));
-            finance.children.add(new NavMenuItem(getString(R.string.accounts_chart), "ACT_ACCOUNTS"));
+            if (com.hpp.accountantpro.utils.RoleManager.canAccessChartOfAccounts(currentUser)) {
+                finance.children.add(new NavMenuItem(getString(R.string.accounts_chart), "ACT_ACCOUNTS"));
+            }
             list.add(finance);
         }
 
@@ -318,6 +322,10 @@ public class MainActivity extends BasicActivity {
                 openDebtCollectionSheet();
                 return;
             case "ACT_ACCOUNTS":
+                if (!com.hpp.accountantpro.utils.RoleManager.canAccessChartOfAccounts(currentUser)) {
+                    Toast.makeText(this, R.string.err_no_chart_of_accounts_permission, Toast.LENGTH_LONG).show();
+                    return;
+                }
                 intent = new Intent(this, AccountsActivity.class);
                 break;
             case "ACT_ADD_PRODUCT":

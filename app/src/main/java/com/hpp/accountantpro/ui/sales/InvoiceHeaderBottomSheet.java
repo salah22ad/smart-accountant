@@ -92,7 +92,7 @@ public class InvoiceHeaderBottomSheet extends ExpressiveBottomSheetDialogFragmen
         ImageButton btnClose = view.findViewById(R.id.btnCloseHeaderSheet);
 
         btnClose.setOnClickListener(v -> dismiss());
-        tilHeaderPartner.setHint(getString(isPurchase ? R.string.select_supplier : R.string.select_customer_supplier));
+        tilHeaderPartner.setHint(getString(isPurchase ? R.string.select_supplier : R.string.select_customer));
 
         // تهيئة صلاحية وسقف الخصم للموظف
         boolean canDiscount = currentUser == null || currentUser.isSuperAdmin || currentUser.canApplyDiscount;
@@ -147,7 +147,7 @@ public class InvoiceHeaderBottomSheet extends ExpressiveBottomSheetDialogFragmen
             Toast.makeText(requireContext(), R.string.msg_saved_successfully, Toast.LENGTH_SHORT).show();
         });
 
-        (isPurchase ? viewModel.getAllSuppliers() : viewModel.getAllPartners())
+        (isPurchase ? viewModel.getAllSuppliers() : viewModel.getAllCustomers())
                 .observe(getViewLifecycleOwner(), list -> {
                     partnersCache.clear();
                     if (list != null) partnersCache.addAll(list);

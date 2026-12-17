@@ -187,6 +187,7 @@ public final class CloudSyncEngine {
                 m.put("level", a.level);
                 m.put("isLeaf", a.isLeaf);
                 m.put("isActive", a.isActive);
+                m.put("isSystem", a.isSystem);
                 writes.add(new PendingWrite(compRef.collection("accounts").document(a.id), m, true));
             }
             commitBatchedWrites(fs, writes);
@@ -1132,6 +1133,7 @@ public final class CloudSyncEngine {
         a.level = (int) readLong(doc, "level", 3L);
         a.isLeaf = Boolean.TRUE.equals(doc.getBoolean("isLeaf"));
         a.isActive = !Boolean.FALSE.equals(doc.getBoolean("isActive"));
+        a.isSystem = Boolean.TRUE.equals(doc.getBoolean("isSystem")) || AccountConstants.isSystemCode(a.code);
         a.isDeleted = Boolean.TRUE.equals(doc.getBoolean("isDeleted"));
         String pId = resolveAccountId(doc.getString("parentId"), doc.getString("parentCode"), remap, roomDb, null);
         a.parentId = (pId != null && !pId.equals(a.id)) ? pId : null;

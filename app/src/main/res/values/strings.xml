@@ -1330,4 +1330,22 @@ Invoice</string>
     <!-- Phase S.4: General Image Media Engine & Cloud Sync -->
     <string name="msg_image_saved_compressed">Image saved and compressed successfully</string>
     <string name="err_image_process_failed">Could not process the selected image</string>
+
+    <!-- Phase F.1: SAP Governance for Chart of Accounts, Vouchers & Business Partners -->
+    <string name="seed_acc_employees">Employee Payables &amp; Advances</string>
+    <string name="partner_option_both">Customer &amp; Supplier</string>
+    <string name="err_no_chart_of_accounts_permission">Chart of Accounts is restricted to System Admin and Accountant only</string>
+    <string name="err_system_account_protected">Protected core system account — cannot be modified or deleted</string>
+    <string name="err_parent_must_be_group">Parent must be a grouping account only; cannot branch under a leaf or control account</string>
+    <string name="account_actions_title">Manage Account</string>
+    <string name="action_open_statement">View Account Statement</string>
+    <string name="action_edit_account_name">Rename Account</string>
+    <string name="action_delete_account">Delete Account</string>
+    <string name="confirm_delete_account_title">Confirm Account Deletion</string>
+    <string name="confirm_delete_account_msg">Are you sure you want to delete account (%s)?</string>
+    <string name="err_account_has_transactions">Cannot delete this account because it has journal entries, sub-accounts, or linked records</string>
+    <string name="msg_account_renamed">Account renamed successfully</string>
+    <string name="msg_account_deleted">Account deleted successfully</string>
+    <string name="hint_new_account_name">New Account Name</string>
+    <string name="badge_system_account">Core</string>
 </resources>
