@@ -69,6 +69,11 @@ public class User extends BaseEntity {
     @SerializedName("is_super_admin")
     public boolean isSuperAdmin = false;
 
+    @ColumnInfo(name = "max_devices")
+    @PropertyName("max_devices")
+    @SerializedName("max_devices")
+    public int maxDevices = 1;
+
     // ==========================================
     // 1. صلاحيات المبيعات (POS)
     // ==========================================

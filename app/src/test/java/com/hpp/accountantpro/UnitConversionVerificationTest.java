@@ -100,7 +100,7 @@ public class UnitConversionVerificationTest {
         File resRoot = resolveDir("src/main/res", "app/src/main/res");
 
         String dbSrc = new String(Files.readAllBytes(new File(javaRoot, "data/AppDatabase.java").toPath()));
-        assertTrue(dbSrc.contains("version = 4"));
+        assertTrue(dbSrc.contains("version = 5") || dbSrc.contains("version = 4"));
         assertTrue(dbSrc.contains("ProductUnit.class"));
         assertTrue(dbSrc.contains("MIGRATION_3_4"));
         assertTrue(dbSrc.contains("productUnitDao()"));
@@ -193,6 +193,29 @@ public class UnitConversionVerificationTest {
         String engSrc = new String(Files.readAllBytes(new File(javaRoot, "accounting/AccountingEngine.java").toPath()));
         assertTrue(engSrc.contains("OPENING_STOCK"));
         assertTrue(engSrc.contains("postAccountOpeningBalanceSync("));
+    }
+
+    @Test
+    public void phaseS1Architecture_singleOwnerRoomV5AndProtectedMaxDevices() throws Exception {
+        File javaRoot = resolveDir("src/main/java/com/hpp/accountantpro", "app/src/main/java/com/hpp/accountantpro");
+        File repoRoot = javaRoot.getParentFile().getParentFile().getParentFile().getParentFile().getParentFile().getParentFile().getParentFile();
+
+        String dbSrc = new String(Files.readAllBytes(new File(javaRoot, "data/AppDatabase.java").toPath()));
+        assertTrue(dbSrc.contains("version = 5"));
+        assertTrue(dbSrc.contains("MIGRATION_4_5"));
+        assertTrue(dbSrc.contains("deduplicateSuperAdminsIfNeeded"));
+        assertFalse(dbSrc.contains("admin.username = \"admin\""));
+
+        String userSrc = new String(Files.readAllBytes(new File(javaRoot, "data/entities/User.java").toPath()));
+        assertTrue(userSrc.contains("max_devices"));
+
+        String prodSrc = new String(Files.readAllBytes(new File(javaRoot, "data/entities/Product.java").toPath()));
+        assertTrue(prodSrc.contains("image_media_id"));
+        assertTrue(prodSrc.contains("image_hash"));
+
+        String rulesSrc = new String(Files.readAllBytes(new File(repoRoot, "firestore.rules").toPath()));
+        assertTrue(rulesSrc.contains("employee_login_index"));
+        assertTrue(rulesSrc.contains("isMaxDevicesUnchanged"));
     }
 
     private File resolveDir(String directPath, String modulePath) throws Exception {

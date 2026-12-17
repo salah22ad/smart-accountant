@@ -3,6 +3,7 @@ package com.hpp.accountantpro.data.dao;
 import androidx.lifecycle.LiveData;
 import androidx.room.Dao;
 import androidx.room.Insert;
+import androidx.room.OnConflictStrategy;
 import androidx.room.Query;
 import androidx.room.Update;
 import com.hpp.accountantpro.data.entities.User;
@@ -10,33 +11,53 @@ import java.util.List;
 
 @Dao
 public interface UserDao {
-    @Insert
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     void insert(User user);
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    void upsert(User user);
 
     @Update
     void update(User user);
 
-    @Query("SELECT count(*) FROM users")
+    @Query("SELECT count(*) FROM users WHERE is_deleted = 0")
     int getCount();
 
-    @Query("SELECT * FROM users ORDER BY is_super_admin DESC, full_name ASC")
+    @Query("SELECT * FROM users WHERE is_deleted = 0 ORDER BY is_super_admin DESC, full_name ASC")
     LiveData<List<User>> getAllUsers();
+
+    @Query("SELECT * FROM users WHERE is_deleted = 0 ORDER BY is_super_admin DESC, full_name ASC")
+    List<User> getAllActiveUsersSync();
 
     @Query("SELECT * FROM users WHERE id = :id LIMIT 1")
     User getUserByIdSync(String id);
 
-    @Query("SELECT COUNT(*) FROM users WHERE username = :username AND id != :excludeId")
+    @Query("SELECT COUNT(*) FROM users WHERE is_deleted = 0 AND LOWER(username) = LOWER(:username) AND id != :excludeId")
     int countByUsername(String username, String excludeId);
 
-    @Query("SELECT * FROM users WHERE username = :username AND password_hash = :passwordHash LIMIT 1")
-    LiveData<User> login(String username, String passwordHash);
+    @Query("SELECT COUNT(*) FROM users WHERE is_deleted = 0 AND LOWER(email) = LOWER(:email) AND id != :excludeId")
+    int countByEmailExcluding(String email, String excludeId);
 
-    @Query("SELECT * FROM users WHERE username = :username LIMIT 1")
+    @Query("SELECT COUNT(*) FROM users WHERE is_deleted = 0 AND phone = :phone AND id != :excludeId")
+    int countByPhoneExcluding(String phone, String excludeId);
+
+    @Query("SELECT * FROM users WHERE is_deleted = 0 AND (LOWER(email) = LOWER(:identifier) OR phone = :identifier OR LOWER(username) = LOWER(:identifier)) AND password_hash = :passwordHash LIMIT 1")
+    LiveData<User> login(String identifier, String passwordHash);
+
+    @Query("SELECT * FROM users WHERE is_deleted = 0 AND (LOWER(email) = LOWER(:identifier) OR phone = :identifier OR LOWER(username) = LOWER(:identifier)) AND password_hash = :passwordHash LIMIT 1")
+    User loginByIdentifierSync(String identifier, String passwordHash);
+
+    @Query("SELECT * FROM users WHERE is_deleted = 0 AND (LOWER(email) = LOWER(:identifier) OR phone = :identifier OR LOWER(username) = LOWER(:identifier)) LIMIT 1")
+    User getByEmailOrPhoneSync(String identifier);
+
+    @Query("SELECT * FROM users WHERE is_deleted = 0 AND LOWER(username) = LOWER(:username) LIMIT 1")
     User getByUsernameSync(String username);
 
-    @Query("SELECT * FROM users WHERE is_super_admin = 1 LIMIT 1")
+    @Query("SELECT * FROM users WHERE is_super_admin = 1 AND is_deleted = 0 ORDER BY CASE WHEN email IS NOT NULL AND email != '' THEN 0 ELSE 1 END, updated_at DESC LIMIT 1")
     User getFirstSuperAdminSync();
 
+    @Query("SELECT * FROM users WHERE is_super_admin = 1 AND is_deleted = 0 ORDER BY CASE WHEN email IS NOT NULL AND email != '' THEN 0 ELSE 1 END, updated_at DESC")
+    List<User> getAllSuperAdminsSync();
 
     @Query("UPDATE users SET is_active = :active, updated_at = :updatedAt WHERE id = :userId")
     void setUserActiveSync(String userId, boolean active, long updatedAt);
@@ -44,4 +65,9 @@ public interface UserDao {
     @Query("UPDATE users SET password_hash = :hash, updated_at = :updatedAt WHERE id = :userId")
     void updatePasswordHashSync(String userId, String hash, long updatedAt);
 
+    @Query("UPDATE users SET max_devices = :maxDevices, updated_at = :updatedAt WHERE id = :userId")
+    void updateMaxDevicesSync(String userId, int maxDevices, long updatedAt);
+
+    @Query("UPDATE users SET is_deleted = 1, is_active = 0, updated_at = :updatedAt WHERE id = :userId")
+    void softDeleteUserSync(String userId, long updatedAt);
 }

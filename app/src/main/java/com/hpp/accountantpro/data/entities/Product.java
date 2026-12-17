@@ -40,6 +40,16 @@ public class Product extends BaseEntity {
     @SerializedName("image_path")
     public String imagePath;
 
+    @ColumnInfo(name = "image_media_id")
+    @PropertyName("image_media_id")
+    @SerializedName("image_media_id")
+    public String imageMediaId;
+
+    @ColumnInfo(name = "image_hash")
+    @PropertyName("image_hash")
+    @SerializedName("image_hash")
+    public String imageHash;
+
     @ColumnInfo(name = "cost_price")
     @PropertyName("cost_price")
     @SerializedName("cost_price")

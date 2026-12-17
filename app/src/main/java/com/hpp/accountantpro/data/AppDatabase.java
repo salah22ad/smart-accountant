@@ -38,7 +38,7 @@ import java.util.concurrent.Executors;
         StockMovement.class,
         DocumentSequence.class,
         ProductUnit.class
-}, version = 4, exportSchema = true)
+}, version = 5, exportSchema = true)
 public abstract class AppDatabase extends RoomDatabase {
 
     public abstract UserDao userDao();
@@ -221,13 +221,27 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
 
+    /**
+     * ترقية آمنة من الإصدار 4 إلى الإصدار 5:
+     * - إضافة max_devices للمستخدمين (الافتراضي 1 وتوسعته محصورة بلوحة الإدارة السحابية).
+     * - إضافة image_media_id و image_hash للأصناف لربطها بمحرك الصور والمزامنة السحابية.
+     */
+    public static final Migration MIGRATION_4_5 = new Migration(4, 5) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("ALTER TABLE `users` ADD COLUMN `max_devices` INTEGER NOT NULL DEFAULT 1");
+            db.execSQL("ALTER TABLE `products` ADD COLUMN `image_media_id` TEXT");
+            db.execSQL("ALTER TABLE `products` ADD COLUMN `image_hash` TEXT");
+        }
+    };
+
     public static AppDatabase getDatabase(final Context context) {
         if (INSTANCE == null) {
             synchronized (AppDatabase.class) {
                 if (INSTANCE == null) {
                     INSTANCE = Room.databaseBuilder(context.getApplicationContext(),
                                     AppDatabase.class, "accountant_pro_db")
-                            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                             .addCallback(createCallback(context.getApplicationContext()))
                             .build();
                 }
@@ -247,43 +261,16 @@ public abstract class AppDatabase extends RoomDatabase {
             @Override
             public void onOpen(@NonNull SupportSQLiteDatabase db) {
                 super.onOpen(db);
-                databaseWriteExecutor.execute(() -> ensureSystemAccountsAndBoxLink(appContext));
+                databaseWriteExecutor.execute(() -> {
+                    ensureSystemAccountsAndBoxLink(appContext);
+                    deduplicateSuperAdminsIfNeeded();
+                });
             }
         };
     }
 
     private static void seedInitialData(Context appContext) {
-        // 1. المستخدم المدير الافتراضي
-        UserDao userDao = INSTANCE.userDao();
-        if (userDao.getCount() == 0) {
-            User admin = new User();
-            admin.fullName = appContext.getString(R.string.seed_admin_full_name);
-            admin.username = "admin";
-            admin.passwordHash = SecurityHelper.hashPassword("123456");
-            admin.isSuperAdmin = true;
-            admin.roleTitle = appContext.getString(R.string.system_admin);
-            admin.canAccessSettings = true;
-            admin.canManageUsers = true;
-            admin.canOpenPOS = true;
-            admin.canViewCapital = true;
-            admin.canViewReports = true;
-            admin.canAccessInventory = true;
-            admin.canAccessPurchases = true;
-            admin.canAddPurchaseInvoice = true;
-            admin.canChangePrice = true;
-            admin.canApplyDiscount = true;
-            admin.canDeleteItem = true;
-            admin.canDoReturn = true;
-            admin.canViewMySales = true;
-            admin.canViewCostPrice = true;
-            admin.canEditStock = true;
-            admin.canAddExpense = true;
-            admin.canCreateReceipt = true;
-            admin.canCreatePayment = true;
-            com.hpp.accountantpro.utils.RoleManager.grantAllPermissions(admin);
-            admin.roleCode = "ADMIN";
-            userDao.insert(admin);
-        }
+        // 1. يتم إنشاء حساب المالك/المدير الوحيد عند تسجيل الدخول الأول في LoginActivity لمنع تكرار حساب admin
 
         // 2. شجرة الحسابات القياسية أولاً لربط الصناديق بها مباشرة
         AccountDao accountDao = INSTANCE.accountDao();
@@ -404,6 +391,29 @@ public abstract class AppDatabase extends RoomDatabase {
         Account expenses = accountDao.getAccountByCodeSync(AccountConstants.CODE_EXPENSES);
         if (expenses != null && accountDao.getAccountByCodeSync(AccountConstants.CODE_INVENTORY_ADJUSTMENTS) == null) {
             accountDao.insert(new Account(appContext.getString(R.string.seed_acc_inventory_adjustments), AccountConstants.CODE_INVENTORY_ADJUSTMENTS, AccountType.EXPENSE.name(), AccountNature.DEBIT.name(), 3, true, expenses.id));
+        }
+    }
+
+    /**
+     * يوحّد حسابات المدير العام المكررة (مثل حساب admin الافتراضي القديم بجانب حساب المالك)
+     * بإبقاء حساب المالك الرئيسي فقط وإخفاء أي تكرار قديم بشكل آمن دون كسر المفاتيح الأجنبية.
+     */
+    private static void deduplicateSuperAdminsIfNeeded() {
+        if (INSTANCE == null) return;
+        try {
+            UserDao userDao = INSTANCE.userDao();
+            java.util.List<User> admins = userDao.getAllSuperAdminsSync();
+            if (admins == null || admins.size() <= 1) return;
+
+            User primary = admins.get(0);
+            long now = System.currentTimeMillis();
+            for (int i = 1; i < admins.size(); i++) {
+                User dup = admins.get(i);
+                if (dup != null && dup.id != null && !dup.id.equals(primary.id)) {
+                    userDao.softDeleteUserSync(dup.id, now);
+                }
+            }
+        } catch (Throwable ignored) {
         }
     }
 }

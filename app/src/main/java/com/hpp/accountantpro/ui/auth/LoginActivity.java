@@ -547,28 +547,82 @@ public class LoginActivity extends BasicActivity {
         executor.execute(() -> {
             AppDatabase db = AppDatabase.getDatabase(this);
             UserDao userDao = db.userDao();
-            User owner = userDao.getFirstSuperAdminSync();
-            if (owner == null) {
-                owner = new User();
-                owner.fullName = fullName;
-                owner.username = emailOrUsername;
-                owner.passwordHash = SecurityHelper.hashPassword("123456");
-                owner.isSuperAdmin = true;
-                owner.isActive = true;
-                owner.roleTitle = getString(R.string.system_admin);
-                grantFullOwnerPermissions(owner);
-                userDao.insert(owner);
-            } else if (!"GUEST".equals(authType)) {
-                owner.fullName = fullName;
-                owner.updatedAt = System.currentTimeMillis();
-                userDao.update(owner);
-            }
+            final User[] resolvedOwner = new User[1];
+            final String cloudUid = prefs.getString(PrefsManager.KEY_CLOUD_UID, "");
+            final boolean isRegistered = !"GUEST".equals(authType);
+            final long now = System.currentTimeMillis();
+
+            db.runInTransaction(() -> {
+                java.util.List<User> existingAdmins = userDao.getAllSuperAdminsSync();
+                User owner = null;
+                if (existingAdmins != null && !existingAdmins.isEmpty()) {
+                    // تفضيل الحساب المطابق لمعرّف السحابة أو البريد، وإلا أول حساب مدير
+                    for (User candidate : existingAdmins) {
+                        if (isRegistered && !cloudUid.isEmpty() && cloudUid.equals(candidate.id)) {
+                            owner = candidate;
+                            break;
+                        }
+                        if (isRegistered && candidate.email != null && candidate.email.equalsIgnoreCase(emailOrUsername)) {
+                            owner = candidate;
+                            break;
+                        }
+                    }
+                    if (owner == null) {
+                        owner = existingAdmins.get(0);
+                    }
+                }
+
+                if (owner == null) {
+                    owner = new User();
+                    if (isRegistered && !cloudUid.isEmpty()) {
+                        owner.id = cloudUid;
+                    }
+                    owner.fullName = fullName;
+                    owner.username = emailOrUsername;
+                    owner.email = isRegistered ? emailOrUsername : null;
+                    owner.passwordHash = SecurityHelper.hashPassword("123456");
+                    owner.isSuperAdmin = true;
+                    owner.isActive = true;
+                    owner.isDeleted = false;
+                    owner.maxDevices = Math.max(1, owner.maxDevices);
+                    owner.roleTitle = getString(R.string.system_admin);
+                    grantFullOwnerPermissions(owner);
+                    userDao.upsert(owner);
+                } else {
+                    owner.fullName = fullName;
+                    if (isRegistered) {
+                        owner.username = emailOrUsername;
+                        owner.email = emailOrUsername;
+                    } else if (owner.username == null || owner.username.trim().isEmpty()) {
+                        owner.username = emailOrUsername;
+                    }
+                    owner.isSuperAdmin = true;
+                    owner.isActive = true;
+                    owner.isDeleted = false;
+                    if (owner.maxDevices < 1) owner.maxDevices = 1;
+                    owner.roleTitle = getString(R.string.system_admin);
+                    grantFullOwnerPermissions(owner);
+                    owner.updatedAt = now;
+                    userDao.update(owner);
+                }
+
+                // إزالة أي حسابات مدير/admin مكررة سابقة بشكل آمن
+                if (existingAdmins != null && existingAdmins.size() > 1) {
+                    for (User dup : existingAdmins) {
+                        if (dup != null && dup.id != null && !dup.id.equals(owner.id)) {
+                            userDao.softDeleteUserSync(dup.id, now);
+                        }
+                    }
+                }
+
+                resolvedOwner[0] = owner;
+            });
 
             prefs.saveString(PrefsManager.KEY_AUTH_TYPE, authType);
-            if (!"GUEST".equals(authType)) {
+            if (isRegistered) {
                 prefs.saveString(PrefsManager.KEY_AUTH_EMAIL, emailOrUsername);
             }
-            SessionManager.getInstance(this).loginUser(owner);
+            SessionManager.getInstance(this).loginUser(resolvedOwner[0]);
 
             runOnUiThread(() -> {
                 setLoading(false, null);

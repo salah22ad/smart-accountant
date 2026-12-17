@@ -133,6 +133,7 @@ public class CloudAuthRepository {
                     if (!docExists) {
                         payload.put("createdAt", FieldValue.serverTimestamp());
                         payload.put("loginCount", 1);
+                        payload.put("max_devices", 1);
                     } else {
                         payload.put("loginCount", FieldValue.increment(1));
                     }
@@ -345,8 +346,11 @@ public class CloudAuthRepository {
         Map<String, Object> memberData = new HashMap<>();
         memberData.put("uid", uid);
         memberData.put("name", ownerName);
+        memberData.put("email", fUser.getEmail() != null ? fUser.getEmail() : "");
+        memberData.put("phone", phone);
         memberData.put("role", "owner");
         memberData.put("isActive", true);
+        memberData.put("max_devices", 1);
         memberData.put("branchIds", Collections.singletonList(branchId));
         memberData.put("permissions", perms);
         memberData.put("serverUpdatedAt", FieldValue.serverTimestamp());
