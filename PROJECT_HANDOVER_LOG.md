@@ -552,6 +552,21 @@
 
 ---
 
+#### 44. الخطوة `G1-09 ب + G1-11 + G1-17..20` — الـ ViewModel والواجهات وتعدد العملات
+- **الكوميت:** `fca55f8`
+- **التاريخ:** `2026-12-17`
+- **ما تم إنجازه:**
+  - **`G1-20`** دالة موحّدة `resolveDefaultBoxIdSync()` في `SalesViewModel` (صندوق الموظف ← تفضيلات الجهاز ← أول صندوق نشط) تُستخدم في `createNewTabForType` و`updateInvoiceHeaderFull` و`toggleQuickPaymentType` و`postCurrentInvoice` — صندوق افتراضي واحد متسق دائماً.
+  - **`G1-09 ب`** تعبئة `currencyId`/`exchangeRate` منذ إنشاء المسودة؛ `postCurrentInvoice` يحسب `foreignPaid = paidAmount / boxRate` ويمرر سعر ورمز عملة الصندوق؛ `confirmPosting` يتحقق من عملة الصندوق بالمطابقة مع الرمز/الكود دون المساس بسعر الصرف المخصّص عند تطابق العملة، ويحوّل الدفعة عند الاختلاف.
+  - **`G1-19`** إيقاف الكتابة المكررة إلى `totalDiscount` في `updateInvoiceHeaderFull` (الحقل المرجعي `discountAmount` مقيّداً بين `0` و`subTotal`)، مع إبقاء العمود والمزامنة دون ترقية Room.
+  - **`G1-18`** `InvoiceFragment`: إضافة `currentTax` و`isCashPayment` و`postedPaidAmount` و`observedPartnerType`؛ الصافي يشمل الضريبة؛ الفاتورة النقدية المرحّلة تعرض المدفوع الفعلي في `etPaidAmount`؛ المتبقي بعد الترحيل = رصيد الشريك الفعلي دون مضاعفة أثر الفاتورة؛ وشريك `BOTH` في فاتورة الشراء تُطرح فاتورته غير المرحّلة (طبيعة 1103 المدينة)؛ واستبدال مقارنة النص المترجم `getString(R.string.cash)` بالمتغير المنطقي `isCashPayment`.
+  - **`G1-11`** `QuickVoucherBottomSheet`: خريطة عملات + عرض رصيد الصندوق بعملته الفعلية + تحديث تلميح الرصيد عند وصول العملات + فرض عملة الصندوق على أول تحميل فقط (`boxCurrencyInitialized`) وعند اختيار صندوق جديد + معاينة أثر الصندوق عند اختلاف العملتين حتى لو كان السند بالعملة الأساسية. `CashTransferBottomSheet`: `refreshBoxDropdowns()` يوحّد تحديث القوائم بالعملة الفعلية والنص المعروض في `actFromBox` و`actToBox` من `observeBoxes` و`observeCurrencies` وبعد إنشاء الصندوق الجديد + قائمة اختيار عملة الصندوق الجديد (`actNewBoxCurrency` في `sheet_cash_transfer.xml` افتراضياً العملة الأساسية). `ShiftClosingBottomSheet`: قائمة الصناديق والرصيد الدفتري والفارق بعملة الصندوق، وZ-Report يعرض أسطر الصندوق بعملة الصندوق مع إبقاء الإجماليات بالعملة المحلية (`ShiftClosingHelper` بمعامل `boxCurrencySymbol` جديد مع overload متوافق خلفياً لـ `PhaseCVerificationTest`).
+  - **`G1-17`** `createNewBoxInline` يلتقط `appContext` على خيط الواجهة ويستدعي `SyncManager.triggerSync(appContext)` بأمان بعد نجاح المعاملة مع فحص `getActivity()` و`isAdded()`، ويضبط `parent.isSynced = false` و`updatedAt` عند تحويل الأب إلى غير ورقي، و`box.isSynced/updatedAt` للصندوق الجديد.
+  - **الأرقام العربية:** `parseActualCash()` في إغلاق الوردية يستخدم `NumericInputHelper.parseDouble` (يدعم `١٢٣` والفواصل) بدلاً من `Double.parseDouble`.
+  - النصوص: `new_box_currency_hint` و`voucher_box_equivalent_fmt` في `values` و`values-ar`.
+
+---
+
 ## 6. نقطة الانطلاق التالية (Next Up — Phase G.2 / G.3)
 
 بعد اكتمال دفعات `G.1` الست والتحقق الميداني (بناء Debug + مصفوفة المطابقة المحاسبية)، ننطلق إلى:
