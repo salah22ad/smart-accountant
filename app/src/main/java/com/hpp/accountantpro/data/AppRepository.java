@@ -87,7 +87,7 @@ public class AppRepository {
 
     @Nullable
     public String getDefaultBoxIdSync() {
-        List<Box> boxes = boxDao.getAllBoxesSync();
+        List<Box> boxes = boxDao.getAllActiveBoxesSync();
         return (boxes != null && !boxes.isEmpty()) ? boxes.get(0).id : null;
     }
 
@@ -247,7 +247,9 @@ public class AppRepository {
                     double effectivePaid = paidAmountLocal;
                     if (isCash && effectivePaid <= 0.0) {
                         double total = invoiceDao.calculateTotalSync(invoiceId);
-                        effectivePaid = total - header.discountAmount + header.taxAmount;
+                        double clampedDiscount = Math.min(Math.max(0.0, header.discountAmount), total);
+                        double cleanTax = Math.max(0.0, header.taxAmount);
+                        effectivePaid = Math.round(Math.max(0.0, total - clampedDiscount + cleanTax) * 100.0) / 100.0;
                     }
                     accountingEngine.postPurchaseInvoiceSync(
                             header, items, effectivePaid, boxId, foreignAmount,
@@ -301,8 +303,11 @@ public class AppRepository {
 
                     InvoiceHeader header = invoiceDao.getInvoiceHeaderByIdSync(invoiceId);
                     if (header != null) {
-                        header.paidAmount += localEquivalent;
-                        header.remainingAmount = header.netAmount - header.paidAmount;
+                        header.paidAmount = Math.round((header.paidAmount + localEquivalent) * 100.0) / 100.0;
+                        double rem = Math.round((header.netAmount - header.paidAmount) * 100.0) / 100.0;
+                        header.remainingAmount = (rem == 0.0) ? 0.0 : rem;
+                        header.isSynced = false;
+                        header.updatedAt = System.currentTimeMillis();
                         invoiceDao.updateHeader(header);
                     }
 
@@ -450,9 +455,14 @@ public class AppRepository {
     }
 
     public double checkStockQuantity(String productId, String storeId) {
-        if (storeId != null && !storeId.isEmpty() && !"DEFAULT".equals(storeId)) {
-            double storeQty = stockDao.getQuantityInStore(productId, storeId);
-            if (storeQty != 0.0) return storeQty;
+        // G1-14: عند تحديد مخزن صالح يُرجَع رصيده الفعلي فقط حتى لو كان 0.0 (لا رجوع لرصيد كل المخازن)
+        if (storeId != null) {
+            String cleanStoreId = storeId.trim();
+            if (!cleanStoreId.isEmpty()
+                    && !"DEFAULT".equals(cleanStoreId) && !"DEFAULT_STORE_ID".equals(cleanStoreId) && !"MAIN_STORE_UUID".equals(cleanStoreId)) {
+                StockBalance sb = stockDao.getStockBalanceSync(productId, cleanStoreId);
+                return sb != null ? sb.quantity : 0.0;
+            }
         }
         return stockDao.getQuantity(productId);
     }

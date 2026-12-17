@@ -14,9 +14,11 @@ public interface StoreDao {
     void insert(Store store);
 
     // --- الإضافة الجديدة ---
-    @Query("SELECT * FROM stores ORDER BY name ASC")
+    @Query("SELECT * FROM stores WHERE is_deleted = 0 ORDER BY name ASC")
     LiveData<List<Store>> getAllStores();
-    @Query("SELECT * FROM stores LIMIT 1")
+
+    // G1-15: جميع المخازن النشطة (أزيل LIMIT 1 المضلل) — الافتراضي عبر getDefaultStoreSync()
+    @Query("SELECT * FROM stores WHERE is_deleted = 0 ORDER BY name ASC")
     List<Store> getAllStoresSync();
 
     @Update

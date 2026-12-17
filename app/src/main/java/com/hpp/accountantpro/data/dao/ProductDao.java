@@ -20,41 +20,41 @@ public interface ProductDao {
     void insert(Product product);
     @Update
     void update(Product product);
-    @Query("SELECT * FROM products WHERE barcode = :barcode LIMIT 1")
+    @Query("SELECT * FROM products WHERE barcode = :barcode AND is_deleted = 0 LIMIT 1")
     LiveData<Product> getProductByBarcode(String barcode);
 
     @Query("SELECT * FROM products WHERE barcode = :barcode AND is_deleted = 0 LIMIT 1")
     Product getProductByBarcodeSync(String barcode);
 
     // للتحقق السريع بدون LiveData (داخل Background Thread)
-    @Query("SELECT count(*) FROM products WHERE barcode = :barcode")
+    @Query("SELECT count(*) FROM products WHERE barcode = :barcode AND is_deleted = 0")
     int checkBarcodeExists(String barcode);
 
-    @Query("SELECT count(*) FROM products WHERE barcode = :barcode AND id != :excludeId")
+    @Query("SELECT count(*) FROM products WHERE barcode = :barcode AND id != :excludeId AND is_deleted = 0")
     int checkBarcodeExistsExcluding(String barcode, String excludeId);
 
     @Query("SELECT * FROM products WHERE id = :id LIMIT 1")
     LiveData<Product> getProductById(String id);
 
-    @Query("SELECT * FROM products ORDER BY name ASC")
+    @Query("SELECT * FROM products WHERE is_deleted = 0 ORDER BY name ASC")
     LiveData<List<Product>> getAllProducts();
 
     // --- دوال متزامنة (Sync) للـ Enhanced POS UI ---
 
     // جلب جميع المنتجات بشكل متزامن
-    @Query("SELECT * FROM products ORDER BY name ASC")
+    @Query("SELECT * FROM products WHERE is_deleted = 0 ORDER BY name ASC")
     List<Product> getAllProductsSync();
 
     // جلب المنتجات حسب الفئة
-    @Query("SELECT * FROM products WHERE category_name = :categoryId ORDER BY name ASC")
+    @Query("SELECT * FROM products WHERE category_name = :categoryId AND is_deleted = 0 ORDER BY name ASC")
     List<Product> getProductsByCategorySync(String categoryId);
 
     // البحث عن المنتجات بشكل متزامن
-    @Query("SELECT * FROM products WHERE name LIKE '%' || :query || '%' OR barcode LIKE '%' || :query || '%' ORDER BY name ASC")
+    @Query("SELECT * FROM products WHERE is_deleted = 0 AND (name LIKE '%' || :query || '%' OR barcode LIKE '%' || :query || '%') ORDER BY name ASC")
     List<Product> searchProductsSync(String query);
 
     // البحث عن المنتجات حسب الفئة
-    @Query("SELECT * FROM products WHERE category_name = :categoryId AND (name LIKE '%' || :query || '%' OR barcode LIKE '%' || :query || '%') ORDER BY name ASC")
+    @Query("SELECT * FROM products WHERE category_name = :categoryId AND is_deleted = 0 AND (name LIKE '%' || :query || '%' OR barcode LIKE '%' || :query || '%') ORDER BY name ASC")
     List<Product> searchProductsByCategorySync(String query, String categoryId);
 
 

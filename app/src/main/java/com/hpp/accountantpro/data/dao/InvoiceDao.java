@@ -28,9 +28,12 @@ public interface InvoiceDao {
     void deleteDetailById(String detailId);
 
     // تحديث إجمالي الفاتورة تلقائياً بناءً على التفاصيل
+    // G1-12: الصافي يطابق AccountingEngine تماماً (تقييد الخصم بـ [0, subTotal] + الضريبة غير السالبة + تقريب منزلتين)
     @Query("UPDATE invoice_headers SET " +
-            "total_amount = (SELECT COALESCE(SUM(total), 0) FROM invoice_details WHERE invoice_id = :invoiceId), " +
-            "net_amount = (SELECT COALESCE(SUM(total), 0) FROM invoice_details WHERE invoice_id = :invoiceId) - discount_amount " +
+            "total_amount = (SELECT COALESCE(SUM(total), 0.0) FROM invoice_details WHERE invoice_id = :invoiceId), " +
+            "net_amount = ROUND(MAX(0.0, (SELECT COALESCE(SUM(total), 0.0) FROM invoice_details WHERE invoice_id = :invoiceId) " +
+            "- MIN((SELECT COALESCE(SUM(total), 0.0) FROM invoice_details WHERE invoice_id = :invoiceId), MAX(0.0, COALESCE(discount_amount, 0.0)))) " +
+            "+ MAX(0.0, COALESCE(tax_amount, 0.0)), 2) " +
             "WHERE id = :invoiceId")
     void updateInvoiceTotal(String invoiceId);
 
@@ -47,17 +50,18 @@ public interface InvoiceDao {
     LiveData<List<InvoiceDetailItem>> getInvoiceDetails(String invoiceId);
 
     // 1. الفواتير المسودة (الافتراضي)
-    @Query("SELECT * FROM invoice_headers WHERE type = :type AND status = 'DRAFT' ORDER BY created_at DESC")
+    @Query("SELECT * FROM invoice_headers WHERE type = :type AND status = 'DRAFT' AND is_deleted = 0 ORDER BY created_at DESC")
     LiveData<List<InvoiceHeader>> getDraftInvoicesByType(String type);
 
     // 2. الفلترة المتقدمة (تاريخ + عميل)
     @Query("SELECT * FROM invoice_headers WHERE type = 'SALES' " +
             "AND (:partnerId IS NULL OR partner_id = :partnerId) " +
+            "AND is_deleted = 0 " +
             "AND date BETWEEN :fromDate AND :toDate " +
             "ORDER BY date DESC")
     LiveData<List<InvoiceHeader>> getFilteredInvoices(String partnerId, long fromDate, long toDate);
     // جلب الفواتير المفتوحة فقط (المسودات) لعرضها في التابات (Multi-Tabs)
-    @Query("SELECT * FROM invoice_headers WHERE status = 'DRAFT' ORDER BY date DESC")
+    @Query("SELECT * FROM invoice_headers WHERE status = 'DRAFT' AND is_deleted = 0 ORDER BY date DESC")
     LiveData<List<InvoiceHeader>> getDraftInvoices();
 
     @Query("SELECT * FROM invoice_headers WHERE id = :id LIMIT 1")
@@ -82,10 +86,10 @@ public interface InvoiceDao {
     @Query("SELECT * FROM invoice_details WHERE id = :id LIMIT 1")
     InvoiceDetail getDetailByIdSync(String id);
 
-    @Query("SELECT * FROM invoice_headers WHERE type = :type AND status = 'POSTED' ORDER BY date DESC LIMIT :limit")
+    @Query("SELECT * FROM invoice_headers WHERE type = :type AND status = 'POSTED' AND is_deleted = 0 ORDER BY date DESC LIMIT :limit")
     List<InvoiceHeader> getPostedInvoicesByTypeSync(String type, int limit);
 
-    @Query("SELECT * FROM invoice_headers WHERE type = :type AND status = 'DRAFT' ORDER BY created_at DESC")
+    @Query("SELECT * FROM invoice_headers WHERE type = :type AND status = 'DRAFT' AND is_deleted = 0 ORDER BY created_at DESC")
     List<InvoiceHeader> getDraftInvoicesByTypeSync(String type);
 
     @Query("DELETE FROM invoice_headers WHERE id = :invoiceId")

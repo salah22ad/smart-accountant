@@ -21,11 +21,11 @@ public interface CurrencyDao {
     void update(Currency currency);
 
     // جلب كل العملات، مع وضع العملة الأساسية في البداية
-    @Query("SELECT * FROM currencies ORDER BY is_base_currency DESC, name ASC")
+    @Query("SELECT * FROM currencies WHERE is_deleted = 0 ORDER BY is_base_currency DESC, name ASC")
     LiveData<List<Currency>> getAllCurrencies();
 
     // جلب العملة الأساسية (للحسابات والتحويلات)
-    @Query("SELECT * FROM currencies WHERE is_base_currency = 1 LIMIT 1")
+    @Query("SELECT * FROM currencies WHERE is_base_currency = 1 AND is_deleted = 0 LIMIT 1")
     Currency getBaseCurrencySync();
 
     @Query("SELECT * FROM currencies WHERE id = :id LIMIT 1")
@@ -46,6 +46,11 @@ public interface CurrencyDao {
 
     @Query("SELECT * FROM currencies ORDER BY is_base_currency DESC, name ASC")
     List<Currency> getAllCurrenciesSync();
+
+    // العملات النشطة للواجهات — تبقى getAllCurrenciesSync وgetCurrencyByCodeSync شاملتين
+    // لأن CloudSyncEngine وCountryCurrencyResolver تحتاجان رؤية المحذوف منطقياً (Tombstones/منع التكرار)
+    @Query("SELECT * FROM currencies WHERE is_deleted = 0 ORDER BY is_base_currency DESC, name ASC")
+    List<Currency> getAllActiveCurrenciesSync();
 
     @Query("SELECT * FROM currencies WHERE is_synced = 0")
     List<Currency> getUnsyncedCurrenciesSync();

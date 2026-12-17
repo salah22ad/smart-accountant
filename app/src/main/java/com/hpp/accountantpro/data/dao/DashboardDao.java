@@ -19,10 +19,16 @@ public interface DashboardDao {
     @Query("SELECT COALESCE(SUM(amount), 0.0) FROM vouchers WHERE type = 'RECEIPT' AND is_deleted = 0 AND date BETWEEN :start AND :end")
     LiveData<Double> getCashInTotal(long start, long end);
 
-    @Query("SELECT COALESCE(SUM(balance), 0.0) FROM boxes WHERE is_deleted = 0")
+    // G1-10: إجمالي السيولة يُحوَّل من عملة كل صندوق إلى العملة الأساسية بسعر صرف موجب
+    @Query("SELECT COALESCE(SUM(b.balance * CASE WHEN c.exchange_rate > 0.0 THEN c.exchange_rate ELSE 1.0 END), 0.0) " +
+            "FROM boxes b LEFT JOIN currencies c ON b.currency_id = c.id WHERE b.is_deleted = 0")
     LiveData<Double> getCurrentCashBalance();
 
-    @Query("SELECT COUNT(*) FROM stock_balances sb INNER JOIN products p ON sb.product_id = p.id WHERE p.is_deleted = 0 AND sb.quantity <= p.min_stock_alert")
+    // توحيد مع ReportsDao: تجميع لكل صنف (GROUP BY) واستبعاد SERVICE والحذف المنطقي
+    @Query("SELECT COUNT(*) FROM (SELECT p.id FROM products p " +
+            "LEFT JOIN stock_balances sb ON p.id = sb.product_id " +
+            "WHERE p.is_deleted = 0 AND (p.type IS NULL OR p.type != 'SERVICE') " +
+            "GROUP BY p.id HAVING COALESCE(SUM(sb.quantity), 0.0) <= p.min_stock_alert)")
     LiveData<Integer> getLowStockCount();
 
     @Query("SELECT COUNT(*) FROM products WHERE is_deleted = 0 AND expiry_date IS NOT NULL AND expiry_date > 0 AND expiry_date <= :thresholdMillis")

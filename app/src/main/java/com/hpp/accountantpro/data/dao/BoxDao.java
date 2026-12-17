@@ -18,7 +18,7 @@ public interface BoxDao {
     @Update
     void update(Box box);
 
-    @Query("SELECT * FROM boxes ORDER BY name ASC")
+    @Query("SELECT * FROM boxes WHERE is_deleted = 0 ORDER BY name ASC")
     LiveData<List<Box>> getAllBoxes();
 
     @Query("SELECT * FROM boxes WHERE id = :id LIMIT 1")
@@ -27,13 +27,13 @@ public interface BoxDao {
     @Query("UPDATE boxes SET balance = balance + :amount WHERE id = :boxId")
     void updateBoxBalance(String boxId, double amount);
 
-    @Query("SELECT COALESCE(SUM(balance), 0.0) FROM boxes WHERE id = :boxId")
+    @Query("SELECT COALESCE(SUM(balance), 0.0) FROM boxes WHERE id = :boxId AND is_deleted = 0")
     double getCurrentBalance(String boxId);
 
     @Query("SELECT * FROM boxes")
     List<Box> getAllBoxesSync();
 
-    @Query("SELECT * FROM boxes WHERE currency_id = :currencyId")
+    @Query("SELECT * FROM boxes WHERE currency_id = :currencyId AND is_deleted = 0")
     LiveData<List<Box>> getBoxesByCurrency(String currencyId);
 
     @Query("SELECT * FROM boxes WHERE id = :id LIMIT 1")

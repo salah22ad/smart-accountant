@@ -21,12 +21,12 @@ public interface VoucherDao {
     @Query("SELECT * FROM vouchers WHERE id = :id")
     LiveData<Voucher> getVoucherById(String id);
 
-    @Query("SELECT * FROM vouchers WHERE type = :type ORDER BY date DESC")
+    @Query("SELECT * FROM vouchers WHERE type = :type AND is_deleted = 0 ORDER BY date DESC")
     LiveData<List<Voucher>> getVouchersByType(String type); // RECEIPT or PAYMENT
 
-    @Query("SELECT * FROM vouchers WHERE partner_id = :partnerId ORDER BY date DESC")
+    @Query("SELECT * FROM vouchers WHERE partner_id = :partnerId AND is_deleted = 0 ORDER BY date DESC")
     LiveData<List<Voucher>> getVouchersByPartner(String partnerId);
-    @Query("SELECT * FROM vouchers ORDER BY created_at DESC")
+    @Query("SELECT * FROM vouchers WHERE is_deleted = 0 ORDER BY created_at DESC")
     List<Voucher> getAllVouchers();
 
     @Query("SELECT * FROM vouchers WHERE id = :id LIMIT 1")

@@ -16,18 +16,20 @@ public interface ReportsDao {
     // ============================================================
 
     // المبيعات حسب العميل
-    @Query("SELECT p.name as name, COUNT(h.id) as count, SUM(h.net_amount) as total " +
+    @Query("SELECT p.name as name, COALESCE(SUM(CASE WHEN h.type = 'SALES' THEN 1.0 ELSE 0.0 END), 0.0) as count, " +
+            "COALESCE(SUM(CASE WHEN h.type = 'SALES' THEN COALESCE(h.net_amount, 0.0) ELSE -COALESCE(h.net_amount, 0.0) END), 0.0) as total " +
             "FROM invoice_headers h JOIN partners p ON h.partner_id = p.id " +
-            "WHERE h.type = 'SALES' AND h.status = 'POSTED' AND h.date BETWEEN :from AND :to " +
+            "WHERE h.type IN ('SALES', 'SALES_RETURN') AND h.status = 'POSTED' AND h.is_deleted = 0 AND h.date BETWEEN :from AND :to " +
             "GROUP BY p.id")
     List<ReportRow> getSalesByCustomer(long from, long to);
 
     // المبيعات حسب الصنف
-    @Query("SELECT p.name as name, SUM(d.quantity * CASE WHEN d.conversion_factor > 0 THEN d.conversion_factor ELSE 1.0 END) as count, SUM(d.total) as total " +
+    @Query("SELECT p.name as name, COALESCE(SUM((CASE WHEN h.type = 'SALES' THEN 1.0 ELSE -1.0 END) * COALESCE(d.quantity, 0.0) * CASE WHEN d.conversion_factor > 0 THEN d.conversion_factor ELSE 1.0 END), 0.0) as count, " +
+            "COALESCE(SUM(CASE WHEN h.type = 'SALES' THEN COALESCE(d.total, 0.0) ELSE -COALESCE(d.total, 0.0) END), 0.0) as total " +
             "FROM invoice_details d " +
             "JOIN invoice_headers h ON d.invoice_id = h.id " +
             "JOIN products p ON d.product_id = p.id " +
-            "WHERE h.type = 'SALES' AND h.status = 'POSTED' AND h.date BETWEEN :from AND :to " +
+            "WHERE h.type IN ('SALES', 'SALES_RETURN') AND h.status = 'POSTED' AND h.is_deleted = 0 AND h.date BETWEEN :from AND :to " +
             "GROUP BY p.id")
     List<ReportRow> getSalesByProduct(long from, long to);
 
@@ -36,18 +38,20 @@ public interface ReportsDao {
     // ============================================================
 
     // المشتريات حسب المورد
-    @Query("SELECT p.name as name, COUNT(h.id) as count, SUM(h.net_amount) as total " +
+    @Query("SELECT p.name as name, COALESCE(SUM(CASE WHEN h.type = 'PURCHASE' THEN 1.0 ELSE 0.0 END), 0.0) as count, " +
+            "COALESCE(SUM(CASE WHEN h.type = 'PURCHASE' THEN COALESCE(h.net_amount, 0.0) ELSE -COALESCE(h.net_amount, 0.0) END), 0.0) as total " +
             "FROM invoice_headers h JOIN partners p ON h.partner_id = p.id " +
-            "WHERE h.type = 'PURCHASE' AND h.status = 'POSTED' AND h.date BETWEEN :from AND :to " +
+            "WHERE h.type IN ('PURCHASE', 'PURCHASE_RETURN') AND h.status = 'POSTED' AND h.is_deleted = 0 AND h.date BETWEEN :from AND :to " +
             "GROUP BY p.id")
     List<ReportRow> getPurchasesBySupplier(long from, long to);
 
     // المشتريات حسب الصنف
-    @Query("SELECT p.name as name, SUM(d.quantity * CASE WHEN d.conversion_factor > 0 THEN d.conversion_factor ELSE 1.0 END) as count, SUM(d.total) as total " +
+    @Query("SELECT p.name as name, COALESCE(SUM((CASE WHEN h.type = 'PURCHASE' THEN 1.0 ELSE -1.0 END) * COALESCE(d.quantity, 0.0) * CASE WHEN d.conversion_factor > 0 THEN d.conversion_factor ELSE 1.0 END), 0.0) as count, " +
+            "COALESCE(SUM(CASE WHEN h.type = 'PURCHASE' THEN COALESCE(d.total, 0.0) ELSE -COALESCE(d.total, 0.0) END), 0.0) as total " +
             "FROM invoice_details d " +
             "JOIN invoice_headers h ON d.invoice_id = h.id " +
             "JOIN products p ON d.product_id = p.id " +
-            "WHERE h.type = 'PURCHASE' AND h.status = 'POSTED' AND h.date BETWEEN :from AND :to " +
+            "WHERE h.type IN ('PURCHASE', 'PURCHASE_RETURN') AND h.status = 'POSTED' AND h.is_deleted = 0 AND h.date BETWEEN :from AND :to " +
             "GROUP BY p.id")
     List<ReportRow> getPurchasesByProduct(long from, long to);
 
@@ -56,15 +60,17 @@ public interface ReportsDao {
     // ============================================================
 
     // تقييم المخزون (الكمية * التكلفة)
-    @Query("SELECT p.name as name, SUM(s.quantity) as count, (SUM(s.quantity) * p.cost_price) as total " +
+    @Query("SELECT p.name as name, COALESCE(SUM(s.quantity), 0.0) as count, (COALESCE(SUM(s.quantity), 0.0) * COALESCE(p.cost_price, 0.0)) as total " +
             "FROM stock_balances s JOIN products p ON s.product_id = p.id " +
-            "GROUP BY p.id HAVING count > 0")
+            "WHERE p.is_deleted = 0 AND (p.type IS NULL OR p.type != 'SERVICE') " +
+            "GROUP BY p.id HAVING COALESCE(SUM(s.quantity), 0.0) > 0")
     List<ReportRow> getInventoryValuation();
 
     // النواقص (تحت حد الطلب)
-    @Query("SELECT p.name as name, s.quantity as count, p.min_stock_alert as total " +
-            "FROM stock_balances s JOIN products p ON s.product_id = p.id " +
-            "WHERE s.quantity <= p.min_stock_alert")
+    @Query("SELECT p.name as name, COALESCE(SUM(s.quantity), 0.0) as count, p.min_stock_alert as total " +
+            "FROM products p LEFT JOIN stock_balances s ON p.id = s.product_id " +
+            "WHERE p.is_deleted = 0 AND (p.type IS NULL OR p.type != 'SERVICE') " +
+            "GROUP BY p.id HAVING COALESCE(SUM(s.quantity), 0.0) <= p.min_stock_alert")
     List<ReportRow> getLowStockItems();
 
     // ============================================================
@@ -72,11 +78,15 @@ public interface ReportsDao {
     // ============================================================
 
     // جلب فواتير العميل/المورد (تحديث partnerId إلى String)
-    @Query("SELECT * FROM invoice_headers WHERE partner_id = :partnerId AND status = 'POSTED' AND date BETWEEN :from AND :to")
+    @Query("SELECT * FROM invoice_headers WHERE partner_id = :partnerId AND status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :from AND :to")
     List<InvoiceHeader> getPartnerInvoices(String partnerId, long from, long to);
 
     // جلب سندات العميل/المورد (تحديث partnerId إلى String)
-    @Query("SELECT * FROM vouchers WHERE partner_id = :partnerId AND date BETWEEN :from AND :to")
+    // استخدام NOT EXISTS بدلاً من NOT IN لتفادي إرجاع صفر صفوف إذا احتوى journal_entries على reference_id = NULL
+    @Query("SELECT * FROM vouchers WHERE partner_id = :partnerId AND is_deleted = 0 AND date BETWEEN :from AND :to " +
+            "AND NOT EXISTS (SELECT 1 FROM journal_entries je " +
+            "WHERE je.reference_id = vouchers.id AND je.status = 'REVERSED' AND je.is_deleted = 0 " +
+            "AND je.reference_type IN ('RECEIPT', 'PAYMENT'))")
     List<Voucher> getPartnerVouchers(String partnerId, long from, long to);
 
     // ============================================================
@@ -84,15 +94,17 @@ public interface ReportsDao {
     // ============================================================
 
     // ملخص المبيعات (عدد وقيمة) لفترة محددة
-    @Query("SELECT 'TOTAL_SALES' as name, COUNT(*) as count, COALESCE(SUM(net_amount), 0.0) as total " +
+    @Query("SELECT 'TOTAL_SALES' as name, COALESCE(SUM(CASE WHEN type = 'SALES' THEN 1.0 ELSE 0.0 END), 0.0) as count, " +
+            "COALESCE(SUM(CASE WHEN type = 'SALES' THEN COALESCE(net_amount, 0.0) ELSE -COALESCE(net_amount, 0.0) END), 0.0) as total " +
             "FROM invoice_headers " +
-            "WHERE type = 'SALES' AND status = 'POSTED' AND date BETWEEN :from AND :to")
+            "WHERE type IN ('SALES', 'SALES_RETURN') AND status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :from AND :to")
     ReportRow getDailySalesSummary(long from, long to);
 
     // ملخص المشتريات (عدد وقيمة) لفترة محددة
-    @Query("SELECT 'TOTAL_PURCHASES' as name, COUNT(*) as count, COALESCE(SUM(net_amount), 0.0) as total " +
+    @Query("SELECT 'TOTAL_PURCHASES' as name, COALESCE(SUM(CASE WHEN type = 'PURCHASE' THEN 1.0 ELSE 0.0 END), 0.0) as count, " +
+            "COALESCE(SUM(CASE WHEN type = 'PURCHASE' THEN COALESCE(net_amount, 0.0) ELSE -COALESCE(net_amount, 0.0) END), 0.0) as total " +
             "FROM invoice_headers " +
-            "WHERE type = 'PURCHASE' AND status = 'POSTED' AND date BETWEEN :from AND :to")
+            "WHERE type IN ('PURCHASE', 'PURCHASE_RETURN') AND status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :from AND :to")
     ReportRow getDailyPurchasesSummary(long from, long to);
 
     // --- كلاس مساعد لاستقبال البيانات التجميعية ---
