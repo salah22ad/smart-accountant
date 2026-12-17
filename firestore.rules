@@ -230,6 +230,12 @@ service cloud.firestore {
         allow delete: if false;
       }
 
+      match /employees/{docId} {
+        allow read: if isAuthorizedCompanyActor(companyId);
+        allow create, update: if isAuthorizedCompanyActor(companyId) && hasValidServerTimestamp();
+        allow delete: if false;
+      }
+
       match /media/{mediaId} {
         allow read: if isAuthorizedCompanyActor(companyId);
         allow create, update: if isAuthorizedCompanyActor(companyId) && hasValidServerTimestamp();

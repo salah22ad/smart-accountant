@@ -451,6 +451,33 @@ public class UnitConversionVerificationTest {
         assertTrue(repoSrc.contains("partnerDao.insert(partner);\n            com.hpp.accountantpro.sync.SyncManager.triggerSync(app);"));
     }
 
+    @Test
+    public void phaseF3EmployeesAndUserReorder_verifiesFieldOrderAndGl2103Link() throws Exception {
+        File javaRoot = resolveDir("src/main/java/com/hpp/accountantpro", "app/src/main/java/com/hpp/accountantpro");
+        File resRoot = resolveDir("src/main/res", "app/src/main/res");
+
+        String ueXml = new String(Files.readAllBytes(new File(resRoot, "layout/sheet_user_editor.xml").toPath()));
+        int idxName = ueXml.indexOf("etFullName");
+        int idxPhone = ueXml.indexOf("etPhone");
+        int idxEmail = ueXml.indexOf("etEmail");
+        int idxPass = ueXml.indexOf("etPassword");
+        assertTrue(idxName > 0 && idxName < idxPhone && idxPhone < idxEmail && idxEmail < idxPass);
+        assertTrue(ueXml.contains("etJobDescription"));
+        assertTrue(ueXml.contains("actLinkedEmployee"));
+
+        assertTrue(new File(javaRoot, "ui/employees/EmployeesActivity.java").exists());
+        assertTrue(new File(javaRoot, "ui/employees/EmployeeEditorBottomSheet.java").exists());
+        String manifest = new String(Files.readAllBytes(new File(resRoot.getParentFile(), "AndroidManifest.xml").toPath()));
+        assertTrue(manifest.contains(".ui.employees.EmployeesActivity"));
+
+        String repoSrc = new String(Files.readAllBytes(new File(javaRoot, "data/AppRepository.java").toPath()));
+        assertTrue(repoSrc.contains("createEmployeeWithAccountSync("));
+        assertTrue(repoSrc.contains("AccountConstants.CODE_EMPLOYEES"));
+
+        String cseSrc = new String(Files.readAllBytes(new File(javaRoot, "sync/CloudSyncEngine.java").toPath()));
+        assertTrue(cseSrc.contains("compRef.collection(\"employees\")"));
+    }
+
     private File resolveDir(String directPath, String modulePath) throws Exception {
         File direct = new File(directPath);
         if (direct.exists()) return direct.getCanonicalFile();

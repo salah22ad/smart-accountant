@@ -280,6 +280,33 @@ public final class CloudSyncEngine {
             touchedMaster = true;
         }
 
+        // 5.ب الموظفون (employees المربوطون بالأستاذ العام 2103)
+        List<Employee> unsyncedEmps = roomDb.employeeDao().getUnsyncedEmployeesSync();
+        if (unsyncedEmps != null && !unsyncedEmps.isEmpty()) {
+            List<PendingWrite> writes = new ArrayList<>();
+            for (Employee e : unsyncedEmps) {
+                Map<String, Object> m = baseCloudMap(e.id, e.createdAt, e.updatedAt, e.isDeleted, deviceId, actorId);
+                m.put("fullName", safeStr(e.fullName));
+                m.put("phone", safeStr(e.phone));
+                m.put("email", safeStr(e.email));
+                m.put("jobTitle", safeStr(e.jobTitle));
+                m.put("jobDescription", safeStr(e.jobDescription));
+                m.put("baseSalary", e.baseSalary);
+                m.put("hireDate", e.hireDate);
+                m.put("accountId", e.accountId);
+                Account acc = e.accountId != null ? accById.get(e.accountId) : null;
+                m.put("accountCode", acc != null ? safeStr(acc.code) : "");
+                m.put("isActive", e.isActive);
+                m.put("notes", safeStr(e.notes));
+                writes.add(new PendingWrite(compRef.collection("employees").document(e.id), m, true));
+            }
+            if (commitBatchedWritesSafe(fs, writes, "employees")) {
+                for (Employee e : unsyncedEmps) roomDb.employeeDao().markSyncedSync(e.id);
+                totalPushed += unsyncedEmps.size();
+                touchedMaster = true;
+            }
+        }
+
         // 6. الأصناف + وحدات التعبئة المضمّنة + رفع صورها المضغوطة
         List<Product> unsyncedProds = roomDb.productDao().getUnsyncedProductsSync();
         if (unsyncedProds != null && !unsyncedProds.isEmpty()) {
@@ -793,6 +820,31 @@ public final class CloudSyncEngine {
             p.isSynced = true;
             p.updatedAt = readLong(doc, "clientUpdatedAt", System.currentTimeMillis());
             if (existing != null) roomDb.partnerDao().update(p); else roomDb.partnerDao().insert(p);
+            pulledTotal++;
+        }
+
+        // 6.ب الموظفون (employees)
+        List<DocumentSnapshot> empDocs = fetchCollectionSafe(compRef.collection("employees"), querySinceMs, maxServerMs, hadPartialError, "employees");
+        for (DocumentSnapshot doc : empDocs) {
+            String remoteId = doc.getId();
+            String resolvedAccId = resolveAccountId(doc.getString("accountId"), doc.getString("accountCode"), accountIdRemap, roomDb, null);
+            Employee existing = roomDb.employeeDao().getEmployeeByIdSync(remoteId);
+            Employee e = existing != null ? existing : new Employee();
+            e.id = remoteId;
+            e.fullName = safeStr(doc.getString("fullName"));
+            e.phone = doc.getString("phone");
+            e.email = doc.getString("email");
+            e.jobTitle = doc.getString("jobTitle");
+            e.jobDescription = doc.getString("jobDescription");
+            e.baseSalary = readDouble(doc, "baseSalary", 0.0);
+            e.hireDate = readLong(doc, "hireDate", System.currentTimeMillis());
+            e.accountId = resolvedAccId;
+            e.isActive = !Boolean.FALSE.equals(doc.getBoolean("isActive"));
+            e.notes = doc.getString("notes");
+            e.isDeleted = Boolean.TRUE.equals(doc.getBoolean("isDeleted"));
+            e.isSynced = true;
+            e.updatedAt = readLong(doc, "clientUpdatedAt", System.currentTimeMillis());
+            if (existing != null) roomDb.employeeDao().update(e); else roomDb.employeeDao().insert(e);
             pulledTotal++;
         }
 

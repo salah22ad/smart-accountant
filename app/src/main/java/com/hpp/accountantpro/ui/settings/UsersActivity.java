@@ -162,7 +162,8 @@ public class UsersActivity extends BasicActivity {
                 boolean matchName = u.fullName != null && u.fullName.toLowerCase(Locale.ROOT).contains(searchQuery);
                 boolean matchUser = u.username != null && u.username.toLowerCase(Locale.ROOT).contains(searchQuery);
                 boolean matchRole = u.roleTitle != null && u.roleTitle.toLowerCase(Locale.ROOT).contains(searchQuery);
-                if (!matchName && !matchUser && !matchRole) continue;
+                boolean matchDesc = u.jobDescription != null && u.jobDescription.toLowerCase(Locale.ROOT).contains(searchQuery);
+                if (!matchName && !matchUser && !matchRole && !matchDesc) continue;
             }
             filtered.add(u);
         }
@@ -216,6 +217,9 @@ public class UsersActivity extends BasicActivity {
 
             String role = (u.roleTitle != null && !u.roleTitle.isEmpty())
                     ? u.roleTitle : holder.itemView.getContext().getString(R.string.role_cashier);
+            if (u.jobDescription != null && !u.jobDescription.trim().isEmpty()) {
+                role = role + " • " + u.jobDescription.trim();
+            }
             holder.b.tvUserRoleBadge.setText(role);
 
             String cap = String.format(Locale.US, "%.0f", u.maxDiscountPercent);

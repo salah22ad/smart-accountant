@@ -1348,4 +1348,26 @@ Invoice</string>
     <string name="msg_account_deleted">Account deleted successfully</string>
     <string name="hint_new_account_name">New Account Name</string>
     <string name="badge_system_account">Core</string>
+
+    <!-- Phase F.3: Employees Module, General Ledger Link & User Editor Reorder -->
+    <string name="menu_employees">Employees (HR)</string>
+    <string name="employees_title">Employees Management</string>
+    <string name="add_employee">Add Employee</string>
+    <string name="edit_employee">Edit Employee</string>
+    <string name="employee_editor_subtitle">Each employee is automatically linked to a General Ledger account (2103)</string>
+    <string name="employees_total_label">Total Staff</string>
+    <string name="employees_active_label">Active</string>
+    <string name="employees_total_balance_label">Total Balance</string>
+    <string name="search_employees_hint">Search by name, phone, or workstation...</string>
+    <string name="no_employees_found">No employees registered yet</string>
+    <string name="job_title_hint">Job Title (Cashier / Sales / Store Keeper)</string>
+    <string name="job_description_hint">Workstation / Job Description (e.g. POS Counter 1)</string>
+    <string name="base_salary_hint">Base Salary</string>
+    <string name="sec_employee_link">Employees Registry &amp; General Ledger Link</string>
+    <string name="link_employee_dropdown_hint">Link to Registered Employee</string>
+    <string name="link_employee_create_new_option">+ Create as New Employee in HR &amp; General Ledger</string>
+    <string name="link_employee_none_option">Do not link to employee record</string>
+    <string name="msg_employee_saved">Employee saved and linked to General Ledger</string>
+    <string name="msg_employee_updated">Employee updated successfully</string>
+    <string name="employee_salary_badge_fmt">Salary: %s</string>
 </resources>

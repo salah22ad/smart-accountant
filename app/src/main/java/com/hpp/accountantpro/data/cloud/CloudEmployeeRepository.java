@@ -232,6 +232,8 @@ public class CloudEmployeeRepository {
         data.put("role", EmployeeAuthHelper.mapRoleCodeToCloudRole(u.roleCode, false));
         data.put("roleCode", u.roleCode != null ? u.roleCode : RoleManager.ROLE_CASHIER);
         data.put("roleTitle", u.roleTitle != null ? u.roleTitle : "");
+        data.put("jobDescription", u.jobDescription != null ? u.jobDescription : "");
+        data.put("employeeId", u.employeeId != null ? u.employeeId : "");
         data.put("defaultBoxId", u.defaultBoxId != null ? u.defaultBoxId : "");
         data.put("defaultStoreId", u.defaultStoreId != null ? u.defaultStoreId : "");
         data.put("maxDiscountPercent", u.maxDiscountPercent);
@@ -409,6 +411,10 @@ public class CloudEmployeeRepository {
         u.passwordHash = doc.getString("passwordHash");
         u.roleCode = doc.getString("roleCode");
         u.roleTitle = doc.getString("roleTitle");
+        String jd = doc.getString("jobDescription");
+        String eid = doc.getString("employeeId");
+        u.jobDescription = (jd != null && !jd.trim().isEmpty()) ? jd.trim() : null;
+        u.employeeId = (eid != null && !eid.trim().isEmpty()) ? eid.trim() : null;
         String defBox = doc.getString("defaultBoxId");
         String defStore = doc.getString("defaultStoreId");
         u.defaultBoxId = (defBox != null && !defBox.trim().isEmpty()) ? defBox.trim() : null;

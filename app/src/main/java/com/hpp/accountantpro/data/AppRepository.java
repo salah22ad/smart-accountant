@@ -40,6 +40,7 @@ public class AppRepository {
     private final StoreDao storeDao;
     private final UserDao userDao;
     private final PartnerDao partnerDao;
+    private final EmployeeDao employeeDao;
     private final JournalDao journalDao;
     private final StockMovementDao stockMovementDao;
     private final ExecutorService executor;
@@ -58,6 +59,7 @@ public class AppRepository {
         this.accountDao = db.accountDao();
         this.userDao = db.userDao();
         this.partnerDao = db.partnerDao();
+        this.employeeDao = db.employeeDao();
         this.currencyDao = db.currencyDao();
         this.boxDao = db.boxDao();
         this.storeDao = db.storeDao();
@@ -600,11 +602,108 @@ public class AppRepository {
                 newAccount.level = parentAccount.level + 1;
                 newAccount.isLeaf = true;
                 newAccount.isActive = true;
+                newAccount.isSystem = false;
+                newAccount.isSynced = false;
+                newAccount.updatedAt = System.currentTimeMillis();
                 newAccount.currentBalance = 0.0;
                 accountDao.insert(newAccount);
                 partner.accountId = newAccount.id;
             }
+            partner.isSynced = false;
+            partner.updatedAt = System.currentTimeMillis();
             partnerDao.insert(partner);
+            com.hpp.accountantpro.sync.SyncManager.triggerSync(app);
         }));
+    }
+
+    // --- Employees & General Ledger (2103) ---
+    public LiveData<List<Employee>> getAllEmployees() {
+        return employeeDao.getAllEmployees();
+    }
+
+    public List<Employee> getAllEmployeesSync() {
+        return employeeDao.getAllEmployeesSync();
+    }
+
+    /**
+     * ينشئ موظفاً جديداً ويربطه تلقائياً بحساب فرعي تحت 2103 (ذمم ومستحقات الموظفين) داخل معاملة ذرّية.
+     */
+    public Employee createEmployeeWithAccountSync(Employee employee) {
+        if (employee == null) return null;
+        final Employee[] created = new Employee[1];
+        db.runInTransaction(() -> {
+            long now = System.currentTimeMillis();
+            if (employee.accountId == null || employee.accountId.trim().isEmpty()) {
+                Account parentAccount = accountDao.getAccountByCodeSync(AccountConstants.CODE_EMPLOYEES);
+                if (parentAccount == null) {
+                    Account currentLiab = accountDao.getAccountByCodeSync("21");
+                    String pid = currentLiab != null ? currentLiab.id : null;
+                    int lvl = currentLiab != null ? (currentLiab.level + 1) : 3;
+                    parentAccount = new Account(
+                            app.getString(R.string.seed_acc_employees),
+                            AccountConstants.CODE_EMPLOYEES,
+                            AccountType.LIABILITY.name(),
+                            AccountNature.CREDIT.name(),
+                            lvl, false, pid);
+                    parentAccount.isSystem = true;
+                    parentAccount.isSynced = false;
+                    accountDao.insert(parentAccount);
+                }
+                String maxCode = accountDao.getMaxCodeInParent(parentAccount.id);
+                String nextCode;
+                if (maxCode == null) {
+                    nextCode = parentAccount.code + "001";
+                } else {
+                    try {
+                        nextCode = String.valueOf(Long.parseLong(maxCode) + 1L);
+                    } catch (NumberFormatException e) {
+                        nextCode = parentAccount.code + String.valueOf(now % 1000);
+                    }
+                }
+                Account empAcc = new Account();
+                empAcc.name = employee.fullName;
+                empAcc.code = nextCode;
+                empAcc.parentId = parentAccount.id;
+                empAcc.type = parentAccount.type;
+                empAcc.nature = parentAccount.nature;
+                empAcc.level = parentAccount.level + 1;
+                empAcc.isLeaf = true;
+                empAcc.isActive = true;
+                empAcc.isSystem = false;
+                empAcc.isSynced = false;
+                empAcc.updatedAt = now;
+                empAcc.currentBalance = 0.0;
+                accountDao.insert(empAcc);
+                employee.accountId = empAcc.id;
+            }
+            employee.isSynced = false;
+            employee.isDeleted = false;
+            employee.updatedAt = now;
+            employeeDao.insert(employee);
+            created[0] = employee;
+        });
+        com.hpp.accountantpro.sync.SyncManager.triggerSync(app);
+        return created[0];
+    }
+
+    public void saveEmployee(Employee employee, boolean isEditMode, @Nullable Runnable onDone) {
+        if (employee == null) return;
+        executor.execute(() -> {
+            if (isEditMode) {
+                employee.isSynced = false;
+                employee.updatedAt = System.currentTimeMillis();
+                employeeDao.update(employee);
+                if (employee.accountId != null && !employee.accountId.trim().isEmpty()) {
+                    Account acc = accountDao.getAccountByIdSync(employee.accountId);
+                    if (acc != null && !acc.isSystem && employee.fullName != null && !employee.fullName.equals(acc.name)) {
+                        accountDao.renameCustomAccountSync(acc.id, employee.fullName.trim(), employee.updatedAt);
+                    }
+                }
+                com.hpp.accountantpro.sync.SyncManager.triggerSync(app);
+            } else {
+                createEmployeeWithAccountSync(employee);
+            }
+            if (onDone != null) onDone.run();
+        });
     }
 }

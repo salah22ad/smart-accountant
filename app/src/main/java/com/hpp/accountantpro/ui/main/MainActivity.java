@@ -220,6 +220,9 @@ public class MainActivity extends BasicActivity {
             accounts.children.add(new NavMenuItem(getString(R.string.accounts_chart), "ACT_ACCOUNTS"));
         }
         accounts.children.add(new NavMenuItem(getString(R.string.menu_customers_suppliers), "ACT_CUSTOMERS_LIST"));
+        if (currentUser.isSuperAdmin || currentUser.canManageUsers || com.hpp.accountantpro.utils.RoleManager.canAccessChartOfAccounts(currentUser)) {
+            accounts.children.add(new NavMenuItem(getString(R.string.menu_employees), "ACT_EMPLOYEES"));
+        }
         accounts.children.add(new NavMenuItem(getString(R.string.menu_debt_collection), "ACT_DEBT_COLLECTION"));
         list.add(accounts);
 
@@ -345,6 +348,9 @@ public class MainActivity extends BasicActivity {
                 break;
             case "ACT_USERS":
                 intent = new Intent(this, UsersActivity.class);
+                break;
+            case "ACT_EMPLOYEES":
+                intent = new Intent(this, com.hpp.accountantpro.ui.employees.EmployeesActivity.class);
                 break;
             case "ACT_ONBOARDING":
                 showOnboardingSheet(true);

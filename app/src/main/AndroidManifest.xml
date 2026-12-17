@@ -96,6 +96,9 @@
             android:name=".ui.settings.UsersActivity"
             android:exported="false" />
         <activity
+            android:name=".ui.employees.EmployeesActivity"
+            android:exported="false" />
+        <activity
             android:name=".ui.settings.ActivationActivity"
             android:exported="false" />
         <activity

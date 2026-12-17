@@ -1346,4 +1346,26 @@
     <string name="msg_account_deleted">تم حذف الحساب بنجاح</string>
     <string name="hint_new_account_name">الاسم الجديد للحساب</string>
     <string name="badge_system_account">أساسي</string>
+
+    <!-- المرحلة F.3: قسم الموظفين وربطه بالأستاذ العام وإعادة ترتيب شاشة المستخدم -->
+    <string name="menu_employees">شؤون الموظفين</string>
+    <string name="employees_title">إدارة الموظفين</string>
+    <string name="add_employee">إضافة موظف</string>
+    <string name="edit_employee">تعديل بيانات الموظف</string>
+    <string name="employee_editor_subtitle">يُربط كل موظف تلقائياً بحساب مستقل في الأستاذ العام (2103)</string>
+    <string name="employees_total_label">إجمالي الموظفين</string>
+    <string name="employees_active_label">نشط</string>
+    <string name="employees_total_balance_label">إجمالي المستحقات</string>
+    <string name="search_employees_hint">ابحث بالاسم أو الهاتف أو نقطة العمل...</string>
+    <string name="no_employees_found">لا يوجد موظفون مسجلون بعد</string>
+    <string name="job_title_hint">المسمى الوظيفي (كاشير / مبيعات / أمين مخزن)</string>
+    <string name="job_description_hint">الوصف الوظيفي / نقطة العمل (مثل: كاشير نقطة 1)</string>
+    <string name="base_salary_hint">الراتب الأساسي</string>
+    <string name="sec_employee_link">الربط بقسم الموظفين والأستاذ العام</string>
+    <string name="link_employee_dropdown_hint">ربط بموظف مسجل</string>
+    <string name="link_employee_create_new_option">+ إنشاء كموظف جديد في النظام والأستاذ العام</string>
+    <string name="link_employee_none_option">بدون ربط بسجل موظف</string>
+    <string name="msg_employee_saved">تم حفظ الموظف وربطه بالأستاذ العام بنجاح</string>
+    <string name="msg_employee_updated">تم تحديث بيانات الموظف بنجاح</string>
+    <string name="employee_salary_badge_fmt">الراتب: %s</string>
 </resources>

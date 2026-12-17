@@ -21,7 +21,9 @@ import com.google.android.material.textfield.TextInputLayout;
 import com.hpp.accountantpro.R;
 import com.hpp.accountantpro.data.AppDatabase;
 import com.hpp.accountantpro.data.dao.UserDao;
+import com.hpp.accountantpro.data.AppRepository;
 import com.hpp.accountantpro.data.entities.Box;
+import com.hpp.accountantpro.data.entities.Employee;
 import com.hpp.accountantpro.data.entities.Store;
 import com.hpp.accountantpro.data.entities.User;
 import com.hpp.accountantpro.ui.base.ExpressiveBottomSheetDialogFragment;
@@ -63,16 +65,20 @@ public class UserEditorBottomSheet extends ExpressiveBottomSheetDialogFragment {
 
     private List<Box> boxesList = new ArrayList<>();
     private List<Store> storesList = new ArrayList<>();
+    private List<Employee> employeesList = new ArrayList<>();
     private String selectedBoxId = null;
     private String selectedStoreId = null;
+    private String selectedEmployeeId = null;
+    private boolean createNewEmployeeOnSave = true;
 
     private final Map<String, CheckBox> permissionBoxes = new LinkedHashMap<>();
 
     private TextView tvEditorTitle;
     private TextInputLayout tilPassword;
-    private TextInputEditText etFullName, etUsername, etPassword, etPhone, etEmail, etMaxDiscount;
+    private TextInputEditText etFullName, etUsername, etPassword, etPhone, etEmail, etMaxDiscount, etJobDescription;
     private MaterialSwitch swIsActive;
-    private AutoCompleteTextView actRoleTemplate, actDefaultBox, actDefaultStore;
+    private AutoCompleteTextView actRoleTemplate, actDefaultBox, actDefaultStore, actLinkedEmployee;
+    private View cardEmployeeLink;
     private View btnSaveUser;
 
     public static UserEditorBottomSheet newInstance(@Nullable String editUserId) {
@@ -103,10 +109,13 @@ public class UserEditorBottomSheet extends ExpressiveBottomSheetDialogFragment {
         etPhone = v.findViewById(R.id.etPhone);
         etEmail = v.findViewById(R.id.etEmail);
         etMaxDiscount = v.findViewById(R.id.etMaxDiscount);
+        etJobDescription = v.findViewById(R.id.etJobDescription);
         swIsActive = v.findViewById(R.id.swIsActive);
         actRoleTemplate = v.findViewById(R.id.actRoleTemplate);
         actDefaultBox = v.findViewById(R.id.actDefaultBox);
         actDefaultStore = v.findViewById(R.id.actDefaultStore);
+        actLinkedEmployee = v.findViewById(R.id.actLinkedEmployee);
+        cardEmployeeLink = v.findViewById(R.id.cardEmployeeLink);
         btnSaveUser = v.findViewById(R.id.btnSaveUser);
 
         tvEditorTitle.setText(isEditMode ? R.string.title_edit_user : R.string.user_details);
@@ -117,6 +126,7 @@ public class UserEditorBottomSheet extends ExpressiveBottomSheetDialogFragment {
 
         setupRoleDropdown();
         setupOperationalSpinners();
+        setupEmployeeLinkDropdown();
         buildPermissionGroups(v);
 
         v.findViewById(R.id.btnSelectAllPerms).setOnClickListener(btn -> {
@@ -161,6 +171,64 @@ public class UserEditorBottomSheet extends ExpressiveBottomSheetDialogFragment {
             etMaxDiscount.setText(String.format(Locale.US, "%.0f", tempUser.maxDiscountPercent));
             refreshCheckboxesState();
         });
+    }
+
+    private void setupEmployeeLinkDropdown() {
+        if (actLinkedEmployee == null) return;
+        AppDatabase.getDatabase(requireContext()).employeeDao().getAllEmployees()
+                .observe(getViewLifecycleOwner(), emps -> {
+                    employeesList = emps != null ? emps : new ArrayList<>();
+                    List<String> labels = new ArrayList<>();
+                    labels.add(getString(R.string.link_employee_create_new_option));
+                    labels.add(getString(R.string.link_employee_none_option));
+                    for (Employee e : employeesList) {
+                        String label = e.fullName != null ? e.fullName : "";
+                        if (e.jobDescription != null && !e.jobDescription.trim().isEmpty()) {
+                            label = label + " — " + e.jobDescription.trim();
+                        }
+                        labels.add(label);
+                    }
+                    actLinkedEmployee.setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_dropdown_item_1line, labels));
+                    refreshEmployeeLinkSelection();
+                    actLinkedEmployee.setOnItemClickListener((p, v, pos, id) -> {
+                        if (pos == 0) {
+                            selectedEmployeeId = null;
+                            createNewEmployeeOnSave = true;
+                        } else if (pos == 1) {
+                            selectedEmployeeId = null;
+                            createNewEmployeeOnSave = false;
+                        } else if (pos - 2 < employeesList.size()) {
+                            Employee chosen = employeesList.get(pos - 2);
+                            selectedEmployeeId = chosen.id;
+                            createNewEmployeeOnSave = false;
+                            if (chosen.fullName != null && !chosen.fullName.trim().isEmpty()) etFullName.setText(chosen.fullName);
+                            if (chosen.phone != null && !chosen.phone.trim().isEmpty()) etPhone.setText(chosen.phone);
+                            if (chosen.email != null && !chosen.email.trim().isEmpty()) etEmail.setText(chosen.email);
+                            if (etJobDescription != null && chosen.jobDescription != null && !chosen.jobDescription.trim().isEmpty()) {
+                                etJobDescription.setText(chosen.jobDescription);
+                            }
+                        }
+                    });
+                });
+    }
+
+    private void refreshEmployeeLinkSelection() {
+        if (actLinkedEmployee == null) return;
+        if (selectedEmployeeId != null) {
+            for (Employee e : employeesList) {
+                if (selectedEmployeeId.equals(e.id)) {
+                    String label = e.fullName != null ? e.fullName : "";
+                    if (e.jobDescription != null && !e.jobDescription.trim().isEmpty()) {
+                        label = label + " — " + e.jobDescription.trim();
+                    }
+                    actLinkedEmployee.setText(label, false);
+                    return;
+                }
+            }
+        }
+        actLinkedEmployee.setText(getString(createNewEmployeeOnSave
+                ? R.string.link_employee_create_new_option
+                : R.string.link_employee_none_option), false);
     }
 
     private void setupOperationalSpinners() {
@@ -213,12 +281,21 @@ public class UserEditorBottomSheet extends ExpressiveBottomSheetDialogFragment {
                 originalPhone = found.phone;
                 selectedBoxId = found.defaultBoxId;
                 selectedStoreId = found.defaultStoreId;
+                selectedEmployeeId = found.employeeId;
+                createNewEmployeeOnSave = false;
                 getActivity().runOnUiThread(() -> {
+                    if (cardEmployeeLink != null) {
+                        cardEmployeeLink.setVisibility(tempUser.isSuperAdmin ? View.GONE : View.VISIBLE);
+                    }
                     etFullName.setText(tempUser.fullName);
                     etUsername.setText(tempUser.username);
                     etPhone.setText(tempUser.phone != null ? tempUser.phone : "");
                     etEmail.setText(tempUser.email != null ? tempUser.email : "");
+                    if (etJobDescription != null) {
+                        etJobDescription.setText(tempUser.jobDescription != null ? tempUser.jobDescription : "");
+                    }
                     etMaxDiscount.setText(String.format(Locale.US, "%.0f", tempUser.maxDiscountPercent));
+                    refreshEmployeeLinkSelection();
                     if (tempUser.roleTitle != null && !tempUser.roleTitle.isEmpty()) {
                         actRoleTemplate.setText(tempUser.roleTitle, false);
                     }
@@ -434,10 +511,14 @@ public class UserEditorBottomSheet extends ExpressiveBottomSheetDialogFragment {
         final String normEmail = EmployeeAuthHelper.normalizeEmail(rawEmail);
         final String normPhone = EmployeeAuthHelper.normalizePhone(rawPhone);
 
+        String jobDesc = (etJobDescription != null && etJobDescription.getText() != null)
+                ? etJobDescription.getText().toString().trim() : "";
         tempUser.fullName = fullName;
         tempUser.email = normEmail;
         tempUser.phone = normPhone;
         tempUser.username = normEmail;
+        tempUser.jobDescription = jobDesc.isEmpty() ? null : jobDesc;
+        tempUser.employeeId = selectedEmployeeId;
         tempUser.defaultBoxId = selectedBoxId;
         tempUser.defaultStoreId = selectedStoreId;
         tempUser.maxDiscountPercent = maxDiscount;
@@ -486,6 +567,7 @@ public class UserEditorBottomSheet extends ExpressiveBottomSheetDialogFragment {
 
         btnSaveUser.setEnabled(false);
         final Context appCtx = requireContext().getApplicationContext();
+        final android.app.Application appObj = requireActivity().getApplication();
         Executors.newSingleThreadExecutor().execute(() -> {
             UserDao dao = AppDatabase.getDatabase(appCtx).userDao();
             if (dao.countByEmailExcluding(normEmail, tempUser.id) > 0) {
@@ -501,6 +583,33 @@ public class UserEditorBottomSheet extends ExpressiveBottomSheetDialogFragment {
                 if (isEditMode) dao.update(tempUser); else dao.insert(tempUser);
                 finishSaveOnUi(appCtx, isEditMode ? R.string.msg_user_updated_successfully : R.string.msg_user_added_successfully, null);
                 return;
+            }
+
+            // ربط أو إنشاء سجل موظف جديد تلقائياً في قسم الموظفين والأستاذ العام (2103)
+            if (createNewEmployeeOnSave && (tempUser.employeeId == null || tempUser.employeeId.trim().isEmpty())) {
+                Employee newEmp = new Employee();
+                newEmp.fullName = tempUser.fullName;
+                newEmp.phone = tempUser.phone;
+                newEmp.email = tempUser.email;
+                newEmp.jobTitle = tempUser.roleTitle;
+                newEmp.jobDescription = tempUser.jobDescription;
+                newEmp.isActive = tempUser.isActive;
+                Employee savedEmp = new AppRepository(appObj).createEmployeeWithAccountSync(newEmp);
+                if (savedEmp != null) {
+                    tempUser.employeeId = savedEmp.id;
+                }
+            } else if (tempUser.employeeId != null && !tempUser.employeeId.trim().isEmpty()) {
+                Employee linked = AppDatabase.getDatabase(appCtx).employeeDao().getEmployeeByIdSync(tempUser.employeeId);
+                if (linked != null) {
+                    linked.fullName = tempUser.fullName;
+                    linked.phone = tempUser.phone;
+                    linked.email = tempUser.email;
+                    if (tempUser.jobDescription != null) linked.jobDescription = tempUser.jobDescription;
+                    linked.isSynced = false;
+                    linked.updatedAt = System.currentTimeMillis();
+                    AppDatabase.getDatabase(appCtx).employeeDao().update(linked);
+                    com.hpp.accountantpro.sync.SyncManager.triggerSync(appCtx);
+                }
             }
 
             // فحص ومزامنة الموظف سحابياً مع فهرس الدخول employee_login_index

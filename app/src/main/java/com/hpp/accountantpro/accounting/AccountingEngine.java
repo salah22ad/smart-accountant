@@ -1442,12 +1442,20 @@ public class AccountingEngine {
                     accountDao.setAccountBalanceSync(e.getKey(), round2(e.getValue()));
                 }
 
-                // 3. مطابقة أرصدة الشركاء (العملاء والموردين) من حساباتهم الفرعية
+                // 3. مطابقة أرصدة الشركاء (العملاء والموردين) والموظفين من حساباتهم الفرعية
                 List<Partner> allPartners = partnerDao.getAllPartnersSync();
                 if (allPartners != null) {
                     for (Partner p : allPartners) {
                         if (p.accountId != null && computedBal.containsKey(p.accountId)) {
                             partnerDao.setPartnerBalanceSync(p.id, round2(computedBal.get(p.accountId)));
+                        }
+                    }
+                }
+                List<Employee> allEmployees = db.employeeDao().getAllEmployeesSync();
+                if (allEmployees != null) {
+                    for (Employee emp : allEmployees) {
+                        if (emp.accountId != null && computedBal.containsKey(emp.accountId)) {
+                            db.employeeDao().setEmployeeBalanceSync(emp.id, round2(computedBal.get(emp.accountId)));
                         }
                     }
                 }
