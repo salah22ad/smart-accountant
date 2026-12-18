@@ -88,4 +88,7 @@
     <color name="mp_sheet_card_bg">#1C1F20</color>
     <color name="mp_sheet_handle">#475569</color>
     <color name="mp_dropdown_bg">#1E2223</color>
+    <color name="alert_red_bg">#26D32F2F</color>
+    <color name="alert_red_border">#D32F2F</color>
+    <color name="alert_red_text">#B71C1C</color>
 </resources>

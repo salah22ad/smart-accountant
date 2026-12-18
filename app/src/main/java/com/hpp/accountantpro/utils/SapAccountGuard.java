@@ -29,6 +29,7 @@ public final class SapAccountGuard {
     public static boolean isValidParentForManualAccount(@Nullable Account candidate) {
         if (candidate == null || candidate.isDeleted || !candidate.isActive) return false;
         if (candidate.isLeaf) return false;
+        if (candidate.level != 2 && candidate.level != 3) return false;
         return !AccountConstants.isRestrictedControlCode(candidate.code);
     }
 

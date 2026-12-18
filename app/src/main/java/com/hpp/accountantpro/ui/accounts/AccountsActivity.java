@@ -217,7 +217,7 @@ public class AccountsActivity extends BasicActivity {
             Account selected = (Account) parent.getItemAtPosition(position);
             selectedParent[0] = selected;
 
-            if (isRestrictedParent(selected.code)) {
+            if (isRestrictedParent(selected.code) || (selected.level != 2 && selected.level != 3)) {
                 tilParent.setError(getString(R.string.err_restricted_parent_account));
                 btnSave.setEnabled(false);
                 btnSave.setAlpha(0.5f);

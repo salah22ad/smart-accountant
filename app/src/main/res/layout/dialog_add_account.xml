@@ -13,6 +13,28 @@
         android:orientation="vertical"
         android:padding="24dp">
 
+        <!-- تنبيه أحمر أعلى شاشة إضافة حساب -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/card_accountant_warning"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            app:cardBackgroundColor="@color/alert_red_bg"
+            app:strokeColor="@color/alert_red_border"
+            app:strokeWidth="1dp"
+            app:cardCornerRadius="10dp">
+
+            <TextView
+                android:id="@+id/tv_accountant_warning"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:padding="12dp"
+                android:text="@string/warning_accountant_only"
+                android:textColor="@color/alert_red_text"
+                android:textSize="12.5sp"
+                android:textStyle="bold" />
+        </com.google.android.material.card.MaterialCardView>
+
         <!-- عنوان الحوار -->
         <TextView
             android:layout_width="wrap_content"

@@ -1536,4 +1536,5 @@ Invoice</string>
     <string name="multi_payment_rate_one_warn">Verify exchange rate (currently = 1)</string>
     <string name="multi_payment_confirm_with_change_fmt">Confirm &amp; Post (Change %1$s)</string>
     <string name="shift_currency_breakdown_header">Drawer Movement by Currency (Reconciliation)</string>
+    <string name="warning_accountant_only">تنبيه: هذا القسم للمحاسبين؛ استشر محاسباً مالياً قبل أي إضافة لضمان دقة الحسابات والتقارير.</string>
 </resources>
