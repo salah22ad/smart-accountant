@@ -110,6 +110,17 @@ public interface InvoiceDao {
     @Query("SELECT * FROM invoice_headers WHERE status = 'POSTED' AND is_deleted = 0 AND type IN ('SALES_RETURN', 'PURCHASE_RETURN') AND paid_amount > 0")
     List<InvoiceHeader> getPostedCashReturnsSync();
 
+    @Query("SELECT COUNT(*) FROM invoice_headers WHERE reference_invoice_id = :invoiceId AND status = 'POSTED' AND is_deleted = 0 AND type IN ('SALES_RETURN', 'PURCHASE_RETURN')")
+    int countPostedReturnsForInvoiceSync(String invoiceId);
+
+    @Query("SELECT COALESCE(SUM(d.quantity), 0.0) FROM invoice_details d " +
+           "JOIN invoice_headers h ON h.id = d.invoice_id " +
+           "WHERE h.reference_invoice_id = :invoiceId AND h.status = 'POSTED' AND h.is_deleted = 0 " +
+           "AND h.type IN ('SALES_RETURN', 'PURCHASE_RETURN') " +
+           "AND d.product_id = :productId " +
+           "AND ((:unitId IS NULL AND d.unit_id IS NULL) OR d.unit_id = :unitId)")
+    double getReturnedQuantitySync(String invoiceId, String productId, String unitId);
+
     @Query("SELECT COUNT(*) FROM invoice_headers WHERE box_id = :boxId")
     int countInvoicesByBoxSync(String boxId);
 
