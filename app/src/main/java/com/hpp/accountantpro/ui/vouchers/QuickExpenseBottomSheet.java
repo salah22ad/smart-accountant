@@ -272,9 +272,10 @@ public class QuickExpenseBottomSheet extends ExpressiveBottomSheetDialogFragment
                     String baseSym = prefs.getString(PrefsManager.KEY_CURRENCY_SYMBOL, "");
                     String boxSym = baseSym;
                     double exRate = 1.0;
-                    com.hpp.accountantpro.data.entity.CashBox selectedBox = db.cashBoxDao().getCashBoxByIdSync(selectedBoxId);
-                    if (selectedBox != null && selectedBox.currencyCode != null && !selectedBox.currencyCode.isEmpty()) {
-                        com.hpp.accountantpro.data.entity.Currency cur = db.currencyDao().getCurrencyByCodeSync(selectedBox.currencyCode);
+                    com.hpp.accountantpro.data.entities.Box selectedBox = (selectedBoxId != null)
+                            ? db.boxDao().getBoxByIdSync(selectedBoxId) : null;
+                    if (selectedBox != null && selectedBox.currencyId != null && !selectedBox.currencyId.isEmpty()) {
+                        com.hpp.accountantpro.data.entities.Currency cur = db.currencyDao().getCurrencyByIdSync(selectedBox.currencyId);
                         if (cur != null) {
                             if (cur.symbol != null && !cur.symbol.isEmpty()) boxSym = cur.symbol;
                             if (!cur.isBase && cur.exchangeRate > 0.0) exRate = cur.exchangeRate;
