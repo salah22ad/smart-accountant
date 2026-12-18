@@ -20,6 +20,7 @@ import java.util.Calendar;
 import java.util.List;
 import java.util.Locale;
 
+import com.hpp.accountantpro.ui.sales.PaymentLeg;
 /**
  * المحرك المحاسبي الموحد (Double-Entry Accounting Engine).
  * يتولى الترقيم التسلسلي، توازن القيود، تحديث أرصدة الحسابات هرمياً،
@@ -1907,5 +1908,498 @@ public class AccountingEngine {
 
     private double round2(double val) {
         return Math.round(val * 100.0) / 100.0;
+    }
+
+    // =========================================================================
+    // 5.ب الدفع المتعدد (توزيع الفاتورة على عدة صناديق وعملات)
+    // =========================================================================
+
+    private static final class NormalizedLeg {
+        String boxId;
+        String boxAccountId;
+        Currency boxCurrency;
+        String currencySymbol;
+        double exchangeRate;
+        double foreignAmount;
+        double localEquivalent;
+    }
+
+    private List<NormalizedLeg> normalizePaymentLegsSync(@Nullable List<PaymentLeg> rawLegs,
+                                                         double netAmount,
+                                                         boolean hasPartner,
+                                                         @Nullable String fallbackBoxId) {
+        List<NormalizedLeg> result = new ArrayList<>();
+        double totalLocal = 0.0;
+
+        if (rawLegs != null) {
+            for (PaymentLeg raw : rawLegs) {
+                if (raw == null || !Double.isFinite(raw.foreignAmount) || raw.foreignAmount <= 0.0) continue;
+                String bId = resolveBoxIdSync(raw.boxId);
+                if (bId == null) {
+                    throw new IllegalStateException(appContext.getString(R.string.err_select_box));
+                }
+                Currency boxCur = resolveBoxCurrencySync(bId);
+                boolean isBase = (boxCur == null || boxCur.isBaseCurrency);
+                double boxRate = (!isBase && boxCur.exchangeRate > 0.0) ? boxCur.exchangeRate : 1.0;
+
+                boolean sameCur = isSameCurrencyAsBox(raw.currencySymbol, raw.exchangeRate, boxCur, boxRate);
+                double effectiveRate = isBase
+                        ? 1.0
+                        : ((Double.isFinite(raw.exchangeRate) && raw.exchangeRate > 0.0 && sameCur)
+                        ? raw.exchangeRate : boxRate);
+                double foreign = round2(raw.foreignAmount);
+                double local = round2(foreign * effectiveRate);
+                if (local <= 0.0) continue;
+
+                NormalizedLeg nl = new NormalizedLeg();
+                nl.boxId = bId;
+                nl.boxAccountId = resolveBoxAccountIdSync(bId);
+                nl.boxCurrency = boxCur;
+                nl.currencySymbol = (boxCur != null && boxCur.symbol != null && !boxCur.symbol.trim().isEmpty())
+                        ? boxCur.symbol.trim()
+                        : (boxCur != null && boxCur.code != null && !boxCur.code.trim().isEmpty()
+                        ? boxCur.code.trim()
+                        : raw.currencySymbol);
+                nl.exchangeRate = effectiveRate;
+                nl.foreignAmount = foreign;
+                nl.localEquivalent = local;
+                result.add(nl);
+                totalLocal = round2(totalLocal + local);
+            }
+        }
+
+        if (!hasPartner) {
+            if (result.isEmpty() && netAmount > 0.0 && fallbackBoxId != null) {
+                String bId = resolveBoxIdSync(fallbackBoxId);
+                if (bId == null) {
+                    throw new IllegalStateException(appContext.getString(R.string.err_select_box));
+                }
+                Currency boxCur = resolveBoxCurrencySync(bId);
+                boolean isBase = (boxCur == null || boxCur.isBaseCurrency);
+                double boxRate = (!isBase && boxCur.exchangeRate > 0.0) ? boxCur.exchangeRate : 1.0;
+                NormalizedLeg nl = new NormalizedLeg();
+                nl.boxId = bId;
+                nl.boxAccountId = resolveBoxAccountIdSync(bId);
+                nl.boxCurrency = boxCur;
+                nl.currencySymbol = (boxCur != null && boxCur.symbol != null && !boxCur.symbol.trim().isEmpty())
+                        ? boxCur.symbol.trim()
+                        : (boxCur != null && boxCur.code != null && !boxCur.code.trim().isEmpty() ? boxCur.code.trim() : null);
+                nl.exchangeRate = boxRate;
+                nl.foreignAmount = round2(netAmount / boxRate);
+                nl.localEquivalent = netAmount;
+                result.add(nl);
+                totalLocal = netAmount;
+            }
+            double diff = round2(netAmount - totalLocal);
+            if (Math.abs(diff) > 0.01) {
+                throw new IllegalStateException(appContext.getString(R.string.err_cash_must_match_net));
+            }
+            if (diff != 0.0 && !result.isEmpty()) {
+                NormalizedLeg last = result.get(result.size() - 1);
+                last.localEquivalent = round2(last.localEquivalent + diff);
+            }
+        } else {
+            if (totalLocal > round2(netAmount + 0.01)) {
+                throw new IllegalStateException(appContext.getString(R.string.err_paid_exceeds_net));
+            }
+            if (totalLocal > netAmount && !result.isEmpty()) {
+                double excess = round2(totalLocal - netAmount);
+                NormalizedLeg last = result.get(result.size() - 1);
+                if (last.localEquivalent > excess) {
+                    last.localEquivalent = round2(last.localEquivalent - excess);
+                }
+            }
+        }
+        return result;
+    }
+
+
+    public InvoiceHeader postSalesInvoiceMultiSync(@NonNull InvoiceHeader header,
+                                                   @Nullable List<InvoiceDetailItem> items,
+                                                   @Nullable List<PaymentLeg> rawLegs,
+                                                   @Nullable String note,
+                                                   @Nullable String userName) {
+        if (InvoiceStatus.POSTED.name().equals(header.status)) {
+            throw new IllegalStateException(appContext.getString(R.string.err_invoice_already_posted));
+        }
+
+        List<InvoiceDetailItem> effectiveItems = (items != null && !items.isEmpty())
+                ? items
+                : invoiceDao.getInvoiceDetailsSync(header.id);
+
+        if (effectiveItems == null || effectiveItems.isEmpty()) {
+            throw new IllegalStateException(appContext.getString(R.string.err_empty_invoice_items));
+        }
+
+        long now = System.currentTimeMillis();
+        long invDate = (header.date != null && header.date > 0L) ? header.date : now;
+        if (needsOfficialNumber(header.invoiceNumber, InvoiceType.SALES.name())) {
+            header.invoiceNumber = nextDocumentNumberSync(InvoiceType.SALES.name(), invDate);
+        }
+
+        double subTotal = 0.0;
+        for (InvoiceDetailItem it : effectiveItems) {
+            subTotal += it.total;
+        }
+        subTotal = round2(subTotal);
+        double discount = round2(Math.min(subTotal, Math.max(0.0, header.discountAmount)));
+        double tax = round2(Math.max(0.0, header.taxAmount));
+        double netAmount = round2(subTotal - discount + tax);
+        header.discountAmount = discount;
+        header.taxAmount = tax;
+
+        boolean hasPartner = header.partnerId != null && !header.partnerId.trim().isEmpty();
+        List<NormalizedLeg> legs = normalizePaymentLegsSync(rawLegs, netAmount, hasPartner, header.boxId);
+
+        double totalPaidLocal = 0.0;
+        for (NormalizedLeg nl : legs) {
+            totalPaidLocal = round2(totalPaidLocal + nl.localEquivalent);
+        }
+        if (!hasPartner) {
+            totalPaidLocal = netAmount;
+        }
+        double remaining = round2(Math.max(0.0, netAmount - totalPaidLocal));
+        if (remaining <= 0.009) remaining = 0.0;
+
+        if (header.currencyId == null || header.currencyId.trim().isEmpty()) {
+            Currency baseCurrency = db.currencyDao().getBaseCurrencySync();
+            header.currencyId = baseCurrency != null ? baseCurrency.id : null;
+        }
+
+        NormalizedLeg firstLeg = legs.isEmpty() ? null : legs.get(0);
+        header.type = InvoiceType.SALES.name();
+        header.status = InvoiceStatus.POSTED.name();
+        if (!hasPartner) {
+            header.paymentType = "CASH";
+        } else if (remaining > 0.009) {
+            header.paymentType = "CREDIT";
+        } else if (header.paymentType == null || header.paymentType.trim().isEmpty()) {
+            header.paymentType = "CASH";
+        }
+        header.date = invDate;
+        header.boxId = firstLeg != null ? firstLeg.boxId : resolveBoxIdSync(header.boxId);
+        header.exchangeRate = (legs.size() == 1 && firstLeg != null) ? firstLeg.exchangeRate : 1.0;
+        header.totalAmount = subTotal;
+        header.netAmount = netAmount;
+        header.paidAmount = totalPaidLocal;
+        header.remainingAmount = remaining;
+        header.receivedAmount = (legs.size() == 1 && firstLeg != null) ? firstLeg.foreignAmount : totalPaidLocal;
+        header.localEquivalent = totalPaidLocal;
+        header.userId = resolveValidUserIdSync(header.userId);
+        header.updatedAt = now;
+        header.isSynced = false;
+        invoiceDao.updateHeader(header);
+
+        // 1. خصم المخزون + كارت الصنف + احتساب COGS
+        String defaultStoreId = resolveDefaultStoreIdSync();
+        double totalCogs = 0.0;
+        String stockNote = appContext.getString(R.string.stock_move_sale, header.invoiceNumber);
+
+        for (InvoiceDetailItem item : effectiveItems) {
+            Product product = productDao.getProductByIdSync(item.productId);
+            if (product != null && "SERVICE".equals(product.type)) {
+                continue;
+            }
+            String storeId = resolveItemStoreId(item.storeId, product != null ? product.defaultStoreId : null, defaultStoreId);
+            double factor = resolveFactorSync(item);
+            double baseQty = UnitConversionHelper.toBaseQuantity(item.quantity, factor);
+            double baseUnitCost = product != null ? product.costPrice : 0.0;
+            double newBalance = adjustStockBalanceSync(item.productId, storeId, -baseQty, now);
+            recordStockMovementSync(item.productId, storeId, "SALE", 0.0, baseQty, baseUnitCost,
+                    newBalance, InvoiceType.SALES.name(), header.id,
+                    buildStockUnitNote(stockNote, item, factor), header.userId, invDate);
+            totalCogs += baseQty * baseUnitCost;
+        }
+        totalCogs = round2(totalCogs);
+
+        // 2. القيد المزدوج للفاتورة
+        String salesRevAccId = requireSystemAccountId(AccountConstants.CODE_SALES_REVENUE);
+        String discountAccId = getOptionalAccountId(AccountConstants.CODE_SALES_DISCOUNT, salesRevAccId);
+        String vatAccId = getOptionalAccountId(AccountConstants.CODE_VAT_OUTPUT, salesRevAccId);
+        String invDesc = appContext.getString(R.string.journal_desc_sales_invoice, header.invoiceNumber);
+
+        if (netAmount > 0.0 || subTotal > 0.0) {
+            List<JournalEntryLine> invoiceLines = new ArrayList<>();
+            if (hasPartner) {
+                String partnerAccountId = resolvePartnerAccountIdSync(header.partnerId, AccountConstants.CODE_CUSTOMERS);
+                invoiceLines.add(new JournalEntryLine(partnerAccountId, header.partnerId, invDesc, netAmount, 0.0));
+            } else {
+                for (NormalizedLeg nl : legs) {
+                    JournalEntryLine cashLine = new JournalEntryLine(nl.boxAccountId, null, invDesc, nl.localEquivalent, 0.0);
+                    tagBoxLine(cashLine, nl.boxCurrency, nl.exchangeRate, nl.foreignAmount);
+                    invoiceLines.add(cashLine);
+                }
+            }
+            if (discount > 0.0) {
+                invoiceLines.add(new JournalEntryLine(discountAccId, header.partnerId, invDesc, discount, 0.0));
+            }
+            if (subTotal > 0.0) {
+                invoiceLines.add(new JournalEntryLine(salesRevAccId, header.partnerId, invDesc, 0.0, subTotal));
+            }
+            if (tax > 0.0) {
+                invoiceLines.add(new JournalEntryLine(vatAccId, header.partnerId, invDesc, 0.0, tax));
+            }
+
+            JournalEntry salesEntry = new JournalEntry();
+            salesEntry.entryDate = invDate;
+            salesEntry.referenceType = InvoiceType.SALES.name();
+            salesEntry.referenceId = header.id;
+            salesEntry.description = invDesc;
+            salesEntry.userId = header.userId;
+            postJournalEntrySync(salesEntry, invoiceLines);
+        }
+
+        // 3. قيد تكلفة البضاعة المباعة (COGS)
+        if (totalCogs > 0.0) {
+            String cogsAccId = requireSystemAccountId(AccountConstants.CODE_COGS);
+            String invAccId = requireSystemAccountId(AccountConstants.CODE_INVENTORY);
+            String cogsDesc = appContext.getString(R.string.journal_desc_cogs_invoice, header.invoiceNumber);
+
+            List<JournalEntryLine> cogsLines = new ArrayList<>();
+            cogsLines.add(new JournalEntryLine(cogsAccId, null, cogsDesc, totalCogs, 0.0));
+            cogsLines.add(new JournalEntryLine(invAccId, null, cogsDesc, 0.0, totalCogs));
+
+            JournalEntry cogsEntry = new JournalEntry();
+            cogsEntry.entryDate = invDate;
+            cogsEntry.referenceType = "COGS";
+            cogsEntry.referenceId = header.id;
+            cogsEntry.description = cogsDesc;
+            cogsEntry.userId = header.userId;
+            postJournalEntrySync(cogsEntry, cogsLines);
+        }
+
+        // 4. تحديث رصيد العميل وإصدار سندات القبض (سند لكل صندوق/دفعة)
+        String cleanNote = (note != null) ? note.trim() : "";
+        String baseVoucherDesc = appContext.getString(R.string.voucher_desc_sales_payment, header.invoiceNumber);
+        if (hasPartner) {
+            applyPartnerBalanceDeltaSync(header.partnerId, netAmount, 0.0);
+            for (int i = 0; i < legs.size(); i++) {
+                NormalizedLeg nl = legs.get(i);
+                String desc = baseVoucherDesc
+                        + (cleanNote.isEmpty() ? "" : " - " + cleanNote)
+                        + (legs.size() > 1 ? " " + appContext.getString(R.string.voucher_leg_suffix_fmt, i + 1, legs.size()) : "");
+                Voucher v = buildInvoiceVoucher("RECEIPT", header, nl.boxId, nl.localEquivalent,
+                        nl.foreignAmount, nl.exchangeRate, nl.currencySymbol, desc, invDate);
+                postVoucherSync(v, userName);
+            }
+        } else {
+            for (int i = 0; i < legs.size(); i++) {
+                NormalizedLeg nl = legs.get(i);
+                boxDao.updateBoxBalance(nl.boxId, nl.foreignAmount);
+                String desc = baseVoucherDesc
+                        + (cleanNote.isEmpty() ? "" : " - " + cleanNote)
+                        + (legs.size() > 1 ? " " + appContext.getString(R.string.voucher_leg_suffix_fmt, i + 1, legs.size()) : "");
+                Voucher v = buildInvoiceVoucher("RECEIPT", header, nl.boxId, nl.localEquivalent,
+                        nl.foreignAmount, nl.exchangeRate, nl.currencySymbol, desc, invDate);
+                v.voucherNumber = nextDocumentNumberSync("RECEIPT", invDate);
+                voucherDao.insert(v);
+            }
+        }
+
+        logAuditSync(header.userId, userName, "POST_SALES",
+                header.invoiceNumber + " (" + netAmount + ", legs=" + legs.size() + ")");
+        return header;
+    }
+
+
+    public InvoiceHeader postPurchaseInvoiceMultiSync(@NonNull InvoiceHeader header,
+                                                      @Nullable List<InvoiceDetailItem> items,
+                                                      @Nullable List<PaymentLeg> rawLegs,
+                                                      @Nullable String note,
+                                                      @Nullable String userName) {
+        if (InvoiceStatus.POSTED.name().equals(header.status)) {
+            throw new IllegalStateException(appContext.getString(R.string.err_invoice_already_posted));
+        }
+
+        List<InvoiceDetailItem> effectiveItems = (items != null && !items.isEmpty())
+                ? items
+                : invoiceDao.getInvoiceDetailsSync(header.id);
+
+        if (effectiveItems == null || effectiveItems.isEmpty()) {
+            throw new IllegalStateException(appContext.getString(R.string.err_empty_invoice_items));
+        }
+
+        long now = System.currentTimeMillis();
+        long invDate = (header.date != null && header.date > 0L) ? header.date : now;
+        if (needsOfficialNumber(header.invoiceNumber, InvoiceType.PURCHASE.name())) {
+            header.invoiceNumber = nextDocumentNumberSync(InvoiceType.PURCHASE.name(), invDate);
+        }
+
+        double subTotal = 0.0;
+        for (InvoiceDetailItem it : effectiveItems) {
+            subTotal += it.total;
+        }
+        subTotal = round2(subTotal);
+        double discount = round2(Math.min(subTotal, Math.max(0.0, header.discountAmount)));
+        double tax = round2(Math.max(0.0, header.taxAmount));
+        double inventoryCostNet = round2(Math.max(0.0, subTotal - discount));
+        double netAmount = round2(inventoryCostNet + tax);
+        header.discountAmount = discount;
+        header.taxAmount = tax;
+
+        boolean hasSupplier = header.partnerId != null && !header.partnerId.trim().isEmpty();
+        List<NormalizedLeg> legs = normalizePaymentLegsSync(rawLegs, netAmount, hasSupplier, header.boxId);
+
+        double totalPaidLocal = 0.0;
+        for (NormalizedLeg nl : legs) {
+            totalPaidLocal = round2(totalPaidLocal + nl.localEquivalent);
+        }
+        if (!hasSupplier) {
+            totalPaidLocal = netAmount;
+        }
+        double remaining = round2(Math.max(0.0, netAmount - totalPaidLocal));
+        if (remaining <= 0.009) remaining = 0.0;
+
+        if (header.currencyId == null || header.currencyId.trim().isEmpty()) {
+            Currency baseCurrency = db.currencyDao().getBaseCurrencySync();
+            header.currencyId = baseCurrency != null ? baseCurrency.id : null;
+        }
+
+        NormalizedLeg firstLeg = legs.isEmpty() ? null : legs.get(0);
+        header.type = InvoiceType.PURCHASE.name();
+        header.status = InvoiceStatus.POSTED.name();
+        if (!hasSupplier) {
+            header.paymentType = "CASH";
+        } else if (remaining > 0.009) {
+            header.paymentType = "CREDIT";
+        } else if (header.paymentType == null || header.paymentType.trim().isEmpty()) {
+            header.paymentType = "CASH";
+        }
+        header.date = invDate;
+        header.boxId = firstLeg != null ? firstLeg.boxId : resolveBoxIdSync(header.boxId);
+        header.exchangeRate = (legs.size() == 1 && firstLeg != null) ? firstLeg.exchangeRate : 1.0;
+        header.totalAmount = subTotal;
+        header.netAmount = netAmount;
+        header.paidAmount = totalPaidLocal;
+        header.remainingAmount = remaining;
+        header.receivedAmount = (legs.size() == 1 && firstLeg != null) ? firstLeg.foreignAmount : totalPaidLocal;
+        header.localEquivalent = totalPaidLocal;
+        header.userId = resolveValidUserIdSync(header.userId);
+        header.updatedAt = now;
+        header.isSynced = false;
+        invoiceDao.updateHeader(header);
+
+        // 1. زيادة المخزون + توزيع الخصم + تحديث متوسط التكلفة المرجح (WAC)
+        String defaultStoreId = resolveDefaultStoreIdSync();
+        String stockNote = appContext.getString(R.string.stock_move_purchase, header.invoiceNumber);
+
+        double allocatableSubTotal = 0.0;
+        int lastGoodsIndex = -1;
+        for (int i = 0; i < effectiveItems.size(); i++) {
+            InvoiceDetailItem it = effectiveItems.get(i);
+            Product prod = productDao.getProductByIdSync(it.productId);
+            if (prod != null && "SERVICE".equals(prod.type)) continue;
+            if (it.total <= 0.0) continue;
+            allocatableSubTotal += it.total;
+            lastGoodsIndex = i;
+        }
+        allocatableSubTotal = round2(allocatableSubTotal);
+        double discountToAllocate = Math.min(discount, allocatableSubTotal);
+        double allocatedDiscountSoFar = 0.0;
+
+        for (int i = 0; i < effectiveItems.size(); i++) {
+            InvoiceDetailItem item = effectiveItems.get(i);
+            Product product = productDao.getProductByIdSync(item.productId);
+            if (product != null && "SERVICE".equals(product.type)) {
+                continue;
+            }
+            String storeId = resolveItemStoreId(item.storeId, product != null ? product.defaultStoreId : null, defaultStoreId);
+            double factor = resolveFactorSync(item);
+            double baseQty = UnitConversionHelper.toBaseQuantity(item.quantity, factor);
+            double itemDiscount = 0.0;
+            if (discountToAllocate > 0.0 && allocatableSubTotal > 0.0 && item.total > 0.0) {
+                if (i == lastGoodsIndex) {
+                    itemDiscount = round2(discountToAllocate - allocatedDiscountSoFar);
+                } else {
+                    itemDiscount = round2(discountToAllocate * (item.total / allocatableSubTotal));
+                    allocatedDiscountSoFar += itemDiscount;
+                }
+                itemDiscount = Math.max(0.0, Math.min(itemDiscount, item.total));
+            }
+            double netItemTotal = Math.max(0.0, item.total - itemDiscount);
+            double baseUnitPurchaseCost = baseQty > 0.0
+                    ? round4(netItemTotal / baseQty)
+                    : UnitConversionHelper.calculateBaseUnitCost(item.price, factor);
+
+            if (product != null) {
+                double oldTotalQty = Math.max(0.0, stockDao.getQuantity(product.id));
+                double denom = oldTotalQty + baseQty;
+                double newAvgCost = denom > 0.0
+                        ? round4(((oldTotalQty * product.costPrice) + (baseQty * baseUnitPurchaseCost)) / denom)
+                        : baseUnitPurchaseCost;
+                productDao.updateCostPrice(product.id, newAvgCost, now);
+                productUnitDao.updateUnitCostsFromBaseSync(product.id, newAvgCost, now);
+            }
+
+            double newBalance = adjustStockBalanceSync(item.productId, storeId, baseQty, now);
+            recordStockMovementSync(item.productId, storeId, "PURCHASE", baseQty, 0.0, baseUnitPurchaseCost,
+                    newBalance, InvoiceType.PURCHASE.name(), header.id,
+                    buildStockUnitNote(stockNote, item, factor), header.userId, invDate);
+        }
+
+        // 2. القيد المزدوج لفاتورة المشتريات
+        String invAccId = requireSystemAccountId(AccountConstants.CODE_INVENTORY);
+        String vatAccId = getOptionalAccountId(AccountConstants.CODE_VAT_OUTPUT, invAccId);
+        String purDesc = appContext.getString(R.string.journal_desc_purchase_invoice, header.invoiceNumber);
+
+        if (netAmount > 0.0) {
+            List<JournalEntryLine> purLines = new ArrayList<>();
+            if (inventoryCostNet > 0.0) {
+                purLines.add(new JournalEntryLine(invAccId, header.partnerId, purDesc, inventoryCostNet, 0.0));
+            }
+            if (tax > 0.0) {
+                purLines.add(new JournalEntryLine(vatAccId, header.partnerId, purDesc, tax, 0.0));
+            }
+            if (hasSupplier) {
+                String supplierAccId = resolvePartnerAccountIdSync(header.partnerId, AccountConstants.CODE_SUPPLIERS);
+                purLines.add(new JournalEntryLine(supplierAccId, header.partnerId, purDesc, 0.0, netAmount));
+            } else {
+                for (NormalizedLeg nl : legs) {
+                    JournalEntryLine cashLine = new JournalEntryLine(nl.boxAccountId, null, purDesc, 0.0, nl.localEquivalent);
+                    tagBoxLine(cashLine, nl.boxCurrency, nl.exchangeRate, nl.foreignAmount);
+                    purLines.add(cashLine);
+                }
+            }
+
+            JournalEntry purEntry = new JournalEntry();
+            purEntry.entryDate = invDate;
+            purEntry.referenceType = InvoiceType.PURCHASE.name();
+            purEntry.referenceId = header.id;
+            purEntry.description = purDesc;
+            purEntry.userId = header.userId;
+            postJournalEntrySync(purEntry, purLines);
+        }
+
+        // 3. تحديث رصيد المورد وإصدار سندات الصرف (سند لكل صندوق/دفعة)
+        String cleanNote = (note != null) ? note.trim() : "";
+        String baseVoucherDesc = appContext.getString(R.string.voucher_desc_purchase_payment, header.invoiceNumber);
+        if (hasSupplier) {
+            applyPartnerBalanceDeltaSync(header.partnerId, 0.0, netAmount);
+            for (int i = 0; i < legs.size(); i++) {
+                NormalizedLeg nl = legs.get(i);
+                String desc = baseVoucherDesc
+                        + (cleanNote.isEmpty() ? "" : " - " + cleanNote)
+                        + (legs.size() > 1 ? " " + appContext.getString(R.string.voucher_leg_suffix_fmt, i + 1, legs.size()) : "");
+                Voucher v = buildInvoiceVoucher("PAYMENT", header, nl.boxId, nl.localEquivalent,
+                        nl.foreignAmount, nl.exchangeRate, nl.currencySymbol, desc, invDate);
+                postVoucherSync(v, userName);
+            }
+        } else {
+            for (int i = 0; i < legs.size(); i++) {
+                NormalizedLeg nl = legs.get(i);
+                boxDao.updateBoxBalance(nl.boxId, -nl.foreignAmount);
+                String desc = baseVoucherDesc
+                        + (cleanNote.isEmpty() ? "" : " - " + cleanNote)
+                        + (legs.size() > 1 ? " " + appContext.getString(R.string.voucher_leg_suffix_fmt, i + 1, legs.size()) : "");
+                Voucher v = buildInvoiceVoucher("PAYMENT", header, nl.boxId, nl.localEquivalent,
+                        nl.foreignAmount, nl.exchangeRate, nl.currencySymbol, desc, invDate);
+                v.voucherNumber = nextDocumentNumberSync("PAYMENT", invDate);
+                voucherDao.insert(v);
+            }
+        }
+
+        logAuditSync(header.userId, userName, "POST_PURCHASE",
+                header.invoiceNumber + " (" + netAmount + ", legs=" + legs.size() + ")");
+        return header;
     }
 }

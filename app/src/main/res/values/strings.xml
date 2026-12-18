@@ -1475,4 +1475,42 @@ Invoice</string>
     <string name="err_reverse_use_return">Invoices, stock, and reversal entries cannot be reversed directly — create a return or adjustment entry instead</string>
     <string name="new_box_currency_hint">Box currency</string>
     <string name="voucher_box_equivalent_fmt">Box amount: %1$s %2$s</string>
+
+    <!-- Multi-Payment & Invoice Print -->
+    <string name="multi_payment_title_sales">Multi-Box Receipt &amp; Posting</string>
+    <string name="multi_payment_title_purchase">Multi-Box Payment &amp; Posting</string>
+    <string name="multi_payment_subtitle_partner">%1$s • Previous Balance: %2$s</string>
+    <string name="multi_payment_add_leg">+ Add Another Cashbox / Currency</string>
+    <string name="multi_payment_leg_label_fmt">Payment #%d</string>
+    <string name="multi_payment_fill_remaining">Fill Remaining</string>
+    <string name="multi_payment_total_paid">Total Paid (Base):</string>
+    <string name="multi_payment_remaining_due">Remaining:</string>
+    <string name="multi_payment_overpaid_warning">Exceeds Invoice Net by:</string>
+    <string name="multi_payment_projected_balance">Projected Balance After Posting:</string>
+    <string name="multi_payment_cash_exact_required">For walk-in cash invoices, total payments must equal the invoice net.</string>
+    <string name="multi_payment_exceeds_net">Total payments cannot exceed the invoice net.</string>
+    <string name="multi_payment_no_boxes">No active cashboxes found. Please add a cashbox first.</string>
+    <string name="multi_payment_confirm_credit_zero">Post as Full Credit (0 Paid)</string>
+    <string name="multi_payment_confirm_post">Confirm &amp; Post Invoice</string>
+    <string name="multi_payment_local_eq_fmt">Base equivalent: %s</string>
+    <string name="multi_payment_base_rate_locked">Base = 1</string>
+    <string name="multi_payment_remove_leg">Remove payment row</string>
+    <string name="multi_payment_box_hint">Cashbox / Bank</string>
+    <string name="multi_payment_amount_hint">Amount in box currency</string>
+    <string name="multi_payment_note_hint">Payment / Voucher notes (optional)</string>
+    <string name="multi_payment_empty_leg_err">Payment amount cannot be negative.</string>
+    <string name="multi_payment_bad_rate_err">Exchange rate must be greater than zero.</string>
+    <string name="pdf_purchase_invoice">Purchase Invoice</string>
+    <string name="pdf_sales_return_invoice">Sales Return Invoice</string>
+    <string name="pdf_purchase_return_invoice">Purchase Return Invoice</string>
+    <string name="label_supplier_colon">Supplier:</string>
+    <string name="label_tax_colon">Tax:</string>
+    <string name="label_paid_colon">Paid:</string>
+    <string name="label_remaining_colon">Remaining:</string>
+    <string name="label_payments_breakdown">Payment Breakdown</string>
+    <string name="msg_multi_payment_posted_fmt">Invoice posted with %d receipt voucher(s)</string>
+    <string name="msg_purchase_multi_posted_fmt">Purchase posted with %d payment voucher(s)</string>
+    <string name="voucher_leg_suffix_fmt">[%1$d/%2$d]</string>
+    <string name="err_paid_exceeds_net">Total payments exceed the invoice net amount.</string>
+    <string name="err_cash_must_match_net">Walk-in cash payments must equal the invoice net amount.</string>
 </resources>

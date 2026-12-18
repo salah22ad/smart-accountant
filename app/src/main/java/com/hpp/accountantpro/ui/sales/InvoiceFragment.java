@@ -33,6 +33,7 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
 
+import java.util.ArrayList;
 public class InvoiceFragment extends Fragment {
 
     private FragmentInvoiceBinding binding;
@@ -78,6 +79,29 @@ public class InvoiceFragment extends Fragment {
 
     @Override
     public void onViewCreated(@NonNull View view, Bundle saved) {
+        if (invoiceId != null && !invoiceId.trim().isEmpty()) {
+            getParentFragmentManager().setFragmentResultListener(
+                    "REQ_MULTI_PAYMENT_" + invoiceId,
+                    getViewLifecycleOwner(),
+                    (requestKey, bundle) -> {
+                        String targetInvId = bundle.getString("invoice_id", invoiceId);
+                        if (targetInvId == null || !targetInvId.equals(invoiceId)) return;
+                        Object rawObj = bundle.getSerializable("legs");
+                        ArrayList<PaymentLeg> legs = new ArrayList<>();
+                        if (rawObj instanceof ArrayList<?>) {
+                            for (Object obj : (ArrayList<?>) rawObj) {
+                                if (obj instanceof PaymentLeg) {
+                                    legs.add((PaymentLeg) obj);
+                                }
+                            }
+                        }
+                        String note = bundle.getString("note", "");
+                        viewModel.setActiveInvoice(invoiceId);
+                        viewModel.confirmPostingMulti(invoiceId, legs, note);
+                    }
+            );
+        }
+
         viewModel = new ViewModelProvider(requireActivity()).get(SalesViewModel.class);
         try {
             mpBeep = MediaPlayer.create(getContext(), R.raw.beep_success);
@@ -230,7 +254,7 @@ public class InvoiceFragment extends Fragment {
         if (isCashPayment) {
             binding.tvPaymentType.setText(getString(R.string.cash));
             binding.tvPaymentType.setTextColor(ContextCompat.getColor(requireContext(), R.color.credit_color));
-            binding.btnAddVoucher.setVisibility(View.GONE);
+            binding.btnAddVoucher.setVisibility(isPosted ? View.GONE : View.VISIBLE);
             binding.etPaidAmount.setEnabled(!isPosted);
             if (!isPosted) {
                 if (!binding.etPaidAmount.hasFocus()) {
@@ -465,8 +489,20 @@ public class InvoiceFragment extends Fragment {
     }
 
     private void showPaymentBottomSheet() {
-        PaymentBottomSheetFragment sheet = PaymentBottomSheetFragment.newInstance(currentInvoiceNet,
-                (boxId, foreign, rate, symbol, note) -> viewModel.confirmPosting(boxId, foreign, rate, symbol, note));
-        sheet.show(getParentFragmentManager(), "PAYMENT");
+        boolean hasPartner = observedPartnerId != null && !observedPartnerId.trim().isEmpty();
+        String partnerName = (binding != null && binding.tvCustomerName.getText() != null)
+                ? binding.tvCustomerName.getText().toString() : "";
+
+        MultiPaymentBottomSheetFragment sheet = MultiPaymentBottomSheetFragment.newInstance(
+                invoiceId,
+                currentInvoiceNet,
+                isPurchaseInvoice,
+                hasPartner,
+                partnerName,
+                observedPartnerType,
+                customerPreviousBalance
+        );
+        sheet.show(getParentFragmentManager(), "MULTI_PAYMENT_" + invoiceId);
     }
+
 }

@@ -43,4 +43,10 @@ public interface VoucherDao {
 
     @Query("SELECT COUNT(*) FROM vouchers WHERE box_id = :boxId")
     int countVouchersByBoxSync(String boxId);
+
+    @Query("SELECT * FROM vouchers WHERE invoice_id = :invoiceId AND is_deleted = 0 ORDER BY created_at ASC")
+    List<Voucher> getVouchersByInvoiceIdSync(String invoiceId);
+
+    @Query("SELECT * FROM vouchers WHERE invoice_id = :invoiceId AND is_deleted = 0 ORDER BY created_at ASC")
+    LiveData<List<Voucher>> getVouchersByInvoiceId(String invoiceId);
 }

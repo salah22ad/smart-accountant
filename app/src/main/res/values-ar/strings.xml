@@ -1473,4 +1473,42 @@
     <string name="err_reverse_use_return">لا يمكن عكس الفواتير أو قيود المخزون أو القيود العكسية مباشرة — أنشئ فاتورة مرتجع أو قيد تسوية بدلاً من ذلك</string>
     <string name="new_box_currency_hint">عملة الصندوق</string>
     <string name="voucher_box_equivalent_fmt">المبلغ على الصندوق: %1$s %2$s</string>
+
+    <!-- الدفع المتعدد وطباعة الفواتير -->
+    <string name="multi_payment_title_sales">قبض وترحيل متعدد الصناديق</string>
+    <string name="multi_payment_title_purchase">صرف وترحيل متعدد الصناديق</string>
+    <string name="multi_payment_subtitle_partner">%1$s • الرصيد السابق: %2$s</string>
+    <string name="multi_payment_add_leg">+ إضافة صندوق / عملة أخرى</string>
+    <string name="multi_payment_leg_label_fmt">دفعة #%d</string>
+    <string name="multi_payment_fill_remaining">ملء المتبقي</string>
+    <string name="multi_payment_total_paid">إجمالي المدفوع (محلي):</string>
+    <string name="multi_payment_remaining_due">المتبقي:</string>
+    <string name="multi_payment_overpaid_warning">يتجاوز الصافي بمقدار:</string>
+    <string name="multi_payment_projected_balance">الرصيد المتوقع بعد الترحيل:</string>
+    <string name="multi_payment_cash_exact_required">في الفاتورة النقدية بدون شريك يجب أن يطابق مجموع الدفعات صافي الفاتورة.</string>
+    <string name="multi_payment_exceeds_net">مجموع الدفعات لا يمكن أن يتجاوز صافي الفاتورة.</string>
+    <string name="multi_payment_no_boxes">لا توجد صناديق نشطة. أضف صندوقاً أولاً.</string>
+    <string name="multi_payment_confirm_credit_zero">ترحيل كآجل بالكامل (دفع 0)</string>
+    <string name="multi_payment_confirm_post">تأكيد وترحيل الفاتورة</string>
+    <string name="multi_payment_local_eq_fmt">المعادل المحلي: %s</string>
+    <string name="multi_payment_base_rate_locked">أساسية = 1</string>
+    <string name="multi_payment_remove_leg">حذف سطر الدفعة</string>
+    <string name="multi_payment_box_hint">الصندوق / البنك</string>
+    <string name="multi_payment_amount_hint">المبلغ بعملة الصندوق</string>
+    <string name="multi_payment_note_hint">ملاحظات الدفع / السند (اختياري)</string>
+    <string name="multi_payment_empty_leg_err">مبلغ الدفعة لا يمكن أن يكون سالباً.</string>
+    <string name="multi_payment_bad_rate_err">سعر الصرف يجب أن يكون أكبر من صفر.</string>
+    <string name="pdf_purchase_invoice">فاتورة مشتريات</string>
+    <string name="pdf_sales_return_invoice">مرتجع مبيعات</string>
+    <string name="pdf_purchase_return_invoice">مرتجع مشتريات</string>
+    <string name="label_supplier_colon">المورد:</string>
+    <string name="label_tax_colon">الضريبة:</string>
+    <string name="label_paid_colon">المدفوع:</string>
+    <string name="label_remaining_colon">المتبقي:</string>
+    <string name="label_payments_breakdown">تفاصيل الدفعات والسندات</string>
+    <string name="msg_multi_payment_posted_fmt">تم ترحيل الفاتورة وإنشاء %d سندات قبض</string>
+    <string name="msg_purchase_multi_posted_fmt">تم ترحيل المشتريات وإنشاء %d سندات صرف</string>
+    <string name="voucher_leg_suffix_fmt">[%1$d/%2$d]</string>
+    <string name="err_paid_exceeds_net">مجموع الدفعات يتجاوز صافي الفاتورة.</string>
+    <string name="err_cash_must_match_net">مجموع الدفعات النقدية لا يطابق صافي الفاتورة.</string>
 </resources>

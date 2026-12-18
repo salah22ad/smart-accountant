@@ -24,6 +24,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 
+import androidx.annotation.NonNull;
+import com.hpp.accountantpro.ui.sales.PaymentLeg;
 public class AppRepository {
 
     private final Application app;
@@ -714,6 +716,33 @@ public class AppRepository {
                 createEmployeeWithAccountSync(employee);
             }
             if (onDone != null) onDone.run();
+        });
+    }
+
+    public void processInvoicePostingMulti(@NonNull String invoiceId,
+                                           @Nullable List<PaymentLeg> legs,
+                                           @Nullable String note,
+                                           @Nullable Runnable onSuccess,
+                                           @Nullable Consumer<String> onError) {
+        executor.execute(() -> {
+            try {
+                db.runInTransaction(() -> {
+                    InvoiceHeader header = invoiceDao.getInvoiceHeaderByIdSync(invoiceId);
+                    if (header == null) {
+                        throw new IllegalStateException(app.getString(R.string.err_invoice_not_found));
+                    }
+                    List<InvoiceDetailItem> items = invoiceDao.getInvoiceDetailsSync(invoiceId);
+                    if (InvoiceType.PURCHASE.name().equals(header.type)) {
+                        accountingEngine.postPurchaseInvoiceMultiSync(header, items, legs, note, getCurrentUserName());
+                    } else {
+                        accountingEngine.postSalesInvoiceMultiSync(header, items, legs, note, getCurrentUserName());
+                    }
+                });
+                if (onSuccess != null) onSuccess.run();
+            } catch (Exception e) {
+                e.printStackTrace();
+                if (onError != null) onError.accept(e.getMessage() != null ? e.getMessage() : "Error");
+            }
         });
     }
 }

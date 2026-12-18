@@ -34,6 +34,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import androidx.annotation.Nullable;
 public class SalesViewModel extends AndroidViewModel {
 
     private final AppRepository repository;
@@ -705,18 +706,34 @@ public class SalesViewModel extends AndroidViewModel {
                 toastMessage.postValue(getApplication().getString(R.string.msg_wait_or_empty_invoice));
                 return;
             }
+            String partnerName = null;
+            if (header.partnerId != null && !header.partnerId.trim().isEmpty()) {
+                Partner partner = db.partnerDao().getPartnerByIdSync(header.partnerId);
+                if (partner != null) partnerName = partner.name;
+            }
+            List<Voucher> vouchers = db.voucherDao().getVouchersByInvoiceIdSync(targetId);
+            Map<String, String> boxNames = new HashMap<>();
+            List<Box> allBoxes = db.boxDao().getAllBoxesSync();
+            if (allBoxes != null) {
+                for (Box b : allBoxes) {
+                    if (b != null && b.id != null) {
+                        boxNames.put(b.id, b.name != null ? b.name : "");
+                    }
+                }
+            }
             ThermalPrinterManager thermal = new ThermalPrinterManager(getApplication());
             if (thermal.isThermalConfigured()) {
-                thermal.printInvoiceReceipt(header, details, currentUser,
+                thermal.printInvoiceReceipt(header, details, currentUser, partnerName, vouchers, boxNames,
                         new ThermalPrinterManager.PrintCallback() {
                             @Override public void onSuccess(String message) { toastMessage.postValue(message); }
                             @Override public void onError(String error) { toastMessage.postValue(error); }
                         });
             } else {
-                new PdfReportManager(getApplication()).printInvoice(header, details, currentUser);
+                new PdfReportManager(getApplication()).printInvoice(header, details, currentUser, partnerName, vouchers, boxNames);
             }
         });
     }
+
 
     public LiveData<List<ProductWithStock>> searchProducts(String query) { return repository.searchProductsWithStock(query); }
     public LiveData<List<Partner>> getAllPartners() { return repository.getAllPartners(); }
@@ -728,4 +745,43 @@ public class SalesViewModel extends AndroidViewModel {
     public void quickAddPartner(String name, String phone) { repository.createPartnerWithAccount(name, phone, "CUSTOMER"); }
     public void quickAddSupplier(String name, String phone) { repository.createPartnerWithAccount(name, phone, "SUPPLIER"); }
     public boolean canChangePrice() { return currentUser == null || currentUser.canChangePrice || currentUser.isSuperAdmin; }
+
+    public void confirmPostingMulti(@Nullable List<PaymentLeg> legs, @Nullable String note) {
+        confirmPostingMulti(null, legs, note);
+    }
+
+    public void confirmPostingMulti(@Nullable String targetInvoiceId,
+                                    @Nullable List<PaymentLeg> legs,
+                                    @Nullable String note) {
+        String invId = (targetInvoiceId != null && !targetInvoiceId.trim().isEmpty())
+                ? targetInvoiceId.trim()
+                : activeInvoiceId.getValue();
+        if (invId == null || invId.isEmpty()) return;
+
+        executor.execute(() -> {
+            InvoiceHeader header = db.invoiceDao().getInvoiceHeaderByIdSync(invId);
+            if (header == null) return;
+            boolean isPurchase = InvoiceType.PURCHASE.name().equals(header.type);
+            int legCount = legs != null ? legs.size() : 0;
+
+            repository.processInvoicePostingMulti(
+                    invId,
+                    legs,
+                    note != null ? note.trim() : "",
+                    () -> {
+                        if (legCount > 1) {
+                            int fmt = isPurchase ? R.string.msg_purchase_multi_posted_fmt : R.string.msg_multi_payment_posted_fmt;
+                            toastMessage.postValue(getApplication().getString(fmt, legCount));
+                        } else if (isPurchase) {
+                            toastMessage.postValue(getApplication().getString(R.string.msg_purchase_posted));
+                        } else if (legCount == 1) {
+                            toastMessage.postValue(getApplication().getString(R.string.msg_invoice_posted_with_voucher));
+                        } else {
+                            toastMessage.postValue(getApplication().getString(R.string.msg_invoice_posted));
+                        }
+                    },
+                    err -> toastMessage.postValue(getApplication().getString(R.string.err_generic, err))
+            );
+        });
+    }
 }

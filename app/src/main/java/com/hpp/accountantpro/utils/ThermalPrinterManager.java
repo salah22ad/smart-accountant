@@ -30,6 +30,15 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 
+import android.os.Looper;
+import androidx.annotation.Nullable;
+import com.hpp.accountantpro.data.AppDatabase;
+import com.hpp.accountantpro.data.entities.Box;
+import com.hpp.accountantpro.data.entities.Partner;
+import com.hpp.accountantpro.data.entities.Voucher;
+import com.hpp.accountantpro.data.enums.InvoiceType;
+import java.util.HashMap;
+import java.util.Map;
 /**
  * مدير الطباعة الحرارية (ESC/POS) لقياس 80mm و 58mm عبر البلوتوث أو WiFi.
  */
@@ -56,11 +65,62 @@ public class ThermalPrinterManager {
     }
 
     public void printInvoiceReceipt(InvoiceHeader header, List<InvoiceDetailItem> details, User user, PrintCallback callback) {
-        int paperSize = prefs.getInt(PrefsManager.KEY_PAPER_SIZE, 0);
-        int widthChars = (paperSize == 1) ? 32 : 48; // 58mm -> 32 chars, 80mm -> 48 chars
-        int printerType = prefs.getInt(PrefsManager.KEY_PRINTER_TYPE, 0); // 0=Bluetooth, 1=WiFi, 2=USB
+        if (header == null) return;
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            new Thread(() -> {
+                String partnerName = null;
+                List<Voucher> vouchers = null;
+                Map<String, String> boxNames = new HashMap<>();
+                try {
+                    AppDatabase db = AppDatabase.getDatabase(context);
+                    if (header.partnerId != null && !header.partnerId.trim().isEmpty()) {
+                        Partner partner = db.partnerDao().getPartnerByIdSync(header.partnerId);
+                        if (partner != null) partnerName = partner.name;
+                    }
+                    vouchers = db.voucherDao().getVouchersByInvoiceIdSync(header.id);
+                    List<Box> boxes = db.boxDao().getAllBoxesSync();
+                    if (boxes != null) {
+                        for (Box b : boxes) {
+                            if (b != null && b.id != null) boxNames.put(b.id, b.name != null ? b.name : "");
+                        }
+                    }
+                } catch (Exception ignored) {}
+                printInvoiceReceipt(header, details, user, partnerName, vouchers, boxNames, callback);
+            }).start();
+            return;
+        }
+        String partnerName = null;
+        List<Voucher> vouchers = null;
+        Map<String, String> boxNames = new HashMap<>();
+        try {
+            AppDatabase db = AppDatabase.getDatabase(context);
+            if (header.partnerId != null && !header.partnerId.trim().isEmpty()) {
+                Partner partner = db.partnerDao().getPartnerByIdSync(header.partnerId);
+                if (partner != null) partnerName = partner.name;
+            }
+            vouchers = db.voucherDao().getVouchersByInvoiceIdSync(header.id);
+            List<Box> boxes = db.boxDao().getAllBoxesSync();
+            if (boxes != null) {
+                for (Box b : boxes) {
+                    if (b != null && b.id != null) boxNames.put(b.id, b.name != null ? b.name : "");
+                }
+            }
+        } catch (Exception ignored) {}
+        printInvoiceReceipt(header, details, user, partnerName, vouchers, boxNames, callback);
+    }
 
-        byte[] payload = buildEscPosInvoiceBytes(header, details, user, widthChars);
+    public void printInvoiceReceipt(InvoiceHeader header,
+                                    List<InvoiceDetailItem> details,
+                                    User user,
+                                    @Nullable String partnerName,
+                                    @Nullable List<Voucher> vouchers,
+                                    @Nullable Map<String, String> boxNames,
+                                    PrintCallback callback) {
+        int paperSize = prefs.getInt(PrefsManager.KEY_PAPER_SIZE, 0);
+        int widthChars = (paperSize == 1) ? 32 : 48;
+        int printerType = prefs.getInt(PrefsManager.KEY_PRINTER_TYPE, 0);
+
+        byte[] payload = buildEscPosInvoiceBytes(header, details, user, partnerName, vouchers, boxNames, widthChars);
 
         if (printerType == 1) {
             String ip = prefs.getString(PrefsManager.KEY_LOCAL_SERVER_IP, "").trim();
@@ -73,6 +133,7 @@ public class ThermalPrinterManager {
             sendBluetoothAsync(payload, callback);
         }
     }
+
 
     public void printPlainText(String title, String body, PrintCallback callback) {
         int paperSize = prefs.getInt(PrefsManager.KEY_PAPER_SIZE, 0);
@@ -112,12 +173,16 @@ public class ThermalPrinterManager {
         }
     }
 
-    private byte[] buildEscPosInvoiceBytes(InvoiceHeader header, List<InvoiceDetailItem> details, User user, int cols) {
+    private byte[] buildEscPosInvoiceBytes(InvoiceHeader header,
+                                           List<InvoiceDetailItem> details,
+                                           User user,
+                                           @Nullable String partnerName,
+                                           @Nullable List<Voucher> vouchers,
+                                           @Nullable Map<String, String> boxNames,
+                                           int cols) {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         try {
-            // ESC @ (Initialize printer)
             out.write(new byte[]{0x1B, 0x40});
-            // Center align
             out.write(new byte[]{0x1B, 0x61, 0x01});
 
             String shopName = prefs.getString(PrefsManager.KEY_SHOP_NAME_AR, context.getString(R.string.app_name));
@@ -133,11 +198,32 @@ public class ThermalPrinterManager {
             if (!taxNo.isEmpty()) sb.append(context.getString(R.string.tax_number)).append(": ").append(taxNo).append("\n");
             sb.append(div).append("\n");
 
-            String invNum = header != null && header.invoiceNumber != null ? header.invoiceNumber : "-";
-            long dt = header != null && header.date != null ? header.date : System.currentTimeMillis();
-            String dateStr = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(new Date(dt));
-            sb.append(context.getString(R.string.label_invoice_number_colon)).append(" ").append(invNum).append("\n");
-            sb.append(context.getString(R.string.label_date_colon)).append(" ").append(dateStr).append("\n");
+            if (header != null) {
+                String invType = header.type != null ? header.type : InvoiceType.SALES.name();
+                boolean isPurchaseLike = InvoiceType.PURCHASE.name().equals(invType)
+                        || InvoiceType.PURCHASE_RETURN.name().equals(invType);
+                if (InvoiceType.PURCHASE.name().equals(invType)) {
+                    sb.append(context.getString(R.string.pdf_purchase_invoice)).append("\n");
+                } else if (InvoiceType.SALES_RETURN.name().equals(invType)) {
+                    sb.append(context.getString(R.string.pdf_sales_return_invoice)).append("\n");
+                } else if (InvoiceType.PURCHASE_RETURN.name().equals(invType)) {
+                    sb.append(context.getString(R.string.pdf_purchase_return_invoice)).append("\n");
+                } else {
+                    sb.append(context.getString(R.string.pdf_sales_tax_invoice)).append("\n");
+                }
+                String invNum = header.invoiceNumber != null ? header.invoiceNumber : "-";
+                long dt = header.date != null ? header.date : System.currentTimeMillis();
+                String dateStr = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(new Date(dt));
+                sb.append(context.getString(R.string.label_invoice_number_colon)).append(" ").append(invNum).append("\n");
+                sb.append(context.getString(R.string.label_date_colon)).append(" ").append(dateStr).append("\n");
+                String displayPartner = (partnerName != null && !partnerName.trim().isEmpty())
+                        ? partnerName.trim()
+                        : ((header.partnerId != null && !header.partnerId.trim().isEmpty())
+                        ? context.getString(isPurchaseLike ? R.string.registered_supplier : R.string.registered_customer)
+                        : context.getString(isPurchaseLike ? R.string.cash_supplier : R.string.cash_customer));
+                sb.append(context.getString(isPurchaseLike ? R.string.label_supplier_colon : R.string.label_customer_colon))
+                        .append(" ").append(displayPartner).append("\n");
+            }
             if (user != null && user.fullName != null) {
                 sb.append(context.getString(R.string.label_user_colon)).append(" ").append(user.fullName).append("\n");
             }
@@ -162,12 +248,42 @@ public class ThermalPrinterManager {
             if (header != null) {
                 sb.append(context.getString(R.string.label_total_colon)).append(" ")
                         .append(UIHelper.formatSmartAmount(header.totalAmount)).append("\n");
-                if (header.discountAmount > 0) {
+                if (header.discountAmount > 0.001) {
                     sb.append(context.getString(R.string.label_discount_colon)).append(" ")
                             .append(UIHelper.formatSmartAmount(header.discountAmount)).append("\n");
                 }
+                if (header.taxAmount > 0.001) {
+                    sb.append(context.getString(R.string.label_tax_colon)).append(" ")
+                            .append(UIHelper.formatSmartAmount(header.taxAmount)).append("\n");
+                }
                 sb.append(context.getString(R.string.label_net_colon)).append(" ")
                         .append(UIHelper.formatSmartAmount(header.netAmount)).append("\n");
+                sb.append(context.getString(R.string.label_paid_colon)).append(" ")
+                        .append(UIHelper.formatSmartAmount(header.paidAmount)).append("\n");
+                if (header.remainingAmount > 0.009) {
+                    sb.append(context.getString(R.string.label_remaining_colon)).append(" ")
+                            .append(UIHelper.formatSmartAmount(header.remainingAmount)).append("\n");
+                }
+            }
+
+            if (vouchers != null && !vouchers.isEmpty()) {
+                sb.append(div).append("\n");
+                sb.append(context.getString(R.string.label_payments_breakdown)).append("\n");
+                for (Voucher v : vouchers) {
+                    if (v == null) continue;
+                    String bName = (boxNames != null && v.boxId != null && boxNames.containsKey(v.boxId))
+                            ? boxNames.get(v.boxId) : "-";
+                    String sym = (v.currencySymbol != null && !v.currencySymbol.trim().isEmpty())
+                            ? (" " + v.currencySymbol.trim()) : "";
+                    if (v.exchangeRate > 0.0 && Math.abs(v.exchangeRate - 1.0) > 0.0001 && v.currencyAmount > 0.0) {
+                        sb.append(bName).append(": ")
+                                .append(UIHelper.formatSmartAmount(v.currencyAmount)).append(sym)
+                                .append(" (= ").append(UIHelper.formatSmartAmount(v.amount)).append(")\n");
+                    } else {
+                        sb.append(bName).append(": ")
+                                .append(UIHelper.formatSmartAmount(v.amount)).append(sym).append("\n");
+                    }
+                }
             }
 
             String footerMsg = prefs.getString(PrefsManager.KEY_INVOICE_FOOTER_MSG, "").trim();
@@ -178,11 +294,11 @@ public class ThermalPrinterManager {
             sb.append("\n\n");
 
             out.write(sb.toString().getBytes(StandardCharsets.UTF_8));
-            // Feed & partial cut
             out.write(new byte[]{0x1D, 0x56, 0x42, 0x00});
         } catch (IOException ignored) {}
         return out.toByteArray();
     }
+
 
     private void sendBluetoothAsync(byte[] data, PrintCallback callback) {
         new Thread(() -> {

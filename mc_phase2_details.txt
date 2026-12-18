@@ -1,0 +1,2302 @@
+
+=== AppDatabase head (app/src/main/java/com/hpp/accountantpro/data/AppDatabase.java) ===
+   1	package com.hpp.accountantpro.data;
+   2	
+   3	import android.content.Context;
+   4	import androidx.annotation.NonNull;
+   5	import androidx.room.Database;
+   6	import androidx.room.Room;
+   7	import androidx.room.RoomDatabase;
+   8	import androidx.room.migration.Migration;
+   9	import androidx.sqlite.db.SupportSQLiteDatabase;
+  10	
+  11	import com.hpp.accountantpro.R;
+  12	import com.hpp.accountantpro.data.dao.*;
+  13	import com.hpp.accountantpro.data.entities.*;
+  14	import com.hpp.accountantpro.data.enums.AccountNature;
+  15	import com.hpp.accountantpro.data.enums.AccountType;
+  16	import com.hpp.accountantpro.utils.AccountConstants;
+  17	import com.hpp.accountantpro.utils.SecurityHelper;
+  18	
+  19	import java.util.concurrent.ExecutorService;
+  20	import java.util.concurrent.Executors;
+  21	
+  22	@Database(entities = {
+  23	        User.class,
+  24	        Account.class,
+  25	        Partner.class,
+  26	        Product.class,
+  27	        Store.class,
+  28	        StockBalance.class,
+  29	        InvoiceHeader.class,
+  30	        InvoiceDetail.class,
+  31	        Voucher.class,
+  32	        Box.class,
+  33	        Currency.class,
+  34	        AppNotification.class,
+  35	        AuditLog.class,
+  36	        JournalEntry.class,
+  37	        JournalEntryLine.class,
+  38	        StockMovement.class,
+  39	        DocumentSequence.class,
+  40	        ProductUnit.class,
+  41	        Employee.class
+  42	}, version = 6, exportSchema = true)
+  43	public abstract class AppDatabase extends RoomDatabase {
+  44	
+  45	    public abstract UserDao userDao();
+  46	    public abstract AccountDao accountDao();
+  47	    public abstract ProductDao productDao();
+  48	    public abstract InvoiceDao invoiceDao();
+  49	    public abstract VoucherDao voucherDao();
+  50	    public abstract StockDao stockDao();
+  51	    public abstract ReportsDao reportsDao();
+  52	    public abstract PartnerDao partnerDao();
+  53	    public abstract DashboardDao dashboardDao();
+  54	    public abstract BoxDao boxDao();
+  55	    public abstract CurrencyDao currencyDao();
+  56	    public abstract StoreDao storeDao();
+  57	    public abstract NotificationDao notificationDao();
+  58	    public abstract AuditLogDao auditLogDao();
+  59	    public abstract JournalDao journalDao();
+  60	    public abstract StockMovementDao stockMovementDao();
+  61	    public abstract SequenceDao sequenceDao();
+  62	    public abstract ProductUnitDao productUnitDao();
+  63	    public abstract EmployeeDao employeeDao();
+  64	
+  65	    private static volatile AppDatabase INSTANCE;
+  66	    private static final int NUMBER_OF_THREADS = 4;
+  67	    public static final ExecutorService databaseWriteExecutor = Executors.newFixedThreadPool(NUMBER_OF_THREADS);
+  68	
+  69	    /**
+  70	     * ترقية آمنة من الإصدار 1 إلى الإصدار 2 دون فقدان بيانات المستخدم.
+  71	     * تضيف جداول القيود المزدوجة وحركات المخزون والترقيم التسلسلي وتربط الصناديق غير المربوطة بحساب 1101.
+  72	     */
+  73	    public static final Migration MIGRATION_1_2 = new Migration(1, 2) {
+  74	        @Override
+  75	        public void migrate(@NonNull SupportSQLiteDatabase db) {
+  76	            db.execSQL("CREATE TABLE IF NOT EXISTS `journal_entries` (" +
+  77	                    "`entry_number` TEXT, " +
+  78	                    "`entry_date` INTEGER NOT NULL, " +
+  79	                    "`reference_type` TEXT, " +
+  80	                    "`reference_id` TEXT, " +
+  81	                    "`description` TEXT, " +
+  82	                    "`total_debit` REAL NOT NULL, " +
+  83	                    "`total_credit` REAL NOT NULL, " +
+  84	                    "`status` TEXT, " +
+  85	                    "`reversed_by_entry_id` TEXT, " +
+  86	                    "`user_id` TEXT, " +
+  87	                    "`fiscal_year` INTEGER NOT NULL, " +
+  88	                    "`id` TEXT NOT NULL, " +
+  89	                    "`created_at` INTEGER, " +
+  90	                    "`updated_at` INTEGER, " +
+  91	                    "`is_synced` INTEGER NOT NULL, " +
+  92	                    "`is_deleted` INTEGER NOT NULL, " +
+  93	                    "PRIMARY KEY(`id`))");
+  94	            db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_journal_entries_entry_number` ON `journal_entries` (`entry_number`)");
+  95	            db.execSQL("CREATE INDEX IF NOT EXISTS `index_journal_entries_entry_date` ON `journal_entries` (`entry_date`)");
+  96	            db.execSQL("CREATE INDEX IF NOT EXISTS `index_journal_entries_reference_id` ON `journal_entries` (`reference_id`)");
+  97	
+  98	            db.execSQL("CREATE TABLE IF NOT EXISTS `journal_entry_lines` (" +
+  99	                    "`journal_entry_id` TEXT NOT NULL, " +
+ 100	                    "`account_id` TEXT NOT NULL, " +
+ 101	                    "`partner_id` TEXT, " +
+ 102	                    "`description` TEXT, " +
+ 103	                    "`debit` REAL NOT NULL, " +
+ 104	                    "`credit` REAL NOT NULL, " +
+ 105	                    "`currency_id` TEXT, " +
+ 106	                    "`exchange_rate` REAL NOT NULL, " +
+ 107	                    "`foreign_amount` REAL NOT NULL, " +
+ 108	                    "`line_order` INTEGER NOT NULL, " +
+ 109	                    "`id` TEXT NOT NULL, " +
+ 110	                    "`created_at` INTEGER, " +
+ 111	                    "`updated_at` INTEGER, " +
+ 112	                    "`is_synced` INTEGER NOT NULL, " +
+ 113	                    "`is_deleted` INTEGER NOT NULL, " +
+ 114	                    "PRIMARY KEY(`id`), " +
+ 115	                    "FOREIGN KEY(`journal_entry_id`) REFERENCES `journal_entries`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE, " +
+
+=== AccountingEngine head (app/src/main/java/com/hpp/accountantpro/accounting/AccountingEngine.java) ===
+   1	package com.hpp.accountantpro.accounting;
+   2	
+   3	import android.content.Context;
+   4	import androidx.annotation.NonNull;
+   5	import androidx.annotation.Nullable;
+   6	
+   7	import com.hpp.accountantpro.R;
+   8	import com.hpp.accountantpro.data.AppDatabase;
+   9	import com.hpp.accountantpro.data.dao.*;
+  10	import com.hpp.accountantpro.data.entities.*;
+  11	import com.hpp.accountantpro.data.enums.AccountNature;
+  12	import com.hpp.accountantpro.data.enums.InvoiceStatus;
+  13	import com.hpp.accountantpro.data.enums.InvoiceType;
+  14	import com.hpp.accountantpro.data.relations.InvoiceDetailItem;
+  15	import com.hpp.accountantpro.utils.AccountConstants;
+  16	import com.hpp.accountantpro.utils.UnitConversionHelper;
+  17	
+  18	import java.util.ArrayList;
+  19	import java.util.Calendar;
+  20	import java.util.List;
+  21	import java.util.Locale;
+  22	
+  23	/**
+  24	 * المحرك المحاسبي الموحد (Double-Entry Accounting Engine).
+  25	 * يتولى الترقيم التسلسلي، توازن القيود، تحديث أرصدة الحسابات هرمياً،
+  26	 * إدارة كارت الصنف ومتوسط التكلفة المرجح (WAC)، والقيد العكسي وسجل التدقيق.
+  27	 * ملاحظة: جميع دوال *Sync مخصصة للتشغيل داخل db.runInTransaction() على خيط خلفي.
+  28	 */
+  29	public class AccountingEngine {
+  30	
+  31	    private static final double BALANCE_TOLERANCE = 0.005;
+  32	
+  33	    private final Context appContext;
+  34	    private final AppDatabase db;
+  35	    private final AccountDao accountDao;
+  36	    private final JournalDao journalDao;
+  37	    private final InvoiceDao invoiceDao;
+  38	    private final VoucherDao voucherDao;
+  39	    private final BoxDao boxDao;
+  40	    private final PartnerDao partnerDao;
+  41	    private final ProductDao productDao;
+  42	    private final ProductUnitDao productUnitDao;
+  43	    private final StockDao stockDao;
+  44	    private final StoreDao storeDao;
+  45	    private final StockMovementDao stockMovementDao;
+  46	    private final SequenceDao sequenceDao;
+  47	    private final AuditLogDao auditLogDao;
+  48	    private final UserDao userDao;
+  49	
+  50	    public AccountingEngine(@NonNull Context context, @NonNull AppDatabase db) {
+  51	        this.appContext = context.getApplicationContext();
+  52	        this.db = db;
+  53	        this.accountDao = db.accountDao();
+  54	        this.journalDao = db.journalDao();
+  55	        this.invoiceDao = db.invoiceDao();
+  56	        this.voucherDao = db.voucherDao();
+  57	        this.boxDao = db.boxDao();
+  58	        this.partnerDao = db.partnerDao();
+  59	        this.productDao = db.productDao();
+  60	        this.productUnitDao = db.productUnitDao();
+  61	        this.stockDao = db.stockDao();
+  62	        this.storeDao = db.storeDao();
+  63	        this.stockMovementDao = db.stockMovementDao();
+  64	        this.sequenceDao = db.sequenceDao();
+  65	        this.auditLogDao = db.auditLogDao();
+  66	        this.userDao = db.userDao();
+  67	    }
+  68	
+  69	    // =========================================================================
+  70	    // 1. الترقيم التسلسلي المضمون حسب السنة المالية ونوع المستند
+
+=== AccountingEngine purchase (app/src/main/java/com/hpp/accountantpro/accounting/AccountingEngine.java) ===
+ 430	                Voucher v = buildInvoiceVoucher("RECEIPT", header, resolvedBoxId, effectivePaidLocal,
+ 431	                        effectiveForeign, effectiveRate, currencySymbol,
+ 432	                        appContext.getString(R.string.voucher_desc_sales_payment, header.invoiceNumber)
+ 433	                                + (note != null && !note.trim().isEmpty() ? " - " + note.trim() : ""),
+ 434	                        invDate);
+ 435	                // يولّد القيد المزدوج للسداد (Dr Cash / Cr Customer) ويحدّث الصندوق والعميل
+ 436	                postVoucherSync(v, userName);
+ 437	            }
+ 438	        } else if (effectivePaidLocal > 0.0) {
+ 439	            // للعميل النقدي: القيد المحاسبي سُجّل أعلاه ضمن قيد الفاتورة؛ نحدّث رصيد الصندوق ونوثّق السند
+ 440	            if (resolvedBoxId != null) {
+ 441	                boxDao.updateBoxBalance(resolvedBoxId, effectiveForeign);
+ 442	            }
+ 443	            Voucher v = buildInvoiceVoucher("RECEIPT", header, resolvedBoxId, effectivePaidLocal,
+ 444	                    effectiveForeign, effectiveRate, currencySymbol,
+ 445	                    appContext.getString(R.string.voucher_desc_sales_payment, header.invoiceNumber)
+ 446	                            + (note != null && !note.trim().isEmpty() ? " - " + note.trim() : ""),
+ 447	                    invDate);
+ 448	            v.voucherNumber = nextDocumentNumberSync("RECEIPT", invDate);
+ 449	            voucherDao.insert(v);
+ 450	        }
+ 451	
+ 452	        logAuditSync(header.userId, userName, "POST_SALES", header.invoiceNumber + " (" + netAmount + ")");
+ 453	        return header;
+ 454	    }
+ 455	
+ 456	    // =========================================================================
+ 457	    // 5. ترحيل فاتورة المشتريات (المخزون + متوسط التكلفة المرجح WAC + القيد المزدوج)
+ 458	    // =========================================================================
+ 459	
+ 460	    public InvoiceHeader postPurchaseInvoiceSync(@NonNull InvoiceHeader header,
+ 461	                                                 @Nullable List<InvoiceDetailItem> items,
+ 462	                                                 double paidAmountLocal,
+ 463	                                                 @Nullable String boxId,
+ 464	                                                 double foreignAmount,
+ 465	                                                 double exchangeRate,
+ 466	                                                 @Nullable String currencySymbol,
+ 467	                                                 @Nullable String note,
+ 468	                                                 @Nullable String userName) {
+ 469	        if (InvoiceStatus.POSTED.name().equals(header.status)) {
+ 470	            throw new IllegalStateException(appContext.getString(R.string.err_invoice_already_posted));
+ 471	        }
+ 472	
+ 473	        List<InvoiceDetailItem> effectiveItems = (items != null && !items.isEmpty())
+ 474	                ? items
+ 475	                : invoiceDao.getInvoiceDetailsSync(header.id);
+ 476	
+ 477	        if (effectiveItems == null || effectiveItems.isEmpty()) {
+ 478	            throw new IllegalStateException(appContext.getString(R.string.err_empty_invoice_items));
+ 479	        }
+ 480	
+ 481	        long now = System.currentTimeMillis();
+ 482	        long invDate = (header.date != null && header.date > 0L) ? header.date : now; // G1-06: الحفاظ على تاريخ الفاتورة المختار
+ 483	        if (needsOfficialNumber(header.invoiceNumber, InvoiceType.PURCHASE.name())) {
+ 484	            header.invoiceNumber = nextDocumentNumberSync(InvoiceType.PURCHASE.name(), invDate);
+ 485	        }
+ 486	
+ 487	        double subTotal = 0.0;
+ 488	        for (InvoiceDetailItem it : effectiveItems) {
+ 489	            subTotal += it.total;
+ 490	        }
+ 491	        subTotal = round2(subTotal);
+ 492	        double discount = round2(Math.min(subTotal, Math.max(0.0, header.discountAmount)));
+ 493	        double tax = round2(Math.max(0.0, header.taxAmount));
+ 494	        double inventoryCostNet = round2(Math.max(0.0, subTotal - discount));
+ 495	        header.discountAmount = discount;
+ 496	        header.taxAmount = tax;
+ 497	        double netAmount = round2(inventoryCostNet + tax);
+ 498	
+ 499	        boolean hasSupplier = header.partnerId != null && !header.partnerId.trim().isEmpty();
+ 500	        double effectivePaidLocal = round2(Math.max(0.0, paidAmountLocal));
+ 501	        if (!hasSupplier) {
+ 502	            effectivePaidLocal = netAmount;
+ 503	        }
+ 504	
+ 505	        String resolvedBoxId = resolveBoxIdSync(boxId != null ? boxId : header.boxId);
+ 506	        // G1-09 أ: التحويل دائماً بسعر عملة الصندوق الفعلي
+ 507	        Currency boxCurrency = resolveBoxCurrencySync(resolvedBoxId);
+ 508	        double boxRate = (boxCurrency != null && boxCurrency.exchangeRate > 0.0) ? boxCurrency.exchangeRate : 1.0;
+ 509	        boolean rateMatchesBox = exchangeRate > 0.0 && Math.abs(exchangeRate - boxRate) < 0.0001;
+ 510	        double effectiveRate = boxRate;
+ 511	        double effectiveForeign = (!hasSupplier)
+ 512	                ? round2(effectivePaidLocal / boxRate)
+ 513	                : ((foreignAmount > 0.0 && rateMatchesBox) ? round2(foreignAmount) : round2(effectivePaidLocal / boxRate));
+ 514	        if (header.currencyId == null || header.currencyId.trim().isEmpty()) {
+ 515	            Currency baseCurrency = db.currencyDao().getBaseCurrencySync();
+ 516	            header.currencyId = baseCurrency != null ? baseCurrency.id : null;
+ 517	        }
+ 518	
+ 519	        header.type = InvoiceType.PURCHASE.name();
+ 520	        header.status = InvoiceStatus.POSTED.name();
+ 521	        header.date = invDate;
+ 522	        header.boxId = resolvedBoxId;
+ 523	        header.exchangeRate = effectiveRate;
+ 524	        header.totalAmount = subTotal;
+ 525	        header.netAmount = netAmount;
+ 526	        header.paidAmount = effectivePaidLocal;
+ 527	        header.remainingAmount = round2(netAmount - effectivePaidLocal);
+ 528	        header.receivedAmount = effectiveForeign;
+ 529	        header.localEquivalent = effectivePaidLocal;
+ 530	        header.userId = resolveValidUserIdSync(header.userId);
+ 531	        header.updatedAt = now;
+ 532	        header.isSynced = false;
+ 533	        invoiceDao.updateHeader(header);
+ 534	
+ 535	        // 1. زيادة المخزون + تحديث متوسط التكلفة المرجح (WAC) + تسجيل كارت الصنف
+ 536	        String defaultStoreId = resolveDefaultStoreIdSync();
+ 537	        String stockNote = appContext.getString(R.string.stock_move_purchase, header.invoiceNumber);
+ 538	
+ 539	        // G1-05: توزيع خصم الفاتورة الكلي نسبياً على البنود المادية المسعَّرة فقط (حماية البنود المجانية)
+ 540	        double allocatableSubTotal = 0.0;
+ 541	        int lastGoodsIndex = -1;
+ 542	        for (int i = 0; i < effectiveItems.size(); i++) {
+ 543	            InvoiceDetailItem it = effectiveItems.get(i);
+ 544	            Product prod = productDao.getProductByIdSync(it.productId);
+ 545	            if (prod != null && "SERVICE".equals(prod.type)) continue;
+ 546	            if (it.total <= 0.0) continue;
+ 547	            allocatableSubTotal += it.total;
+ 548	            lastGoodsIndex = i;
+ 549	        }
+ 550	        allocatableSubTotal = round2(allocatableSubTotal);
+ 551	        double discountToAllocate = Math.min(discount, allocatableSubTotal);
+ 552	        double allocatedDiscountSoFar = 0.0;
+ 553	
+ 554	        for (int i = 0; i < effectiveItems.size(); i++) {
+ 555	            InvoiceDetailItem item = effectiveItems.get(i);
+ 556	            Product product = productDao.getProductByIdSync(item.productId);
+ 557	            if (product != null && "SERVICE".equals(product.type)) {
+ 558	                continue;
+ 559	            }
+ 560	            String storeId = resolveItemStoreId(item.storeId, product != null ? product.defaultStoreId : null, defaultStoreId);
+ 561	            double factor = resolveFactorSync(item);
+ 562	            double baseQty = UnitConversionHelper.toBaseQuantity(item.quantity, factor);
+ 563	            double itemDiscount = 0.0;
+ 564	            if (discountToAllocate > 0.0 && allocatableSubTotal > 0.0 && item.total > 0.0) {
+ 565	                if (i == lastGoodsIndex) {
+ 566	                    itemDiscount = round2(discountToAllocate - allocatedDiscountSoFar);
+ 567	                } else {
+ 568	                    itemDiscount = round2(discountToAllocate * (item.total / allocatableSubTotal));
+ 569	                    allocatedDiscountSoFar += itemDiscount;
+ 570	                }
+ 571	                itemDiscount = Math.max(0.0, Math.min(itemDiscount, item.total));
+ 572	            }
+ 573	            double netItemTotal = Math.max(0.0, item.total - itemDiscount);
+ 574	            double baseUnitPurchaseCost = baseQty > 0.0
+ 575	                    ? round4(netItemTotal / baseQty)
+ 576	                    : UnitConversionHelper.calculateBaseUnitCost(item.price, factor);
+ 577	
+ 578	            if (product != null) {
+ 579	                double oldTotalQty = Math.max(0.0, stockDao.getQuantity(product.id));
+ 580	                double denom = oldTotalQty + baseQty;
+ 581	                double newAvgCost = denom > 0.0
+ 582	                        ? round4(((oldTotalQty * product.costPrice) + (baseQty * baseUnitPurchaseCost)) / denom)
+ 583	                        : baseUnitPurchaseCost;
+ 584	                productDao.updateCostPrice(product.id, newAvgCost, now);
+ 585	                productUnitDao.updateUnitCostsFromBaseSync(product.id, newAvgCost, now);
+ 586	            }
+ 587	
+ 588	            double newBalance = adjustStockBalanceSync(item.productId, storeId, baseQty, now);
+ 589	            recordStockMovementSync(item.productId, storeId, "PURCHASE", baseQty, 0.0, baseUnitPurchaseCost,
+
+=== AccountingEngine tail (app/src/main/java/com/hpp/accountantpro/accounting/AccountingEngine.java) ===
+1555	
+1556	            // 2. إعادة بناء أرصدة دليل الحسابات هرمياً من قيود اليومية (journal_entry_lines)
+1557	            if (journalDao.countActiveEntriesSync() > 0) {
+1558	                List<Account> allAccounts = accountDao.getAllAccountsFullSync();
+1559	                java.util.Map<String, Account> accMap = new java.util.HashMap<>();
+1560	                java.util.Map<String, Double> computedBal = new java.util.HashMap<>();
+1561	                if (allAccounts != null) {
+1562	                    for (Account a : allAccounts) {
+1563	                        accMap.put(a.id, a);
+1564	                        computedBal.put(a.id, 0.0);
+1565	                    }
+1566	                }
+1567	
+1568	                List<JournalDao.AccountTotalRow> totals = journalDao.getAccountTotalsSync();
+1569	                if (totals != null) {
+1570	                    for (JournalDao.AccountTotalRow row : totals) {
+1571	                        String curId = row.accountId;
+1572	                        int guard = 0;
+1573	                        while (curId != null && !curId.isEmpty() && guard < 12) {
+1574	                            Account acc = accMap.get(curId);
+1575	                            if (acc == null) break;
+1576	                            double delta = AccountNature.CREDIT.name().equals(acc.nature)
+1577	                                    ? (row.sumCredit - row.sumDebit)
+1578	                                    : (row.sumDebit - row.sumCredit);
+1579	                            Double prev = computedBal.get(acc.id);
+1580	                            computedBal.put(acc.id, (prev != null ? prev : 0.0) + delta);
+1581	                            curId = acc.parentId;
+1582	                            guard++;
+1583	                        }
+1584	                    }
+1585	                }
+1586	
+1587	                accountDao.resetAllBalancesSync();
+1588	                for (java.util.Map.Entry<String, Double> e : computedBal.entrySet()) {
+1589	                    accountDao.setAccountBalanceSync(e.getKey(), round2(e.getValue()));
+1590	                }
+1591	
+1592	                // 3. مطابقة أرصدة الشركاء (العملاء والموردين) والموظفين من حساباتهم الفرعية
+1593	                List<Partner> allPartners = partnerDao.getAllPartnersSync();
+1594	                if (allPartners != null) {
+1595	                    for (Partner p : allPartners) {
+1596	                        if (p.accountId != null && computedBal.containsKey(p.accountId)) {
+1597	                            partnerDao.setPartnerBalanceSync(p.id, round2(computedBal.get(p.accountId)));
+1598	                        }
+1599	                    }
+1600	                }
+1601	                List<Employee> allEmployees = db.employeeDao().getAllEmployeesSync();
+1602	                if (allEmployees != null) {
+1603	                    for (Employee emp : allEmployees) {
+1604	                        if (emp.accountId != null && computedBal.containsKey(emp.accountId)) {
+1605	                            db.employeeDao().setEmployeeBalanceSync(emp.id, round2(computedBal.get(emp.accountId)));
+1606	                        }
+1607	                    }
+1608	                }
+1609	            }
+1610	
+1611	            // 4. إعادة احتساب أرصدة الصناديق (السندات + المرتجعات النقدية + التحويلات + تسويات الوردية + القيود الافتتاحية)
+1612	            List<Box> allBoxes = boxDao.getAllActiveBoxesSync();
+1613	            if (allBoxes != null && !allBoxes.isEmpty()) {
+1614	                java.util.Map<String, Double> boxBalances = new java.util.HashMap<>();
+1615	                java.util.Map<String, Double> boxRates = new java.util.HashMap<>();
+1616	                java.util.Map<String, String> boxAccountIds = new java.util.HashMap<>();
+1617	                java.util.Map<String, Currency> boxCurrencies = new java.util.HashMap<>();
+1618	                java.util.Map<String, Integer> accountBoxCount = new java.util.HashMap<>();
+1619	
+1620	                for (Box b : allBoxes) {
+1621	                    boxBalances.put(b.id, 0.0);
+1622	                    boxRates.put(b.id, resolveBoxRateSync(b.id));
+1623	                    String accId = resolveBoxAccountIdSync(b.id);
+1624	                    boxAccountIds.put(b.id, accId);
+1625	                    boxCurrencies.put(b.id, resolveBoxCurrencySync(b.id));
+1626	                    Integer cnt = accountBoxCount.get(accId);
+1627	                    accountBoxCount.put(accId, (cnt != null ? cnt : 0) + 1);
+1628	                }
+1629	                // حسابات الصناديق الفريدة فقط (لمنع مضاعفة الأثر لو اشترك صندوقان قديمان في 1101)
+1630	                java.util.Map<String, String> uniqueAccountIdToBoxId = new java.util.HashMap<>();
+1631	                for (Box b : allBoxes) {
+1632	                    String accId = boxAccountIds.get(b.id);
+1633	                    Integer cnt = accountBoxCount.get(accId);
+1634	                    if (cnt != null && cnt == 1) uniqueAccountIdToBoxId.put(accId, b.id);
+1635	                }
+1636	
+1637	                boolean hasBoxActivity = false;
+1638	
+1639	                // السندات: تجاهل المعكوسة (REVERSED) واعتماد السعر التاريخي المحفوظ على سطر الصندوق
+1640	                java.util.Set<String> reversedVoucherIds = new java.util.HashSet<>();
+1641	                List<String> reversedIds = journalDao.getReversedVoucherIdsSync();
+1642	                if (reversedIds != null) reversedVoucherIds.addAll(reversedIds);
+1643	
+1644	                List<Voucher> vouchers = voucherDao.getAllActiveVouchersSync();
+1645	                if (vouchers != null && !vouchers.isEmpty()) {
+1646	                    hasBoxActivity = true;
+1647	                    for (Voucher v : vouchers) {
+1648	                        if (v.boxId == null || !boxBalances.containsKey(v.boxId)) continue;
+1649	                        if (reversedVoucherIds.contains(v.id)) continue;
+1650	                        double liveRate = boxRates.get(v.boxId) != null ? boxRates.get(v.boxId) : 1.0;
+1651	                        double amt = -1.0;
+1652	                        String bAccId = boxAccountIds.get(v.boxId);
+1653	                        List<JournalEntry> vEntries = journalDao.getEntriesByReferenceSync(v.id);
+1654	                        if (vEntries != null && bAccId != null) {
+1655	                            for (JournalEntry ve : vEntries) {
+1656	                                if ("REVERSED".equals(ve.status)) continue;
+1657	                                List<JournalEntryLine> vLines = journalDao.getLinesByEntryIdSync(ve.id);
+1658	                                if (vLines == null) continue;
+1659	                                for (JournalEntryLine vl : vLines) {
+1660	                                    if (bAccId.equals(vl.accountId) && vl.foreignAmount > 0.0) {
+1661	                                        amt = round2(vl.foreignAmount);
+1662	                                        break;
+1663	                                    }
+1664	                                }
+1665	                                if (amt > 0.0) break;
+1666	                            }
+1667	                        }
+1668	                        if (amt <= 0.0) {
+1669	                            // fallback للسندات القديمة: نفس عملة الصندوق → currencyAmount، وإلا تحويل بالسعر الحي
+1670	                            boolean sameCur = isSameCurrencyAsBox(v.currencySymbol, v.exchangeRate, boxCurrencies.get(v.boxId), liveRate);
+1671	                            amt = (sameCur && v.currencyAmount > 0.0) ? round2(v.currencyAmount) : round2(v.amount / liveRate);
+1672	                        }
+1673	                        double signed = "PAYMENT".equals(v.type) ? -amt : amt;
+1674	                        boxBalances.put(v.boxId, boxBalances.get(v.boxId) + signed);
+1675	                    }
+1676	                }
+1677	
+1678	                List<InvoiceHeader> cashReturns = invoiceDao.getPostedCashReturnsSync();
+1679	                if (cashReturns != null && !cashReturns.isEmpty()) {
+1680	                    hasBoxActivity = true;
+1681	                    for (InvoiceHeader h : cashReturns) {
+1682	                        if (h.boxId == null || !boxBalances.containsKey(h.boxId)) continue;
+1683	                        double liveRate = boxRates.get(h.boxId) != null ? boxRates.get(h.boxId) : 1.0;
+1684	                        double foreignVal = -1.0;
+1685	                        if (h.receivedAmount > 0.0) {
+1686	                            foreignVal = round2(h.receivedAmount);
+1687	                        } else {
+1688	                            String bAccId = boxAccountIds.get(h.boxId);
+1689	                            List<JournalEntry> rEntries = journalDao.getEntriesByReferenceSync(h.id);
+1690	                            if (rEntries != null && bAccId != null) {
+1691	                                for (JournalEntry re : rEntries) {
+1692	                                    if ("REVERSED".equals(re.status)) continue;
+1693	                                    List<JournalEntryLine> rLines = journalDao.getLinesByEntryIdSync(re.id);
+1694	                                    if (rLines == null) continue;
+1695	                                    for (JournalEntryLine rl : rLines) {
+1696	                                        if (bAccId.equals(rl.accountId) && rl.foreignAmount > 0.0) {
+1697	                                            foreignVal = round2(rl.foreignAmount);
+1698	                                            break;
+1699	                                        }
+1700	                                    }
+1701	                                    if (foreignVal > 0.0) break;
+1702	                                }
+1703	                            }
+1704	                            if (foreignVal <= 0.0) {
+1705	                                // تفادي تضخيم المرتجعات القديمة التي احتفظت بقيمة افتراضية exchangeRate = 1.0 على صندوق أجنبي
+1706	                                boolean useHeaderRate = h.exchangeRate > 0.0
+1707	                                        && (Math.abs(h.exchangeRate - 1.0) > 0.0001 || Math.abs(liveRate - 1.0) < 0.0001);
+1708	                                double rate = useHeaderRate ? h.exchangeRate : liveRate;
+1709	                                foreignVal = round2(h.paidAmount / rate);
+1710	                            }
+1711	                        }
+1712	                        double signed = InvoiceType.SALES_RETURN.name().equals(h.type) ? -foreignVal : foreignVal;
+1713	                        boxBalances.put(h.boxId, boxBalances.get(h.boxId) + signed);
+1714	                    }
+1715	                }
+1716	
+1717	                List<JournalEntry> transfers = journalDao.getEntriesByReferenceTypeSync("TRANSFER");
+1718	                if (transfers != null && !transfers.isEmpty()) {
+1719	                    hasBoxActivity = true;
+1720	                    for (JournalEntry tr : transfers) {
+1721	                        if ("REVERSED".equals(tr.status)) continue;
+1722	                        if (tr.referenceId == null || !tr.referenceId.contains("->")) continue;
+1723	                        String[] parts = tr.referenceId.split("->");
+1724	                        if (parts.length != 2) continue;
+1725	                        String fromId = parts[0].trim();
+1726	                        String toId = parts[1].trim();
+1727	                        double localVal = round2(tr.totalDebit);
+1728	                        String fromAcc = boxAccountIds.get(fromId);
+1729	                        String toAcc = boxAccountIds.get(toId);
+1730	                        double fromForeign = -1.0;
+1731	                        double toForeign = -1.0;
+1732	                        List<JournalEntryLine> trLines = journalDao.getLinesByEntryIdSync(tr.id);
+1733	                        if (trLines != null) {
+1734	                            for (JournalEntryLine tl : trLines) {
+1735	                                if (toAcc != null && toAcc.equals(tl.accountId) && tl.debit > 0.0 && tl.foreignAmount > 0.0) {
+1736	                                    toForeign = round2(tl.foreignAmount);
+1737	                                }
+1738	                                if (fromAcc != null && fromAcc.equals(tl.accountId) && tl.credit > 0.0 && tl.foreignAmount > 0.0) {
+1739	                                    fromForeign = round2(tl.foreignAmount);
+1740	                                }
+1741	                            }
+1742	                        }
+1743	                        if (boxBalances.containsKey(fromId)) {
+1744	                            double rFrom = boxRates.get(fromId) != null ? boxRates.get(fromId) : 1.0;
+1745	                            double val = fromForeign > 0.0 ? fromForeign : round2(localVal / rFrom);
+1746	                            boxBalances.put(fromId, boxBalances.get(fromId) - val);
+1747	                        }
+1748	                        if (boxBalances.containsKey(toId)) {
+1749	                            double rTo = boxRates.get(toId) != null ? boxRates.get(toId) : 1.0;
+1750	                            double val = toForeign > 0.0 ? toForeign : round2(localVal / rTo);
+1751	                            boxBalances.put(toId, boxBalances.get(toId) + val);
+1752	                        }
+1753	                    }
+1754	                }
+1755	
+1756	                List<JournalEntry> shiftCloses = journalDao.getEntriesByReferenceTypeSync("SHIFT_CLOSE");
+1757	                if (shiftCloses != null && !shiftCloses.isEmpty()) {
+1758	                    hasBoxActivity = true;
+1759	                    for (JournalEntry sc : shiftCloses) {
+1760	                        if ("REVERSED".equals(sc.status)) continue;
+1761	                        if (sc.referenceId == null || !boxBalances.containsKey(sc.referenceId)) continue;
+1762	                        String bId = sc.referenceId;
+1763	                        String bAccId = boxAccountIds.get(bId);
+1764	                        double rate = boxRates.get(bId) != null ? boxRates.get(bId) : 1.0;
+1765	                        List<JournalEntryLine> lines = journalDao.getLinesByEntryIdSync(sc.id);
+1766	                        if (lines != null) {
+1767	                            for (JournalEntryLine l : lines) {
+1768	                                if (bAccId != null && bAccId.equals(l.accountId)) {
+1769	                                    double foreignDelta = l.foreignAmount > 0.0
+1770	                                            ? round2(l.foreignAmount)
+1771	                                            : round2(Math.abs(l.debit - l.credit) / rate);
+1772	                                    double sign = l.debit >= l.credit ? 1.0 : -1.0;
+1773	                                    boxBalances.put(bId, boxBalances.get(bId) + sign * foreignDelta);
+1774	                                }
+1775	                            }
+1776	                        }
+1777	                    }
+1778	                }
+1779	
+1780	                // القيود الافتتاحية للصناديق (OPENING) — G1-04 ب
+1781	                List<JournalEntry> openings = journalDao.getEntriesByReferenceTypeSync("OPENING");
+1782	                if (openings != null && !openings.isEmpty()) {
+1783	                    for (JournalEntry op : openings) {
+1784	                        if ("REVERSED".equals(op.status)) continue;
+1785	                        List<JournalEntryLine> opLines = journalDao.getLinesByEntryIdSync(op.id);
+1786	                        if (opLines == null) continue;
+1787	                        for (JournalEntryLine ol : opLines) {
+1788	                            String bId = uniqueAccountIdToBoxId.get(ol.accountId);
+1789	                            if (bId == null || !boxBalances.containsKey(bId)) continue;
+1790	                            hasBoxActivity = true;
+1791	                            double rate = boxRates.get(bId) != null ? boxRates.get(bId) : 1.0;
+1792	                            double foreignDelta = ol.foreignAmount > 0.0
+1793	                                    ? round2(ol.foreignAmount)
+1794	                                    : round2(Math.abs(ol.debit - ol.credit) / rate);
+1795	                            double sign = ol.debit >= ol.credit ? 1.0 : -1.0;
+1796	                            boxBalances.put(bId, boxBalances.get(bId) + sign * foreignDelta);
+1797	                        }
+1798	                    }
+1799	                }
+1800	
+1801	                if (hasBoxActivity) {
+1802	                    for (java.util.Map.Entry<String, Double> e : boxBalances.entrySet()) {
+1803	                        boxDao.setBoxBalanceSync(e.getKey(), round2(e.getValue()));
+1804	                    }
+1805	                }
+1806	            }
+1807	        });
+1808	    }
+1809	
+1810	    /** إرجاع كائن عملة الصندوق أو null إذا كان الصندوق/العملة غير محددة */
+1811	    @Nullable
+1812	    private Currency resolveBoxCurrencySync(@Nullable String boxId) {
+1813	        if (boxId == null || boxId.trim().isEmpty()) return null;
+1814	        Box box = boxDao.getBoxByIdSync(boxId);
+1815	        if (box == null || box.currencyId == null || box.currencyId.trim().isEmpty()) return null;
+1816	        return db.currencyDao().getCurrencyByIdSync(box.currencyId);
+1817	    }
+1818	
+1819	    /** طبيعة حساب الشريك: دائنة للمورد البحت (2101)، مدينة للعميل وBOTH (1103) — G1-03 */
+1820	    private boolean isPartnerCreditNatureSync(@NonNull String partnerId) {
+1821	        Partner partner = partnerDao.getPartnerByIdSync(partnerId);
+1822	        if (partner != null && partner.accountId != null && !partner.accountId.trim().isEmpty()) {
+1823	            Account acc = accountDao.getAccountByIdSync(partner.accountId);
+1824	            if (acc != null && acc.nature != null) {
+1825	                return AccountNature.CREDIT.name().equals(acc.nature);
+1826	            }
+1827	        }
+1828	        return partner != null && "SUPPLIER".equals(partner.type);
+1829	    }
+1830	
+1831	    /** تحديث رصيد الشريك بما يطابق إشارة حركة الأستاذ العام (مدين/دائن) دائماً — G1-03 */
+1832	    private void applyPartnerBalanceDeltaSync(@NonNull String partnerId, double debit, double credit) {
+1833	        boolean creditNature = isPartnerCreditNatureSync(partnerId);
+1834	        double delta = round2(creditNature ? (credit - debit) : (debit - credit));
+1835	        if (delta > 0.0) {
+1836	            partnerDao.increaseBalance(partnerId, delta);
+1837	        } else if (delta < 0.0) {
+1838	            partnerDao.decreaseBalance(partnerId, Math.abs(delta));
+1839	        }
+1840	    }
+1841	
+1842	    /** حفظ بيانات العملة التاريخية على سطر الصندوق حتى لا تتغير الأرصدة عند إعادة المطابقة — G1-08 */
+1843	    private JournalEntryLine tagBoxLine(@NonNull JournalEntryLine line,
+1844	                                        @Nullable Currency boxCurrency,
+1845	                                        double boxRate,
+1846	                                        double boxForeignAmount) {
+1847	        if (boxCurrency != null) {
+1848	            line.currencyId = boxCurrency.id;
+1849	        }
+1850	        line.exchangeRate = boxRate > 0.0 ? boxRate : 1.0;
+1851	        line.foreignAmount = round2(Math.abs(boxForeignAmount));
+1852	        return line;
+1853	    }
+1854	
+1855	    /** هل عملة السند/الدفعة هي نفس عملة الصندوق؟ (رمز مطابق، أو سعر مطابق عند غياب الرمز) */
+1856	    private boolean isSameCurrencyAsBox(@Nullable String currencySymbol, double rate,
+1857	                                        @Nullable Currency boxCurrency, double boxRate) {
+1858	        if (boxCurrency == null) return true;
+1859	        if (currencySymbol != null && !currencySymbol.trim().isEmpty()) {
+1860	            String sym = currencySymbol.trim();
+1861	            return sym.equalsIgnoreCase(boxCurrency.symbol)
+1862	                    || sym.equalsIgnoreCase(boxCurrency.code);
+1863	        }
+1864	        return rate > 0.0 && Math.abs(rate - boxRate) < 0.0001;
+1865	    }
+1866	
+1867	    private String resolveValidUserIdSync(@Nullable String candidateUserId) {
+1868	        if (candidateUserId == null || candidateUserId.trim().isEmpty()) return null;
+1869	        User u = userDao.getUserByIdSync(candidateUserId);
+1870	        return u != null ? u.id : null;
+1871	    }
+1872	
+1873	    private double resolveBoxRateSync(@Nullable String boxId) {
+1874	        if (boxId == null || boxId.trim().isEmpty()) return 1.0;
+1875	        Box box = boxDao.getBoxByIdSync(boxId);
+1876	        if (box != null && box.currencyId != null) {
+1877	            Currency c = db.currencyDao().getCurrencyByIdSync(box.currencyId);
+1878	            if (c != null && c.exchangeRate > 0.0) return c.exchangeRate;
+1879	        }
+1880	        return 1.0;
+1881	    }
+1882	
+1883	    private double resolveFactorSync(@Nullable InvoiceDetailItem item) {
+1884	        if (item == null) return 1.0;
+1885	        if (item.conversionFactor > 1.0001) {
+1886	            return item.conversionFactor;
+1887	        }
+1888	        if (item.unitId != null && !item.unitId.trim().isEmpty()) {
+1889	            ProductUnit pu = productUnitDao.getUnitByIdSync(item.unitId);
+1890	            if (pu != null && pu.conversionFactor > 0.0) {
+1891	                return pu.conversionFactor;
+1892	            }
+1893	        }
+1894	        return item.conversionFactor > 0.0 ? item.conversionFactor : 1.0;
+1895	    }
+1896	
+1897	    private String buildStockUnitNote(String baseNote, InvoiceDetailItem item, double factor) {
+1898	        if (factor > 1.0001 && item != null && item.unitName != null && !item.unitName.trim().isEmpty()) {
+1899	            return baseNote + " (" + UnitConversionHelper.formatQty(item.quantity) + " " + item.unitName.trim() + ")";
+1900	        }
+1901	        return baseNote;
+1902	    }
+1903	
+1904	    private double round4(double val) {
+1905	        return Math.round(val * 10000.0) / 10000.0;
+1906	    }
+1907	
+1908	    private double round2(double val) {
+1909	        return Math.round(val * 100.0) / 100.0;
+1910	    }
+1911	}
+
+=== AppRepository head (app/src/main/java/com/hpp/accountantpro/data/AppRepository.java) ===
+   1	package com.hpp.accountantpro.data;
+   2	
+   3	import android.app.Application;
+   4	import androidx.annotation.Nullable;
+   5	import androidx.lifecycle.LiveData;
+   6	
+   7	import com.hpp.accountantpro.R;
+   8	import com.hpp.accountantpro.accounting.AccountingEngine;
+   9	import com.hpp.accountantpro.data.dao.*;
+  10	import com.hpp.accountantpro.data.entities.*;
+  11	import com.hpp.accountantpro.data.enums.AccountNature;
+  12	import com.hpp.accountantpro.data.enums.AccountType;
+  13	import com.hpp.accountantpro.data.enums.InvoiceType;
+  14	import com.hpp.accountantpro.data.models.BarcodeMatch;
+  15	import com.hpp.accountantpro.data.models.LedgerLineItem;
+  16	import com.hpp.accountantpro.data.models.ProductWithStock;
+  17	import com.hpp.accountantpro.data.models.TrialBalanceRow;
+  18	import com.hpp.accountantpro.data.relations.InvoiceDetailItem;
+  19	import com.hpp.accountantpro.utils.AccountConstants;
+  20	import com.hpp.accountantpro.utils.SessionManager;
+  21	
+  22	import java.util.List;
+  23	import java.util.concurrent.ExecutorService;
+  24	import java.util.concurrent.Executors;
+  25	import java.util.function.Consumer;
+  26	
+  27	public class AppRepository {
+  28	
+  29	    private final Application app;
+  30	    private final AppDatabase db;
+  31	    private final AccountingEngine accountingEngine;
+  32	    private final InvoiceDao invoiceDao;
+  33	    private final StockDao stockDao;
+  34	    private final VoucherDao voucherDao;
+  35	    private final ProductDao productDao;
+  36	    private final ProductUnitDao productUnitDao;
+  37	    private final AccountDao accountDao;
+  38	    private final BoxDao boxDao;
+  39	    private final CurrencyDao currencyDao;
+  40	    private final StoreDao storeDao;
+  41	    private final UserDao userDao;
+  42	    private final PartnerDao partnerDao;
+  43	    private final EmployeeDao employeeDao;
+  44	    private final JournalDao journalDao;
+  45	    private final StockMovementDao stockMovementDao;
+  46	    private final ExecutorService executor;
+  47	    private final LiveData<List<Account>> allAccounts;
+  48	    private final LiveData<List<InvoiceHeader>> draftInvoices;
+  49	
+  50	    public AppRepository(Application app) {
+  51	        this.app = app;
+  52	        this.db = AppDatabase.getDatabase(app);
+  53	        this.accountingEngine = new AccountingEngine(app, db);
+  54	        this.invoiceDao = db.invoiceDao();
+  55	        this.stockDao = db.stockDao();
+  56	        this.voucherDao = db.voucherDao();
+  57	        this.productDao = db.productDao();
+  58	        this.productUnitDao = db.productUnitDao();
+  59	        this.accountDao = db.accountDao();
+  60	        this.userDao = db.userDao();
+  61	        this.partnerDao = db.partnerDao();
+  62	        this.employeeDao = db.employeeDao();
+  63	        this.currencyDao = db.currencyDao();
+  64	        this.boxDao = db.boxDao();
+  65	        this.storeDao = db.storeDao();
+  66	        this.journalDao = db.journalDao();
+  67	        this.stockMovementDao = db.stockMovementDao();
+  68	        this.executor = Executors.newFixedThreadPool(4);
+  69	
+  70	        this.allAccounts = accountDao.getAllAccounts();
+  71	        this.draftInvoices = invoiceDao.getDraftInvoices();
+  72	    }
+  73	
+  74	    public AccountingEngine getAccountingEngine() {
+  75	        return accountingEngine;
+  76	    }
+  77	
+  78	    private String getCurrentUserName() {
+  79	        User u = SessionManager.getInstance(app).getCurrentUser();
+  80	        return u != null ? u.fullName : "System";
+  81	    }
+  82	
+  83	    // --- Currencies & Boxes ---
+  84	    public LiveData<List<Currency>> getAllCurrencies() { return currencyDao.getAllCurrencies(); }
+  85	    public LiveData<List<Box>> getAllBoxes() { return boxDao.getAllBoxes(); }
+  86	    public LiveData<List<Box>> getBoxesByCurrency(String currencyId) { return boxDao.getBoxesByCurrency(currencyId); }
+  87	
+  88	    @Nullable
+  89	    public String getDefaultBoxIdSync() {
+  90	        List<Box> boxes = boxDao.getAllActiveBoxesSync();
+  91	        return (boxes != null && !boxes.isEmpty()) ? boxes.get(0).id : null;
+  92	    }
+  93	
+  94	    // --- Invoices ---
+  95	    public LiveData<List<InvoiceDetailItem>> getInvoiceDetails(String invoiceId) {
+  96	        return invoiceDao.getInvoiceDetails(invoiceId);
+  97	    }
+  98	
+  99	    public void getInvoiceDetails(String invoiceId, Consumer<List<InvoiceDetailItem>> callback) {
+ 100	        executor.execute(() -> {
+ 101	            List<InvoiceDetailItem> details = invoiceDao.getInvoiceDetailsSync(invoiceId);
+ 102	            if (callback != null) callback.accept(details);
+ 103	        });
+ 104	    }
+ 105	
+ 106	    public void insertInvoiceHeader(InvoiceHeader header, Runnable onSuccess) {
+ 107	        executor.execute(() -> {
+ 108	            invoiceDao.insertHeader(header);
+ 109	            if (onSuccess != null) onSuccess.run();
+ 110	        });
+ 111	    }
+ 112	
+ 113	    public void addInvoiceItem(InvoiceDetail detail) {
+ 114	        executor.execute(() -> {
+ 115	            invoiceDao.insertDetail(detail);
+
+=== CurrencyDao (app/src/main/java/com/hpp/accountantpro/data/dao/CurrencyDao.java) ===
+   1	package com.hpp.accountantpro.data.dao;
+   2	
+   3	import androidx.lifecycle.LiveData;
+   4	import androidx.room.Dao;
+   5	import androidx.room.Insert;
+   6	import androidx.room.OnConflictStrategy;
+   7	import androidx.room.Query;
+   8	import androidx.room.Update;
+   9	
+  10	import com.hpp.accountantpro.data.entities.Currency;
+  11	
+  12	import java.util.List;
+  13	
+  14	@Dao
+  15	public interface CurrencyDao {
+  16	
+  17	    @Insert(onConflict = OnConflictStrategy.REPLACE)
+  18	    void insert(Currency currency);
+  19	
+  20	    @Update
+  21	    void update(Currency currency);
+  22	
+  23	    // جلب كل العملات، مع وضع العملة الأساسية في البداية
+  24	    @Query("SELECT * FROM currencies WHERE is_deleted = 0 ORDER BY is_base_currency DESC, name ASC")
+  25	    LiveData<List<Currency>> getAllCurrencies();
+  26	
+  27	    // جلب العملة الأساسية (للحسابات والتحويلات)
+  28	    @Query("SELECT * FROM currencies WHERE is_base_currency = 1 AND is_deleted = 0 LIMIT 1")
+  29	    Currency getBaseCurrencySync();
+  30	
+  31	    @Query("SELECT * FROM currencies WHERE id = :id LIMIT 1")
+  32	    LiveData<Currency> getCurrencyById(String id);
+  33	
+  34	    // جلب العملة بالكود (مثلاً عند قراءة Excel)
+  35	    @Query("SELECT * FROM currencies WHERE code = :code LIMIT 1")
+  36	    Currency getCurrencyByCode(String code);
+  37	
+  38	    @Query("SELECT * FROM currencies WHERE code = :code LIMIT 1")
+  39	    Currency getCurrencyByCodeSync(String code);
+  40	
+  41	    @Query("SELECT * FROM currencies WHERE id = :id LIMIT 1")
+  42	    Currency getCurrencyByIdSync(String id);
+  43	
+  44	    @Query("UPDATE currencies SET is_base_currency = 0")
+  45	    void clearBaseCurrencyFlags();
+  46	
+  47	    @Query("SELECT * FROM currencies ORDER BY is_base_currency DESC, name ASC")
+  48	    List<Currency> getAllCurrenciesSync();
+  49	
+  50	    // العملات النشطة للواجهات — تبقى getAllCurrenciesSync وgetCurrencyByCodeSync شاملتين
+  51	    // لأن CloudSyncEngine وCountryCurrencyResolver تحتاجان رؤية المحذوف منطقياً (Tombstones/منع التكرار)
+  52	    @Query("SELECT * FROM currencies WHERE is_deleted = 0 ORDER BY is_base_currency DESC, name ASC")
+  53	    List<Currency> getAllActiveCurrenciesSync();
+  54	
+  55	    @Query("SELECT * FROM currencies WHERE is_synced = 0")
+  56	    List<Currency> getUnsyncedCurrenciesSync();
+  57	
+  58	    @Query("UPDATE currencies SET is_synced = 1 WHERE id = :id")
+  59	    void markSyncedSync(String id);
+  60	}
+
+=== DashboardDao (app/src/main/java/com/hpp/accountantpro/data/dao/DashboardDao.java) ===
+   1	package com.hpp.accountantpro.data.dao;
+   2	
+   3	import androidx.lifecycle.LiveData;
+   4	import androidx.room.Dao;
+   5	import androidx.room.Query;
+   6	import java.util.List;
+   7	
+   8	@Dao
+   9	public interface DashboardDao {
+  10	
+  11	    @Query("SELECT COALESCE(SUM(CASE WHEN type = 'SALES' THEN net_amount WHEN type = 'SALES_RETURN' THEN -net_amount ELSE 0.0 END), 0.0) " +
+  12	            "FROM invoice_headers WHERE type IN ('SALES', 'SALES_RETURN') AND status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :start AND :end")
+  13	    LiveData<Double> getSalesTotal(long start, long end);
+  14	
+  15	    @Query("SELECT COALESCE(SUM(CASE WHEN type = 'SALES' THEN net_amount WHEN type = 'SALES_RETURN' THEN -net_amount ELSE 0.0 END), 0.0) " +
+  16	            "FROM invoice_headers WHERE type IN ('SALES', 'SALES_RETURN') AND status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :start AND :end")
+  17	    double getSalesTotalSync(long start, long end);
+  18	
+  19	    @Query("SELECT COALESCE(SUM(amount), 0.0) FROM vouchers WHERE type = 'RECEIPT' AND is_deleted = 0 AND date BETWEEN :start AND :end")
+  20	    LiveData<Double> getCashInTotal(long start, long end);
+  21	
+  22	    // G1-10: إجمالي السيولة يُحوَّل من عملة كل صندوق إلى العملة الأساسية بسعر صرف موجب
+  23	    @Query("SELECT COALESCE(SUM(b.balance * CASE WHEN c.exchange_rate > 0.0 THEN c.exchange_rate ELSE 1.0 END), 0.0) " +
+  24	            "FROM boxes b LEFT JOIN currencies c ON b.currency_id = c.id WHERE b.is_deleted = 0")
+  25	    LiveData<Double> getCurrentCashBalance();
+  26	
+  27	    // توحيد مع ReportsDao: تجميع لكل صنف (GROUP BY) واستبعاد SERVICE والحذف المنطقي
+  28	    @Query("SELECT COUNT(*) FROM (SELECT p.id FROM products p " +
+  29	            "LEFT JOIN stock_balances sb ON p.id = sb.product_id " +
+  30	            "WHERE p.is_deleted = 0 AND (p.type IS NULL OR p.type != 'SERVICE') " +
+  31	            "GROUP BY p.id HAVING COALESCE(SUM(sb.quantity), 0.0) <= p.min_stock_alert)")
+  32	    LiveData<Integer> getLowStockCount();
+  33	
+  34	    @Query("SELECT COUNT(*) FROM products WHERE is_deleted = 0 AND expiry_date IS NOT NULL AND expiry_date > 0 AND expiry_date <= :thresholdMillis")
+  35	    LiveData<Integer> getExpiringProductsCount(long thresholdMillis);
+  36	
+  37	    @Query("SELECT COUNT(*) FROM invoice_headers WHERE type = 'SALES' AND status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :start AND :end")
+  38	    LiveData<Integer> getInvoiceCount(long start, long end);
+  39	
+  40	    @Query("SELECT COUNT(*) FROM invoice_headers WHERE type = 'SALES' AND status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :start AND :end")
+  41	    int getInvoiceCountSync(long start, long end);
+  42	
+  43	    @Query("SELECT " +
+  44	            "(SELECT COALESCE(SUM(CASE WHEN type = 'SALES' THEN net_amount WHEN type = 'SALES_RETURN' THEN -net_amount ELSE 0.0 END), 0.0) " +
+  45	            "FROM invoice_headers WHERE type IN ('SALES', 'SALES_RETURN') AND status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :start AND :end) as revenue, " +
+  46	            "(SELECT COALESCE(SUM((CASE WHEN h.type = 'SALES' THEN 1.0 WHEN h.type = 'SALES_RETURN' THEN -1.0 ELSE 0.0 END) * d.quantity * " +
+  47	            "CASE WHEN d.cost_price > 0 THEN d.cost_price ELSE (p.cost_price * CASE WHEN d.conversion_factor > 0 THEN d.conversion_factor ELSE 1.0 END) END), 0.0) " +
+  48	            "FROM invoice_details d " +
+  49	            "INNER JOIN invoice_headers h ON d.invoice_id = h.id " +
+  50	            "INNER JOIN products p ON d.product_id = p.id " +
+  51	            "WHERE h.type IN ('SALES', 'SALES_RETURN') AND h.status = 'POSTED' AND h.is_deleted = 0 AND h.date BETWEEN :start AND :end) as cost")
+  52	    LiveData<ProfitLossData> getProfitLoss(long start, long end);
+  53	
+  54	    @Query("SELECT " +
+  55	            "(SELECT COALESCE(SUM(CASE WHEN type = 'SALES' THEN net_amount WHEN type = 'SALES_RETURN' THEN -net_amount ELSE 0.0 END), 0.0) " +
+  56	            "FROM invoice_headers WHERE type IN ('SALES', 'SALES_RETURN') AND status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :start AND :end) as revenue, " +
+  57	            "(SELECT COALESCE(SUM((CASE WHEN h.type = 'SALES' THEN 1.0 WHEN h.type = 'SALES_RETURN' THEN -1.0 ELSE 0.0 END) * d.quantity * " +
+  58	            "CASE WHEN d.cost_price > 0 THEN d.cost_price ELSE (p.cost_price * CASE WHEN d.conversion_factor > 0 THEN d.conversion_factor ELSE 1.0 END) END), 0.0) " +
+  59	            "FROM invoice_details d " +
+  60	            "INNER JOIN invoice_headers h ON d.invoice_id = h.id " +
+  61	            "INNER JOIN products p ON d.product_id = p.id " +
+  62	            "WHERE h.type IN ('SALES', 'SALES_RETURN') AND h.status = 'POSTED' AND h.is_deleted = 0 AND h.date BETWEEN :start AND :end) as cost")
+  63	    ProfitLossData getProfitLossSync(long start, long end);
+  64	
+  65	    @Query("SELECT h.date AS date, " +
+  66	            "CASE WHEN h.type = 'SALES_RETURN' THEN -h.net_amount ELSE h.net_amount END AS revenue, " +
+  67	            "(CASE WHEN h.type = 'SALES_RETURN' THEN -1.0 ELSE 1.0 END) * COALESCE((SELECT SUM(d.quantity * CASE WHEN d.cost_price > 0 THEN d.cost_price ELSE (p.cost_price * CASE WHEN d.conversion_factor > 0 THEN d.conversion_factor ELSE 1.0 END) END) " +
+  68	            "FROM invoice_details d INNER JOIN products p ON d.product_id = p.id WHERE d.invoice_id = h.id), 0.0) AS cost " +
+  69	            "FROM invoice_headers h " +
+  70	            "WHERE h.type IN ('SALES', 'SALES_RETURN') AND h.status = 'POSTED' AND h.is_deleted = 0 AND h.date BETWEEN :start AND :end " +
+  71	            "ORDER BY h.date ASC")
+  72	    List<InvoiceChartRow> getChartInvoicesSync(long start, long end);
+  73	
+  74	    @Query("SELECT h.id AS id, h.invoice_number AS invoiceNumber, h.type AS type, h.status AS status, " +
+  75	            "COALESCE(h.date, h.created_at) AS date, h.net_amount AS netAmount, p.name AS partnerName " +
+  76	            "FROM invoice_headers h " +
+  77	            "LEFT JOIN partners p ON h.partner_id = p.id " +
+  78	            "WHERE h.status = 'POSTED' AND h.is_deleted = 0 " +
+  79	            "ORDER BY COALESCE(h.date, h.created_at) DESC LIMIT :limit")
+  80	    List<RecentInvoiceRow> getRecentInvoicesSync(int limit);
+  81	
+  82	    @Query("SELECT v.id AS id, v.voucher_number AS voucherNumber, v.type AS type, " +
+  83	            "COALESCE(v.date, v.created_at) AS date, v.amount AS amount, v.description AS description, " +
+  84	            "p.name AS partnerName, a.name AS accountName " +
+  85	            "FROM vouchers v " +
+  86	            "LEFT JOIN partners p ON v.partner_id = p.id " +
+  87	            "LEFT JOIN accounts a ON v.account_id = a.id " +
+  88	            "WHERE v.is_deleted = 0 " +
+  89	            "ORDER BY COALESCE(v.date, v.created_at) DESC LIMIT :limit")
+  90	    List<RecentVoucherRow> getRecentVouchersSync(int limit);
+  91	
+  92	    @Query("SELECT COALESCE(SUM(paid_amount), 0.0) FROM invoice_headers WHERE type = 'SALES' AND status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :start AND :end")
+  93	    double getShiftSalesCashSync(long start, long end);
+  94	
+  95	    @Query("SELECT COALESCE(SUM(remaining_amount), 0.0) FROM invoice_headers WHERE type = 'SALES' AND status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :start AND :end")
+  96	    double getShiftSalesCreditSync(long start, long end);
+  97	
+  98	    @Query("SELECT COALESCE(SUM(net_amount), 0.0) FROM invoice_headers WHERE type = 'SALES_RETURN' AND status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :start AND :end")
+  99	    double getShiftSalesReturnsSync(long start, long end);
+ 100	
+ 101	    @Query("SELECT COUNT(*) FROM invoice_headers WHERE type = 'SALES_RETURN' AND status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :start AND :end")
+ 102	    int getShiftReturnCountSync(long start, long end);
+ 103	
+ 104	    @Query("SELECT COALESCE(SUM(net_amount), 0.0) FROM invoice_headers WHERE type = 'PURCHASE' AND status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :start AND :end")
+ 105	    double getShiftPurchasesSync(long start, long end);
+ 106	
+ 107	    @Query("SELECT COALESCE(SUM(amount), 0.0) FROM vouchers WHERE type = 'RECEIPT' AND is_deleted = 0 AND date BETWEEN :start AND :end")
+ 108	    double getShiftReceiptsSync(long start, long end);
+ 109	
+ 110	    @Query("SELECT COALESCE(SUM(amount), 0.0) FROM vouchers WHERE type = 'PAYMENT' AND is_deleted = 0 AND date BETWEEN :start AND :end")
+ 111	    double getShiftPaymentsSync(long start, long end);
+ 112	
+ 113	    class ProfitLossData {
+ 114	        public double revenue;
+ 115	        public double cost;
+ 116	
+ 117	        public double netProfit() {
+ 118	            return revenue - cost;
+ 119	        }
+ 120	    }
+ 121	
+ 122	    class InvoiceChartRow {
+ 123	        public long date;
+ 124	        public double revenue;
+ 125	        public double cost;
+ 126	    }
+ 127	
+ 128	    class RecentInvoiceRow {
+ 129	        public String id;
+ 130	        public String invoiceNumber;
+ 131	        public String type;
+ 132	        public String status;
+ 133	        public long date;
+ 134	        public double netAmount;
+ 135	        public String partnerName;
+ 136	    }
+ 137	
+ 138	    class RecentVoucherRow {
+ 139	        public String id;
+ 140	        public String voucherNumber;
+ 141	        public String type;
+ 142	        public long date;
+ 143	        public double amount;
+ 144	        public String description;
+ 145	        public String partnerName;
+ 146	        public String accountName;
+ 147	    }
+ 148	}
+
+=== VoucherDao (app/src/main/java/com/hpp/accountantpro/data/dao/VoucherDao.java) ===
+   1	package com.hpp.accountantpro.data.dao;
+   2	
+   3	import androidx.lifecycle.LiveData;
+   4	import androidx.room.Dao;
+   5	import androidx.room.Insert;
+   6	import androidx.room.OnConflictStrategy;
+   7	import androidx.room.Query;
+   8	import androidx.room.Update;
+   9	import com.hpp.accountantpro.data.entities.Voucher;
+  10	import java.util.List;
+  11	
+  12	@Dao
+  13	public interface VoucherDao {
+  14	
+  15	    @Insert(onConflict = OnConflictStrategy.REPLACE)
+  16	    void insert(Voucher voucher);
+  17	
+  18	    @Update
+  19	    void update(Voucher voucher);
+  20	
+  21	    @Query("SELECT * FROM vouchers WHERE id = :id")
+  22	    LiveData<Voucher> getVoucherById(String id);
+  23	
+  24	    @Query("SELECT * FROM vouchers WHERE type = :type AND is_deleted = 0 ORDER BY date DESC")
+  25	    LiveData<List<Voucher>> getVouchersByType(String type); // RECEIPT or PAYMENT
+  26	
+  27	    @Query("SELECT * FROM vouchers WHERE partner_id = :partnerId AND is_deleted = 0 ORDER BY date DESC")
+  28	    LiveData<List<Voucher>> getVouchersByPartner(String partnerId);
+  29	    @Query("SELECT * FROM vouchers WHERE is_deleted = 0 ORDER BY created_at DESC")
+  30	    List<Voucher> getAllVouchers();
+  31	
+  32	    @Query("SELECT * FROM vouchers WHERE id = :id LIMIT 1")
+  33	    Voucher getVoucherByIdSync(String id);
+  34	
+  35	    @Query("SELECT * FROM vouchers WHERE is_synced = 0")
+  36	    List<Voucher> getUnsyncedVouchersSync();
+  37	
+  38	    @Query("UPDATE vouchers SET is_synced = 1 WHERE id = :id")
+  39	    void markSyncedSync(String id);
+  40	
+  41	    @Query("SELECT * FROM vouchers WHERE is_deleted = 0")
+  42	    List<Voucher> getAllActiveVouchersSync();
+  43	
+  44	    @Query("SELECT COUNT(*) FROM vouchers WHERE box_id = :boxId")
+  45	    int countVouchersByBoxSync(String boxId);
+  46	}
+
+=== Voucher entity (app/src/main/java/com/hpp/accountantpro/data/entities/Voucher.java) ===
+   1	package com.hpp.accountantpro.data.entities;
+   2	
+   3	import androidx.room.ColumnInfo;
+   4	import androidx.room.Entity;
+   5	import androidx.room.ForeignKey;
+   6	import androidx.room.Index;
+   7	import com.google.firebase.database.PropertyName;
+   8	import com.google.gson.annotations.SerializedName;
+   9	
+  10	@Entity(
+  11	    tableName = "vouchers",
+  12	    foreignKeys = {
+  13	        @ForeignKey(entity = Box.class, parentColumns = "id", childColumns = "box_id"),
+  14	        @ForeignKey(entity = Partner.class, parentColumns = "id", childColumns = "partner_id"),
+  15	        @ForeignKey(entity = User.class, parentColumns = "id", childColumns = "user_id")
+  16	    },
+  17	    indices = {
+  18	        @Index(value = "box_id"),
+  19	        @Index(value = "partner_id"),
+  20	        @Index(value = "user_id"),
+  21	        @Index(value = "account_id"),
+  22	        @Index(value = "invoice_id")
+  23	    }
+  24	)
+  25	public class Voucher extends BaseEntity {
+  26	
+  27	    @ColumnInfo(name = "voucher_number")
+  28	    @PropertyName("voucher_number")
+  29	    @SerializedName("voucher_number")
+  30	    public String voucherNumber;
+  31	
+  32	    @ColumnInfo(name = "type")
+  33	    @PropertyName("type")
+  34	    @SerializedName("type")
+  35	    public String type; // RECEIPT, PAYMENT
+  36	
+  37	    @ColumnInfo(name = "amount")
+  38	    @PropertyName("amount")
+  39	    @SerializedName("amount")
+  40	    public double amount;
+  41	
+  42	    @ColumnInfo(name = "box_id")
+  43	    @PropertyName("box_id")
+  44	    @SerializedName("box_id")
+  45	    public String boxId;
+  46	
+  47	    @ColumnInfo(name = "partner_id")
+  48	    @PropertyName("partner_id")
+  49	    @SerializedName("partner_id")
+  50	    public String partnerId;
+  51	    @ColumnInfo(name = "account_id")
+  52	    @PropertyName("account_id")
+  53	    @SerializedName("account_id")
+  54	    public String accountId;
+  55	    @ColumnInfo(name = "user_id")
+  56	    @PropertyName("user_id")
+  57	    @SerializedName("user_id")
+  58	    public String userId;
+  59	
+  60	    @ColumnInfo(name = "description")
+  61	    @PropertyName("description")
+  62	    @SerializedName("description")
+  63	    public String description;
+  64	
+  65	    @ColumnInfo(name = "date")
+  66	    @PropertyName("date")
+  67	    @SerializedName("date")
+  68	    public Long date;
+  69	
+  70	    @ColumnInfo(name = "invoice_id")
+  71	    @PropertyName("invoice_id")
+  72	    @SerializedName("invoice_id")
+  73	    public String invoiceId;
+  74	    @ColumnInfo(name = "currency_amount")
+  75	    @PropertyName("currency_amount")
+  76	    @SerializedName("currency_amount")
+  77	    public double currencyAmount; // المبلغ بالعملة الأجنبية
+  78	    @ColumnInfo(name = "currency_symbol")
+  79	    @PropertyName("currency_symbol")
+  80	    @SerializedName("currency_symbol")
+  81	    public String currencySymbol; // رمز العملة
+  82	    @ColumnInfo(name = "exchange_rate")
+  83	    @PropertyName("exchange_rate")
+  84	    @SerializedName("exchange_rate")
+  85	    public double exchangeRate;
+  86	    public Voucher() {
+  87	        super();
+  88	        this.date = System.currentTimeMillis();
+  89	    }
+  90	}
+
+=== PaymentBottomSheetFragment (app/src/main/java/com/hpp/accountantpro/ui/sales/PaymentBottomSheetFragment.java) ===
+   1	package com.hpp.accountantpro.ui.sales;
+   2	
+   3	import android.content.Context;
+   4	import android.os.Bundle;
+   5	import android.text.Editable;
+   6	import android.text.TextWatcher;
+   7	import android.view.LayoutInflater;
+   8	import android.view.View;
+   9	import android.view.ViewGroup;
+  10	import android.widget.AdapterView;
+  11	import android.widget.ArrayAdapter;
+  12	import android.widget.Toast;
+  13	
+  14	import androidx.annotation.NonNull;
+  15	import androidx.annotation.Nullable;
+  16	import androidx.lifecycle.ViewModelProvider;
+  17	
+  18	import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
+  19	import com.hpp.accountantpro.R;
+  20	import com.hpp.accountantpro.data.entities.Box;
+  21	import com.hpp.accountantpro.data.entities.Currency;
+  22	import com.hpp.accountantpro.databinding.DialogPaymentBottomSheetBinding;
+  23	
+  24	import java.util.ArrayList;
+  25	import java.util.List;
+  26	import java.util.Locale;
+  27	
+  28	public class PaymentBottomSheetFragment extends BottomSheetDialogFragment {
+  29	
+  30	    private static final String ARG_TOTAL_REQUIRED = "arg_total_required";
+  31	
+  32	    private DialogPaymentBottomSheetBinding binding;
+  33	    private SalesViewModel salesViewModel;
+  34	    private PaymentListener listener;
+  35	    private double totalRequiredLocal;
+  36	
+  37	    private List<Box> boxes = new ArrayList<>();
+  38	    private List<Currency> currencies = new ArrayList<>();
+  39	
+  40	    public interface PaymentListener {
+  41	        void onPaymentConfirmed(String boxId, double foreignAmount, double exchangeRate, String currencySymbol, String note);
+  42	    }
+  43	
+  44	    public static PaymentBottomSheetFragment newInstance(double totalAmount, PaymentListener listener) {
+  45	        PaymentBottomSheetFragment fragment = new PaymentBottomSheetFragment();
+  46	        Bundle args = new Bundle();
+  47	        args.putDouble(ARG_TOTAL_REQUIRED, totalAmount);
+  48	        fragment.setArguments(args);
+  49	        fragment.totalRequiredLocal = totalAmount;
+  50	        fragment.listener = listener;
+  51	        return fragment;
+  52	    }
+  53	
+  54	    @Override
+  55	    public void onCreate(@Nullable Bundle savedInstanceState) {
+  56	        super.onCreate(savedInstanceState);
+  57	        if (getArguments() != null) {
+  58	            totalRequiredLocal = getArguments().getDouble(ARG_TOTAL_REQUIRED, totalRequiredLocal);
+  59	        }
+  60	    }
+  61	
+  62	    @Override
+  63	    public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
+  64	        binding = DialogPaymentBottomSheetBinding.inflate(inflater, container, false);
+  65	        return binding.getRoot();
+  66	    }
+  67	
+  68	    @Override
+  69	    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+  70	        super.onViewCreated(view, savedInstanceState);
+  71	
+  72	        salesViewModel = new ViewModelProvider(requireActivity()).get(SalesViewModel.class);
+  73	
+  74	        binding.tvTotalRequired.setText(com.hpp.accountantpro.utils.UIHelper.formatSmartAmount(totalRequiredLocal));
+  75	        binding.etExchangeRate.setText("1.0");
+  76	
+  77	        salesViewModel.getBoxes().observe(getViewLifecycleOwner(), this::setBoxes);
+  78	        salesViewModel.getCurrencies().observe(getViewLifecycleOwner(), this::setCurrencies);
+  79	
+  80	        TextWatcher calculator = new TextWatcher() {
+  81	            @Override public void afterTextChanged(Editable s) { calculateLocalEquivalent(); }
+  82	            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+  83	            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+  84	        };
+  85	        binding.etForeignAmount.addTextChangedListener(calculator);
+  86	        binding.etExchangeRate.addTextChangedListener(calculator);
+  87	
+  88	        binding.btnConfirmPayment.setOnClickListener(v -> {
+  89	            if (!validate()) return;
+  90	            int boxPos = binding.spBox.getSelectedItemPosition();
+  91	            int curPos = binding.spCurrency.getSelectedItemPosition();
+  92	            if (boxPos < 0 || boxPos >= boxes.size()) {
+  93	                Toast.makeText(requireContext(), R.string.err_select_box, Toast.LENGTH_SHORT).show();
+  94	                return;
+  95	            }
+  96	            String boxId = boxes.get(boxPos).id;
+  97	            double foreign = parseDoubleSafe(binding.etForeignAmount.getText() != null ? binding.etForeignAmount.getText().toString() : "", 0.0);
+  98	            double rate = parseDoubleSafe(binding.etExchangeRate.getText() != null ? binding.etExchangeRate.getText().toString() : "1.0", 1.0);
+  99	            if (rate <= 0.0) rate = 1.0;
+ 100	            String symbol = (curPos >= 0 && curPos < currencies.size()) ? currencies.get(curPos).symbol : "";
+ 101	            String note = binding.etNote.getText() != null ? binding.etNote.getText().toString().trim() : "";
+ 102	
+ 103	            if (listener != null) {
+ 104	                listener.onPaymentConfirmed(boxId, foreign, rate, symbol, note);
+ 105	            } else if (salesViewModel != null) {
+ 106	                salesViewModel.confirmPosting(boxId, foreign, rate, symbol, note);
+ 107	            }
+ 108	            dismissAllowingStateLoss();
+ 109	        });
+ 110	    }
+ 111	
+ 112	    @Override
+ 113	    public void onDestroyView() {
+ 114	        super.onDestroyView();
+ 115	        binding = null;
+ 116	    }
+ 117	
+ 118	    private void calculateLocalEquivalent() {
+ 119	        if (binding == null) return;
+ 120	        double foreign = parseDoubleSafe(binding.etForeignAmount.getText() != null ? binding.etForeignAmount.getText().toString() : "", 0.0);
+ 121	        double rate = parseDoubleSafe(binding.etExchangeRate.getText() != null ? binding.etExchangeRate.getText().toString() : "1.0", 1.0);
+ 122	        double local = foreign * (rate > 0 ? rate : 1.0);
+ 123	        binding.tvLocalEquivalent.setText(com.hpp.accountantpro.utils.UIHelper.formatSmartAmount(local));
+ 124	
+ 125	        if (local > totalRequiredLocal) binding.tvLocalEquivalent.setTextColor(0xFFE91E63);
+ 126	        else binding.tvLocalEquivalent.setTextColor(0xFF4CAF50);
+ 127	    }
+ 128	
+ 129	    public void setBoxes(List<Box> boxesList) {
+ 130	        this.boxes = boxesList != null ? boxesList : new ArrayList<>();
+ 131	        Context ctx = getContext();
+ 132	        if (binding == null || ctx == null || !isAdded()) return;
+ 133	        List<String> names = new ArrayList<>();
+ 134	        for (Box b : boxes) names.add(b.name);
+ 135	        ArrayAdapter<String> adapter = new ArrayAdapter<>(ctx, android.R.layout.simple_spinner_item, names);
+ 136	        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+ 137	        binding.spBox.setAdapter(adapter);
+ 138	    }
+ 139	
+ 140	    public void setCurrencies(List<Currency> currencyList) {
+ 141	        this.currencies = currencyList != null ? currencyList : new ArrayList<>();
+ 142	        Context ctx = getContext();
+ 143	        if (binding == null || ctx == null || !isAdded()) return;
+ 144	        List<String> names = new ArrayList<>();
+ 145	        for (Currency c : currencies) names.add(c.name + " (" + c.symbol + ")");
+ 146	        ArrayAdapter<String> adapter = new ArrayAdapter<>(ctx, android.R.layout.simple_spinner_item, names);
+ 147	        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+ 148	        binding.spCurrency.setAdapter(adapter);
+ 149	
+ 150	        binding.spCurrency.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+ 151	            @Override
+ 152	            public void onItemSelected(AdapterView<?> p, View v, int pos, long id) {
+ 153	                if (binding != null && pos >= 0 && pos < currencies.size()) {
+ 154	                    binding.etExchangeRate.setText(String.valueOf(currencies.get(pos).exchangeRate));
+ 155	                }
+ 156	            }
+ 157	            @Override public void onNothingSelected(AdapterView<?> parent) {}
+ 158	        });
+ 159	    }
+ 160	
+ 161	    private boolean validate() {
+ 162	        if (binding == null) return false;
+ 163	        String amountStr = binding.etForeignAmount.getText() != null ? binding.etForeignAmount.getText().toString().trim() : "";
+ 164	        double amount = parseDoubleSafe(amountStr, 0.0);
+ 165	        if (amountStr.isEmpty() || amount <= 0.0) {
+ 166	            binding.etForeignAmount.setError(getString(R.string.err_invalid_amount));
+ 167	            return false;
+ 168	        }
+ 169	        if (boxes.isEmpty()) {
+ 170	            Toast.makeText(requireContext(), R.string.err_select_box, Toast.LENGTH_SHORT).show();
+ 171	            return false;
+ 172	        }
+ 173	        return true;
+ 174	    }
+ 175	
+ 176	    private double parseDoubleSafe(String raw, double defVal) {
+ 177	        if (raw == null || raw.trim().isEmpty()) return defVal;
+ 178	        try {
+ 179	            return com.hpp.accountantpro.utils.NumericInputHelper.parseDouble(raw.trim(), 0.0);
+ 180	        } catch (NumberFormatException e) {
+ 181	            return defVal;
+ 182	        }
+ 183	    }
+ 184	}
+
+=== sheet_shift_closing.xml (app/src/main/res/layout/sheet_shift_closing.xml) ===
+   1	<?xml version="1.0" encoding="utf-8"?>
+   2	<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+   3	    xmlns:app="http://schemas.android.com/apk/res-auto"
+   4	    android:layout_width="match_parent"
+   5	    android:layout_height="wrap_content"
+   6	    android:fillViewport="true">
+   7	
+   8	<LinearLayout
+   9	    android:layout_width="match_parent"
+  10	    android:layout_height="wrap_content"
+  11	    android:orientation="vertical"
+  12	    android:paddingHorizontal="20dp"
+  13	    android:paddingBottom="24dp">
+  14	
+  15	    <!-- ترويسة الشيت -->
+  16	    <LinearLayout
+  17	        android:layout_width="match_parent"
+  18	        android:layout_height="wrap_content"
+  19	        android:layout_marginBottom="14dp"
+  20	        android:gravity="center_vertical"
+  21	        android:orientation="horizontal">
+  22	
+  23	        <com.google.android.material.card.MaterialCardView
+  24	            android:layout_width="46dp"
+  25	            android:layout_height="46dp"
+  26	            android:layout_marginEnd="12dp"
+  27	            app:cardBackgroundColor="@color/pastel_indigo_bg"
+  28	            app:cardCornerRadius="15dp"
+  29	            app:cardElevation="0dp"
+  30	            app:strokeWidth="0dp">
+  31	
+  32	            <ImageView
+  33	                android:layout_width="24dp"
+  34	                android:layout_height="24dp"
+  35	                android:layout_gravity="center"
+  36	                android:contentDescription="@string/shift_closing_title"
+  37	                android:src="@drawable/ic_lock"
+  38	                app:tint="@color/icon_accounts" />
+  39	        </com.google.android.material.card.MaterialCardView>
+  40	
+  41	        <LinearLayout
+  42	            android:layout_width="0dp"
+  43	            android:layout_height="wrap_content"
+  44	            android:layout_weight="1"
+  45	            android:orientation="vertical">
+  46	
+  47	            <TextView
+  48	                android:layout_width="wrap_content"
+  49	                android:layout_height="wrap_content"
+  50	                android:text="@string/shift_closing_title"
+  51	                android:textColor="@color/primary_text_color"
+  52	                android:textSize="17sp"
+  53	                android:textStyle="bold" />
+  54	
+  55	            <TextView
+  56	                android:id="@+id/tvShiftPeriod"
+  57	                android:layout_width="wrap_content"
+  58	                android:layout_height="wrap_content"
+  59	                android:layout_marginTop="2dp"
+  60	                android:text="@string/shift_closing_subtitle"
+  61	                android:textColor="@color/secondary_text_color"
+  62	                android:textSize="12sp" />
+  63	        </LinearLayout>
+  64	
+  65	        <ImageButton
+  66	            android:id="@+id/btnCloseShiftSheet"
+  67	            android:layout_width="36dp"
+  68	            android:layout_height="36dp"
+  69	            android:background="?attr/selectableItemBackgroundBorderless"
+  70	            android:contentDescription="@string/close"
+  71	            android:src="@drawable/ic_close"
+  72	            app:tint="@color/secondary_text_color" />
+  73	    </LinearLayout>
+  74	
+  75	    <!-- اختيار الصندوق -->
+  76	    <com.google.android.material.textfield.TextInputLayout
+  77	        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+  78	        android:layout_width="match_parent"
+  79	        android:layout_height="wrap_content"
+  80	        android:layout_marginBottom="12dp"
+  81	        android:hint="@string/label_cash_box">
+  82	
+  83	        <AutoCompleteTextView
+  84	            android:id="@+id/actShiftBox"
+  85	            android:layout_width="match_parent"
+  86	            android:layout_height="wrap_content"
+  87	            android:inputType="none"
+  88	            android:paddingHorizontal="14dp"
+  89	            android:paddingVertical="12dp"
+  90	            android:textAlignment="viewStart"
+  91	            android:textSize="14sp" />
+  92	    </com.google.android.material.textfield.TextInputLayout>
+  93	
+  94	    <!-- بطاقة ملخص حركة الوردية -->
+  95	    <com.google.android.material.card.MaterialCardView
+  96	        android:layout_width="match_parent"
+  97	        android:layout_height="wrap_content"
+  98	        android:layout_marginBottom="12dp"
+  99	        app:cardBackgroundColor="@color/colorSurfaceVariant"
+ 100	        app:cardCornerRadius="18dp"
+ 101	        app:cardElevation="0dp"
+ 102	        app:strokeColor="@color/card_stroke_color"
+ 103	        app:strokeWidth="1dp">
+ 104	
+ 105	        <LinearLayout
+ 106	            android:layout_width="match_parent"
+ 107	            android:layout_height="wrap_content"
+ 108	            android:orientation="vertical"
+ 109	            android:padding="14dp">
+ 110	
+ 111	            <TextView
+ 112	                android:layout_width="wrap_content"
+ 113	                android:layout_height="wrap_content"
+ 114	                android:layout_marginBottom="10dp"
+ 115	                android:text="@string/shift_activity_summary"
+ 116	                android:textColor="@color/primary_text_color"
+ 117	                android:textSize="13sp"
+ 118	                android:textStyle="bold" />
+ 119	
+ 120	            <!-- الصف 1: المبيعات (إجمالي / نقدي+آجل) وعدد الفواتير -->
+ 121	            <LinearLayout
+ 122	                android:layout_width="match_parent"
+ 123	                android:layout_height="wrap_content"
+ 124	                android:baselineAligned="false"
+ 125	                android:orientation="horizontal">
+ 126	
+ 127	                <LinearLayout
+ 128	                    android:layout_width="0dp"
+ 129	                    android:layout_height="match_parent"
+ 130	                    android:layout_marginEnd="6dp"
+ 131	                    android:layout_weight="1"
+ 132	                    android:background="@drawable/bg_currency_pill_normal"
+ 133	                    android:orientation="vertical"
+ 134	                    android:padding="10dp">
+ 135	
+ 136	                    <TextView
+ 137	                        android:layout_width="wrap_content"
+ 138	                        android:layout_height="wrap_content"
+ 139	                        android:text="@string/shift_total_sales"
+ 140	                        android:textColor="@color/secondary_text_color"
+ 141	                        android:textSize="11sp" />
+ 142	
+ 143	                    <TextView
+ 144	                        android:id="@+id/tvShiftSalesTotal"
+ 145	                        android:layout_width="wrap_content"
+ 146	                        android:layout_height="wrap_content"
+ 147	                        android:layout_marginTop="2dp"
+ 148	                        android:text="0.00"
+ 149	                        android:textColor="@color/primary_color"
+ 150	                        android:textSize="14sp"
+ 151	                        android:textStyle="bold" />
+ 152	
+ 153	                    <TextView
+ 154	                        android:id="@+id/tvShiftSalesBreakdown"
+ 155	                        android:layout_width="wrap_content"
+ 156	                        android:layout_height="wrap_content"
+ 157	                        android:layout_marginTop="2dp"
+ 158	                        android:textColor="@color/secondary_text_color"
+ 159	                        android:textSize="10.5sp" />
+ 160	                </LinearLayout>
+ 161	
+ 162	                <LinearLayout
+ 163	                    android:layout_width="0dp"
+ 164	                    android:layout_height="match_parent"
+ 165	                    android:layout_marginStart="6dp"
+ 166	                    android:layout_weight="1"
+ 167	                    android:background="@drawable/bg_currency_pill_normal"
+ 168	                    android:orientation="vertical"
+ 169	                    android:padding="10dp">
+ 170	
+ 171	                    <TextView
+ 172	                        android:layout_width="wrap_content"
+ 173	                        android:layout_height="wrap_content"
+ 174	                        android:text="@string/shift_returns_purchases"
+ 175	                        android:textColor="@color/secondary_text_color"
+ 176	                        android:textSize="11sp" />
+ 177	
+ 178	                    <TextView
+ 179	                        android:id="@+id/tvShiftReturnsTotal"
+ 180	                        android:layout_width="wrap_content"
+ 181	                        android:layout_height="wrap_content"
+ 182	                        android:layout_marginTop="2dp"
+ 183	                        android:text="0.00"
+ 184	                        android:textColor="@color/icon_purchases"
+ 185	                        android:textSize="14sp"
+ 186	                        android:textStyle="bold" />
+ 187	
+ 188	                    <TextView
+ 189	                        android:id="@+id/tvShiftPurchasesTotal"
+ 190	                        android:layout_width="wrap_content"
+ 191	                        android:layout_height="wrap_content"
+ 192	                        android:layout_marginTop="2dp"
+ 193	                        android:textColor="@color/secondary_text_color"
+ 194	                        android:textSize="10.5sp" />
+ 195	                </LinearLayout>
+ 196	            </LinearLayout>
+ 197	
+ 198	            <!-- الصف 2: سندات القبض vs سندات الصرف -->
+ 199	            <LinearLayout
+ 200	                android:layout_width="match_parent"
+ 201	                android:layout_height="wrap_content"
+ 202	                android:layout_marginTop="8dp"
+ 203	                android:baselineAligned="false"
+ 204	                android:orientation="horizontal">
+ 205	
+ 206	                <LinearLayout
+ 207	                    android:layout_width="0dp"
+ 208	                    android:layout_height="wrap_content"
+ 209	                    android:layout_marginEnd="6dp"
+ 210	                    android:layout_weight="1"
+ 211	                    android:background="@drawable/bg_currency_pill_normal"
+ 212	                    android:orientation="vertical"
+ 213	                    android:padding="10dp">
+ 214	
+ 215	                    <TextView
+ 216	                        android:layout_width="wrap_content"
+ 217	                        android:layout_height="wrap_content"
+ 218	                        android:text="@string/shift_cash_receipts"
+ 219	                        android:textColor="@color/secondary_text_color"
+ 220	                        android:textSize="11sp" />
+ 221	
+ 222	                    <TextView
+ 223	                        android:id="@+id/tvShiftReceipts"
+ 224	                        android:layout_width="wrap_content"
+ 225	                        android:layout_height="wrap_content"
+ 226	                        android:layout_marginTop="2dp"
+ 227	                        android:text="0.00"
+ 228	                        android:textColor="@color/credit_color"
+ 229	                        android:textSize="14sp"
+ 230	                        android:textStyle="bold" />
+ 231	                </LinearLayout>
+ 232	
+ 233	                <LinearLayout
+ 234	                    android:layout_width="0dp"
+ 235	                    android:layout_height="wrap_content"
+ 236	                    android:layout_marginStart="6dp"
+ 237	                    android:layout_weight="1"
+ 238	                    android:background="@drawable/bg_currency_pill_normal"
+ 239	                    android:orientation="vertical"
+ 240	                    android:padding="10dp">
+ 241	
+ 242	                    <TextView
+ 243	                        android:layout_width="wrap_content"
+ 244	                        android:layout_height="wrap_content"
+ 245	                        android:text="@string/shift_cash_payments"
+ 246	                        android:textColor="@color/secondary_text_color"
+ 247	                        android:textSize="11sp" />
+ 248	
+ 249	                    <TextView
+ 250	                        android:id="@+id/tvShiftPayments"
+ 251	                        android:layout_width="wrap_content"
+ 252	                        android:layout_height="wrap_content"
+ 253	                        android:layout_marginTop="2dp"
+ 254	                        android:text="0.00"
+ 255	                        android:textColor="@color/error_color"
+ 256	                        android:textSize="14sp"
+ 257	                        android:textStyle="bold" />
+ 258	                </LinearLayout>
+ 259	            </LinearLayout>
+ 260	        </LinearLayout>
+ 261	    </com.google.android.material.card.MaterialCardView>
+ 262	
+ 263	    <!-- بطاقة مطابقة الصندوق (الدفتري مقابل الفعلي) -->
+ 264	    <com.google.android.material.card.MaterialCardView
+ 265	        android:layout_width="match_parent"
+ 266	        android:layout_height="wrap_content"
+ 267	        android:layout_marginBottom="12dp"
+ 268	        app:cardBackgroundColor="@color/surface_color"
+ 269	        app:cardCornerRadius="18dp"
+ 270	        app:cardElevation="0dp"
+ 271	        app:strokeColor="@color/primary_color"
+ 272	        app:strokeWidth="1.2dp">
+ 273	
+ 274	        <LinearLayout
+ 275	            android:layout_width="match_parent"
+ 276	            android:layout_height="wrap_content"
+ 277	            android:orientation="vertical"
+ 278	            android:padding="14dp">
+ 279	
+ 280	            <LinearLayout
+ 281	                android:layout_width="match_parent"
+ 282	                android:layout_height="wrap_content"
+ 283	                android:gravity="center_vertical"
+ 284	                android:orientation="horizontal">
+ 285	
+ 286	                <LinearLayout
+ 287	                    android:layout_width="0dp"
+ 288	                    android:layout_height="wrap_content"
+ 289	                    android:layout_weight="1"
+ 290	                    android:orientation="vertical">
+ 291	
+ 292	                    <TextView
+ 293	                        android:layout_width="wrap_content"
+ 294	                        android:layout_height="wrap_content"
+ 295	                        android:text="@string/shift_expected_cash"
+ 296	                        android:textColor="@color/secondary_text_color"
+ 297	                        android:textSize="12sp" />
+ 298	
+ 299	                    <TextView
+ 300	                        android:id="@+id/tvExpectedBookCash"
+ 301	                        android:layout_width="wrap_content"
+ 302	                        android:layout_height="wrap_content"
+ 303	                        android:layout_marginTop="2dp"
+ 304	                        android:text="0.00"
+ 305	                        android:textColor="@color/primary_text_color"
+ 306	                        android:textSize="20sp"
+ 307	                        android:textStyle="bold" />
+ 308	                </LinearLayout>
+ 309	
+ 310	                <com.google.android.material.button.MaterialButton
+ 311	                    android:id="@+id/btnMatchExpected"
+ 312	                    style="@style/Widget.Material3.Button.OutlinedButton"
+ 313	                    android:layout_width="wrap_content"
+ 314	                    android:layout_height="38dp"
+ 315	                    android:insetTop="0dp"
+ 316	                    android:insetBottom="0dp"
+ 317	                    android:paddingHorizontal="12dp"
+ 318	                    android:paddingVertical="0dp"
+ 319	                    android:text="@string/btn_match_expected"
+ 320	                    android:textColor="@color/primary_color"
+ 321	                    android:textSize="12sp"
+ 322	                    android:textStyle="bold"
+ 323	                    app:cornerRadius="12dp"
+ 324	                    app:strokeColor="@color/primary_color" />
+ 325	            </LinearLayout>
+ 326	
+ 327	            <com.google.android.material.textfield.TextInputLayout
+ 328	                style="@style/Widget.AccountantPro.TextInputLayout"
+ 329	                android:layout_width="match_parent"
+ 330	                android:layout_height="wrap_content"
+ 331	                android:layout_marginTop="10dp"
+ 332	                android:hint="@string/shift_actual_counted_cash">
+ 333	
+ 334	                <com.google.android.material.textfield.TextInputEditText
+ 335	                    android:id="@+id/etActualCountedCash"
+ 336	                    android:layout_width="match_parent"
+ 337	                    android:layout_height="wrap_content"
+ 338	                    android:inputType="numberDecimal"
+ 339	                    android:textSize="16sp"
+ 340	                    android:textStyle="bold" />
+ 341	            </com.google.android.material.textfield.TextInputLayout>
+ 342	
+ 343	            <!-- شريط حالة الفارق (مطابق / عجز / زيادة) -->
+ 344	            <com.google.android.material.card.MaterialCardView
+ 345	                android:id="@+id/cardVarianceBanner"
+ 346	                android:layout_width="match_parent"
+ 347	                android:layout_height="wrap_content"
+ 348	                android:layout_marginTop="10dp"
+ 349	                app:cardBackgroundColor="@color/pastel_emerald_bg"
+ 350	                app:cardCornerRadius="14dp"
+ 351	                app:cardElevation="0dp"
+ 352	                app:strokeWidth="0dp">
+ 353	
+ 354	                <LinearLayout
+ 355	                    android:layout_width="match_parent"
+ 356	                    android:layout_height="wrap_content"
+ 357	                    android:gravity="center_vertical"
+ 358	                    android:orientation="horizontal"
+ 359	                    android:paddingHorizontal="12dp"
+ 360	                    android:paddingVertical="10dp">
+ 361	
+ 362	                    <TextView
+ 363	                        android:id="@+id/tvVarianceStatus"
+ 364	                        android:layout_width="0dp"
+ 365	                        android:layout_height="wrap_content"
+ 366	                        android:layout_weight="1"
+ 367	                        android:text="@string/shift_status_matched"
+ 368	                        android:textColor="@color/primary_color"
+ 369	                        android:textSize="13sp"
+ 370	                        android:textStyle="bold" />
+ 371	
+ 372	                    <TextView
+ 373	                        android:id="@+id/tvVarianceAmount"
+ 374	                        android:layout_width="wrap_content"
+ 375	                        android:layout_height="wrap_content"
+ 376	                        android:text="0.00"
+ 377	                        android:textColor="@color/primary_color"
+ 378	                        android:textSize="15sp"
+ 379	                        android:textStyle="bold" />
+ 380	                </LinearLayout>
+ 381	            </com.google.android.material.card.MaterialCardView>
+ 382	
+ 383	            <com.google.android.material.materialswitch.MaterialSwitch
+ 384	                android:id="@+id/switchPostVarianceAdjustment"
+ 385	                android:layout_width="match_parent"
+ 386	                android:layout_height="wrap_content"
+ 387	                android:layout_marginTop="8dp"
+ 388	                android:checked="true"
+ 389	                android:text="@string/shift_auto_post_variance"
+ 390	                android:textColor="@color/primary_text_color"
+ 391	                android:textSize="12.5sp"
+ 392	                android:visibility="gone" />
+ 393	        </LinearLayout>
+ 394	    </com.google.android.material.card.MaterialCardView>
+ 395	
+ 396	    <!-- ملاحظات إغلاق الوردية -->
+ 397	    <com.google.android.material.textfield.TextInputLayout
+ 398	        style="@style/Widget.AccountantPro.TextInputLayout"
+ 399	        android:layout_width="match_parent"
+ 400	        android:layout_height="wrap_content"
+ 401	        android:layout_marginBottom="14dp"
+ 402	        android:hint="@string/shift_notes_hint">
+ 403	
+ 404	        <com.google.android.material.textfield.TextInputEditText
+ 405	            android:id="@+id/etShiftNotes"
+ 406	            android:layout_width="match_parent"
+ 407	            android:layout_height="wrap_content"
+ 408	            android:inputType="text"
+ 409	            android:maxLines="2"
+ 410	            android:textSize="13.5sp" />
+ 411	    </com.google.android.material.textfield.TextInputLayout>
+ 412	
+ 413	    <!-- زر الاعتماد وإغلاق الوردية -->
+ 414	    <com.google.android.material.button.MaterialButton
+ 415	        android:id="@+id/btnConfirmCloseShift"
+ 416	        style="@style/Widget.AccountantPro.Button"
+ 417	        android:layout_width="match_parent"
+ 418	        android:layout_height="52dp"
+ 419	        android:insetTop="0dp"
+ 420	        android:insetBottom="0dp"
+ 421	        android:paddingVertical="0dp"
+ 422	        android:text="@string/btn_confirm_close_shift"
+ 423	        android:textColor="@android:color/white"
+ 424	        app:backgroundTint="@color/primary_color"
+ 425	        app:cornerRadius="16dp"
+ 426	        app:icon="@drawable/ic_check"
+ 427	        app:iconGravity="textStart"
+ 428	        app:iconTint="@android:color/white" />
+ 429	
+ 430	    <!-- أزرار طباعة ومشاركة تقرير Z-Report -->
+ 431	    <LinearLayout
+ 432	        android:layout_width="match_parent"
+ 433	        android:layout_height="wrap_content"
+ 434	        android:layout_marginTop="10dp"
+ 435	        android:orientation="horizontal">
+ 436	
+ 437	        <com.google.android.material.button.MaterialButton
+ 438	            android:id="@+id/btnPrintZReport"
+ 439	            style="@style/Widget.Material3.Button.OutlinedButton"
+ 440	            android:layout_width="0dp"
+ 441	            android:layout_height="44dp"
+ 442	            android:layout_marginEnd="6dp"
+ 443	            android:layout_weight="1"
+ 444	            android:insetTop="0dp"
+ 445	            android:insetBottom="0dp"
+ 446	            android:paddingHorizontal="6dp"
+ 447	            android:paddingVertical="0dp"
+ 448	            android:text="@string/btn_print_z_report"
+ 449	            android:textColor="@color/primary_color"
+ 450	            android:textSize="12sp"
+ 451	            android:textStyle="bold"
+ 452	            app:cornerRadius="14dp"
+ 453	            app:icon="@drawable/ic_print"
+ 454	            app:iconGravity="textStart"
+ 455	            app:iconPadding="6dp"
+ 456	            app:iconSize="18dp"
+ 457	            app:iconTint="@color/primary_color"
+ 458	            app:strokeColor="@color/primary_color" />
+ 459	
+ 460	        <com.google.android.material.button.MaterialButton
+ 461	            android:id="@+id/btnShareZReport"
+ 462	            style="@style/Widget.Material3.Button.OutlinedButton"
+ 463	            android:layout_width="0dp"
+ 464	            android:layout_height="44dp"
+ 465	            android:layout_marginStart="6dp"
+ 466	            android:layout_weight="1"
+ 467	            android:insetTop="0dp"
+ 468	            android:insetBottom="0dp"
+ 469	            android:paddingHorizontal="6dp"
+ 470	            android:paddingVertical="0dp"
+ 471	            android:text="@string/btn_share_z_report"
+ 472	            android:textColor="@color/icon_accounts"
+ 473	            android:textSize="12sp"
+ 474	            android:textStyle="bold"
+ 475	            app:cornerRadius="14dp"
+ 476	            app:icon="@drawable/ic_share"
+ 477	            app:iconGravity="textStart"
+ 478	            app:iconPadding="6dp"
+ 479	            app:iconSize="18dp"
+ 480	            app:iconTint="@color/icon_accounts"
+ 481	            app:strokeColor="@color/icon_accounts" />
+ 482	    </LinearLayout>
+ 483	
+ 484	</LinearLayout>
+ 485	</androidx.core.widget.NestedScrollView>
+
+=== ThermalPrinterManager sigs (app/src/main/java/com/hpp/accountantpro/utils/ThermalPrinterManager.java) ===
+   1	package com.hpp.accountantpro.utils;
+   2	
+   3	import android.Manifest;
+   4	import android.bluetooth.BluetoothAdapter;
+   5	import android.bluetooth.BluetoothDevice;
+   6	import android.bluetooth.BluetoothSocket;
+   7	import android.content.Context;
+   8	import android.content.pm.PackageManager;
+   9	import android.graphics.Bitmap;
+  10	import android.graphics.Color;
+  11	import android.os.Build;
+  12	
+  13	import androidx.core.content.ContextCompat;
+  14	
+  15	import com.hpp.accountantpro.R;
+  16	import com.hpp.accountantpro.data.entities.InvoiceHeader;
+  17	import com.hpp.accountantpro.data.entities.User;
+  18	import com.hpp.accountantpro.data.relations.InvoiceDetailItem;
+  19	
+  20	import java.io.ByteArrayOutputStream;
+  21	import java.io.IOException;
+  22	import java.io.OutputStream;
+  23	import java.net.InetSocketAddress;
+  24	import java.net.Socket;
+  25	import java.nio.charset.StandardCharsets;
+  26	import java.text.SimpleDateFormat;
+  27	import java.util.Date;
+  28	import java.util.List;
+  29	import java.util.Locale;
+  30	import java.util.Set;
+  31	import java.util.UUID;
+  32	
+  33	/**
+  34	 * مدير الطباعة الحرارية (ESC/POS) لقياس 80mm و 58mm عبر البلوتوث أو WiFi.
+  35	 */
+  36	public class ThermalPrinterManager {
+  37	
+  38	    private static final UUID SPP_UUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB");
+  39	
+  40	    private final Context context;
+  41	    private final PrefsManager prefs;
+  42	
+  43	    public interface PrintCallback {
+  44	        void onSuccess(String message);
+  45	        void onError(String error);
+  46	    }
+  47	
+  48	    public ThermalPrinterManager(Context context) {
+  49	        this.context = context.getApplicationContext();
+  50	        this.prefs = PrefsManager.getInstance(context);
+  51	    }
+  52	
+  53	    public boolean isThermalConfigured() {
+  54	        int paperSize = prefs.getInt(PrefsManager.KEY_PAPER_SIZE, 0); // 0=80mm, 1=58mm, 2=A4
+  55	        return paperSize == 0 || paperSize == 1;
+  56	    }
+  57	
+  58	    public void printInvoiceReceipt(InvoiceHeader header, List<InvoiceDetailItem> details, User user, PrintCallback callback) {
+  59	        int paperSize = prefs.getInt(PrefsManager.KEY_PAPER_SIZE, 0);
+  60	        int widthChars = (paperSize == 1) ? 32 : 48; // 58mm -> 32 chars, 80mm -> 48 chars
+  61	        int printerType = prefs.getInt(PrefsManager.KEY_PRINTER_TYPE, 0); // 0=Bluetooth, 1=WiFi, 2=USB
+  62	
+  63	        byte[] payload = buildEscPosInvoiceBytes(header, details, user, widthChars);
+  64	
+  65	        if (printerType == 1) {
+  66	            String ip = prefs.getString(PrefsManager.KEY_LOCAL_SERVER_IP, "").trim();
+  67	            if (ip.isEmpty()) {
+  68	                if (callback != null) callback.onError(context.getString(R.string.err_printer_connection_failed, "IP"));
+  69	                return;
+  70	            }
+  71	            sendTcpAsync(ip, 9100, payload, callback);
+  72	        } else {
+  73	            sendBluetoothAsync(payload, callback);
+  74	        }
+  75	    }
+  76	
+  77	    public void printPlainText(String title, String body, PrintCallback callback) {
+  78	        int paperSize = prefs.getInt(PrefsManager.KEY_PAPER_SIZE, 0);
+  79	        int widthChars = (paperSize == 1) ? 32 : 48;
+  80	        int printerType = prefs.getInt(PrefsManager.KEY_PRINTER_TYPE, 0);
+  81	
+  82	        ByteArrayOutputStream out = new ByteArrayOutputStream();
+  83	        try {
+  84	            out.write(new byte[]{0x1B, 0x40});
+  85	            out.write(new byte[]{0x1B, 0x61, 0x01});
+  86	            String shopName = prefs.getString(PrefsManager.KEY_SHOP_NAME_AR, context.getString(R.string.app_name));
+  87	            String div = repeatChar('-', widthChars);
+  88	            StringBuilder sb = new StringBuilder();
+  89	            sb.append(shopName).append("\n");
+  90	            if (title != null && !title.trim().isEmpty()) {
+  91	                sb.append(title.trim()).append("\n");
+  92	            }
+  93	            sb.append(div).append("\n");
+  94	            if (body != null) {
+  95	                sb.append(body).append("\n");
+  96	            }
+  97	            sb.append(div).append("\n\n\n");
+  98	            out.write(sb.toString().getBytes(StandardCharsets.UTF_8));
+  99	            out.write(new byte[]{0x1D, 0x56, 0x42, 0x00});
+ 100	        } catch (IOException ignored) {}
+ 101	
+ 102	        byte[] payload = out.toByteArray();
+ 103	        if (printerType == 1) {
+ 104	            String ip = prefs.getString(PrefsManager.KEY_LOCAL_SERVER_IP, "").trim();
+ 105	            if (ip.isEmpty()) {
+ 106	                if (callback != null) callback.onError(context.getString(R.string.err_printer_connection_failed, "IP"));
+ 107	                return;
+ 108	            }
+ 109	            sendTcpAsync(ip, 9100, payload, callback);
+ 110	        } else {
+ 111	            sendBluetoothAsync(payload, callback);
+ 112	        }
+ 113	    }
+ 114	
+ 115	    private byte[] buildEscPosInvoiceBytes(InvoiceHeader header, List<InvoiceDetailItem> details, User user, int cols) {
+ 116	        ByteArrayOutputStream out = new ByteArrayOutputStream();
+ 117	        try {
+ 118	            // ESC @ (Initialize printer)
+ 119	            out.write(new byte[]{0x1B, 0x40});
+ 120	            // Center align
+ 121	            out.write(new byte[]{0x1B, 0x61, 0x01});
+ 122	
+ 123	            String shopName = prefs.getString(PrefsManager.KEY_SHOP_NAME_AR, context.getString(R.string.app_name));
+ 124	            String address = prefs.getString(PrefsManager.KEY_ADDRESS, "");
+ 125	            String phone = prefs.getString(PrefsManager.KEY_PHONE, "");
+ 126	            String taxNo = prefs.getString(PrefsManager.KEY_TAX_NUMBER, "");
+ 127	
+ 128	            StringBuilder sb = new StringBuilder();
+ 129	            String div = repeatChar('-', cols);
+ 130	            sb.append(shopName).append("\n");
+ 131	            if (!address.isEmpty()) sb.append(address).append("\n");
+ 132	            if (!phone.isEmpty()) sb.append(phone).append("\n");
+ 133	            if (!taxNo.isEmpty()) sb.append(context.getString(R.string.tax_number)).append(": ").append(taxNo).append("\n");
+ 134	            sb.append(div).append("\n");
+ 135	
+ 136	            String invNum = header != null && header.invoiceNumber != null ? header.invoiceNumber : "-";
+ 137	            long dt = header != null && header.date != null ? header.date : System.currentTimeMillis();
+ 138	            String dateStr = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(new Date(dt));
+ 139	            sb.append(context.getString(R.string.label_invoice_number_colon)).append(" ").append(invNum).append("\n");
+ 140	            sb.append(context.getString(R.string.label_date_colon)).append(" ").append(dateStr).append("\n");
+ 141	            if (user != null && user.fullName != null) {
+ 142	                sb.append(context.getString(R.string.label_user_colon)).append(" ").append(user.fullName).append("\n");
+ 143	            }
+ 144	            sb.append(div).append("\n");
+ 145	
+ 146	            if (details != null) {
+ 147	                for (InvoiceDetailItem item : details) {
+ 148	                    String name = item.productName != null ? item.productName : "-";
+ 149	                    String uSuffix = (item.unitName != null && !item.unitName.trim().isEmpty())
+ 150	                            ? (" " + item.unitName.trim()) : "";
+ 151	                    String line2 = String.format(Locale.US, "%s%s x %s = %s",
+ 152	                            formatQty(item.quantity),
+ 153	                            uSuffix,
+ 154	                            UIHelper.formatSmartAmount(item.price),
+ 155	                            UIHelper.formatSmartAmount(item.total));
+ 156	                    sb.append(name).append("\n");
+ 157	                    sb.append(line2).append("\n");
+ 158	                }
+ 159	            }
+ 160	
+ 161	            sb.append(div).append("\n");
+ 162	            if (header != null) {
+ 163	                sb.append(context.getString(R.string.label_total_colon)).append(" ")
+ 164	                        .append(UIHelper.formatSmartAmount(header.totalAmount)).append("\n");
+ 165	                if (header.discountAmount > 0) {
+ 166	                    sb.append(context.getString(R.string.label_discount_colon)).append(" ")
+ 167	                            .append(UIHelper.formatSmartAmount(header.discountAmount)).append("\n");
+ 168	                }
+ 169	                sb.append(context.getString(R.string.label_net_colon)).append(" ")
+ 170	                        .append(UIHelper.formatSmartAmount(header.netAmount)).append("\n");
+ 171	            }
+ 172	
+ 173	            String footerMsg = prefs.getString(PrefsManager.KEY_INVOICE_FOOTER_MSG, "").trim();
+ 174	            if (!footerMsg.isEmpty()) {
+ 175	                sb.append(div).append("\n");
+ 176	                sb.append(footerMsg).append("\n");
+ 177	            }
+ 178	            sb.append("\n\n");
+ 179	
+ 180	            out.write(sb.toString().getBytes(StandardCharsets.UTF_8));
+ 181	            // Feed & partial cut
+ 182	            out.write(new byte[]{0x1D, 0x56, 0x42, 0x00});
+ 183	        } catch (IOException ignored) {}
+ 184	        return out.toByteArray();
+ 185	    }
+ 186	
+ 187	    private void sendBluetoothAsync(byte[] data, PrintCallback callback) {
+ 188	        new Thread(() -> {
+ 189	            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+ 190	                if (ContextCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
+ 191	                    if (callback != null) callback.onError(context.getString(R.string.err_no_bluetooth_permission));
+ 192	                    return;
+ 193	                }
+ 194	            }
+ 195	            BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
+ 196	            if (adapter == null || !adapter.isEnabled()) {
+ 197	                if (callback != null) callback.onError(context.getString(R.string.err_no_paired_bluetooth_printer));
+ 198	                return;
+ 199	            }
+ 200	            Set<BluetoothDevice> bonded = adapter.getBondedDevices();
+ 201	            if (bonded == null || bonded.isEmpty()) {
+ 202	                if (callback != null) callback.onError(context.getString(R.string.err_no_paired_bluetooth_printer));
+ 203	                return;
+ 204	            }
+ 205	            BluetoothDevice target = bonded.iterator().next();
+ 206	            BluetoothSocket socket = null;
+ 207	            try {
+ 208	                socket = target.createRfcommSocketToServiceRecord(SPP_UUID);
+ 209	                socket.connect();
+ 210	                OutputStream os = socket.getOutputStream();
+ 211	                os.write(data);
+ 212	                os.flush();
+ 213	                if (callback != null) callback.onSuccess(context.getString(R.string.msg_print_sent));
+ 214	            } catch (Exception e) {
+ 215	                if (callback != null) callback.onError(context.getString(R.string.err_printer_connection_failed, e.getMessage()));
+ 216	            } finally {
+ 217	                if (socket != null) {
+ 218	                    try { socket.close(); } catch (IOException ignored) {}
+ 219	                }
+ 220	            }
+
+=== PrefsManager (app/src/main/java/com/hpp/accountantpro/utils/PrefsManager.java) ===
+   1	package com.hpp.accountantpro.utils;
+   2	
+   3	import android.content.Context;
+   4	import android.content.SharedPreferences;
+   5	
+   6	/**
+   7	 * مدير التفضيلات الموحد لتطبيق المحاسب الذكي.
+   8	 * يوحّد مفاتيح المنشأة والفواتير والطباعة والمزامنة في ملف واحد.
+   9	 */
+  10	public class PrefsManager {
+  11	    private static final String PREF_NAME = "AccountantProPrefs";
+  12	    private static volatile PrefsManager instance;
+  13	
+  14	    private final SharedPreferences pref;
+  15	    private final SharedPreferences.Editor editor;
+  16	
+  17	    // --- مفاتيح هوية المنشأة ---
+  18	    public static final String KEY_SHOP_NAME_AR = "shop_name_ar";
+  19	    public static final String KEY_SHOP_NAME_EN = "shop_name_en";
+  20	    public static final String KEY_ADDRESS = "shop_address";
+  21	    public static final String KEY_PHONE = "shop_phone";
+  22	    public static final String KEY_MOBILE = KEY_PHONE;
+  23	    public static final String KEY_TAX_NUMBER = "tax_number";
+  24	    public static final String KEY_CR_NUMBER = "cr_number";
+  25	    public static final String KEY_LOGO_PATH = "shop_logo_path";
+  26	    public static final String KEY_STAMP_PATH = "shop_stamp_path";
+  27	    public static final String KEY_SIGNATURE_PATH = "shop_signature_path";
+  28	
+  29	    // --- مفاتيح إعدادات الفواتير والمخزون ---
+  30	    public static final String KEY_ALLOW_RETURN_NO_INVOICE = "allow_return_no_invoice";
+  31	    public static final String KEY_SHOW_CURRENT_BALANCE = "show_current_balance";
+  32	    public static final String KEY_PREVENT_SELL_BELOW_COST = "prevent_sell_below_cost";
+  33	    public static final String KEY_SHOW_MOBILE_IN_INVOICE = "show_mobile_in_invoice";
+  34	    public static final String KEY_AUTO_POST_CASH = "auto_post_cash";
+  35	    public static final String KEY_SHOW_COST_IN_INVOICE = "show_cost_in_invoice";
+  36	    public static final String KEY_CHECK_BOX_BALANCE = "check_box_balance";
+  37	    public static final String KEY_ALLOW_NEGATIVE_STOCK = "allow_negative_stock";
+  38	
+  39	    // --- مفاتيح إعدادات الطباعة ---
+  40	    public static final String KEY_PRINTER_TYPE = "printer_type"; // 0=Bluetooth, 1=WiFi, 2=USB
+  41	    public static final String KEY_PAPER_SIZE = "paper_size";     // 0=80mm, 1=58mm
+  42	    public static final String KEY_PRINT_HEADER = "print_header";
+  43	    public static final String KEY_PRINT_LOGO = "print_logo";
+  44	    public static final String KEY_PRINT_COMPANY_NAME = "print_company_name";
+  45	    public static final String KEY_PRINT_HEADER_NAME = KEY_PRINT_COMPANY_NAME;
+  46	    public static final String KEY_PRINT_ADDRESS = "print_address";
+  47	    public static final String KEY_PRINT_HEADER_ADDRESS = KEY_PRINT_ADDRESS;
+  48	    public static final String KEY_PRINT_PHONE = "print_phone";
+  49	    public static final String KEY_PRINT_HEADER_PHONE = KEY_PRINT_PHONE;
+  50	    public static final String KEY_PRINT_TAX_NUMBER = "print_tax_number";
+  51	    public static final String KEY_PRINT_CR_NUMBER = "print_cr_number";
+  52	    public static final String KEY_PRINT_FOOTER = "print_footer";
+  53	    public static final String KEY_INVOICE_FOOTER_MSG = "invoice_footer_msg";
+  54	    public static final String KEY_PRINT_QR = "print_qr";
+  55	    public static final String KEY_REPEAT_HEADER = "repeat_header";
+  56	    public static final String KEY_PRINT_DATE = "print_date";
+  57	    public static final String KEY_PRINT_TIME = "print_time";
+  58	    public static final String KEY_TAFQEET = "tafqeet";
+  59	    public static final String KEY_SHOW_STAMP_ON_VOUCHER = "show_stamp_voucher";
+  60	    public static final String KEY_SHOW_STAMP_ON_INVOICE = "show_stamp_invoice";
+  61	    public static final String KEY_SHOW_STAMP_ON_STATEMENT = "show_stamp_statement";
+  62	
+  63	    // --- مفاتيح النظام والمزامنة ---
+  64	    public static final String KEY_DEFAULT_BOX_ID = "default_box_id";
+  65	    public static final String KEY_APP_LANGUAGE = "app_language"; // system, ar, en
+  66	    public static final String KEY_THEME_MODE = "theme_mode";     // 0=System, 1=Light, 2=Dark
+  67	    public static final String KEY_PRIVACY_MODE = "privacy_mode";
+  68	    public static final String KEY_EXPERIENCE_MODE = "experience_mode"; // 0=Simple, 1=Advanced
+  69	    public static final String KEY_LOCAL_SERVER_IP = "local_server_ip";
+  70	    public static final String KEY_ENABLE_CLOUD_SYNC = "enable_cloud_sync";
+  71	    public static final String KEY_ENABLE_LOCAL_SYNC = "enable_local_sync";
+  72	
+  73	    // --- مفاتيح التهيئة والدخول والعملة ---
+  74	    public static final String KEY_ONBOARDING_DONE = "onboarding_done";
+  75	    public static final String KEY_TOUR_DONE = "tour_done";
+  76	    public static final String KEY_IS_DEMO_MODE = "is_demo_mode";
+  77	    public static final String KEY_AUTH_TYPE = "auth_type"; // GUEST, EMAIL, GOOGLE, EMPLOYEE
+  78	    public static final String KEY_AUTH_EMAIL = "auth_email";
+  79	    public static final String KEY_CURRENCY_NAME = "currency_name";
+  80	    public static final String KEY_CURRENCY_CODE = "currency_code";
+  81	    public static final String KEY_CURRENCY_SYMBOL = "currency_symbol";
+  82	    public static final String KEY_BUSINESS_TEMPLATE = "business_template";
+  83	    public static final String KEY_GMS_AVAILABLE = "gms_available";
+  84	    public static final String KEY_DEVICE_ID = "device_id";
+  85	    public static final String KEY_DEVICE_CREATED_AT = "device_created_at";
+  86	    public static final String KEY_CLOUD_UID = "cloud_uid";
+  87	    public static final String KEY_GUEST_UID = "guest_uid";
+  88	    public static final String KEY_ACTIVE_COMPANY_ID = "active_company_id";
+  89	    public static final String KEY_DEFAULT_BRANCH_ID = "default_branch_id";
+  90	    public static final String KEY_DEFAULT_WAREHOUSE_ID = "default_warehouse_id";
+  91	    public static final String KEY_PENDING_NEW_USER = "pending_new_user";
+  92	    public static final String KEY_PENDING_NEW_USER_NAME = "pending_new_user_name";
+  93	    public static final String KEY_PENDING_NEW_USER_EMAIL = "pending_new_user_email";
+  94	    public static final String KEY_PENDING_NEW_USER_PROVIDER = "pending_new_user_provider";
+  95	    public static final String KEY_LAST_SHIFT_CLOSE_TIME = "last_shift_close_time";
+  96	    public static final String KEY_CUSTOM_UNITS_JSON = "custom_units_json";
+  97	    public static final String KEY_CUSTOM_CATEGORIES_JSON = "custom_categories_json";
+  98	    public static final String KEY_MAX_DEVICES = "max_devices";
+  99	    public static final String KEY_ACTIVE_MEMBER_ID = "active_member_id";
+ 100	    public static final String KEY_LOGO_HASH = "logo_hash";
+ 101	    public static final String KEY_STAMP_HASH = "stamp_hash";
+ 102	    public static final String KEY_SIGNATURE_HASH = "signature_hash";
+ 103	    public static final String KEY_SYNC_CURSOR_MS = "sync_cursor_ms";
+ 104	    public static final String KEY_LAST_SYNC_TIME = "last_sync_time";
+ 105	    public static final String KEY_LAST_BEACON_SIG = "last_beacon_sig";
+ 106	    public static final String KEY_CURRENCY_SUBUNIT = "currency_subunit";
+ 107	
+ 108	    public PrefsManager(Context context) {
+ 109	        pref = context.getApplicationContext().getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
+ 110	        editor = pref.edit();
+ 111	    }
+ 112	
+ 113	    public static PrefsManager getInstance(Context context) {
+ 114	        if (instance == null) {
+ 115	            synchronized (PrefsManager.class) {
+ 116	                if (instance == null) {
+ 117	                    instance = new PrefsManager(context.getApplicationContext());
+ 118	                }
+ 119	            }
+ 120	        }
+
+=== Helper signatures (UIHelper / NumericInputHelper) ===
+--- app/src/main/java/com/hpp/accountantpro/utils/UIHelper.java ---
+  24	public class UIHelper {
+  52	    public static String formatSmartAmount(double value) {
+  73	    public static String formatCurrency(double value) {
+  80	    public static String formatCurrency(double value, PrefsManager prefs) {
+  88	    public static String formatNumber(double value) {
+  95	    public static String formatDate(Date date) {
+ 103	    public static String formatDateTime(Date date) {
+ 111	    public static String formatRelativeTime(long timestamp) {
+ 115	    public static String formatRelativeTime(Context context, long timestamp) {
+ 138	    public static void showToast(Context context, String message) {
+ 145	    public static void showLongToast(Context context, String message) {
+ 152	    public static void hideKeyboard(View view) {
+ 163	    public static void showKeyboard(View view) {
+ 175	    public static int getStockIndicatorColor(double quantity, double minStock) {
+ 188	    public static int getAmountColor(double amount) {
+ 201	    public static boolean isValidEmail(String email) {
+ 208	    public static boolean isValidPhone(String phone) {
+ 215	    public static double parsePrice(String priceText) {
+ 222	    public static String nullToEmpty(String value) {
+ 229	    public static String nullToDefault(String value, String defaultValue) {
+ 236	    public static String truncateText(String text, int maxLength) {
+ 246	    public static Typeface getArabicFont(Context context) {
+ 257	    public static String formatPhoneNumber(String phone) {
+--- app/src/main/java/com/hpp/accountantpro/utils/NumericInputHelper.java ---
+  33	public final class NumericInputHelper {
+  41	    public static String toAsciiDigits(@Nullable String raw) {
+  65	    public static String formatTypingAmount(@Nullable String raw) {
+ 116	    public static double parseDouble(@Nullable String raw) {
+ 120	    public static double parseDouble(@Nullable String raw, double defaultValue) {
+ 134	    public static boolean isMonetaryFieldName(@Nullable String entryName) {
+ 155	    public static void applyToViewTree(@NonNull Context context, @Nullable View root) {
+ 266	            public int getInputType() {
+ 295	    public static final class AsciiDigitsInputFilter implements InputFilter {
+ 298	        public CharSequence filter(CharSequence source, int start, int end, Spanned dest, int dstart, int dend) {
+ 329	        public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+ 332	        public void onTextChanged(CharSequence s, int start, int before, int count) {
+ 343	        public void afterTextChanged(Editable s) {
+
+=== Call sites & Sync references ===
+app/src/main/java/com/hpp/accountantpro/data/AppRepository.java:195: accountingEngine.postPurchaseInvoiceSync(
+app/src/main/java/com/hpp/accountantpro/data/AppRepository.java:199: accountingEngine.postSalesInvoiceSync(
+app/src/main/java/com/hpp/accountantpro/data/AppRepository.java:210: public void processInvoicePosting(InvoiceHeader header, List<InvoiceDetailItem> items,
+app/src/main/java/com/hpp/accountantpro/data/AppRepository.java:214: processInvoicePosting(header, items, isCash, paidAmountLocal, boxId, foreignAmount, exchangeRate, currencySymbol, note, null, null);
+app/src/main/java/com/hpp/accountantpro/data/AppRepository.java:217: public void processInvoicePosting(InvoiceHeader header, List<InvoiceDetailItem> items,
+app/src/main/java/com/hpp/accountantpro/data/AppRepository.java:224: db.runInTransaction(() -> accountingEngine.postSalesInvoiceSync(
+app/src/main/java/com/hpp/accountantpro/data/AppRepository.java:235: public void processPurchasePosting(String invoiceId, String boxId, boolean isCash,
+app/src/main/java/com/hpp/accountantpro/data/AppRepository.java:254: accountingEngine.postPurchaseInvoiceSync(
+app/src/main/java/com/hpp/accountantpro/data/dao/DashboardDao.java:12: "FROM invoice_headers WHERE type IN ('SALES', 'SALES_RETURN') AND status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :start AND :end")
+app/src/main/java/com/hpp/accountantpro/data/dao/DashboardDao.java:16: "FROM invoice_headers WHERE type IN ('SALES', 'SALES_RETURN') AND status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :start AND :end")
+app/src/main/java/com/hpp/accountantpro/data/dao/DashboardDao.java:37: @Query("SELECT COUNT(*) FROM invoice_headers WHERE type = 'SALES' AND status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :start AND :end")
+app/src/main/java/com/hpp/accountantpro/data/dao/DashboardDao.java:40: @Query("SELECT COUNT(*) FROM invoice_headers WHERE type = 'SALES' AND status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :start AND :end")
+app/src/main/java/com/hpp/accountantpro/data/dao/DashboardDao.java:45: "FROM invoice_headers WHERE type IN ('SALES', 'SALES_RETURN') AND status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :start AND :end) as revenue, " +
+app/src/main/java/com/hpp/accountantpro/data/dao/DashboardDao.java:49: "INNER JOIN invoice_headers h ON d.invoice_id = h.id " +
+app/src/main/java/com/hpp/accountantpro/data/dao/DashboardDao.java:56: "FROM invoice_headers WHERE type IN ('SALES', 'SALES_RETURN') AND status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :start AND :end) as revenue, " +
+app/src/main/java/com/hpp/accountantpro/data/dao/DashboardDao.java:60: "INNER JOIN invoice_headers h ON d.invoice_id = h.id " +
+app/src/main/java/com/hpp/accountantpro/data/dao/DashboardDao.java:69: "FROM invoice_headers h " +
+app/src/main/java/com/hpp/accountantpro/data/dao/DashboardDao.java:76: "FROM invoice_headers h " +
+app/src/main/java/com/hpp/accountantpro/data/dao/DashboardDao.java:92: @Query("SELECT COALESCE(SUM(paid_amount), 0.0) FROM invoice_headers WHERE type = 'SALES' AND status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :start AND :end")
+app/src/main/java/com/hpp/accountantpro/data/dao/DashboardDao.java:95: @Query("SELECT COALESCE(SUM(remaining_amount), 0.0) FROM invoice_headers WHERE type = 'SALES' AND status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :start AND :end")
+app/src/main/java/com/hpp/accountantpro/data/dao/DashboardDao.java:98: @Query("SELECT COALESCE(SUM(net_amount), 0.0) FROM invoice_headers WHERE type = 'SALES_RETURN' AND status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :start AND :end")
+app/src/main/java/com/hpp/accountantpro/data/dao/DashboardDao.java:101: @Query("SELECT COUNT(*) FROM invoice_headers WHERE type = 'SALES_RETURN' AND status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :start AND :end")
+app/src/main/java/com/hpp/accountantpro/data/dao/DashboardDao.java:104: @Query("SELECT COALESCE(SUM(net_amount), 0.0) FROM invoice_headers WHERE type = 'PURCHASE' AND status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :start AND :end")
+app/src/main/java/com/hpp/accountantpro/data/dao/DashboardDao.java:108: double getShiftReceiptsSync(long start, long end);
+app/src/main/java/com/hpp/accountantpro/data/dao/InvoiceDao.java:32: @Query("UPDATE invoice_headers SET " +
+app/src/main/java/com/hpp/accountantpro/data/dao/InvoiceDao.java:41: @Query("SELECT * FROM invoice_headers WHERE id = :id LIMIT 1")
+app/src/main/java/com/hpp/accountantpro/data/dao/InvoiceDao.java:53: @Query("SELECT * FROM invoice_headers WHERE type = :type AND status = 'DRAFT' AND is_deleted = 0 ORDER BY created_at DESC")
+app/src/main/java/com/hpp/accountantpro/data/dao/InvoiceDao.java:57: @Query("SELECT * FROM invoice_headers WHERE type = 'SALES' " +
+app/src/main/java/com/hpp/accountantpro/data/dao/InvoiceDao.java:64: @Query("SELECT * FROM invoice_headers WHERE status = 'DRAFT' AND is_deleted = 0 ORDER BY date DESC")
+app/src/main/java/com/hpp/accountantpro/data/dao/InvoiceDao.java:67: @Query("SELECT * FROM invoice_headers WHERE id = :id LIMIT 1")
+app/src/main/java/com/hpp/accountantpro/data/dao/InvoiceDao.java:89: @Query("SELECT * FROM invoice_headers WHERE type = :type AND status = 'POSTED' AND is_deleted = 0 ORDER BY date DESC LIMIT :limit")
+app/src/main/java/com/hpp/accountantpro/data/dao/InvoiceDao.java:92: @Query("SELECT * FROM invoice_headers WHERE type = :type AND status = 'DRAFT' AND is_deleted = 0 ORDER BY created_at DESC")
+app/src/main/java/com/hpp/accountantpro/data/dao/InvoiceDao.java:95: @Query("DELETE FROM invoice_headers WHERE id = :invoiceId")
+app/src/main/java/com/hpp/accountantpro/data/dao/InvoiceDao.java:104: @Query("SELECT * FROM invoice_headers WHERE status = 'POSTED' AND is_synced = 0")
+app/src/main/java/com/hpp/accountantpro/data/dao/InvoiceDao.java:107: @Query("UPDATE invoice_headers SET is_synced = 1 WHERE id = :id")
+app/src/main/java/com/hpp/accountantpro/data/dao/InvoiceDao.java:110: @Query("SELECT * FROM invoice_headers WHERE status = 'POSTED' AND is_deleted = 0 AND type IN ('SALES_RETURN', 'PURCHASE_RETURN') AND paid_amount > 0")
+app/src/main/java/com/hpp/accountantpro/data/dao/InvoiceDao.java:113: @Query("SELECT COUNT(*) FROM invoice_headers WHERE box_id = :boxId")
+app/src/main/java/com/hpp/accountantpro/data/dao/PartnerDao.java:58: "COALESCE((SELECT MAX(h.date) FROM invoice_headers h WHERE h.partner_id = p.id AND h.status = 'POSTED' AND h.is_deleted = 0), 0), " +
+app/src/main/java/com/hpp/accountantpro/data/dao/ReportsDao.java:21: "FROM invoice_headers h JOIN partners p ON h.partner_id = p.id " +
+app/src/main/java/com/hpp/accountantpro/data/dao/ReportsDao.java:30: "JOIN invoice_headers h ON d.invoice_id = h.id " +
+app/src/main/java/com/hpp/accountantpro/data/dao/ReportsDao.java:43: "FROM invoice_headers h JOIN partners p ON h.partner_id = p.id " +
+app/src/main/java/com/hpp/accountantpro/data/dao/ReportsDao.java:52: "JOIN invoice_headers h ON d.invoice_id = h.id " +
+app/src/main/java/com/hpp/accountantpro/data/dao/ReportsDao.java:81: @Query("SELECT * FROM invoice_headers WHERE partner_id = :partnerId AND status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :from AND :to")
+app/src/main/java/com/hpp/accountantpro/data/dao/ReportsDao.java:99: "FROM invoice_headers " +
+app/src/main/java/com/hpp/accountantpro/data/dao/ReportsDao.java:106: "FROM invoice_headers " +
+app/src/main/java/com/hpp/accountantpro/data/entities/InvoiceHeader.java:11: tableName = "invoice_headers",
+app/src/main/java/com/hpp/accountantpro/accounting/AccountingEngine.java:275: public InvoiceHeader postSalesInvoiceSync(@NonNull InvoiceHeader header,
+app/src/main/java/com/hpp/accountantpro/accounting/AccountingEngine.java:460: public InvoiceHeader postPurchaseInvoiceSync(@NonNull InvoiceHeader header,
+app/src/main/java/com/hpp/accountantpro/accounting/AccountingEngine.java:1174: public ShiftCloseResult postShiftClosingSync(@NonNull String boxId,
+app/src/main/java/com/hpp/accountantpro/ui/purchases/PurchasesViewModel.java:208: repository.processPurchasePosting(
+app/src/main/java/com/hpp/accountantpro/ui/sales/SalesViewModel.java:629: repository.processPurchasePosting(
+app/src/main/java/com/hpp/accountantpro/ui/sales/SalesViewModel.java:635: repository.processInvoicePosting(
+app/src/main/java/com/hpp/accountantpro/ui/sales/SalesViewModel.java:683: repository.processPurchasePosting(
+app/src/main/java/com/hpp/accountantpro/ui/sales/SalesViewModel.java:689: repository.processInvoicePosting(
+app/src/main/java/com/hpp/accountantpro/ui/vouchers/ShiftClosingBottomSheet.java:171: double rec = dDao.getShiftReceiptsSync(shiftStartMillis, shiftEndMillis);
+app/src/main/java/com/hpp/accountantpro/ui/vouchers/ShiftClosingBottomSheet.java:320: engine.postShiftClosingSync(selectedBox.id, expectedBookBalance, actual, postAdj, notes, uid, uName));
+app/src/main/java/com/hpp/accountantpro/utils/DemoDataSeeder.java:108: engine.postSalesInvoiceSync(inv, items, partialPaid, mainBoxId, partialPaid, 1.0,
+app/src/main/java/com/hpp/accountantpro/utils/DemoDataSeeder.java:128: sdb.execSQL("DELETE FROM `invoice_headers`");
+
+=== strings.xml files & schemas ===
+strings: ['app/src/main/res/values-ar/strings.xml', 'app/src/main/res/values/strings.xml']
+schemas: ['app/schemas/com.hpp.accountantpro.data.AppDatabase/3.json']
+  app/src/main/res/values-ar/strings.xml: 1476 lines, tail=['    <string name="new_box_currency_hint">عملة الصندوق</string>\n', '    <string name="voucher_box_equivalent_fmt">المبلغ على الصندوق: %1$s %2$s</string>\n', '</resources>\n']
+  app/src/main/res/values/strings.xml: 1478 lines, tail=['    <string name="new_box_currency_hint">Box currency</string>\n', '    <string name="voucher_box_equivalent_fmt">Box amount: %1$s %2$s</string>\n', '</resources>\n']
