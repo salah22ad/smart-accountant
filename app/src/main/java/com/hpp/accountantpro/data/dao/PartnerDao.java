@@ -60,8 +60,8 @@ public interface PartnerDao {
             "COALESCE(p.updated_at, p.created_at, 0)" +
             ") AS lastActivityDate " +
             "FROM partners p " +
-            "WHERE p.is_deleted = 0 AND p.current_balance > 0.005 " +
-            "ORDER BY p.current_balance DESC")
+            "WHERE p.is_deleted = 0 AND ABS(p.current_balance) > 0.005 " +
+            "ORDER BY ABS(p.current_balance) DESC")
     List<PartnerDebtRow> getPartnersWithDebtSync();
 
     class PartnerDebtRow {
