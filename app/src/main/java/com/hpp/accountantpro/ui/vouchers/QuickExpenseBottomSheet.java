@@ -278,7 +278,7 @@ public class QuickExpenseBottomSheet extends ExpressiveBottomSheetDialogFragment
                         com.hpp.accountantpro.data.entities.Currency cur = db.currencyDao().getCurrencyByIdSync(selectedBox.currencyId);
                         if (cur != null) {
                             if (cur.symbol != null && !cur.symbol.isEmpty()) boxSym = cur.symbol;
-                            if (!cur.isBase && cur.exchangeRate > 0.0) exRate = cur.exchangeRate;
+                            if (!cur.isBaseCurrency && cur.exchangeRate > 0.0) exRate = cur.exchangeRate;
                         }
                     }
 
