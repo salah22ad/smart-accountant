@@ -531,8 +531,8 @@ public class MultiPaymentBottomSheetFragment extends BottomSheetDialogFragment {
         lr.currencySymbol = opt.symbol;
         lr.rowBinding.tvCurrencyBadge.setText(lr.currencySymbol);
 
-        String baseSym = getBaseCurrencySymbol();
-        String balLabel = UIHelper.formatSmartAmount(opt.box.balance) + " " + baseSym;
+        String balSym = (opt.symbol != null && !opt.symbol.isEmpty()) ? opt.symbol : getBaseCurrencySymbol();
+        String balLabel = UIHelper.formatSmartAmount(opt.box.balance) + " " + balSym;
         lr.rowBinding.tvBoxBalanceHint.setText(getString(R.string.box_balance_fmt, balLabel));
 
         if (lr.isBase) {
