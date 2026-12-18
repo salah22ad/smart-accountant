@@ -1,20 +1,31 @@
 package com.hpp.accountantpro.ui.sales;
 
+import android.app.Dialog;
 import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.os.Build;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowManager;
 import android.widget.ArrayAdapter;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.lifecycle.ViewModelProvider;
 
+import com.google.android.material.bottomsheet.BottomSheetBehavior;
+import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 import com.hpp.accountantpro.R;
 import com.hpp.accountantpro.data.entities.Box;
@@ -31,6 +42,8 @@ import java.util.Locale;
 import java.util.Map;
 
 public class MultiPaymentBottomSheetFragment extends BottomSheetDialogFragment {
+
+    private static final String TAG = "MultiPayDiag";
 
     private static final String ARG_INVOICE_ID = "arg_invoice_id";
     private static final String ARG_INVOICE_NET = "arg_invoice_net";
@@ -53,6 +66,9 @@ public class MultiPaymentBottomSheetFragment extends BottomSheetDialogFragment {
 
     private final List<Box> boxes = new ArrayList<>();
     private final Map<String, Currency> currencyById = new HashMap<>();
+    private final Map<String, Currency> currencyByIdLower = new HashMap<>();
+    private final Map<String, Currency> currencyByCodeUpper = new HashMap<>();
+    private final Map<String, Currency> currencyBySymbol = new HashMap<>();
     private final List<LegRow> legRows = new ArrayList<>();
 
     private boolean boxesLoaded = false;
@@ -60,11 +76,13 @@ public class MultiPaymentBottomSheetFragment extends BottomSheetDialogFragment {
     private boolean initialLegAdded = false;
     private boolean updatingText = false;
     private boolean confirmSubmitted = false;
+    private boolean diagLogged = false;
 
     private static final class LegRow {
         ItemPaymentLegBinding rowBinding;
         @Nullable Box selectedBox;
         boolean isBase = true;
+        boolean currencyUnlinked = false;
         String currencySymbol = "";
     }
 
@@ -103,6 +121,14 @@ public class MultiPaymentBottomSheetFragment extends BottomSheetDialogFragment {
         }
     }
 
+    @NonNull
+    @Override
+    public Dialog onCreateDialog(@Nullable Bundle savedInstanceState) {
+        BottomSheetDialog dialog = (BottomSheetDialog) super.onCreateDialog(savedInstanceState);
+        dialog.setCanceledOnTouchOutside(true);
+        return dialog;
+    }
+
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
@@ -111,9 +137,60 @@ public class MultiPaymentBottomSheetFragment extends BottomSheetDialogFragment {
     }
 
     @Override
+    public void onStart() {
+        super.onStart();
+        Dialog dialog = getDialog();
+        if (!(dialog instanceof BottomSheetDialog)) return;
+        BottomSheetDialog bsDialog = (BottomSheetDialog) dialog;
+
+        Window window = bsDialog.getWindow();
+        if (window != null) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            window.setDimAmount(0.55f);
+            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+                window.setNavigationBarColor(ContextCompat.getColor(requireContext(), R.color.mp_sheet_bg));
+            }
+        }
+
+        View bottomSheet = bsDialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
+        if (bottomSheet != null) {
+            bottomSheet.setBackgroundColor(Color.TRANSPARENT);
+            bottomSheet.setPadding(0, 0, 0, 0);
+
+            int maxHeight = (int) (getResources().getDisplayMetrics().heightPixels * 0.86f);
+            ViewGroup.LayoutParams lp = bottomSheet.getLayoutParams();
+            if (lp != null) {
+                lp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+                bottomSheet.setLayoutParams(lp);
+            }
+
+            BottomSheetBehavior<View> behavior = BottomSheetBehavior.from(bottomSheet);
+            behavior.setMaxHeight(maxHeight);
+            behavior.setSkipCollapsed(true);
+            behavior.setDraggable(true);
+            behavior.setState(BottomSheetBehavior.STATE_EXPANDED);
+        }
+    }
+
+    @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         salesViewModel = new ViewModelProvider(requireActivity()).get(SalesViewModel.class);
+
+        final int baseFooterBottomPad = binding.llFooter.getPaddingBottom();
+        ViewCompat.setOnApplyWindowInsetsListener(binding.rootMultiPaymentSheet, (v, insets) -> {
+            Insets navAndIme = insets.getInsets(WindowInsetsCompat.Type.navigationBars() | WindowInsetsCompat.Type.ime());
+            if (binding != null) {
+                binding.llFooter.setPadding(
+                        binding.llFooter.getPaddingLeft(),
+                        binding.llFooter.getPaddingTop(),
+                        binding.llFooter.getPaddingRight(),
+                        baseFooterBottomPad + navAndIme.bottom
+                );
+            }
+            return insets;
+        });
 
         setupHeaderAndSummary();
 
@@ -139,15 +216,63 @@ public class MultiPaymentBottomSheetFragment extends BottomSheetDialogFragment {
         });
 
         salesViewModel.getCurrencies().observe(getViewLifecycleOwner(), list -> {
-            currencyById.clear();
-            if (list != null) {
-                for (Currency c : list) {
-                    if (c != null && c.id != null) currencyById.put(c.id, c);
-                }
-            }
+            indexCurrencies(list);
             currenciesLoaded = true;
             onReferenceDataChanged();
         });
+
+        // SalesViewModel.getCurrencies() already returns all active currencies
+    }
+
+    private void indexCurrencies(@Nullable List<Currency> list) {
+        currencyById.clear();
+        currencyByIdLower.clear();
+        currencyByCodeUpper.clear();
+        currencyBySymbol.clear();
+        if (list == null) return;
+        for (Currency c : list) {
+            if (c == null) continue;
+            if (c.id != null && !c.id.trim().isEmpty()) {
+                String cleanId = c.id.trim();
+                currencyById.put(cleanId, c);
+                currencyByIdLower.put(cleanId.toLowerCase(Locale.US), c);
+            }
+            if (c.code != null && !c.code.trim().isEmpty()) {
+                currencyByCodeUpper.put(c.code.trim().toUpperCase(Locale.US), c);
+            }
+            if (c.symbol != null && !c.symbol.trim().isEmpty()) {
+                currencyBySymbol.put(c.symbol.trim(), c);
+            }
+        }
+    }
+
+    @Nullable
+    private Currency resolveCurrencyForBox(@Nullable Box box) {
+        if (box == null || box.currencyId == null || box.currencyId.trim().isEmpty()) {
+            return null;
+        }
+        String key = box.currencyId.trim();
+        Currency cur = currencyById.get(key);
+        if (cur == null) cur = currencyByIdLower.get(key.toLowerCase(Locale.US));
+        if (cur == null) cur = currencyByCodeUpper.get(key.toUpperCase(Locale.US));
+        if (cur == null) cur = currencyBySymbol.get(key);
+        return cur;
+    }
+
+    private void logDiagnosticsOnce() {
+        if (diagLogged) return;
+        diagLogged = true;
+        Log.d(TAG, "Currencies loaded=" + currencyById.size() + " | Boxes loaded=" + boxes.size());
+        for (Currency c : currencyById.values()) {
+            Log.d(TAG, "CUR id=" + c.id + " code=" + c.code + " symbol=" + c.symbol
+                    + " base=" + c.isBaseCurrency + " rate=" + c.exchangeRate);
+        }
+        for (Box b : boxes) {
+            Currency resolved = resolveCurrencyForBox(b);
+            Log.d(TAG, "BOX id=" + b.id + " name=" + b.name + " currencyId=" + b.currencyId
+                    + " balance=" + b.balance
+                    + " -> resolved=" + (resolved != null ? (resolved.code + "/" + resolved.symbol + "/base=" + resolved.isBaseCurrency) : "NULL"));
+        }
     }
 
     @Override
@@ -183,6 +308,8 @@ public class MultiPaymentBottomSheetFragment extends BottomSheetDialogFragment {
     private void onReferenceDataChanged() {
         if (binding == null || !isAdded()) return;
         if (!boxesLoaded || !currenciesLoaded) return;
+
+        logDiagnosticsOnce();
 
         if (boxes.isEmpty()) {
             binding.tvValidationError.setText(R.string.multi_payment_no_boxes);
@@ -233,6 +360,7 @@ public class MultiPaymentBottomSheetFragment extends BottomSheetDialogFragment {
         legRows.add(lr);
         binding.llLegsContainer.addView(rowBinding.getRoot());
 
+        rowBinding.actBox.setDropDownBackgroundResource(R.color.mp_dropdown_bg);
         bindBoxDropdown(lr);
         applyBoxCurrencyToRow(lr, true);
 
@@ -285,13 +413,22 @@ public class MultiPaymentBottomSheetFragment extends BottomSheetDialogFragment {
     }
 
     private String formatBoxLabel(@NonNull Box box) {
-        Currency cur = box.currencyId != null ? currencyById.get(box.currencyId) : null;
-        String sym = getCurrencySymbol(cur);
-        return box.name + (sym.isEmpty() ? "" : " (" + sym + ")");
+        Currency cur = resolveCurrencyForBox(box);
+        String tag;
+        if (cur != null) {
+            String sym = getCurrencySymbol(cur);
+            String code = (cur.code != null && !cur.code.trim().isEmpty()) ? cur.code.trim() : "";
+            tag = (!code.isEmpty() && !code.equalsIgnoreCase(sym)) ? (sym + " - " + code) : sym;
+        } else if (box.currencyId != null && !box.currencyId.trim().isEmpty()) {
+            tag = "ID:" + box.currencyId.trim();
+        } else {
+            tag = getString(R.string.multi_payment_currency_missing);
+        }
+        return box.name + " (" + tag + ") • " + UIHelper.formatSmartAmount(box.balance);
     }
 
     private String getCurrencySymbol(@Nullable Currency cur) {
-        if (cur == null) return getString(R.string.default_currency_symbol);
+        if (cur == null) return "";
         if (cur.symbol != null && !cur.symbol.trim().isEmpty()) return cur.symbol.trim();
         if (cur.code != null && !cur.code.trim().isEmpty()) return cur.code.trim();
         return getString(R.string.default_currency_symbol);
@@ -324,15 +461,23 @@ public class MultiPaymentBottomSheetFragment extends BottomSheetDialogFragment {
     }
 
     private void applyBoxCurrencyToRow(LegRow lr, boolean resetRate) {
-        Currency cur = (lr.selectedBox != null && lr.selectedBox.currencyId != null)
-                ? currencyById.get(lr.selectedBox.currencyId) : null;
-        lr.isBase = (cur == null || cur.isBaseCurrency);
-        lr.currencySymbol = getCurrencySymbol(cur);
-        lr.rowBinding.tvCurrencyBadge.setText(lr.currencySymbol);
+        Currency cur = resolveCurrencyForBox(lr.selectedBox);
+        lr.currencyUnlinked = (cur == null);
+        lr.isBase = (cur != null && cur.isBaseCurrency);
+
+        if (cur != null) {
+            lr.currencySymbol = getCurrencySymbol(cur);
+            lr.rowBinding.tvCurrencyBadge.setText(lr.currencySymbol);
+        } else {
+            lr.currencySymbol = "";
+            lr.rowBinding.tvCurrencyBadge.setText(R.string.multi_payment_currency_missing);
+        }
 
         if (lr.selectedBox != null) {
-            lr.rowBinding.tvBoxBalanceHint.setText(getString(R.string.box_balance_fmt,
-                    UIHelper.formatSmartAmount(lr.selectedBox.balance) + " " + lr.currencySymbol));
+            String balLabel = lr.currencySymbol.isEmpty()
+                    ? UIHelper.formatSmartAmount(lr.selectedBox.balance)
+                    : (UIHelper.formatSmartAmount(lr.selectedBox.balance) + " " + lr.currencySymbol);
+            lr.rowBinding.tvBoxBalanceHint.setText(getString(R.string.box_balance_fmt, balLabel));
         } else {
             lr.rowBinding.tvBoxBalanceHint.setText("");
         }
@@ -347,8 +492,10 @@ public class MultiPaymentBottomSheetFragment extends BottomSheetDialogFragment {
             }
         } else {
             lr.rowBinding.etExchangeRate.setEnabled(true);
-            lr.rowBinding.tilExchangeRate.setHelperText(null);
-            double defaultRate = (cur.exchangeRate > 0.0) ? cur.exchangeRate : 1.0;
+            lr.rowBinding.tilExchangeRate.setHelperText(
+                    lr.currencyUnlinked ? getString(R.string.multi_payment_currency_missing_hint) : null
+            );
+            double defaultRate = (cur != null && cur.exchangeRate > 0.0) ? cur.exchangeRate : 1.0;
             if (resetRate || lr.rowBinding.etExchangeRate.getText() == null || lr.rowBinding.etExchangeRate.getText().toString().trim().isEmpty()) {
                 updatingText = true;
                 lr.rowBinding.etExchangeRate.setText(formatInputNumber(defaultRate));

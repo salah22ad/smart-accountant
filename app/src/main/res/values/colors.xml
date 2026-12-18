@@ -147,4 +147,10 @@
     <color name="icon_success">#059669</color>
     <color name="icon_warning">#D97706</color>
     <color name="icon_info">#0284C7</color>
+
+    <!-- Multi-Payment Modal Sheet -->
+    <color name="mp_sheet_bg">#FFFFFF</color>
+    <color name="mp_sheet_card_bg">#F8FAFC</color>
+    <color name="mp_sheet_handle">#CBD5E1</color>
+    <color name="mp_dropdown_bg">#FFFFFF</color>
 </resources>
