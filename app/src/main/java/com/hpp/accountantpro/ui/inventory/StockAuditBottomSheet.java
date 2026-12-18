@@ -44,6 +44,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.Executors;
+import com.hpp.accountantpro.utils.NumericInputHelper;
 
 /**
  * شيت جرد وتسوية المخزون وتنبيهات الصلاحية (Sheet-First — Android 17 Material 3 Expressive).
@@ -420,7 +421,7 @@ public class StockAuditBottomSheet extends ExpressiveBottomSheetDialogFragment {
                     double parsed = item.totalQuantity;
                     try {
                         String t = s != null ? s.toString().trim() : "";
-                        if (!t.isEmpty()) parsed = Math.max(0.0, Double.parseDouble(t));
+                        if (!t.isEmpty()) parsed = Math.max(0.0, NumericInputHelper.parseDouble(t));
                     } catch (NumberFormatException ignored) {}
                     actualQtyMap.put(item.product.id, parsed);
                     bindVarianceBadge(h, item.totalQuantity, parsed);
