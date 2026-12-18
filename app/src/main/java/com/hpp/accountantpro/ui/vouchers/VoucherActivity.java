@@ -14,6 +14,7 @@ import com.hpp.accountantpro.data.entities.Partner;
 import com.hpp.accountantpro.databinding.ActivityVoucherBinding;
 import java.util.ArrayList;
 import java.util.List;
+import com.hpp.accountantpro.utils.NumericInputHelper;
 
 public class VoucherActivity extends BasicActivity {
 
@@ -150,7 +151,7 @@ public class VoucherActivity extends BasicActivity {
         }
         double amount;
         try {
-            amount = Double.parseDouble(amountStr);
+            amount = NumericInputHelper.parseDouble(amountStr);
         } catch (NumberFormatException e) {
             binding.etAmount.setError(getString(R.string.err_invalid_amount));
             return;
