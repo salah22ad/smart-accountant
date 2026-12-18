@@ -77,4 +77,13 @@ public interface AccountDao {
 
     @Query("SELECT COUNT(*) FROM employees WHERE account_id = :accountId AND is_deleted = 0")
     int countEmployeesForAccountSync(String accountId);
+
+
+@Query("UPDATE journal_entry_lines SET account_id = :newAccountId, is_synced = 0, updated_at = :updatedAt WHERE account_id = :oldAccountId AND is_deleted = 0")
+void reassignJournalEntryLinesAccountSync(String oldAccountId, String newAccountId, long updatedAt);
+
+default void reassignJournalAccountSync(String oldAccountId, String newAccountId) {
+    if (oldAccountId == null || newAccountId == null || oldAccountId.equals(newAccountId)) return;
+    reassignJournalEntryLinesAccountSync(oldAccountId, newAccountId, System.currentTimeMillis());
+}
 }
