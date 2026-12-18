@@ -1534,6 +1534,6 @@ Invoice</string>
     <string name="multi_payment_cash_change_auto_note_purchase">Change will be refunded in cash to %1$s: %2$s</string>
     <string name="multi_payment_net_box_impact_fmt">Net %1$s impact: %2$s</string>
     <string name="multi_payment_rate_one_warn">Verify exchange rate (currently = 1)</string>
-    <string name="multi_payment_confirm_with_change_fmt">Confirm & Post (Change %1$s)</string>
+    <string name="multi_payment_confirm_with_change_fmt">Confirm &amp; Post (Change %1$s)</string>
     <string name="shift_currency_breakdown_header">Drawer Movement by Currency (Reconciliation)</string>
 </resources>
