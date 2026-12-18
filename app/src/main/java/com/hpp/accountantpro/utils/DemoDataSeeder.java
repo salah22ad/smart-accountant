@@ -48,7 +48,7 @@ public class DemoDataSeeder {
                 mainStore = stores.get(0);
             }
 
-            List<Box> boxes = db.boxDao().getAllBoxesSync();
+            List<Box> boxes = db.boxDao().getAllActiveBoxesSync();
             String mainBoxId = (boxes != null && !boxes.isEmpty()) ? boxes.get(0).id : null;
 
             User owner = db.userDao().getFirstSuperAdminSync();

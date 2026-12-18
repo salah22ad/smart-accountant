@@ -63,6 +63,7 @@ public abstract class AppDatabase extends RoomDatabase {
     public abstract EmployeeDao employeeDao();
 
     private static volatile AppDatabase INSTANCE;
+    private static final Object SEED_LOCK = new Object();
     private static final int NUMBER_OF_THREADS = 4;
     public static final ExecutorService databaseWriteExecutor = Executors.newFixedThreadPool(NUMBER_OF_THREADS);
 
@@ -300,21 +301,33 @@ public abstract class AppDatabase extends RoomDatabase {
             @Override
             public void onCreate(@NonNull SupportSQLiteDatabase db) {
                 super.onCreate(db);
-                databaseWriteExecutor.execute(() -> seedInitialData(appContext));
+                databaseWriteExecutor.execute(() -> {
+                    synchronized (SEED_LOCK) {
+                        if (INSTANCE != null) {
+                            seedInitialData(appContext);
+                        }
+                    }
+                });
             }
 
             @Override
             public void onOpen(@NonNull SupportSQLiteDatabase db) {
                 super.onOpen(db);
                 databaseWriteExecutor.execute(() -> {
-                    ensureSystemAccountsAndBoxLink(appContext);
-                    deduplicateSuperAdminsIfNeeded();
+                    synchronized (SEED_LOCK) {
+                        if (INSTANCE != null) {
+                            ensureSystemAccountsAndBoxLink(appContext);
+                            deduplicateSuperAdminsIfNeeded();
+                        }
+                    }
                 });
             }
         };
     }
 
     private static void seedInitialData(Context appContext) {
+        if (INSTANCE == null) return;
+        INSTANCE.runInTransaction(() -> {
         // 1. يتم إنشاء حساب المالك/المدير الوحيد عند تسجيل الدخول الأول في LoginActivity لمنع تكرار حساب admin
 
         // 2. شجرة الحسابات القياسية أولاً لربط الصناديق بها مباشرة
@@ -410,6 +423,7 @@ public abstract class AppDatabase extends RoomDatabase {
             mainBox.balance = 0.0;
             boxDao.insert(mainBox);
         }
+            });
     }
 
     /**
@@ -478,7 +492,8 @@ public abstract class AppDatabase extends RoomDatabase {
             if (!savedSym.isEmpty() && !savedSym.equals(normPrefSym)) {
                 pm.saveString(com.hpp.accountantpro.utils.PrefsManager.KEY_CURRENCY_SYMBOL, normPrefSym);
             }
-        } catch (Throwable ignored) {
+        } catch (Exception e) {
+            android.util.Log.e("AppDatabase", "Database maintenance failed", e);
         }
     }
 
@@ -501,7 +516,8 @@ public abstract class AppDatabase extends RoomDatabase {
                     userDao.softDeleteUserSync(dup.id, now);
                 }
             }
-        } catch (Throwable ignored) {
+        } catch (Exception e) {
+            android.util.Log.e("AppDatabase", "Database maintenance failed", e);
         }
     }
 }

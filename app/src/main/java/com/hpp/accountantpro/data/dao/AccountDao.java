@@ -23,7 +23,7 @@ public interface AccountDao {
     @Query("UPDATE accounts SET current_balance = current_balance + :amount WHERE id = :accountId")
     void updateAccountBalance(String accountId, double amount);
 
-    @Query("SELECT code FROM accounts WHERE parent_id = :parentId ORDER BY code DESC LIMIT 1")
+    @Query("SELECT code FROM accounts WHERE parent_id = :parentId ORDER BY LENGTH(code) DESC, code DESC LIMIT 1")
     String getMaxCodeInParent(String parentId);
     @Query("SELECT * FROM accounts LIMIT 1")
     List<Account> getAllAccountsSync();

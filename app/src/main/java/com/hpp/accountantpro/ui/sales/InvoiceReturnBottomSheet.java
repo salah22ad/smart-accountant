@@ -272,6 +272,7 @@ public class InvoiceReturnBottomSheet extends ExpressiveBottomSheetDialogFragmen
             Map<String, String> nameCache = new HashMap<>();
             if (list != null) {
                 for (InvoiceHeader h : list) {
+                    if (db.invoiceDao().countPostedReturnsForInvoiceSync(h.id) > 0) continue;
                     String pName;
                     if (h.partnerId != null && !h.partnerId.trim().isEmpty()) {
                         pName = nameCache.get(h.partnerId);
