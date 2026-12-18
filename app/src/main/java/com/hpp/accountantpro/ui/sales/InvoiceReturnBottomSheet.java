@@ -253,7 +253,8 @@ public class InvoiceReturnBottomSheet extends ExpressiveBottomSheetDialogFragmen
         Executors.newSingleThreadExecutor().execute(() -> {
             InvoiceHeader h = db.invoiceDao().getInvoiceHeaderByIdSync(invoiceId);
             if (h == null || !InvoiceStatus.POSTED.name().equals(h.status)
-                    || (!InvoiceType.SALES.name().equals(h.type) && !InvoiceType.PURCHASE.name().equals(h.type))) {
+                    || (!InvoiceType.SALES.name().equals(h.type) && !InvoiceType.PURCHASE.name().equals(h.type))
+                    || db.invoiceDao().countPostedReturnsForInvoiceSync(h.id) > 0) {
                 if (!isAdded()) return;
                 requireActivity().runOnUiThread(this::loadPostedInvoices);
                 return;
@@ -411,6 +412,9 @@ public class InvoiceReturnBottomSheet extends ExpressiveBottomSheetDialogFragmen
             try {
                 final String[] createdNumber = {""};
                 db.runInTransaction(() -> {
+                    if (db.invoiceDao().countPostedReturnsForInvoiceSync(selectedInvoice.id) > 0) {
+                        throw new IllegalStateException("تم ترحيل مرتجع لهذه الفاتورة مسبقاً");
+                    }
                     InvoiceHeader returnHeader = new InvoiceHeader();
                     returnHeader.type = isPurchase ? InvoiceType.PURCHASE_RETURN.name() : InvoiceType.SALES_RETURN.name();
                     returnHeader.status = InvoiceStatus.DRAFT.name();
