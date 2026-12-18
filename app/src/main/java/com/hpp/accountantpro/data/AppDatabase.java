@@ -429,6 +429,69 @@ public abstract class AppDatabase extends RoomDatabase {
     /**
      * يضمن وجود الحسابات القياسية المضافة في الإصدار 2 حتى لقواعد البيانات المُرقّاة من الإصدار 1.
      */
+    /**
+     * يضمن وجود حسابات تشغيلية من الرتبة الرابعة (isGroup = false, isLeaf = true) تحت الحسابات التجميعية
+     * ويرقّي الحركات التاريخية المرتبطة بحسابات الرتبة الثالثة إلى فروع الرتبة الرابعة دون فقدان أي بيانات.
+     */
+    public static void ensureRank4HierarchyAndReconcile(AppDatabase db) {
+        if (db == null) return;
+        db.runInTransaction(() -> {
+            AccountDao accDao = db.accountDao();
+            String[] groupCodes = {
+                com.hpp.accountantpro.utils.AccountConstants.CODE_CASH_BOXES,
+                com.hpp.accountantpro.utils.AccountConstants.CODE_BANKS,
+                com.hpp.accountantpro.utils.AccountConstants.CODE_INVENTORY,
+                "1201",
+                com.hpp.accountantpro.utils.AccountConstants.CODE_VAT_OUTPUT,
+                com.hpp.accountantpro.utils.AccountConstants.CODE_CAPITAL,
+                com.hpp.accountantpro.utils.AccountConstants.CODE_OPENING_OFFSET,
+                com.hpp.accountantpro.utils.AccountConstants.CODE_SALES_REVENUE,
+                com.hpp.accountantpro.utils.AccountConstants.CODE_SERVICE_REVENUE
+            };
+            for (String code : groupCodes) {
+                Account parent = accDao.getAccountByCodeSync(code);
+                if (parent == null) continue;
+                parent.isGroup = true;
+                parent.isLeaf = false;
+                accDao.update(parent);
+
+                String rank4Code = code + "01";
+                Account existingChild = accDao.getAccountByCodeSync(rank4Code);
+                if (existingChild == null) {
+                    Account child = new Account();
+                    child.code = rank4Code;
+                    child.name = parent.name + " - فرعي";
+                    child.type = parent.type;
+                    child.nature = parent.nature;
+                    child.parentId = parent.id;
+                    child.level = Math.max(4, parent.level + 1);
+                    child.isGroup = false;
+                    child.isLeaf = true;
+                    child.isActive = true;
+                    child.isSystem = parent.isSystem;
+                    accDao.insert(child);
+                    existingChild = child;
+                }
+                if (existingChild != null && !parent.id.equals(existingChild.id)) {
+                    accDao.reassignJournalAccountSync(parent.id, existingChild.id);
+                }
+            }
+        });
+    }
+
+    public static String nextRank4Code(AccountDao accDao, String parentCode, String fallbackPrefix) {
+        String base = (parentCode != null && !parentCode.trim().isEmpty()) ? parentCode.trim() : fallbackPrefix;
+        int seq = 1;
+        while (seq < 999) {
+            String candidate = base + String.format(java.util.Locale.US, "%02d", seq);
+            if (accDao.getAccountByCodeSync(candidate) == null) {
+                return candidate;
+            }
+            seq++;
+        }
+        return base + System.currentTimeMillis();
+    }
+
     private static void ensureSystemAccountsAndBoxLink(Context appContext) {
         if (INSTANCE == null) return;
         AccountDao accountDao = INSTANCE.accountDao();
@@ -504,6 +567,7 @@ public abstract class AppDatabase extends RoomDatabase {
     private static void deduplicateSuperAdminsIfNeeded() {
         if (INSTANCE == null) return;
         try {
+            try { ensureRank4HierarchyAndReconcile(INSTANCE); } catch (Exception ignored) {}
             UserDao userDao = INSTANCE.userDao();
             java.util.List<User> admins = userDao.getAllSuperAdminsSync();
             if (admins == null || admins.size() <= 1) return;
