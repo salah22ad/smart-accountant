@@ -39,6 +39,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.Executors;
+import com.hpp.accountantpro.utils.NumericInputHelper;
 
 public class AccountsActivity extends BasicActivity {
 
@@ -265,7 +266,7 @@ public class AccountsActivity extends BasicActivity {
             newAccount.isActive = true;
             double bal = 0.0;
             if (!openBal.isEmpty()) {
-                try { bal = Double.parseDouble(openBal); } catch (Exception ignored) {}
+                bal = NumericInputHelper.parseDouble(openBal);
             }
             newAccount.currentBalance = bal;
 
