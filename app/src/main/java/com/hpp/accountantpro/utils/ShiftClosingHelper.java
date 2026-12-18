@@ -133,6 +133,36 @@ public final class ShiftClosingHelper {
         return sb.toString();
     }
 
+    public static String buildCurrencyBreakdownSection(java.util.Map<String, double[]> byCurrency,
+                                                       String headerTitle,
+                                                       boolean isArabic) {
+        if (byCurrency == null || byCurrency.isEmpty()) return "";
+        StringBuilder sb = new StringBuilder();
+        sb.append("------------------------------\n");
+        sb.append(headerTitle).append("\n");
+        for (java.util.Map.Entry<String, double[]> entry : byCurrency.entrySet()) {
+            String curSym = entry.getKey();
+            double inAmt = entry.getValue()[0];
+            double outAmt = entry.getValue()[1];
+            double netAmt = Math.round((inAmt - outAmt) * 100.0) / 100.0;
+            String netSign = netAmt > 0 ? "+" : "";
+            if (isArabic) {
+                sb.append("• ").append(curSym).append(": ")
+                        .append("وارد ").append(fmt(inAmt))
+                        .append(" | صادر ").append(fmt(outAmt))
+                        .append(" | صافي ").append(netSign).append(fmt(netAmt))
+                        .append("\n");
+            } else {
+                sb.append("• ").append(curSym).append(": ")
+                        .append("In ").append(fmt(inAmt))
+                        .append(" | Out ").append(fmt(outAmt))
+                        .append(" | Net ").append(netSign).append(fmt(netAmt))
+                        .append("\n");
+            }
+        }
+        return sb.toString();
+    }
+
     private static String fmt(double val) {
         return String.format(Locale.US, "%,.2f", val);
     }

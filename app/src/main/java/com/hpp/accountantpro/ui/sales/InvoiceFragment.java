@@ -96,8 +96,9 @@ public class InvoiceFragment extends Fragment {
                             }
                         }
                         String note = bundle.getString("note", "");
+                        boolean returnChangeInCash = bundle.getBoolean("return_change_in_cash", true);
                         viewModel.setActiveInvoice(invoiceId);
-                        viewModel.confirmPostingMulti(invoiceId, legs, note);
+                        viewModel.confirmPostingMulti(invoiceId, legs, note, returnChangeInCash);
                     }
             );
         }

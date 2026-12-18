@@ -273,14 +273,22 @@ public class ThermalPrinterManager {
                     if (v == null) continue;
                     String bName = (boxNames != null && v.boxId != null && boxNames.containsKey(v.boxId))
                             ? boxNames.get(v.boxId) : "-";
+                    String chgSales = context.getString(R.string.voucher_change_prefix_sales);
+                    String chgPur = context.getString(R.string.voucher_change_prefix_purchase);
+                    boolean isChangeVoucher = v.description != null
+                            && (v.description.startsWith(chgSales) || v.description.startsWith(chgPur));
+                    String rowLabel = isChangeVoucher
+                            ? (bName + " (" + context.getString(R.string.label_change_returned_short) + ")")
+                            : bName;
+                    String sign = isChangeVoucher ? "-" : "";
                     String sym = (v.currencySymbol != null && !v.currencySymbol.trim().isEmpty())
                             ? (" " + v.currencySymbol.trim()) : "";
                     if (v.exchangeRate > 0.0 && Math.abs(v.exchangeRate - 1.0) > 0.0001 && v.currencyAmount > 0.0) {
-                        sb.append(bName).append(": ")
+                        sb.append(rowLabel).append(": ").append(sign)
                                 .append(UIHelper.formatSmartAmount(v.currencyAmount)).append(sym)
                                 .append(" (= ").append(UIHelper.formatSmartAmount(v.amount)).append(")\n");
                     } else {
-                        sb.append(bName).append(": ")
+                        sb.append(rowLabel).append(": ").append(sign)
                                 .append(UIHelper.formatSmartAmount(v.amount)).append(sym).append("\n");
                     }
                 }

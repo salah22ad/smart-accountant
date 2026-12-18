@@ -724,6 +724,15 @@ public class AppRepository {
                                            @Nullable String note,
                                            @Nullable Runnable onSuccess,
                                            @Nullable Consumer<String> onError) {
+        processInvoicePostingMulti(invoiceId, legs, note, true, onSuccess, onError);
+    }
+
+    public void processInvoicePostingMulti(@NonNull String invoiceId,
+                                           @Nullable List<PaymentLeg> legs,
+                                           @Nullable String note,
+                                           boolean returnChangeInCash,
+                                           @Nullable Runnable onSuccess,
+                                           @Nullable Consumer<String> onError) {
         executor.execute(() -> {
             try {
                 db.runInTransaction(() -> {
@@ -733,9 +742,9 @@ public class AppRepository {
                     }
                     List<InvoiceDetailItem> items = invoiceDao.getInvoiceDetailsSync(invoiceId);
                     if (InvoiceType.PURCHASE.name().equals(header.type)) {
-                        accountingEngine.postPurchaseInvoiceMultiSync(header, items, legs, note, getCurrentUserName());
+                        accountingEngine.postPurchaseInvoiceMultiSync(header, items, legs, note, getCurrentUserName(), returnChangeInCash);
                     } else {
-                        accountingEngine.postSalesInvoiceMultiSync(header, items, legs, note, getCurrentUserName());
+                        accountingEngine.postSalesInvoiceMultiSync(header, items, legs, note, getCurrentUserName(), returnChangeInCash);
                     }
                 });
                 if (onSuccess != null) onSuccess.run();

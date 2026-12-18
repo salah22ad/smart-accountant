@@ -438,14 +438,21 @@ public class PdfReportManager {
                         ? boxNames.get(v.boxId) : "-";
                 String sym = (v.currencySymbol != null && !v.currencySymbol.trim().isEmpty())
                         ? (" " + v.currencySymbol.trim()) : "";
-                String rightText = vNum + "  |  " + bName;
+                String chgSales = context.getString(R.string.voucher_change_prefix_sales);
+                String chgPur = context.getString(R.string.voucher_change_prefix_purchase);
+                boolean isChangeVoucher = v.description != null
+                        && (v.description.startsWith(chgSales) || v.description.startsWith(chgPur));
+                String rightText = vNum + "  |  " + (isChangeVoucher
+                        ? (bName + " (" + context.getString(R.string.label_change_returned_short) + ")")
+                        : bName);
+                String sign = isChangeVoucher ? "-" : "";
                 String leftText;
                 if (v.exchangeRate > 0.0 && Math.abs(v.exchangeRate - 1.0) > 0.0001 && v.currencyAmount > 0.0) {
-                    leftText = UIHelper.formatSmartAmount(v.currencyAmount) + sym
+                    leftText = sign + UIHelper.formatSmartAmount(v.currencyAmount) + sym
                             + " (@ " + UIHelper.formatSmartAmount(v.exchangeRate) + ") = "
                             + UIHelper.formatSmartAmount(v.amount);
                 } else {
-                    leftText = UIHelper.formatSmartAmount(v.amount) + sym;
+                    leftText = sign + UIHelper.formatSmartAmount(v.amount) + sym;
                 }
                 paint.setColor(Color.BLACK);
                 paint.setTextAlign(Paint.Align.RIGHT);

@@ -1517,4 +1517,23 @@ Invoice</string>
     <!-- Multi-Payment Currency Hints -->
     <string name="multi_payment_currency_missing">No Currency</string>
     <string name="multi_payment_currency_missing_hint">Box has no linked currency</string>
+
+    <!-- Multi-Currency Drawer & Change Handling -->
+    <string name="voucher_change_prefix_sales">Change returned</string>
+    <string name="voucher_change_prefix_purchase">Change refunded</string>
+    <string name="voucher_desc_sales_change">Change returned - Sales Invoice %1$s</string>
+    <string name="voucher_desc_purchase_change">Change refunded - Purchase Invoice %1$s</string>
+    <string name="label_change_returned_short">Change</string>
+    <string name="multi_payment_overpaid_change_sales">Change to return:</string>
+    <string name="multi_payment_overpaid_change_purchase">Change to refund:</string>
+    <string name="multi_payment_change_cash_btn_sales">Return change cash</string>
+    <string name="multi_payment_change_cash_btn_purchase">Refund change cash</string>
+    <string name="multi_payment_credit_partner_btn_sales">Credit customer</string>
+    <string name="multi_payment_credit_partner_btn_purchase">Credit supplier</string>
+    <string name="multi_payment_cash_change_auto_note_sales">Change will be returned in cash from %1$s: %2$s</string>
+    <string name="multi_payment_cash_change_auto_note_purchase">Change will be refunded in cash to %1$s: %2$s</string>
+    <string name="multi_payment_net_box_impact_fmt">Net %1$s impact: %2$s</string>
+    <string name="multi_payment_rate_one_warn">Verify exchange rate (currently = 1)</string>
+    <string name="multi_payment_confirm_with_change_fmt">Confirm & Post (Change %1$s)</string>
+    <string name="shift_currency_breakdown_header">Drawer Movement by Currency (Reconciliation)</string>
 </resources>

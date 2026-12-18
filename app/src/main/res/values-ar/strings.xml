@@ -1515,4 +1515,23 @@
     <!-- Multi-Payment Currency Hints -->
     <string name="multi_payment_currency_missing">بدون عملة</string>
     <string name="multi_payment_currency_missing_hint">هذا الصندوق غير مربوط بعملة</string>
+
+    <!-- Multi-Currency Drawer & Change Handling -->
+    <string name="voucher_change_prefix_sales">فكة مرتجعة</string>
+    <string name="voucher_change_prefix_purchase">باقي مسترد</string>
+    <string name="voucher_desc_sales_change">فكة مرتجعة للعميل - فاتورة مبيعات %1$s</string>
+    <string name="voucher_desc_purchase_change">باقي مسترد من المورد - فاتورة مشتريات %1$s</string>
+    <string name="label_change_returned_short">فكة مرتجعة</string>
+    <string name="multi_payment_overpaid_change_sales">الفكة المرتجعة للعميل:</string>
+    <string name="multi_payment_overpaid_change_purchase">الباقي المسترد من المورد:</string>
+    <string name="multi_payment_change_cash_btn_sales">إرجاع الفكة نقداً</string>
+    <string name="multi_payment_change_cash_btn_purchase">استرداد الباقي نقداً</string>
+    <string name="multi_payment_credit_partner_btn_sales">ترحيل لرصيد العميل</string>
+    <string name="multi_payment_credit_partner_btn_purchase">ترحيل لرصيد المورد</string>
+    <string name="multi_payment_cash_change_auto_note_sales">سيتم إرجاع الفكة نقداً من %1$s: %2$s</string>
+    <string name="multi_payment_cash_change_auto_note_purchase">سيتم استرداد الباقي نقداً إلى %1$s: %2$s</string>
+    <string name="multi_payment_net_box_impact_fmt">صافي أثر %1$s: %2$s</string>
+    <string name="multi_payment_rate_one_warn">تأكد من سعر الصرف (الحالي = 1)</string>
+    <string name="multi_payment_confirm_with_change_fmt">تأكيد وترحيل (فكة %1$s)</string>
+    <string name="shift_currency_breakdown_header">حركة الدرج حسب العملة (للمطابقة فقط)</string>
 </resources>

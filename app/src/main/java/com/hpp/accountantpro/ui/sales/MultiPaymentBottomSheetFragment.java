@@ -7,7 +7,6 @@ import android.os.Build;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
-import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -36,14 +35,10 @@ import com.hpp.accountantpro.utils.NumericInputHelper;
 import com.hpp.accountantpro.utils.UIHelper;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 
 public class MultiPaymentBottomSheetFragment extends BottomSheetDialogFragment {
-
-    private static final String TAG = "MultiPayDiag";
 
     private static final String ARG_INVOICE_ID = "arg_invoice_id";
     private static final String ARG_INVOICE_NET = "arg_invoice_net";
@@ -65,10 +60,8 @@ public class MultiPaymentBottomSheetFragment extends BottomSheetDialogFragment {
     private double prevBalance = 0.0;
 
     private final List<Box> boxes = new ArrayList<>();
-    private final Map<String, Currency> currencyById = new HashMap<>();
-    private final Map<String, Currency> currencyByIdLower = new HashMap<>();
-    private final Map<String, Currency> currencyByCodeUpper = new HashMap<>();
-    private final Map<String, Currency> currencyBySymbol = new HashMap<>();
+    private final List<Currency> currencies = new ArrayList<>();
+    private final List<BoxCurrencyOption> boxCurrencyOptions = new ArrayList<>();
     private final List<LegRow> legRows = new ArrayList<>();
 
     private boolean boxesLoaded = false;
@@ -76,13 +69,42 @@ public class MultiPaymentBottomSheetFragment extends BottomSheetDialogFragment {
     private boolean initialLegAdded = false;
     private boolean updatingText = false;
     private boolean confirmSubmitted = false;
-    private boolean diagLogged = false;
+    private boolean returnChangeInCash = true;
+
+    private static final class BoxCurrencyOption {
+        @NonNull final Box box;
+        @Nullable final Currency currency;
+        @Nullable final String currencyId;
+        final boolean isBase;
+        final boolean isBoxNativeCurrency;
+        @NonNull final String symbol;
+        @NonNull final String label;
+
+        BoxCurrencyOption(@NonNull Box box,
+                          @Nullable Currency currency,
+                          @Nullable String currencyId,
+                          boolean isBase,
+                          boolean isBoxNativeCurrency,
+                          @NonNull String symbol,
+                          @NonNull String label) {
+            this.box = box;
+            this.currency = currency;
+            this.currencyId = currencyId;
+            this.isBase = isBase;
+            this.isBoxNativeCurrency = isBoxNativeCurrency;
+            this.symbol = symbol;
+            this.label = label;
+        }
+
+        String key() {
+            return box.id + "|" + (currencyId != null ? currencyId : "");
+        }
+    }
 
     private static final class LegRow {
         ItemPaymentLegBinding rowBinding;
-        @Nullable Box selectedBox;
+        @Nullable BoxCurrencyOption selectedOption;
         boolean isBase = true;
-        boolean currencyUnlinked = false;
         String currencySymbol = "";
     }
 
@@ -180,27 +202,30 @@ public class MultiPaymentBottomSheetFragment extends BottomSheetDialogFragment {
 
         final int baseFooterBottomPad = binding.llFooter.getPaddingBottom();
         ViewCompat.setOnApplyWindowInsetsListener(binding.rootMultiPaymentSheet, (v, insets) -> {
-            Insets navAndIme = insets.getInsets(WindowInsetsCompat.Type.navigationBars() | WindowInsetsCompat.Type.ime());
+            Insets nav = insets.getInsets(WindowInsetsCompat.Type.navigationBars());
+            boolean imeVisible = insets.isVisible(WindowInsetsCompat.Type.ime());
+            int extraBottom = imeVisible ? 0 : nav.bottom;
             if (binding != null) {
                 binding.llFooter.setPadding(
                         binding.llFooter.getPaddingLeft(),
                         binding.llFooter.getPaddingTop(),
                         binding.llFooter.getPaddingRight(),
-                        baseFooterBottomPad + navAndIme.bottom
+                        baseFooterBottomPad + extraBottom
                 );
             }
             return insets;
         });
 
         setupHeaderAndSummary();
+        setupOverpaymentToggle();
 
         binding.btnCloseSheet.setOnClickListener(v -> dismissAllowingStateLoss());
         binding.btnAddLeg.setOnClickListener(v -> {
-            if (boxes.isEmpty()) {
+            if (boxCurrencyOptions.isEmpty()) {
                 Toast.makeText(requireContext(), R.string.multi_payment_no_boxes, Toast.LENGTH_SHORT).show();
                 return;
             }
-            addLegRow(pickNextUnusedBox(), false);
+            addLegRow(pickNextUnusedOption(), false);
         });
         binding.btnConfirmMultiPayment.setOnClickListener(v -> submitPayments());
 
@@ -216,63 +241,15 @@ public class MultiPaymentBottomSheetFragment extends BottomSheetDialogFragment {
         });
 
         salesViewModel.getCurrencies().observe(getViewLifecycleOwner(), list -> {
-            indexCurrencies(list);
+            currencies.clear();
+            if (list != null) {
+                for (Currency c : list) {
+                    if (c != null && !c.isDeleted) currencies.add(c);
+                }
+            }
             currenciesLoaded = true;
             onReferenceDataChanged();
         });
-
-        // SalesViewModel.getCurrencies() already returns all active currencies
-    }
-
-    private void indexCurrencies(@Nullable List<Currency> list) {
-        currencyById.clear();
-        currencyByIdLower.clear();
-        currencyByCodeUpper.clear();
-        currencyBySymbol.clear();
-        if (list == null) return;
-        for (Currency c : list) {
-            if (c == null) continue;
-            if (c.id != null && !c.id.trim().isEmpty()) {
-                String cleanId = c.id.trim();
-                currencyById.put(cleanId, c);
-                currencyByIdLower.put(cleanId.toLowerCase(Locale.US), c);
-            }
-            if (c.code != null && !c.code.trim().isEmpty()) {
-                currencyByCodeUpper.put(c.code.trim().toUpperCase(Locale.US), c);
-            }
-            if (c.symbol != null && !c.symbol.trim().isEmpty()) {
-                currencyBySymbol.put(c.symbol.trim(), c);
-            }
-        }
-    }
-
-    @Nullable
-    private Currency resolveCurrencyForBox(@Nullable Box box) {
-        if (box == null || box.currencyId == null || box.currencyId.trim().isEmpty()) {
-            return null;
-        }
-        String key = box.currencyId.trim();
-        Currency cur = currencyById.get(key);
-        if (cur == null) cur = currencyByIdLower.get(key.toLowerCase(Locale.US));
-        if (cur == null) cur = currencyByCodeUpper.get(key.toUpperCase(Locale.US));
-        if (cur == null) cur = currencyBySymbol.get(key);
-        return cur;
-    }
-
-    private void logDiagnosticsOnce() {
-        if (diagLogged) return;
-        diagLogged = true;
-        Log.d(TAG, "Currencies loaded=" + currencyById.size() + " | Boxes loaded=" + boxes.size());
-        for (Currency c : currencyById.values()) {
-            Log.d(TAG, "CUR id=" + c.id + " code=" + c.code + " symbol=" + c.symbol
-                    + " base=" + c.isBaseCurrency + " rate=" + c.exchangeRate);
-        }
-        for (Box b : boxes) {
-            Currency resolved = resolveCurrencyForBox(b);
-            Log.d(TAG, "BOX id=" + b.id + " name=" + b.name + " currencyId=" + b.currencyId
-                    + " balance=" + b.balance
-                    + " -> resolved=" + (resolved != null ? (resolved.code + "/" + resolved.symbol + "/base=" + resolved.isBaseCurrency) : "NULL"));
-        }
     }
 
     @Override
@@ -305,13 +282,81 @@ public class MultiPaymentBottomSheetFragment extends BottomSheetDialogFragment {
         recalculateTotals();
     }
 
+    private void setupOverpaymentToggle() {
+        if (binding == null) return;
+        binding.btnChangeCash.setText(isPurchase
+                ? R.string.multi_payment_change_cash_btn_purchase
+                : R.string.multi_payment_change_cash_btn_sales);
+        binding.btnCreditPartner.setText(isPurchase
+                ? R.string.multi_payment_credit_partner_btn_purchase
+                : R.string.multi_payment_credit_partner_btn_sales);
+
+        binding.tgOverpaymentMode.check(R.id.btnChangeCash);
+        returnChangeInCash = true;
+        updateOverpaymentToggleStyle();
+
+        binding.tgOverpaymentMode.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
+            if (!isChecked) return;
+            returnChangeInCash = (checkedId == R.id.btnChangeCash);
+            updateOverpaymentToggleStyle();
+            recalculateTotals();
+        });
+    }
+
+    private void updateOverpaymentToggleStyle() {
+        if (binding == null || !isAdded()) return;
+        int accentRes = isPurchase ? R.color.icon_purchases : R.color.primary_color;
+        int accent = ContextCompat.getColor(requireContext(), accentRes);
+        ColorStateList accentList = ColorStateList.valueOf(accent);
+        ColorStateList transparent = ColorStateList.valueOf(Color.TRANSPARENT);
+        int white = Color.WHITE;
+
+        binding.btnChangeCash.setStrokeColor(accentList);
+        binding.btnCreditPartner.setStrokeColor(accentList);
+        if (returnChangeInCash) {
+            binding.btnChangeCash.setBackgroundTintList(accentList);
+            binding.btnChangeCash.setTextColor(white);
+            binding.btnCreditPartner.setBackgroundTintList(transparent);
+            binding.btnCreditPartner.setTextColor(accent);
+        } else {
+            binding.btnCreditPartner.setBackgroundTintList(accentList);
+            binding.btnCreditPartner.setTextColor(white);
+            binding.btnChangeCash.setBackgroundTintList(transparent);
+            binding.btnChangeCash.setTextColor(accent);
+        }
+    }
+
+    private void rebuildBoxCurrencyOptions() {
+        boxCurrencyOptions.clear();
+        for (Box b : boxes) {
+            if (b == null || b.id == null) continue;
+            if (!currencies.isEmpty()) {
+                for (Currency c : currencies) {
+                    if (c == null) continue;
+                    String sym = getCurrencySymbol(c);
+                    String code = (c.code != null && !c.code.trim().isEmpty()) ? c.code.trim() : "";
+                    String tag = (!code.isEmpty() && !code.equalsIgnoreCase(sym)) ? (sym + " - " + code) : sym;
+                    boolean isBoxNative = (b.currencyId != null && c.id != null && b.currencyId.trim().equals(c.id.trim()));
+                    String label = isBoxNative
+                            ? (b.name + " (" + tag + ") • " + UIHelper.formatSmartAmount(b.balance))
+                            : (b.name + " (" + tag + ")");
+                    boxCurrencyOptions.add(new BoxCurrencyOption(b, c, c.id, c.isBaseCurrency, isBoxNative, sym, label));
+                }
+            } else {
+                String fallbackSym = getString(R.string.default_currency_symbol);
+                String label = b.name + " (" + fallbackSym + ") • " + UIHelper.formatSmartAmount(b.balance);
+                boxCurrencyOptions.add(new BoxCurrencyOption(b, null, b.currencyId, true, true, fallbackSym, label));
+            }
+        }
+    }
+
     private void onReferenceDataChanged() {
         if (binding == null || !isAdded()) return;
         if (!boxesLoaded || !currenciesLoaded) return;
 
-        logDiagnosticsOnce();
+        rebuildBoxCurrencyOptions();
 
-        if (boxes.isEmpty()) {
+        if (boxCurrencyOptions.isEmpty()) {
             binding.tvValidationError.setText(R.string.multi_payment_no_boxes);
             binding.tvValidationError.setVisibility(View.VISIBLE);
             binding.btnConfirmMultiPayment.setEnabled(false);
@@ -322,53 +367,66 @@ public class MultiPaymentBottomSheetFragment extends BottomSheetDialogFragment {
 
         if (!initialLegAdded) {
             initialLegAdded = true;
-            addLegRow(boxes.get(0), !hasPartner);
+            addLegRow(pickDefaultInitialOption(), !hasPartner);
         } else {
             for (LegRow lr : legRows) {
                 bindBoxDropdown(lr);
-                applyBoxCurrencyToRow(lr, false);
+                applyOptionCurrencyToRow(lr, false);
             }
         }
         recalculateTotals();
     }
 
     @Nullable
-    private Box pickNextUnusedBox() {
-        if (boxes.isEmpty()) return null;
-        for (Box candidate : boxes) {
+    private BoxCurrencyOption pickDefaultInitialOption() {
+        if (boxCurrencyOptions.isEmpty()) return null;
+        for (BoxCurrencyOption opt : boxCurrencyOptions) {
+            if (opt.isBase && opt.isBoxNativeCurrency) return opt;
+        }
+        for (BoxCurrencyOption opt : boxCurrencyOptions) {
+            if (opt.isBase) return opt;
+        }
+        return boxCurrencyOptions.get(0);
+    }
+
+    @Nullable
+    private BoxCurrencyOption pickNextUnusedOption() {
+        if (boxCurrencyOptions.isEmpty()) return null;
+        for (BoxCurrencyOption candidate : boxCurrencyOptions) {
             boolean used = false;
             for (LegRow lr : legRows) {
-                if (lr.selectedBox != null && candidate.id.equals(lr.selectedBox.id)) {
+                if (lr.selectedOption != null && candidate.key().equals(lr.selectedOption.key())) {
                     used = true;
                     break;
                 }
             }
             if (!used) return candidate;
         }
-        return boxes.get(0);
+        return boxCurrencyOptions.get(0);
     }
 
-    private void addLegRow(@Nullable Box defaultBox, boolean autoFillRemaining) {
+    private void addLegRow(@Nullable BoxCurrencyOption defaultOption, boolean autoFillRemaining) {
         if (binding == null || !isAdded()) return;
         ItemPaymentLegBinding rowBinding = ItemPaymentLegBinding.inflate(
                 getLayoutInflater(), binding.llLegsContainer, false);
 
         LegRow lr = new LegRow();
         lr.rowBinding = rowBinding;
-        lr.selectedBox = defaultBox != null ? defaultBox : (boxes.isEmpty() ? null : boxes.get(0));
+        lr.selectedOption = defaultOption != null ? defaultOption : (boxCurrencyOptions.isEmpty() ? null : boxCurrencyOptions.get(0));
 
         legRows.add(lr);
         binding.llLegsContainer.addView(rowBinding.getRoot());
 
         rowBinding.actBox.setDropDownBackgroundResource(R.color.mp_dropdown_bg);
         bindBoxDropdown(lr);
-        applyBoxCurrencyToRow(lr, true);
+        applyOptionCurrencyToRow(lr, true);
 
         TextWatcher watcher = new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
             @Override public void afterTextChanged(Editable s) {
                 if (updatingText) return;
+                updateRateWarningHint(lr);
                 recalculateTotals();
             }
         };
@@ -387,9 +445,7 @@ public class MultiPaymentBottomSheetFragment extends BottomSheetDialogFragment {
 
     private void removeLegRow(LegRow lr) {
         if (binding == null) return;
-        if (!hasPartner && legRows.size() <= 1) {
-            return;
-        }
+        if (!hasPartner && legRows.size() <= 1) return;
         if (hasPartner && legRows.size() <= 1) {
             updatingText = true;
             lr.rowBinding.etForeignAmount.setText("");
@@ -412,75 +468,72 @@ public class MultiPaymentBottomSheetFragment extends BottomSheetDialogFragment {
         }
     }
 
-    private String formatBoxLabel(@NonNull Box box) {
-        Currency cur = resolveCurrencyForBox(box);
-        String tag;
-        if (cur != null) {
-            String sym = getCurrencySymbol(cur);
-            String code = (cur.code != null && !cur.code.trim().isEmpty()) ? cur.code.trim() : "";
-            tag = (!code.isEmpty() && !code.equalsIgnoreCase(sym)) ? (sym + " - " + code) : sym;
-        } else if (box.currencyId != null && !box.currencyId.trim().isEmpty()) {
-            tag = "ID:" + box.currencyId.trim();
-        } else {
-            tag = getString(R.string.multi_payment_currency_missing);
-        }
-        return box.name + " (" + tag + ") • " + UIHelper.formatSmartAmount(box.balance);
-    }
-
     private String getCurrencySymbol(@Nullable Currency cur) {
-        if (cur == null) return "";
+        if (cur == null) return getString(R.string.default_currency_symbol);
         if (cur.symbol != null && !cur.symbol.trim().isEmpty()) return cur.symbol.trim();
         if (cur.code != null && !cur.code.trim().isEmpty()) return cur.code.trim();
         return getString(R.string.default_currency_symbol);
+    }
+
+    private String getBaseCurrencySymbol() {
+        for (Currency c : currencies) {
+            if (c != null && c.isBaseCurrency) return getCurrencySymbol(c);
+        }
+        return getString(R.string.default_currency_symbol);
+    }
+
+    private String getPrimaryBoxName() {
+        for (BoxCurrencyOption opt : boxCurrencyOptions) {
+            if (opt.isBase && opt.isBoxNativeCurrency) return opt.box.name;
+        }
+        if (!legRows.isEmpty() && legRows.get(0).selectedOption != null) {
+            return legRows.get(0).selectedOption.box.name;
+        }
+        if (!boxes.isEmpty()) return boxes.get(0).name;
+        return "";
     }
 
     private void bindBoxDropdown(LegRow lr) {
         if (!isAdded()) return;
         List<String> labels = new ArrayList<>();
         int selectedIndex = -1;
-        for (int i = 0; i < boxes.size(); i++) {
-            Box b = boxes.get(i);
-            labels.add(formatBoxLabel(b));
-            if (lr.selectedBox != null && b.id.equals(lr.selectedBox.id)) {
+        String currentKey = lr.selectedOption != null ? lr.selectedOption.key() : null;
+        for (int i = 0; i < boxCurrencyOptions.size(); i++) {
+            BoxCurrencyOption opt = boxCurrencyOptions.get(i);
+            labels.add(opt.label);
+            if (currentKey != null && currentKey.equals(opt.key())) {
                 selectedIndex = i;
             }
         }
         ArrayAdapter<String> adapter = new ArrayAdapter<>(requireContext(), android.R.layout.simple_dropdown_item_1line, labels);
         lr.rowBinding.actBox.setAdapter(adapter);
         if (selectedIndex >= 0) {
-            lr.selectedBox = boxes.get(selectedIndex);
+            lr.selectedOption = boxCurrencyOptions.get(selectedIndex);
             lr.rowBinding.actBox.setText(labels.get(selectedIndex), false);
+        } else if (!boxCurrencyOptions.isEmpty()) {
+            lr.selectedOption = boxCurrencyOptions.get(0);
+            lr.rowBinding.actBox.setText(labels.get(0), false);
         }
         lr.rowBinding.actBox.setOnItemClickListener((parent, view, position, id) -> {
-            if (position >= 0 && position < boxes.size()) {
-                lr.selectedBox = boxes.get(position);
-                applyBoxCurrencyToRow(lr, true);
+            if (position >= 0 && position < boxCurrencyOptions.size()) {
+                lr.selectedOption = boxCurrencyOptions.get(position);
+                applyOptionCurrencyToRow(lr, true);
                 recalculateTotals();
             }
         });
     }
 
-    private void applyBoxCurrencyToRow(LegRow lr, boolean resetRate) {
-        Currency cur = resolveCurrencyForBox(lr.selectedBox);
-        lr.currencyUnlinked = (cur == null);
-        lr.isBase = (cur != null && cur.isBaseCurrency);
+    private void applyOptionCurrencyToRow(LegRow lr, boolean resetRate) {
+        BoxCurrencyOption opt = lr.selectedOption;
+        if (opt == null) return;
 
-        if (cur != null) {
-            lr.currencySymbol = getCurrencySymbol(cur);
-            lr.rowBinding.tvCurrencyBadge.setText(lr.currencySymbol);
-        } else {
-            lr.currencySymbol = "";
-            lr.rowBinding.tvCurrencyBadge.setText(R.string.multi_payment_currency_missing);
-        }
+        lr.isBase = opt.isBase;
+        lr.currencySymbol = opt.symbol;
+        lr.rowBinding.tvCurrencyBadge.setText(lr.currencySymbol);
 
-        if (lr.selectedBox != null) {
-            String balLabel = lr.currencySymbol.isEmpty()
-                    ? UIHelper.formatSmartAmount(lr.selectedBox.balance)
-                    : (UIHelper.formatSmartAmount(lr.selectedBox.balance) + " " + lr.currencySymbol);
-            lr.rowBinding.tvBoxBalanceHint.setText(getString(R.string.box_balance_fmt, balLabel));
-        } else {
-            lr.rowBinding.tvBoxBalanceHint.setText("");
-        }
+        String baseSym = getBaseCurrencySymbol();
+        String balLabel = UIHelper.formatSmartAmount(opt.box.balance) + " " + baseSym;
+        lr.rowBinding.tvBoxBalanceHint.setText(getString(R.string.box_balance_fmt, balLabel));
 
         if (lr.isBase) {
             lr.rowBinding.etExchangeRate.setEnabled(false);
@@ -492,15 +545,23 @@ public class MultiPaymentBottomSheetFragment extends BottomSheetDialogFragment {
             }
         } else {
             lr.rowBinding.etExchangeRate.setEnabled(true);
-            lr.rowBinding.tilExchangeRate.setHelperText(
-                    lr.currencyUnlinked ? getString(R.string.multi_payment_currency_missing_hint) : null
-            );
-            double defaultRate = (cur != null && cur.exchangeRate > 0.0) ? cur.exchangeRate : 1.0;
+            double defaultRate = (opt.currency != null && opt.currency.exchangeRate > 0.0) ? opt.currency.exchangeRate : 1.0;
             if (resetRate || lr.rowBinding.etExchangeRate.getText() == null || lr.rowBinding.etExchangeRate.getText().toString().trim().isEmpty()) {
                 updatingText = true;
                 lr.rowBinding.etExchangeRate.setText(formatInputNumber(defaultRate));
                 updatingText = false;
             }
+            updateRateWarningHint(lr);
+        }
+    }
+
+    private void updateRateWarningHint(LegRow lr) {
+        if (!isAdded() || lr.isBase) return;
+        double r = parseSafe(lr.rowBinding.etExchangeRate.getText() != null ? lr.rowBinding.etExchangeRate.getText().toString() : "");
+        if (Math.abs(r - 1.0) < 0.0001) {
+            lr.rowBinding.tilExchangeRate.setHelperText(getString(R.string.multi_payment_rate_one_warn));
+        } else {
+            lr.rowBinding.tilExchangeRate.setHelperText(null);
         }
     }
 
@@ -520,7 +581,7 @@ public class MultiPaymentBottomSheetFragment extends BottomSheetDialogFragment {
             Toast.makeText(requireContext(), R.string.multi_payment_bad_rate_err, Toast.LENGTH_SHORT).show();
             return;
         }
-        double foreignVal = target.isBase ? neededLocal : floor2(neededLocal / rate);
+        double foreignVal = target.isBase ? neededLocal : round2(neededLocal / rate);
         updatingText = true;
         target.rowBinding.etForeignAmount.setText(foreignVal > 0.0 ? formatInputNumber(foreignVal) : "");
         updatingText = false;
@@ -543,7 +604,7 @@ public class MultiPaymentBottomSheetFragment extends BottomSheetDialogFragment {
                 errorMsg = getString(R.string.multi_payment_empty_leg_err);
             }
             if (f > 0.0) {
-                if (lr.selectedBox == null) {
+                if (lr.selectedOption == null) {
                     errorMsg = getString(R.string.err_select_box);
                 } else if (r <= 0.0 || !Double.isFinite(r)) {
                     errorMsg = getString(R.string.multi_payment_bad_rate_err);
@@ -559,35 +620,60 @@ public class MultiPaymentBottomSheetFragment extends BottomSheetDialogFragment {
         }
 
         double diff = round2(invoiceNet - totalPaidLocal);
+        boolean isOverpaid = diff < -0.01;
+        double changeLocal = isOverpaid ? Math.abs(diff) : 0.0;
+        boolean effectiveReturnChange = !hasPartner || returnChangeInCash;
+        String baseSym = getBaseCurrencySymbol();
+
         binding.tvTotalPaidLocal.setText(UIHelper.formatSmartAmount(totalPaidLocal));
 
         int creditColor = ContextCompat.getColor(requireContext(), R.color.credit_color);
         int debitColor = ContextCompat.getColor(requireContext(), R.color.debit_color);
+        int primaryColor = ContextCompat.getColor(requireContext(), isPurchase ? R.color.icon_purchases : R.color.primary_color);
 
-        if (diff < -0.01) {
-            binding.tvRemainingLabel.setText(R.string.multi_payment_overpaid_warning);
-            binding.tvRemainingLocal.setText(UIHelper.formatSmartAmount(Math.abs(diff)));
-            binding.tvRemainingLocal.setTextColor(debitColor);
+        if (isOverpaid) {
+            binding.tvRemainingLabel.setText(isPurchase
+                    ? R.string.multi_payment_overpaid_change_purchase
+                    : R.string.multi_payment_overpaid_change_sales);
+            binding.tvRemainingLocal.setText(UIHelper.formatSmartAmount(changeLocal) + " " + baseSym);
+            binding.tvRemainingLocal.setTextColor(primaryColor);
+
+            binding.llOverpaymentResolution.setVisibility(View.VISIBLE);
+            binding.tgOverpaymentMode.setVisibility(hasPartner ? View.VISIBLE : View.GONE);
+            if (!hasPartner) {
+                binding.tvCashChangeAutoNote.setVisibility(View.VISIBLE);
+                binding.tvCashChangeAutoNote.setText(getString(
+                        isPurchase ? R.string.multi_payment_cash_change_auto_note_purchase : R.string.multi_payment_cash_change_auto_note_sales,
+                        getPrimaryBoxName(),
+                        UIHelper.formatSmartAmount(changeLocal) + " " + baseSym
+                ));
+            } else {
+                binding.tvCashChangeAutoNote.setVisibility(View.GONE);
+            }
+
+            double netBoxDelta = effectiveReturnChange ? round2(totalPaidLocal - changeLocal) : totalPaidLocal;
+            String impactVal = (isPurchase ? "-" : "+") + UIHelper.formatSmartAmount(netBoxDelta) + " " + baseSym;
+            binding.tvNetBoxImpact.setText(getString(R.string.multi_payment_net_box_impact_fmt, getPrimaryBoxName(), impactVal));
         } else {
             binding.tvRemainingLabel.setText(R.string.multi_payment_remaining_due);
             binding.tvRemainingLocal.setText(UIHelper.formatSmartAmount(Math.max(0.0, diff)));
             binding.tvRemainingLocal.setTextColor(Math.abs(diff) <= 0.01 ? creditColor : debitColor);
+            binding.llOverpaymentResolution.setVisibility(View.GONE);
         }
 
         if (hasPartner) {
+            double effectiveSettled = (isOverpaid && effectiveReturnChange) ? invoiceNet : totalPaidLocal;
             double sign = (isPurchase && "BOTH".equals(partnerType)) ? -1.0 : 1.0;
-            double projected = prevBalance + sign * invoiceNet - sign * totalPaidLocal;
+            double projected = prevBalance + sign * invoiceNet - sign * effectiveSettled;
             binding.tvProjectedBalance.setText(UIHelper.formatSmartAmount(projected));
             binding.tvProjectedBalance.setTextColor(projected > 0.01 ? debitColor : creditColor);
         }
 
         if (errorMsg == null) {
-            if (boxes.isEmpty()) {
+            if (boxCurrencyOptions.isEmpty()) {
                 errorMsg = getString(R.string.multi_payment_no_boxes);
-            } else if (!hasPartner && invoiceNet > 0.0 && (validCount == 0 || Math.abs(diff) > 0.01)) {
+            } else if (!hasPartner && invoiceNet > 0.0 && (validCount == 0 || diff > 0.01)) {
                 errorMsg = getString(R.string.multi_payment_cash_exact_required);
-            } else if (hasPartner && diff < -0.01) {
-                errorMsg = getString(R.string.multi_payment_exceeds_net);
             }
         }
 
@@ -598,9 +684,16 @@ public class MultiPaymentBottomSheetFragment extends BottomSheetDialogFragment {
         } else {
             binding.tvValidationError.setVisibility(View.GONE);
             binding.btnConfirmMultiPayment.setEnabled(true);
-            binding.btnConfirmMultiPayment.setText((hasPartner && validCount == 0)
-                    ? R.string.multi_payment_confirm_credit_zero
-                    : R.string.multi_payment_confirm_post);
+            if (hasPartner && validCount == 0) {
+                binding.btnConfirmMultiPayment.setText(R.string.multi_payment_confirm_credit_zero);
+            } else if (isOverpaid && effectiveReturnChange) {
+                binding.btnConfirmMultiPayment.setText(getString(
+                        R.string.multi_payment_confirm_with_change_fmt,
+                        UIHelper.formatSmartAmount(changeLocal) + " " + baseSym
+                ));
+            } else {
+                binding.btnConfirmMultiPayment.setText(R.string.multi_payment_confirm_post);
+            }
         }
     }
 
@@ -614,7 +707,7 @@ public class MultiPaymentBottomSheetFragment extends BottomSheetDialogFragment {
             if (fStr.isEmpty()) continue;
             double f = parseSafe(fStr);
             if (f <= 0.0) continue;
-            if (lr.selectedBox == null) {
+            if (lr.selectedOption == null) {
                 Toast.makeText(requireContext(), R.string.err_select_box, Toast.LENGTH_SHORT).show();
                 return;
             }
@@ -623,18 +716,20 @@ public class MultiPaymentBottomSheetFragment extends BottomSheetDialogFragment {
                 Toast.makeText(requireContext(), R.string.multi_payment_bad_rate_err, Toast.LENGTH_SHORT).show();
                 return;
             }
-            PaymentLeg leg = new PaymentLeg(lr.selectedBox.id, round2(f), r, lr.currencySymbol);
+            PaymentLeg leg = new PaymentLeg(
+                    lr.selectedOption.box.id,
+                    lr.selectedOption.currencyId,
+                    round2(f),
+                    r,
+                    lr.currencySymbol
+            );
             legs.add(leg);
             totalLocal = round2(totalLocal + leg.localEquivalent);
         }
 
         double diff = round2(invoiceNet - totalLocal);
-        if (!hasPartner && invoiceNet > 0.0 && (legs.isEmpty() || Math.abs(diff) > 0.01)) {
+        if (!hasPartner && invoiceNet > 0.0 && (legs.isEmpty() || diff > 0.01)) {
             Toast.makeText(requireContext(), R.string.multi_payment_cash_exact_required, Toast.LENGTH_SHORT).show();
-            return;
-        }
-        if (hasPartner && diff < -0.01) {
-            Toast.makeText(requireContext(), R.string.multi_payment_exceeds_net, Toast.LENGTH_SHORT).show();
             return;
         }
 
@@ -643,6 +738,7 @@ public class MultiPaymentBottomSheetFragment extends BottomSheetDialogFragment {
         result.putString("invoice_id", invoiceId);
         result.putSerializable("legs", legs);
         result.putString("note", note);
+        result.putBoolean("return_change_in_cash", !hasPartner || returnChangeInCash);
 
         confirmSubmitted = true;
         getParentFragmentManager().setFragmentResult("REQ_MULTI_PAYMENT_" + invoiceId, result);
@@ -667,9 +763,5 @@ public class MultiPaymentBottomSheetFragment extends BottomSheetDialogFragment {
 
     private static double round2(double val) {
         return Math.round(val * 100.0) / 100.0;
-    }
-
-    private static double floor2(double val) {
-        return Math.floor(val * 100.0 + 1e-9) / 100.0;
     }
 }

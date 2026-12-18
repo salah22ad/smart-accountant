@@ -42,6 +42,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.Executors;
 
+import com.hpp.accountantpro.data.entities.Voucher;
+import java.util.LinkedHashMap;
+import java.util.Map;
 /**
  * شيت إغلاق الوردية ومطابقة الصندوق اليومي (Z-Report — Sheet-First).
  * يعرض ملخص حركة الوردية (مبيعات نقدية/آجلة، مرتجعات، مشتريات، قبض وصرف)،
@@ -81,6 +84,7 @@ public class ShiftClosingBottomSheet extends ExpressiveBottomSheetDialogFragment
     private double expectedBookBalance;
     private String lastClosingRef = "";
     private boolean shiftAlreadyClosed = false;
+    private List<Voucher> shiftVouchersCache = new ArrayList<>();
 
     public static ShiftClosingBottomSheet newInstance() {
         return new ShiftClosingBottomSheet();
@@ -170,6 +174,15 @@ public class ShiftClosingBottomSheet extends ExpressiveBottomSheetDialogFragment
             double pur = dDao.getShiftPurchasesSync(shiftStartMillis, shiftEndMillis);
             double rec = dDao.getShiftReceiptsSync(shiftStartMillis, shiftEndMillis);
             double pay = dDao.getShiftPaymentsSync(shiftStartMillis, shiftEndMillis);
+            List<Voucher> allVouchers = db.voucherDao().getAllActiveVouchersSync();
+            List<Voucher> periodVouchers = new ArrayList<>();
+            if (allVouchers != null) {
+                for (Voucher v : allVouchers) {
+                    if (v != null && v.date != null && v.date >= shiftStartMillis && v.date <= shiftEndMillis) {
+                        periodVouchers.add(v);
+                    }
+                }
+            }
 
             if (!isAdded()) return;
             requireActivity().runOnUiThread(() -> {
@@ -188,6 +201,7 @@ public class ShiftClosingBottomSheet extends ExpressiveBottomSheetDialogFragment
                 purchasesTotal = pur;
                 receiptsTotal = rec;
                 paymentsTotal = pay;
+                shiftVouchersCache = periodVouchers;
 
                 tvShiftSalesTotal.setText(UIHelper.formatCurrency(totalSales, prefs));
                 tvShiftSalesBreakdown.setText(getString(R.string.shift_sales_breakdown_fmt,
@@ -360,12 +374,41 @@ public class ShiftClosingBottomSheet extends ExpressiveBottomSheetDialogFragment
         String notes = etShiftNotes.getText() != null ? etShiftNotes.getText().toString().trim() : "";
         boolean isArabic = Locale.getDefault().getLanguage().startsWith("ar");
 
-        return ShiftClosingHelper.buildZReportText(
+        String report = ShiftClosingHelper.buildZReportText(
                 shopName, cashier, boxName, sym, boxSym,
                 shiftStartMillis, shiftEndMillis,
                 salesCount, totalSales, cashSales, creditSales,
                 returnsCount, salesReturns, purchasesTotal, receiptsTotal, paymentsTotal,
                 expectedBookBalance, actual, variance, statusLabel, lastClosingRef, notes, isArabic);
+        Map<String, double[]> byCurrency = new LinkedHashMap<>();
+        String baseCode = null;
+        for (Currency c : currencyMap.values()) {
+            if (c != null && c.isBaseCurrency && c.code != null && !c.code.trim().isEmpty()) {
+                baseCode = c.code.trim();
+                break;
+            }
+        }
+        String boxFilterId = selectedBox != null ? selectedBox.id : null;
+        for (Voucher v : shiftVouchersCache) {
+            if (v == null) continue;
+            if (boxFilterId != null && !boxFilterId.equals(v.boxId)) continue;
+            String vSym = (v.currencySymbol != null && !v.currencySymbol.trim().isEmpty())
+                    ? v.currencySymbol.trim() : sym;
+            if (baseCode != null && vSym.equalsIgnoreCase(baseCode)) {
+                vSym = sym;
+            }
+            double rawAmt = v.currencyAmount > 0.0 ? v.currencyAmount : v.amount;
+            if (rawAmt <= 0.0) continue;
+            double[] bucket = byCurrency.get(vSym);
+            if (bucket == null) {
+                bucket = new double[]{0.0, 0.0};
+                byCurrency.put(vSym, bucket);
+            }
+            if ("PAYMENT".equals(v.type)) bucket[1] += rawAmt;
+            else bucket[0] += rawAmt;
+        }
+        return report + ShiftClosingHelper.buildCurrencyBreakdownSection(
+                byCurrency, getString(R.string.shift_currency_breakdown_header), isArabic);
     }
 
     private void printZReport() {

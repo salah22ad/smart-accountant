@@ -753,6 +753,13 @@ public class SalesViewModel extends AndroidViewModel {
     public void confirmPostingMulti(@Nullable String targetInvoiceId,
                                     @Nullable List<PaymentLeg> legs,
                                     @Nullable String note) {
+        confirmPostingMulti(targetInvoiceId, legs, note, true);
+    }
+
+    public void confirmPostingMulti(@Nullable String targetInvoiceId,
+                                    @Nullable List<PaymentLeg> legs,
+                                    @Nullable String note,
+                                    boolean returnChangeInCash) {
         String invId = (targetInvoiceId != null && !targetInvoiceId.trim().isEmpty())
                 ? targetInvoiceId.trim()
                 : activeInvoiceId.getValue();
@@ -768,6 +775,7 @@ public class SalesViewModel extends AndroidViewModel {
                     invId,
                     legs,
                     note != null ? note.trim() : "",
+                    returnChangeInCash,
                     () -> {
                         if (legCount > 1) {
                             int fmt = isPurchase ? R.string.msg_purchase_multi_posted_fmt : R.string.msg_multi_payment_posted_fmt;
