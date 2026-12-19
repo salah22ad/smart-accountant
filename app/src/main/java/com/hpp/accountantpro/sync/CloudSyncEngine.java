@@ -1211,7 +1211,7 @@ public final class CloudSyncEngine {
             return true;
         } catch (Throwable t) {
             Log.w(TAG, "Push failed for [" + label + "]: " + t.getMessage());
-            return false;
+            throw new IllegalStateException("Push failed for [" + label + "]", t);
         }
     }
 
@@ -1221,7 +1221,7 @@ public final class CloudSyncEngine {
             return true;
         } catch (Throwable t) {
             Log.w(TAG, "Append-only push failed for [" + label + "]: " + t.getMessage());
-            return false;
+            throw new IllegalStateException("Append-only push failed for [" + label + "]", t);
         }
     }
 
