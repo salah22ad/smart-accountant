@@ -341,11 +341,18 @@ public abstract class AppDatabase extends RoomDatabase {
             Account currentAssets = new Account(appContext.getString(R.string.seed_acc_current_assets), "11", AccountType.ASSET.name(), AccountNature.DEBIT.name(), 2, false, assets.id);
             accountDao.insert(currentAssets);
 
-            cashBoxesAccount = new Account(appContext.getString(R.string.seed_acc_cash_boxes), AccountConstants.CODE_CASH_BOXES, AccountType.ASSET.name(), AccountNature.DEBIT.name(), 3, true, currentAssets.id);
+            Account cashBoxesGroup = new Account(appContext.getString(R.string.seed_acc_cash_boxes), AccountConstants.CODE_CASH_BOXES, AccountType.ASSET.name(), AccountNature.DEBIT.name(), 3, false, currentAssets.id);
+            accountDao.insert(cashBoxesGroup);
+            cashBoxesAccount = new Account(appContext.getString(R.string.seed_main_box_name), AccountConstants.CODE_CASH_BOXES + "01", AccountType.ASSET.name(), AccountNature.DEBIT.name(), 4, true, cashBoxesGroup.id);
+            cashBoxesAccount.isSystem = cashBoxesGroup.isSystem;
             accountDao.insert(cashBoxesAccount);
-            accountDao.insert(new Account(appContext.getString(R.string.seed_acc_banks), AccountConstants.CODE_BANKS, AccountType.ASSET.name(), AccountNature.DEBIT.name(), 3, true, currentAssets.id));
+            accountDao.insert(new Account(appContext.getString(R.string.seed_acc_banks), AccountConstants.CODE_BANKS, AccountType.ASSET.name(), AccountNature.DEBIT.name(), 3, false, currentAssets.id));
             accountDao.insert(new Account(appContext.getString(R.string.seed_acc_customers), AccountConstants.CODE_CUSTOMERS, AccountType.ASSET.name(), AccountNature.DEBIT.name(), 3, false, currentAssets.id));
-            accountDao.insert(new Account(appContext.getString(R.string.seed_acc_inventory), AccountConstants.CODE_INVENTORY, AccountType.ASSET.name(), AccountNature.DEBIT.name(), 3, true, currentAssets.id));
+            Account inventoryGroup = new Account(appContext.getString(R.string.seed_acc_inventory), AccountConstants.CODE_INVENTORY, AccountType.ASSET.name(), AccountNature.DEBIT.name(), 3, false, currentAssets.id);
+            accountDao.insert(inventoryGroup);
+            Account mainStoreInventory = new Account(appContext.getString(R.string.seed_main_store_name), AccountConstants.CODE_INVENTORY + "01", AccountType.ASSET.name(), AccountNature.DEBIT.name(), 4, true, inventoryGroup.id);
+            mainStoreInventory.isSystem = inventoryGroup.isSystem;
+            accountDao.insert(mainStoreInventory);
 
             Account fixedAssets = new Account(appContext.getString(R.string.seed_acc_fixed_assets), "12", AccountType.ASSET.name(), AccountNature.DEBIT.name(), 2, false, assets.id);
             accountDao.insert(fixedAssets);
@@ -387,7 +394,8 @@ public abstract class AppDatabase extends RoomDatabase {
             accountDao.insert(new Account(appContext.getString(R.string.seed_acc_rent), "5202", AccountType.EXPENSE.name(), AccountNature.DEBIT.name(), 3, true, adminExp.id));
             accountDao.insert(new Account(appContext.getString(R.string.seed_acc_utilities), "5203", AccountType.EXPENSE.name(), AccountNature.DEBIT.name(), 3, true, adminExp.id));
         } else {
-            cashBoxesAccount = accountDao.getAccountByCodeSync(AccountConstants.CODE_CASH_BOXES);
+            cashBoxesAccount = accountDao.getAccountByCodeSync(AccountConstants.CODE_CASH_BOXES + "01");
+            if (cashBoxesAccount == null) cashBoxesAccount = accountDao.getAccountByCodeSync(AccountConstants.CODE_CASH_BOXES);
         }
 
         // 3. العملة الأساسية
@@ -461,9 +469,20 @@ public abstract class AppDatabase extends RoomDatabase {
                 String rank4Code = code + "01";
                 Account existingChild = accDao.getAccountByCodeSync(rank4Code);
                 if (existingChild == null) {
+                    if (com.hpp.accountantpro.utils.AccountConstants.CODE_BANKS.equals(code)
+                            && accDao.countJournalLinesForAccountSync(parent.id) == 0
+                            && accDao.countBoxesForAccountSync(parent.id) == 0) {
+                        continue;
+                    }
                     Account child = new Account();
                     child.code = rank4Code;
-                    child.name = parent.name + " - فرعي";
+                    if (com.hpp.accountantpro.utils.AccountConstants.CODE_CASH_BOXES.equals(code)) {
+                        child.name = "الصندوق الرئيسي";
+                    } else if (com.hpp.accountantpro.utils.AccountConstants.CODE_INVENTORY.equals(code)) {
+                        child.name = "المخزن الرئيسي";
+                    } else {
+                        child.name = parent.name;
+                    }
                     child.type = parent.type;
                     child.nature = parent.nature;
                     child.parentId = parent.id;
