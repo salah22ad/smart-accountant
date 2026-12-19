@@ -566,6 +566,11 @@ public class QuickVoucherBottomSheet extends ExpressiveBottomSheetDialogFragment
             Toast.makeText(requireContext(), R.string.err_invalid_voucher_counterpart, Toast.LENGTH_SHORT).show();
             return;
         }
+        if (!isPartnerMode && !SapAccountGuard.isEligibleVoucherGeneralAccount(
+                accountsCache, selectedAccountId, getSelectedBoxAccountId())) {
+            Toast.makeText(requireContext(), R.string.err_invalid_voucher_counterpart, Toast.LENGTH_SHORT).show();
+            return;
+        }
 
         boolean isBase = (selectedCurrency == null || selectedCurrency.isBaseCurrency);
         double rate;

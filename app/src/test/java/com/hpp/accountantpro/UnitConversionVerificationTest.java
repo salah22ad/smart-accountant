@@ -372,12 +372,14 @@ public class UnitConversionVerificationTest {
         com.hpp.accountantpro.data.entities.Account adminExp =
                 new com.hpp.accountantpro.data.entities.Account("مصروفات إدارية", "52", "EXPENSE", "DEBIT", 2, false, null);
         com.hpp.accountantpro.data.entities.Account rent =
-                new com.hpp.accountantpro.data.entities.Account("إيجار المحل", "5202", "EXPENSE", "DEBIT", 3, true, adminExp.id);
+                new com.hpp.accountantpro.data.entities.Account("إيجار المحل", "520201", "EXPENSE", "DEBIT", 4, true, adminExp.id);
         com.hpp.accountantpro.data.entities.Account customExp =
-                new com.hpp.accountantpro.data.entities.Account("ضيافة", "5209", "EXPENSE", "DEBIT", 3, true, adminExp.id);
+                new com.hpp.accountantpro.data.entities.Account("ضيافة", "520901", "EXPENSE", "DEBIT", 4, true, adminExp.id);
+        com.hpp.accountantpro.data.entities.Account legacyLevelThree =
+                new com.hpp.accountantpro.data.entities.Account("حساب قديم بالمستوى الثالث", "5202", "EXPENSE", "DEBIT", 3, true, adminExp.id);
 
         List<com.hpp.accountantpro.data.entities.Account> all = Arrays.asList(
-                assets, currAssets, cashBox, customers, custLeaf, inventory, suppliers, supLeaf, adminExp, rent, customExp);
+                assets, currAssets, cashBox, customers, custLeaf, inventory, suppliers, supLeaf, adminExp, rent, customExp, legacyLevelThree);
 
         // 1. System account protection
         assertTrue(com.hpp.accountantpro.utils.SapAccountGuard.isSystemAccount(assets));
@@ -401,6 +403,9 @@ public class UnitConversionVerificationTest {
                 com.hpp.accountantpro.utils.SapAccountGuard.filterVoucherGeneralAccounts(all, cashBox.id);
         assertTrue(voucherAccs.contains(rent));
         assertTrue(voucherAccs.contains(customExp));
+        assertFalse(voucherAccs.contains(legacyLevelThree));
+        assertTrue(com.hpp.accountantpro.utils.SapAccountGuard.isEligibleVoucherGeneralAccount(all, rent.id, cashBox.id));
+        assertFalse(com.hpp.accountantpro.utils.SapAccountGuard.isEligibleVoucherGeneralAccount(all, legacyLevelThree.id, cashBox.id));
         assertFalse(voucherAccs.contains(assets));
         assertFalse(voucherAccs.contains(currAssets));
         assertFalse(voucherAccs.contains(cashBox));

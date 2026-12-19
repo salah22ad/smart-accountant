@@ -103,7 +103,8 @@ public final class SapAccountGuard {
 
         for (Account a : allAccounts) {
             if (a == null || a.isDeleted || !a.isActive) continue;
-            if (!a.isLeaf) continue;
+            // الحسابات العامة في سندي القبض والصرف محصورة بالمستوى الرابع القابل للترحيل.
+            if (a.level != 4 || !a.isLeaf) continue;
 
             if (selectedBoxAccountId != null && selectedBoxAccountId.equals(a.id)) continue;
             if (isUnderControlGroup(a, byId, AccountConstants.CODE_CASH_BOXES)) continue;
@@ -116,5 +117,16 @@ public final class SapAccountGuard {
             result.add(a);
         }
         return result;
+    }
+
+    /** يتحقق من أن المعرّف لا يزال ضمن الحسابات المسموح بها وقت حفظ السند. */
+    public static boolean isEligibleVoucherGeneralAccount(@Nullable List<Account> allAccounts,
+                                                           @Nullable String accountId,
+                                                           @Nullable String selectedBoxAccountId) {
+        if (accountId == null || accountId.trim().isEmpty()) return false;
+        for (Account account : filterVoucherGeneralAccounts(allAccounts, selectedBoxAccountId)) {
+            if (accountId.equals(account.id)) return true;
+        }
+        return false;
     }
 }

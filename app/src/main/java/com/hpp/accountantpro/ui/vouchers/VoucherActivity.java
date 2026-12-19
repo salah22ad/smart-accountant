@@ -305,6 +305,11 @@ public class VoucherActivity extends BasicActivity {
             Toast.makeText(this, R.string.err_invalid_voucher_counterpart, Toast.LENGTH_SHORT).show();
             return;
         }
+        if (!isPartnerMode && !SapAccountGuard.isEligibleVoucherGeneralAccount(
+                accountsCache, selectedAccountId, getSelectedBoxAccountId())) {
+            Toast.makeText(this, R.string.err_invalid_voucher_counterpart, Toast.LENGTH_SHORT).show();
+            return;
+        }
 
         String desc = binding.etDescription.getText() != null ? binding.etDescription.getText().toString().trim() : "";
         binding.btnSave.setEnabled(false);
