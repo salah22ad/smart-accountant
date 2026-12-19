@@ -106,10 +106,12 @@ public final class SapAccountGuard {
             if (!a.isLeaf) continue;
 
             if (selectedBoxAccountId != null && selectedBoxAccountId.equals(a.id)) continue;
-            if (AccountConstants.CODE_CASH_BOXES.equals(a.code)) continue;
-            if (AccountConstants.CODE_INVENTORY.equals(a.code)) continue;
+            if (isUnderControlGroup(a, byId, AccountConstants.CODE_CASH_BOXES)) continue;
+            if (isUnderControlGroup(a, byId, AccountConstants.CODE_BANKS)) continue;
+            if (isUnderControlGroup(a, byId, AccountConstants.CODE_INVENTORY)) continue;
             if (isUnderControlGroup(a, byId, AccountConstants.CODE_CUSTOMERS)) continue;
             if (isUnderControlGroup(a, byId, AccountConstants.CODE_SUPPLIERS)) continue;
+            if (isUnderControlGroup(a, byId, AccountConstants.CODE_COGS)) continue;
 
             result.add(a);
         }
