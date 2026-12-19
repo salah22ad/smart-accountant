@@ -1072,9 +1072,6 @@ public class AccountingEngine {
         if (totalVal >= 0.01) {
             Account invAcc = accountDao.getAccountByCodeSync(AccountConstants.CODE_INVENTORY);
             Account capAcc = accountDao.getAccountByCodeSync(AccountConstants.CODE_CAPITAL);
-        if (capAcc != null) {
-            capAcc = resolvePostingAccountSync(capAcc);
-        }
             if (invAcc != null && capAcc != null) {
                 invAcc = resolvePostingAccountSync(invAcc);
                 capAcc = resolvePostingAccountSync(capAcc);
