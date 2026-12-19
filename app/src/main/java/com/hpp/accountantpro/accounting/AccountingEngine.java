@@ -1100,13 +1100,18 @@ public class AccountingEngine {
                                               @Nullable String userId) {
         double absVal = round2(Math.abs(openingAmount));
         if (absVal < 0.01) return;
+        Account targetAcc = resolvePostingAccountSync(account);
+        if (!targetAcc.isLeaf) {
+            throw new IllegalStateException("Cannot post opening balance to group account: " + targetAcc.code);
+        }
         Account capAcc = accountDao.getAccountByCodeSync(AccountConstants.CODE_CAPITAL);
-        boolean isCreditNature = AccountNature.CREDIT.name().equals(account.nature);
+        if (capAcc != null) capAcc = resolvePostingAccountSync(capAcc);
+        boolean isCreditNature = AccountNature.CREDIT.name().equals(targetAcc.nature);
         boolean creditTarget = (isCreditNature && openingAmount > 0.0) || (!isCreditNature && openingAmount < 0.0);
 
         // G1-04: قيد افتتاحي متوازن دائماً (حتى لرأس المال 3101 عبر حساب التسوية 3102)
         // حتى لا يُصفَّر الرصيد عند تشغيل recalculateDerivedBalancesSync()
-        Account contraAcc = (capAcc != null && !capAcc.id.equals(account.id))
+        Account contraAcc = (capAcc != null && !capAcc.id.equals(targetAcc.id))
                 ? capAcc
                 : accountDao.getAccountByIdSync(ensureSystemLeafAccountSync(
                         AccountConstants.CODE_OPENING_OFFSET,
@@ -1118,21 +1123,22 @@ public class AccountingEngine {
         if (contraAcc != null) {
             contraAcc = resolvePostingAccountSync(contraAcc);
         }
-        if (contraAcc == null || contraAcc.id.equals(account.id)) {
-            applyBalanceHierarchySync(account.id,
+        if (contraAcc != null) contraAcc = resolvePostingAccountSync(contraAcc);
+        if (contraAcc == null || contraAcc.id.equals(targetAcc.id)) {
+            applyBalanceHierarchySync(targetAcc.id,
                     isCreditNature ? 0.0 : openingAmount,
                     isCreditNature ? openingAmount : 0.0);
             return;
         }
 
-        String desc = appContext.getString(R.string.opening_balance_row) + " - " + account.name;
+        String desc = appContext.getString(R.string.opening_balance_row) + " - " + targetAcc.name;
         JournalEntryLine targetLine;
         JournalEntryLine contraLine;
         if (creditTarget) {
             contraLine = new JournalEntryLine(contraAcc.id, null, desc, absVal, 0.0);
-            targetLine = new JournalEntryLine(account.id, null, desc, 0.0, absVal);
+            targetLine = new JournalEntryLine(targetAcc.id, null, desc, 0.0, absVal);
         } else {
-            targetLine = new JournalEntryLine(account.id, null, desc, absVal, 0.0);
+            targetLine = new JournalEntryLine(targetAcc.id, null, desc, absVal, 0.0);
             contraLine = new JournalEntryLine(contraAcc.id, null, desc, 0.0, absVal);
         }
 
@@ -1143,7 +1149,7 @@ public class AccountingEngine {
         if (activeBoxes != null) {
             for (Box b : activeBoxes) {
                 String bAccId = resolveBoxAccountIdSync(b.id);
-                if (account.id.equals(bAccId)) {
+                if (targetAcc.id.equals(bAccId)) {
                     linkedBox = b;
                     matchedBoxCount++;
                 }
@@ -1163,7 +1169,7 @@ public class AccountingEngine {
         JournalEntry entry = new JournalEntry();
         entry.entryDate = System.currentTimeMillis();
         entry.referenceType = "OPENING";
-        entry.referenceId = account.id;
+        entry.referenceId = targetAcc.id;
         entry.description = desc;
         entry.userId = resolveValidUserIdSync(userId);
         postJournalEntrySync(entry, lines);
