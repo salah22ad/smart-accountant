@@ -214,10 +214,6 @@ public class AccountsActivity extends BasicActivity {
         actParent.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line, eligibleParents));
 
 
-        final java.util.Map<String, Account> parentById = new java.util.HashMap<>();
-        for (Account a : allAccountsList) {
-            if (a != null && a.id != null) parentById.put(a.id, a);
-        }
         actParent.addTextChangedListener(new android.text.TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
