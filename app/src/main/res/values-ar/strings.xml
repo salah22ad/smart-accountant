@@ -1549,4 +1549,5 @@
     <string name="err_box_name_duplicate">يوجد صندوق أو بنك بهذا الاسم مسبقاً</string>
     <string name="box_type_cash_badge">صندوق</string>
     <string name="box_type_bank_badge">بنك</string>
+    <string name="err_account_code_exists">رقم الحساب موجود مسبقاً: %1$s</string>
 </resources>

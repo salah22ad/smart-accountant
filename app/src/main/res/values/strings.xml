@@ -1551,4 +1551,5 @@ Invoice</string>
     <string name="err_box_name_duplicate">A box or bank with this name already exists</string>
     <string name="box_type_cash_badge">Cash</string>
     <string name="box_type_bank_badge">Bank</string>
+    <string name="err_account_code_exists">Account code already exists: %1$s</string>
 </resources>
