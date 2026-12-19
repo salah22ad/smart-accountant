@@ -39,7 +39,7 @@ import java.util.concurrent.Executors;
         DocumentSequence.class,
         ProductUnit.class,
         Employee.class
-}, version = 6, exportSchema = true)
+}, version = 7, exportSchema = true)
 public abstract class AppDatabase extends RoomDatabase {
 
     public abstract UserDao userDao();
@@ -281,13 +281,25 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
 
+    /**
+     * P1-1 development reset gate. No historical journal lines or chart rows are
+     * rewritten here. Existing v6 development installs must be cleared explicitly
+     * before upgrading; production migration requires separately approved reclass.
+     */
+    public static final Migration MIGRATION_6_7 = new Migration(6, 7) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            throw new IllegalStateException("P1-1 development reset: clear app data (or uninstall) before opening Room v7. This migration never deletes or rewrites ledger data.");
+        }
+    };
+
     public static AppDatabase getDatabase(final Context context) {
         if (INSTANCE == null) {
             synchronized (AppDatabase.class) {
                 if (INSTANCE == null) {
                     INSTANCE = Room.databaseBuilder(context.getApplicationContext(),
                                     AppDatabase.class, "accountant_pro_db")
-                            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                             .addCallback(createCallback(context.getApplicationContext()))
                             .build();
                 }
@@ -305,6 +317,7 @@ public abstract class AppDatabase extends RoomDatabase {
                     synchronized (SEED_LOCK) {
                         if (INSTANCE != null) {
                             seedInitialData(appContext);
+                            ensureRank4HierarchyAndReconcile(INSTANCE);
                         }
                     }
                 });
@@ -373,6 +386,7 @@ public abstract class AppDatabase extends RoomDatabase {
             Account equity = new Account(appContext.getString(R.string.seed_acc_equity), AccountConstants.CODE_EQUITY, AccountType.EQUITY.name(), AccountNature.CREDIT.name(), 1, false, null);
             accountDao.insert(equity);
             accountDao.insert(new Account(appContext.getString(R.string.seed_acc_capital), AccountConstants.CODE_CAPITAL, AccountType.EQUITY.name(), AccountNature.CREDIT.name(), 3, true, equity.id));
+            accountDao.insert(new Account(appContext.getString(R.string.seed_acc_opening_offset), AccountConstants.CODE_OPENING_OFFSET, AccountType.EQUITY.name(), AccountNature.CREDIT.name(), 3, true, equity.id));
 
             // 4. الإيرادات
             Account revenue = new Account(appContext.getString(R.string.seed_acc_revenue), AccountConstants.CODE_REVENUE, AccountType.REVENUE.name(), AccountNature.CREDIT.name(), 1, false, null);
@@ -381,6 +395,7 @@ public abstract class AppDatabase extends RoomDatabase {
             accountDao.insert(new Account(appContext.getString(R.string.seed_acc_service_revenue), AccountConstants.CODE_SERVICE_REVENUE, AccountType.REVENUE.name(), AccountNature.CREDIT.name(), 3, true, revenue.id));
             accountDao.insert(new Account(appContext.getString(R.string.seed_acc_sales_returns), AccountConstants.CODE_SALES_RETURNS, AccountType.REVENUE.name(), AccountNature.DEBIT.name(), 3, true, revenue.id));
             accountDao.insert(new Account(appContext.getString(R.string.seed_acc_sales_discount), AccountConstants.CODE_SALES_DISCOUNT, AccountType.REVENUE.name(), AccountNature.DEBIT.name(), 3, true, revenue.id));
+            accountDao.insert(new Account(appContext.getString(R.string.seed_acc_cash_surplus), AccountConstants.CODE_CASH_SURPLUS, AccountType.REVENUE.name(), AccountNature.CREDIT.name(), 3, true, revenue.id));
 
             // 5. المصروفات
             Account expenses = new Account(appContext.getString(R.string.seed_acc_expenses), AccountConstants.CODE_EXPENSES, AccountType.EXPENSE.name(), AccountNature.DEBIT.name(), 1, false, null);
@@ -393,6 +408,9 @@ public abstract class AppDatabase extends RoomDatabase {
             accountDao.insert(new Account(appContext.getString(R.string.seed_acc_salaries), "5201", AccountType.EXPENSE.name(), AccountNature.DEBIT.name(), 3, true, adminExp.id));
             accountDao.insert(new Account(appContext.getString(R.string.seed_acc_rent), "5202", AccountType.EXPENSE.name(), AccountNature.DEBIT.name(), 3, true, adminExp.id));
             accountDao.insert(new Account(appContext.getString(R.string.seed_acc_utilities), "5203", AccountType.EXPENSE.name(), AccountNature.DEBIT.name(), 3, true, adminExp.id));
+            accountDao.insert(new Account(appContext.getString(R.string.seed_acc_transport), "5204", AccountType.EXPENSE.name(), AccountNature.DEBIT.name(), 3, true, adminExp.id));
+            accountDao.insert(new Account(appContext.getString(R.string.seed_acc_maintenance), "5205", AccountType.EXPENSE.name(), AccountNature.DEBIT.name(), 3, true, adminExp.id));
+            accountDao.insert(new Account(appContext.getString(R.string.seed_acc_cash_shortage), AccountConstants.CODE_CASH_SHORTAGE, AccountType.EXPENSE.name(), AccountNature.DEBIT.name(), 3, true, adminExp.id));
         } else {
             cashBoxesAccount = accountDao.getAccountByCodeSync(AccountConstants.CODE_CASH_BOXES + "01");
             if (cashBoxesAccount == null) cashBoxesAccount = accountDao.getAccountByCodeSync(AccountConstants.CODE_CASH_BOXES);
@@ -454,12 +472,21 @@ public abstract class AppDatabase extends RoomDatabase {
                 com.hpp.accountantpro.utils.AccountConstants.CODE_CAPITAL,
                 com.hpp.accountantpro.utils.AccountConstants.CODE_OPENING_OFFSET,
                 com.hpp.accountantpro.utils.AccountConstants.CODE_SALES_REVENUE,
-                com.hpp.accountantpro.utils.AccountConstants.CODE_SERVICE_REVENUE
+                com.hpp.accountantpro.utils.AccountConstants.CODE_SERVICE_REVENUE,
+                com.hpp.accountantpro.utils.AccountConstants.CODE_SALES_RETURNS,
+                com.hpp.accountantpro.utils.AccountConstants.CODE_SALES_DISCOUNT,
+                com.hpp.accountantpro.utils.AccountConstants.CODE_CASH_SURPLUS,
+                com.hpp.accountantpro.utils.AccountConstants.CODE_COGS,
+                com.hpp.accountantpro.utils.AccountConstants.CODE_INVENTORY_ADJUSTMENTS,
+                "5201", "5202", "5203", "5204", "5205", "5206"
             };
             for (String code : groupCodes) {
                 Account parent = accDao.getAccountByCodeSync(code);
                 if (parent == null) continue;
                 if (parent.isLeaf) {
+                    if (accDao.countJournalLinesForAccountSync(parent.id) > 0) {
+                        throw new IllegalStateException("P1-1: account " + code + " has historical journal lines; no local reassignment is allowed.");
+                    }
                     parent.isLeaf = false;
                     parent.updatedAt = System.currentTimeMillis();
                     parent.isSynced = false;
@@ -494,7 +521,7 @@ public abstract class AppDatabase extends RoomDatabase {
                     existingChild = child;
                 }
                 if (existingChild != null && !parent.id.equals(existingChild.id)) {
-                    accDao.reassignJournalAccountSync(parent.id, existingChild.id);
+                    // Keep historical journal_entry_lines.account_id immutable.
                     if (com.hpp.accountantpro.utils.AccountConstants.CODE_CASH_BOXES.equals(code)
                             || com.hpp.accountantpro.utils.AccountConstants.CODE_BANKS.equals(code)) {
                         java.util.List<Box> allBoxes = db.boxDao().getAllBoxesSync();
@@ -603,7 +630,6 @@ public abstract class AppDatabase extends RoomDatabase {
     private static void deduplicateSuperAdminsIfNeeded() {
         if (INSTANCE == null) return;
         try {
-            try { ensureRank4HierarchyAndReconcile(INSTANCE); } catch (Exception ignored) {}
             UserDao userDao = INSTANCE.userDao();
             java.util.List<User> admins = userDao.getAllSuperAdminsSync();
             if (admins == null || admins.size() <= 1) return;

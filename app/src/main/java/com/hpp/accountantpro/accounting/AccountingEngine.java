@@ -1391,16 +1391,52 @@ public class AccountingEngine {
                                                  @NonNull String accountType,
                                                  @NonNull String accountNature) {
         Account existing = accountDao.getAccountByCodeSync(code);
-        if (existing != null) return existing.id;
-
-        Account parent = preferredParentCode != null ? accountDao.getAccountByCodeSync(preferredParentCode) : null;
-        if (parent == null) {
-            parent = accountDao.getAccountByCodeSync(fallbackRootCode);
+        if (existing != null && existing.isLeaf && existing.level == 4 && !existing.isDeleted) return existing.id;
+        String leafCode = code;
+        Account parent;
+        if (existing != null) {
+            Account child = accountDao.getAccountByCodeSync(code + "01");
+            if (child != null && child.isLeaf && child.level == 4 && !child.isDeleted) return child.id;
+            if (existing.isLeaf) {
+                if (accountDao.countJournalLinesForAccountSync(existing.id) > 0) {
+                    throw new IllegalStateException("Account " + code + " has ledger history; rank-four conversion requires a clean development database.");
+                }
+                existing.isLeaf = false;
+                existing.updatedAt = System.currentTimeMillis();
+                existing.isSynced = false;
+                accountDao.update(existing);
+            }
+            parent = existing;
+            leafCode = code + "01";
+        } else {
+            parent = preferredParentCode != null ? accountDao.getAccountByCodeSync(preferredParentCode) : null;
+            if (parent == null) parent = accountDao.getAccountByCodeSync(fallbackRootCode);
+            if (parent == null) throw new IllegalStateException("Missing parent for system account " + code);
+            if (parent.level < 3) {
+                String groupCode = code.length() > 4 ? code.substring(0, 4) : code;
+                Account group = accountDao.getAccountByCodeSync(groupCode);
+                if (group == null) {
+                    group = new Account(name + " - Group", groupCode, accountType, accountNature, 3, false, parent.id);
+                    accountDao.insert(group);
+                } else if (group.isLeaf) {
+                    if (accountDao.countJournalLinesForAccountSync(group.id) > 0) {
+                        throw new IllegalStateException("Account " + groupCode + " has ledger history; rank-four conversion requires a clean development database.");
+                    }
+                    group.isLeaf = false;
+                    group.updatedAt = System.currentTimeMillis();
+                    group.isSynced = false;
+                    accountDao.update(group);
+                }
+                parent = group;
+                if (code.length() <= 4) leafCode = code + "01";
+            }
         }
-        String parentId = parent != null ? parent.id : null;
-        int level = parent != null ? (parent.level + 1) : 2;
-
-        Account created = new Account(name, code, accountType, accountNature, level, true, parentId);
+        Account leaf = accountDao.getAccountByCodeSync(leafCode);
+        if (leaf != null) {
+            if (leaf.isLeaf && leaf.level == 4 && !leaf.isDeleted) return leaf.id;
+            throw new IllegalStateException("System posting code is not a rank-four leaf: " + leafCode);
+        }
+        Account created = new Account(name, leafCode, accountType, accountNature, 4, true, parent.id);
         accountDao.insert(created);
         return created.id;
     }
@@ -1519,14 +1555,12 @@ public class AccountingEngine {
     }
 
     private Account resolvePostingAccountSync(@NonNull Account acc) {
-        if (acc.isLeaf) return acc;
+        if (acc.isLeaf && acc.level == 4) return acc;
         if (acc.code != null && !acc.code.trim().isEmpty()) {
             Account child = accountDao.getAccountByCodeSync(acc.code.trim() + "01");
-            if (child != null && !child.isDeleted && child.isActive && child.isLeaf) {
-                return child;
-            }
+            if (child != null && !child.isDeleted && child.isActive && child.isLeaf && child.level == 4) return child;
         }
-        return acc;
+        throw new IllegalStateException("No rank-four posting leaf exists for account " + acc.code);
     }
 
     private String requireSystemAccountId(@NonNull String code) {

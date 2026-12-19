@@ -426,26 +426,34 @@ public class QuickExpenseBottomSheet extends ExpressiveBottomSheetDialogFragment
     private String ensureExpenseAccountSync(String code, String name) {
         AccountDao dao = db.accountDao();
         Account existing = dao.getAccountByCodeSync(code);
-        if (existing != null) {
-            if (!existing.isLeaf) {
-                throw new IllegalStateException("Expense account code " + code + " is a group account");
+        if (existing != null && existing.isLeaf && existing.level == 4 && !existing.isDeleted) return existing.id;
+        String leafCode = code.length() > 4 ? code : code + "01";
+        Account category = existing;
+        if (category != null && category.isLeaf) {
+            if (dao.countJournalLinesForAccountSync(category.id) > 0) {
+                throw new IllegalStateException("Expense account " + code + " has ledger history; rank-four conversion requires a clean development database.");
             }
-            return existing.id;
+            category.isLeaf = false;
+            category.updatedAt = System.currentTimeMillis();
+            category.isSynced = false;
+            dao.update(category);
         }
-
-        Account parent = dao.getAccountByCodeSync("52");
-        if (parent == null) {
-            parent = dao.getAccountByCodeSync(AccountConstants.CODE_EXPENSES);
+        if (category == null) {
+            Account parent = dao.getAccountByCodeSync("52");
+            if (parent == null) parent = dao.getAccountByCodeSync(AccountConstants.CODE_EXPENSES);
+            if (parent == null) throw new IllegalStateException("Missing expense parent account 52/5");
+            category = new Account(name, code, AccountType.EXPENSE.name(), AccountNature.DEBIT.name(), 3, false, parent.id);
+            dao.insert(category);
         }
-        Account created = new Account(
-                name,
-                code,
-                AccountType.EXPENSE.name(),
-                AccountNature.DEBIT.name(),
-                parent != null ? parent.level + 1 : 3,
-                true,
-                parent != null ? parent.id : null
-        );
+        if (!category.isLeaf && category.level < 3) {
+            throw new IllegalStateException("Expense category must be a level-three group: " + code);
+        }
+        Account leaf = dao.getAccountByCodeSync(leafCode);
+        if (leaf != null) {
+            if (leaf.isLeaf && leaf.level == 4 && !leaf.isDeleted) return leaf.id;
+            throw new IllegalStateException("Expense posting account is not a rank-four leaf: " + leafCode);
+        }
+        Account created = new Account(name, leafCode, AccountType.EXPENSE.name(), AccountNature.DEBIT.name(), 4, true, category.id);
         dao.insert(created);
         return created.id;
     }

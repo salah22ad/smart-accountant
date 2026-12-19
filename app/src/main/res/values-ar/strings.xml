@@ -1560,4 +1560,9 @@
     <string name="hint_store_location">الموقع (اختياري)</string>
     <string name="msg_store_added">تمت إضافة المخزن: %1$s</string>
     <string name="err_store_name_exists">يوجد مخزن بهذا الاسم مسبقاً</string>
+    <string name="seed_acc_opening_offset">أرصدة افتتاحية وتسوية رأس المال</string>
+    <string name="seed_acc_cash_surplus">زيادة الصندوق</string>
+    <string name="seed_acc_transport">مصروفات النقل</string>
+    <string name="seed_acc_maintenance">مصروفات الصيانة</string>
+    <string name="seed_acc_cash_shortage">عجز الصندوق</string>
 </resources>

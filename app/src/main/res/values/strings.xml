@@ -1562,4 +1562,9 @@ Invoice</string>
     <string name="hint_store_location">Location (Optional)</string>
     <string name="msg_store_added">Warehouse added: %1$s</string>
     <string name="err_store_name_exists">A warehouse with this name already exists</string>
+    <string name="seed_acc_opening_offset">Opening balance offset</string>
+    <string name="seed_acc_cash_surplus">Cash surplus</string>
+    <string name="seed_acc_transport">Transportation expense</string>
+    <string name="seed_acc_maintenance">Maintenance expense</string>
+    <string name="seed_acc_cash_shortage">Cash shortage</string>
 </resources>
