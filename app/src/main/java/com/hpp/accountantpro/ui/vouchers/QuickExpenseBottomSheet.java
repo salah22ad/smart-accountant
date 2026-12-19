@@ -206,9 +206,14 @@ public class QuickExpenseBottomSheet extends ExpressiveBottomSheetDialogFragment
         db.accountDao().getAllAccounts().observe(getViewLifecycleOwner(), allAccounts -> {
             expenseAccountsCache.clear();
             if (allAccounts != null) {
+                java.util.Map<String, Account> byId = new java.util.HashMap<>();
                 for (Account a : allAccounts) {
-                    if (a.isLeaf && AccountType.EXPENSE.name().equals(a.type)
-                            && !AccountConstants.CODE_COGS.equals(a.code)) {
+                    if (a != null && a.id != null) byId.put(a.id, a);
+                }
+                for (Account a : allAccounts) {
+                    if (a != null && !a.isDeleted && a.isActive && a.isLeaf
+                            && AccountType.EXPENSE.name().equals(a.type)
+                            && !com.hpp.accountantpro.utils.SapAccountGuard.isUnderControlGroup(a, byId, AccountConstants.CODE_COGS)) {
                         expenseAccountsCache.add(a);
                     }
                 }
@@ -344,9 +349,18 @@ public class QuickExpenseBottomSheet extends ExpressiveBottomSheetDialogFragment
                     String expenseAccountId;
                     if (CODE_OTHER.equals(selectedCategoryCode)) {
                         Account acc = db.accountDao().getAccountByIdSync(selectedCustomAccountId);
-                        if (acc == null || !acc.isLeaf) {
-                            throw new IllegalStateException(appCtx.getString(R.string.expense_select_account_hint));
+                    java.util.List<Account> allNow = db.accountDao().getAllAccountsFullSync();
+                    java.util.Map<String, Account> byIdNow = new java.util.HashMap<>();
+                    if (allNow != null) {
+                        for (Account x : allNow) {
+                            if (x != null && x.id != null) byIdNow.put(x.id, x);
                         }
+                    }
+                    if (acc == null || acc.isDeleted || !acc.isActive || !acc.isLeaf
+                            || !AccountType.EXPENSE.name().equals(acc.type)
+                            || com.hpp.accountantpro.utils.SapAccountGuard.isUnderControlGroup(acc, byIdNow, AccountConstants.CODE_COGS)) {
+                        throw new IllegalStateException(appCtx.getString(R.string.expense_select_account_hint));
+                    }
                         expenseAccountId = acc.id;
                         if (acc.name != null) resolvedCategoryTitle[0] = acc.name;
                     } else {
