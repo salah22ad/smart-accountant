@@ -47,31 +47,40 @@ public class AccountsViewModel extends AndroidViewModel {
     }
 
     public void generateNextCode(Account parentAccount, OnCodeGeneratedListener listener) {
+        if (parentAccount == null || parentAccount.id == null || parentAccount.code == null || listener == null) return;
         executor.execute(() -> {
-            // جلب أكبر كود موجود تحت هذا الأب
+            com.hpp.accountantpro.data.dao.AccountDao accountDao =
+                    com.hpp.accountantpro.data.AppDatabase.getDatabase(getApplication()).accountDao();
             String maxCode = repository.getMaxCodeInParent(parentAccount.id);
             String nextCode;
-
-            if (maxCode == null) {
-                // الحالة 1: هذا أول ابن (مثلاً الأب 11 -> الابن 1101)
-                // نضيف صفرين لزيادة المستوى (Standard Accounting)
-                nextCode = parentAccount.code + "01";
+            if (maxCode == null || maxCode.trim().isEmpty()) {
+                nextCode = parentAccount.code.trim() + "01";
             } else {
-                // الحالة 2: يوجد إخوة (مثلاً 1105 -> التالي 1106)
+                maxCode = maxCode.trim();
                 try {
                     long current = Long.parseLong(maxCode);
                     nextCode = String.valueOf(current + 1);
-
-                    // الحفاظ على الأصفار البادئة إذا لزم الأمر (غالباً لا نحتاجها في Long)
-                    // لكن للتأكد أن الطول متناسق
                     if (nextCode.length() < maxCode.length()) {
                         nextCode = maxCode.substring(0, maxCode.length() - nextCode.length()) + nextCode;
                     }
                 } catch (NumberFormatException e) {
-                    nextCode = maxCode + "1"; // احتياطي
+                    nextCode = parentAccount.code.trim() + "01";
                 }
             }
-
+            int guard = 0;
+            while (accountDao.getAccountByCodeSync(nextCode) != null && guard < 999) {
+                try {
+                    long val = Long.parseLong(nextCode);
+                    String bumped = String.valueOf(val + 1);
+                    if (bumped.length() < nextCode.length()) {
+                        bumped = nextCode.substring(0, nextCode.length() - bumped.length()) + bumped;
+                    }
+                    nextCode = bumped;
+                } catch (NumberFormatException e) {
+                    nextCode = parentAccount.code.trim() + String.format(java.util.Locale.US, "%02d", guard + 1);
+                }
+                guard++;
+            }
             String finalCode = nextCode;
             new Handler(Looper.getMainLooper()).post(() -> listener.onCodeGenerated(finalCode));
         });

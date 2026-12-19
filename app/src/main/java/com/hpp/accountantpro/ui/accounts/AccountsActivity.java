@@ -217,7 +217,11 @@ public class AccountsActivity extends BasicActivity {
             Account selected = (Account) parent.getItemAtPosition(position);
             selectedParent[0] = selected;
 
-            if (isRestrictedParent(selected.code) || (selected.level != 2 && selected.level != 3)) {
+            java.util.Map<String, Account> selById = new java.util.HashMap<>();
+            for (Account accItem : allAccountsList) {
+                if (accItem != null && accItem.id != null) selById.put(accItem.id, accItem);
+            }
+            if (!com.hpp.accountantpro.utils.SapAccountGuard.isValidParentForManualAccount(selected, selById)) {
                 tilParent.setError(getString(R.string.err_restricted_parent_account));
                 btnSave.setEnabled(false);
                 btnSave.setAlpha(0.5f);
@@ -232,7 +236,11 @@ public class AccountsActivity extends BasicActivity {
                     actType.setText(AccountType.valueOf(selected.type).getDisplayName(this), false);
                     actNature.setText(AccountNature.valueOf(selected.nature).getDisplayName(this), false);
                 } catch (Exception ignored) {}
-                viewModel.generateNextCode(selected, etCode::setText);
+                viewModel.generateNextCode(selected, generatedCode -> {
+                    if (selectedParent[0] == selected && dialog.isShowing()) {
+                        etCode.setText(generatedCode);
+                    }
+                });
             }
         });
 
@@ -241,7 +249,11 @@ public class AccountsActivity extends BasicActivity {
                 actParent.setError(getString(R.string.err_required));
                 return;
             }
-            if (!com.hpp.accountantpro.utils.SapAccountGuard.isValidParentForManualAccount(selectedParent[0])) {
+            java.util.Map<String, Account> saveById = new java.util.HashMap<>();
+            for (Account accItem : allAccountsList) {
+                if (accItem != null && accItem.id != null) saveById.put(accItem.id, accItem);
+            }
+            if (!com.hpp.accountantpro.utils.SapAccountGuard.isValidParentForManualAccount(selectedParent[0], saveById)) {
                 Toast.makeText(this, getString(R.string.err_parent_must_be_group), Toast.LENGTH_LONG).show();
                 return;
             }
@@ -266,13 +278,32 @@ public class AccountsActivity extends BasicActivity {
             newAccount.isActive = true;
             double bal = 0.0;
             if (!openBal.isEmpty()) {
-                bal = NumericInputHelper.parseDouble(openBal);
+                try {
+                    bal = NumericInputHelper.parseDouble(openBal);
+                    etOpening.setError(null);
+                } catch (NumberFormatException e) {
+                    etOpening.setError(getString(R.string.err_invalid_amount));
+                    return;
+                }
             }
             newAccount.currentBalance = bal;
 
-            viewModel.addNewAccount(newAccount);
-            dialog.dismiss();
-            Toast.makeText(this, getString(R.string.msg_added_successfully), Toast.LENGTH_SHORT).show();
+            btnSave.setEnabled(false);
+            viewModel.addNewAccount(
+                    newAccount,
+                    () -> runOnUiThread(() -> {
+                        if (isFinishing() || isDestroyed()) return;
+                        if (dialog.isShowing()) dialog.dismiss();
+                        Toast.makeText(this, getString(R.string.msg_added_successfully), Toast.LENGTH_SHORT).show();
+                    }),
+                    err -> runOnUiThread(() -> {
+                        if (isFinishing() || isDestroyed()) return;
+                        btnSave.setEnabled(true);
+                        String msg = (err != null && !err.trim().isEmpty())
+                                ? err : getString(R.string.err_generic, "Error");
+                        Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
+                    })
+            );
         });
 
         btnCancel.setOnClickListener(v -> dialog.dismiss());
