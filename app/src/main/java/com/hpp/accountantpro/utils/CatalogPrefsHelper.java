@@ -28,6 +28,9 @@ public final class CatalogPrefsHelper {
         list.add(context.getString(R.string.unit_box));     // علبة
         list.add(context.getString(R.string.unit_kg));      // كيلو
         list.add(context.getString(R.string.unit_meter));   // متر
+        list.add(context.getString(R.string.unit_bag));   // متر
+        list.add(context.getString(R.string.unit_backet));   // متر
+
         list.add(context.getString(R.string.unit_carton));  // كرتون
         return list;
     }

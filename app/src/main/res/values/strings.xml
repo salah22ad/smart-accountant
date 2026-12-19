@@ -477,6 +477,8 @@
     <string name="title_edit_product">Edit Item Details</string>
     <string name="unit_box">Box</string>
     <string name="unit_carton">Carton</string>
+    <string name="unit_bag">Bag</string>
+    <string name="unit_packet">Packet</string>
     <string name="unit_kg">Kilogram</string>
     <string name="unit_meter">Meter</string>
     <string name="cat_food">Groceries &amp; Food</string>
