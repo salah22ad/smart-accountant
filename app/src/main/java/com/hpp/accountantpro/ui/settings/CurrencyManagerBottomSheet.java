@@ -1,4 +1,5 @@
 package com.hpp.accountantpro.ui.settings;
+import com.hpp.accountantpro.utils.NumericInputHelper;
 
 import android.os.Bundle;
 import android.text.Editable;
@@ -237,7 +238,7 @@ public class CurrencyManagerBottomSheet extends ExpressiveBottomSheetDialogFragm
         double rate = 1.0;
         if (!isEditingBase) {
             try {
-                rate = Double.parseDouble(rateStr.replace(",", ""));
+                rate = NumericInputHelper.parseDouble(rateStr);
             } catch (NumberFormatException e) {
                 rate = 0.0;
             }

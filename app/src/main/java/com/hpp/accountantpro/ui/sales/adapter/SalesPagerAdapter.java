@@ -38,16 +38,28 @@ public class SalesPagerAdapter extends FragmentStateAdapter {
         return invoices.size();
     }
 
+    // P1-12: معرّفات ثابتة 64-بت لتفادي تصادم hashCode()
+    private final java.util.Map<String, Long> stableIdMap = new java.util.HashMap<>();
+
+    private long stableIdOf(String id) {
+        if (id == null) return 0L;
+        return stableIdMap.computeIfAbsent(id, k -> {
+            long h = 1125899906842597L;
+            for (int i = 0; i < k.length(); i++) h = 31 * h + k.charAt(i);
+            return h;
+        });
+    }
+
     @Override
     public long getItemId(int position) {
         // مهم جداً لكي لا يعيد ViewPager إنشاء الفراجمينت عند التحديث
-        return invoices.get(position).id.hashCode();
+        return stableIdOf(invoices.get(position).id);
     }
 
     @Override
     public boolean containsItem(long itemId) {
         for (InvoiceHeader header : invoices) {
-            if (header.id.hashCode() == itemId) return true;
+            if (stableIdOf(header.id) == itemId) return true; // P1-12
         }
         return false;
     }

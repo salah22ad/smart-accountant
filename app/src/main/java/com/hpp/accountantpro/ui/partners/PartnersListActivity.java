@@ -103,8 +103,10 @@ public class PartnersListActivity extends BasicActivity {
         for (Partner p : allPartners) {
             if ("SUPPLIER".equals(p.type)) {
                 if (p.currentBalance > 0) payables += p.currentBalance;
+                else if (p.currentBalance < 0) receivables += -p.currentBalance; // P1-8: مورد دفعنا له مقدماً
             } else {
                 if (p.currentBalance > 0) receivables += p.currentBalance;
+                else if (p.currentBalance < 0) payables += -p.currentBalance; // P1-8: عميل/BOTH علينا فيه
             }
         }
         binding.tvTotalReceivables.setText(String.format(Locale.US, "%,.2f", receivables));

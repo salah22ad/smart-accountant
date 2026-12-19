@@ -336,6 +336,10 @@ public class AccountingEngine {
         if (!hasPartner) {
             effectivePaidLocal = netAmount;
         }
+        // P1-3: منع تجاوز السداد لصافي الفاتورة (الفائض يُعالج عبر مسار الفكة MultiSync)
+        if (hasPartner && effectivePaidLocal > netAmount) {
+            effectivePaidLocal = netAmount;
+        }
 
         String resolvedBoxId = resolveBoxIdSync(boxId != null ? boxId : header.boxId);
         // G1-09 أ: التحويل دائماً بسعر عملة الصندوق الفعلي، ولا يُعتمد foreignAmount إلا إن طابق سعره سعر الصندوق
@@ -360,6 +364,8 @@ public class AccountingEngine {
         header.netAmount = netAmount;
         header.paidAmount = effectivePaidLocal;
         header.remainingAmount = round2(netAmount - effectivePaidLocal);
+        // P1-3: توحيد نوع الدفع مع الرصيد المتبقي
+        header.paymentType = (hasPartner && effectivePaidLocal < netAmount - 0.005) ? "CREDIT" : "CASH";
         header.receivedAmount = effectiveForeign;
         header.localEquivalent = effectivePaidLocal;
         header.userId = resolveValidUserIdSync(header.userId);
@@ -521,6 +527,10 @@ public class AccountingEngine {
         if (!hasSupplier) {
             effectivePaidLocal = netAmount;
         }
+        // P1-3: منع تجاوز السداد لصافي الفاتورة (الفائض يُعالج عبر مسار الفكة MultiSync)
+        if (hasSupplier && effectivePaidLocal > netAmount) {
+            effectivePaidLocal = netAmount;
+        }
 
         String resolvedBoxId = resolveBoxIdSync(boxId != null ? boxId : header.boxId);
         // G1-09 أ: التحويل دائماً بسعر عملة الصندوق الفعلي
@@ -545,6 +555,8 @@ public class AccountingEngine {
         header.netAmount = netAmount;
         header.paidAmount = effectivePaidLocal;
         header.remainingAmount = round2(netAmount - effectivePaidLocal);
+        // P1-3: توحيد نوع الدفع مع الرصيد المتبقي
+        header.paymentType = (hasSupplier && effectivePaidLocal < netAmount - 0.005) ? "CREDIT" : "CASH";
         header.receivedAmount = effectiveForeign;
         header.localEquivalent = effectivePaidLocal;
         header.userId = resolveValidUserIdSync(header.userId);
@@ -741,7 +753,7 @@ public class AccountingEngine {
             String storeId = resolveItemStoreId(item.storeId, product != null ? product.defaultStoreId : null, defaultStoreId);
             double factor = resolveFactorSync(item);
             double baseQty = UnitConversionHelper.toBaseQuantity(item.quantity, factor);
-            double baseUnitCost = product != null ? product.costPrice : 0.0;
+            double baseUnitCost = resolveHistoricalCostSync(header, item, product);
             double newBal = adjustStockBalanceSync(item.productId, storeId, baseQty, now);
             recordStockMovementSync(item.productId, storeId, "SALES_RETURN", baseQty, 0.0, baseUnitCost,
                     newBal, InvoiceType.SALES_RETURN.name(), header.id,
@@ -799,6 +811,25 @@ public class AccountingEngine {
 
         logAuditSync(header.userId, userName, "POST_SALES_RETURN", header.invoiceNumber + " (" + grandNet + ")");
         return header;
+    }
+
+    // P1-4: التكلفة التاريخية من تفاصيل الفاتورة الأصلية بدل التكلفة الحالية للمنتج
+    private double resolveHistoricalCostSync(@NonNull InvoiceHeader returnHeader,
+                                             @NonNull InvoiceDetailItem item,
+                                             @Nullable Product product) {
+        try {
+            String refId = returnHeader.referenceInvoiceId;
+            if (refId != null && !refId.trim().isEmpty()) {
+                com.hpp.accountantpro.data.entities.InvoiceDetail orig =
+                        invoiceDao.getDetailByProductSync(refId.trim(), item.productId);
+                if (orig != null && orig.quantity > 0.0) {
+                    double f = orig.conversionFactor > 0.0 ? orig.conversionFactor : 1.0;
+                    double baseQtyOrig = orig.quantity * f;
+                    if (baseQtyOrig > 0.0) return round4(orig.total / baseQtyOrig);
+                }
+            }
+        } catch (Exception ignored) { }
+        return product != null ? product.costPrice : 0.0;
     }
 
     public InvoiceHeader postPurchaseReturnSync(@NonNull InvoiceHeader header,
@@ -871,6 +902,15 @@ public class AccountingEngine {
                     ? product.costPrice
                     : UnitConversionHelper.calculateBaseUnitCost(item.price, factor);
             double newBal = adjustStockBalanceSync(item.productId, storeId, -baseQty, now);
+            // P1-4: إعادة حساب متوسط التكلفة المرجّح WAC عند إرجاع مشتريات بسعر يخالف التكلفة الحالية
+            if (product != null && newBal > 0.000001) {
+                double returnUnitCost = UnitConversionHelper.calculateBaseUnitCost(item.price, factor);
+                if (Math.abs(returnUnitCost - product.costPrice) > 0.0001) {
+                    double oldBalWac = newBal + baseQty;
+                    double wac = round4(((oldBalWac * product.costPrice) - (baseQty * returnUnitCost)) / newBal);
+                    productDao.updateCostPrice(item.productId, Math.max(0.0, wac), now);
+                }
+            }
             recordStockMovementSync(item.productId, storeId, "PURCHASE_RETURN", 0.0, baseQty, baseUnitCost,
                     newBal, InvoiceType.PURCHASE_RETURN.name(), header.id,
                     buildStockUnitNote(stockNote, item, factor), header.userId, invDate);
@@ -2373,8 +2413,10 @@ public class AccountingEngine {
             }
             if (changeLocal > 0.009 && changeBoxId != null) {
                 boxDao.updateBoxBalance(changeBoxId, -changeBoxAmount);
+                // P1-3: سند الفكة يحمل سعر ورمز عملة صندوق الفكة الفعليين
+                String changeBoxSymbol = resolveCurrencySymbol(changeBoxCur, baseSymbol);
                 Voucher cv = buildInvoiceVoucher("PAYMENT", header, changeBoxId, changeLocal,
-                        changeLocal, 1.0, baseSymbol, changeDesc, invDate);
+                        changeBoxAmount, changeBoxRate, changeBoxSymbol, changeDesc, invDate);
                 cv.voucherNumber = nextDocumentNumberSync("PAYMENT", invDate);
                 voucherDao.insert(cv);
             }
@@ -2612,8 +2654,10 @@ public class AccountingEngine {
             }
             if (changeLocal > 0.009 && changeBoxId != null) {
                 boxDao.updateBoxBalance(changeBoxId, changeBoxAmount);
+                // P1-3: سند الفكة يحمل سعر ورمز عملة صندوق الفكة الفعليين
+                String changeBoxSymbol = resolveCurrencySymbol(changeBoxCur, baseSymbol);
                 Voucher cv = buildInvoiceVoucher("RECEIPT", header, changeBoxId, changeLocal,
-                        changeLocal, 1.0, baseSymbol, changeDesc, invDate);
+                        changeBoxAmount, changeBoxRate, changeBoxSymbol, changeDesc, invDate);
                 cv.voucherNumber = nextDocumentNumberSync("RECEIPT", invDate);
                 voucherDao.insert(cv);
             }

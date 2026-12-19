@@ -252,6 +252,14 @@ public class CashTransferBottomSheet extends ExpressiveBottomSheetDialogFragment
             return;
         }
         boolean isBank = toggleNewBoxType.getCheckedButtonId() == R.id.btnNewBoxBank;
+
+        // P1-11: منع تكرار اسم الصندوق
+        for (com.hpp.accountantpro.data.entities.Box b0 : boxesCache) {
+            if (b0 != null && b0.name != null && b0.name.trim().equalsIgnoreCase(name)) {
+                etNewBoxName.setError(getString(R.string.err_box_name_duplicate));
+                return;
+            }
+        }
         btnCreateBoxNow.setEnabled(false);
 
         Executors.newSingleThreadExecutor().execute(() -> {
@@ -270,13 +278,9 @@ public class CashTransferBottomSheet extends ExpressiveBottomSheetDialogFragment
                             parent.updatedAt = System.currentTimeMillis();
                             db.accountDao().update(parent);
                         }
-                        String maxCode = db.accountDao().getMaxCodeInParent(parent.id);
-                        String nextCode;
-                        try {
-                            nextCode = (maxCode == null) ? parent.code + "01" : String.valueOf(Long.parseLong(maxCode) + 1);
-                        } catch (NumberFormatException e) {
-                            nextCode = parent.code + "0" + (boxesCache.size() + 1);
-                        }
+                        // P1-11: توليد الرمز عبر nextRank4Code لمنع التصادم
+                        String nextCode = com.hpp.accountantpro.data.AppDatabase.nextRank4Code(
+                                db.accountDao(), parent.code, parent.code);
                         Account boxAcc = new Account(
                                 name,
                                 nextCode,

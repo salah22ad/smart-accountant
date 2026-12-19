@@ -10,11 +10,6 @@
         app:showAsAction="ifRoom" />
 
     <!-- زر عرض شجري -->
-    <item
-        android:id="@+id/action_tree_view"
-        android:title="@string/tree_view"
-        android:icon="@drawable/ic_account_tree"
-        app:showAsAction="ifRoom" />
 
     <!-- زر البحث -->
     <item

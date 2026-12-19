@@ -621,9 +621,20 @@ public class AppRepository {
             Account parentAccount = accountDao.getAccountByCodeSync(parentCode);
             if (parentAccount != null) {
                 String maxCode = accountDao.getMaxCodeInParent(parentAccount.id);
-                String nextCode = (maxCode == null)
-                        ? parentAccount.code + "001"
-                        : String.valueOf(Long.parseLong(maxCode) + 1);
+                String nextCode;
+                try {
+                    nextCode = (maxCode == null)
+                            ? parentAccount.code + "001"
+                            : String.valueOf(Long.parseLong(maxCode) + 1);
+                } catch (NumberFormatException nfe) {
+                    nextCode = parentAccount.code + "0" + (System.currentTimeMillis() % 100); // P1-11
+                }
+                // P1-11: فحص التصادم النهائي في دليل الحسابات
+                int __guard = 0;
+                while (accountDao.getAccountByCodeSync(nextCode) != null && __guard < 50) {
+                    nextCode = nextCode + "1";
+                    __guard++;
+                }
 
                 Account newAccount = new Account();
                 newAccount.name = partner.name;

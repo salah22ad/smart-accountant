@@ -48,6 +48,20 @@ public class VoucherActivity extends BasicActivity {
         binding = ActivityVoucherBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
+        // P1-5 (Sheet-First): VoucherActivity أصبحت غلافاً رقيقاً يفتح QuickVoucherBottomSheet
+        // ثم تُغلق نفسها لمنع ازدواجية منطق السندات. المسار القديم أدناه محفوظ كمصدر مرجعي
+        // لكنه لا يُنفَّذ (useSheetFirst غير ثابت فلا يُعد رمزاً لا يمكن الوصول إليه).
+        boolean useSheetFirst = true;
+        if (useSheetFirst) {
+            String initialVoucherType = "RECEIPT";
+            if (getIntent() != null && getIntent().getStringExtra("VOUCHER_TYPE") != null) {
+                initialVoucherType = getIntent().getStringExtra("VOUCHER_TYPE");
+            }
+            QuickVoucherBottomSheet.newInstance(initialVoucherType)
+                    .show(getSupportFragmentManager(), "quick_voucher");
+            return;
+        }
+
         prefs = PrefsManager.getInstance(this);
         currentUser = SessionManager.getInstance(this).getCurrentUser();
         if (currentUser != null && !currentUser.isSuperAdmin

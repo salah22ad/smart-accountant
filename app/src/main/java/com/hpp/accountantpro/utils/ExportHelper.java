@@ -80,16 +80,17 @@ public class ExportHelper {
             // كتابة الرأس
             writer.append(context.getString(R.string.csv_header_invoice_summary)).append("\n");
             writer.append(header.invoiceNumber).append(",")
-                    .append(new java.util.Date(header.date).toString()).append(",")
+                    .append(new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US)
+                            .format(new java.util.Date(header.date))).append(",") // P1-10
                     .append(String.valueOf(header.netAmount)).append("\n\n");
 
             // كتابة التفاصيل
             writer.append(context.getString(R.string.csv_header_invoice_items)).append("\n");
             for (InvoiceDetailItem item : details) {
-                writer.append(item.productName).append(",")
-                        .append(String.valueOf(item.quantity)).append(",")
-                        .append(String.valueOf(item.price)).append(",")
-                        .append(String.valueOf(item.total)).append("\n");
+                writer.append(csvEscape(item.productName)).append(",")
+                        .append(csvEscape(String.valueOf(item.quantity))).append(",")
+                        .append(csvEscape(String.valueOf(item.price))).append(",")
+                        .append(csvEscape(String.valueOf(item.total))).append("\n"); // P1-10
             }
 
             writer.flush();
@@ -138,4 +139,12 @@ public class ExportHelper {
         }
     }
 
-}
+
+    // P1-10: تهريب قيم CSV بعلامات اقتباس مزدوجة
+    private static String csvEscape(String v) {
+        if (v == null) return "";
+        if (v.contains(",") || v.contains("\"") || v.contains("\n")) {
+            return "\"" + v.replace("\"", "\"\"") + "\"";
+        }
+        return v;
+    }}

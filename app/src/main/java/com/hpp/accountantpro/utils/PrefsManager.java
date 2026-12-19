@@ -93,6 +93,10 @@ public class PrefsManager {
     public static final String KEY_PENDING_NEW_USER_EMAIL = "pending_new_user_email";
     public static final String KEY_PENDING_NEW_USER_PROVIDER = "pending_new_user_provider";
     public static final String KEY_LAST_SHIFT_CLOSE_TIME = "last_shift_close_time";
+    // P1-7: وقت آخر إغلاق وردية لكل صندوق + P1-10: هوية الطابعة
+    public static final String KEY_LAST_SHIFT_CLOSE_BOX_PREFIX = "last_shift_close_";
+    public static final String KEY_PRINTER_MAC = "printer_mac_address";
+    public static final String KEY_PRINTER_WIFI_IP = "printer_wifi_ip";
     public static final String KEY_CUSTOM_UNITS_JSON = "custom_units_json";
     public static final String KEY_CUSTOM_CATEGORIES_JSON = "custom_categories_json";
     public static final String KEY_MAX_DEVICES = "max_devices";

@@ -168,9 +168,14 @@ public class AddProductActivity extends BasicActivity {
         observeViewModel();
     }
 
+    private boolean productLoadedOnce = false; // P1-6: منع مسح تعديلات المستخدم أثناء المزامنة
+
     private void loadProductData(String id) {
         AppDatabase.getDatabase(this).productDao().getProductById(id).observe(this, product -> {
             if (product != null) {
+                // P1-6: تجاهل تحديثات المزامنة اللاحقة حتى لا تُمسح ما يكتبه المستخدم
+                if (productLoadedOnce) return;
+                productLoadedOnce = true;
                 currentProduct = product;
                 binding.etName.setText(product.name != null ? product.name : "");
                 binding.etBarcode.setText(product.barcode != null ? product.barcode : "");
@@ -1056,7 +1061,10 @@ public class AddProductActivity extends BasicActivity {
         currentProduct.sellPriceWholesale = wholesaleStr.isEmpty() ? sellPrice : parseDoubleSafe(wholesaleStr, sellPrice);
         currentProduct.unitName = baseUnit;
         currentProduct.categoryName = binding.actCategory.getText() != null ? binding.actCategory.getText().toString().trim() : "";
-        currentProduct.type = ProductType.GOODS.name();
+        // P1-6: الحفاظ على نوع المنتج (SERVICE/GOODS) بدلاً من فرض GOODS عند الحفظ
+        if (currentProduct.type == null || currentProduct.type.trim().isEmpty()) {
+            currentProduct.type = ProductType.GOODS.name();
+        }
         currentProduct.imagePath = selectedImagePath;
         currentProduct.imageMediaId = selectedImageMediaId;
         currentProduct.imageHash = selectedImageHash;

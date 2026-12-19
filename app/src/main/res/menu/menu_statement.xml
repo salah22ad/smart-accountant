@@ -54,10 +54,6 @@
                 android:icon="@drawable/ic_info" />
 
             <!-- إعدادات العرض -->
-            <item
-                android:id="@+id/action_display_settings"
-                android:title="@string/display_settings"
-                android:icon="@drawable/ic_visibility" />
 
         </menu>
 

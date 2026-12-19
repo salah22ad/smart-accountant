@@ -206,7 +206,7 @@ public class DebtCollectionBottomSheet extends ExpressiveBottomSheetDialogFragme
         String lastDate = row.lastActivityDate > 0
                 ? new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date(row.lastActivityDate))
                 : "";
-        boolean isArabic = Locale.getDefault().getLanguage().startsWith("ar");
+        boolean isArabic = "ar".equals(com.hpp.accountantpro.ui.base.BasicActivity.getSavedLanguage(requireContext())); // P1-7
         String message = DebtCollectionHelper.buildWhatsAppReminderMessage(
                 shopName, row.name, row.currentBalance, sym, lastDate, isArabic);
 
@@ -243,7 +243,7 @@ public class DebtCollectionBottomSheet extends ExpressiveBottomSheetDialogFragme
             }
         }
         QuickVoucherBottomSheet sheet = QuickVoucherBottomSheet.newInstanceForPartner(
-                isPay ? "PAYMENT" : "RECEIPT", row.id, row.currentBalance);
+                isPay ? "PAYMENT" : "RECEIPT", row.id, Math.abs(row.currentBalance)); // P1-8: المبلغ المقترح بقيمة مطلقة
         sheet.setOnVoucherPostedListener(() -> {
             loadDebts();
             if (listener != null) listener.onDebtUpdated();

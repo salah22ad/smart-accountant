@@ -56,6 +56,14 @@ public class SalesActivity extends BasicActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        // P1-9: حراسة صلاحية فتح نقطة البيع
+        com.hpp.accountantpro.data.entities.User __u = com.hpp.accountantpro.utils.SessionManager.getInstance(this).getCurrentUser();
+        if (__u != null && !__u.isSuperAdmin && !__u.canOpenPOS) {
+            android.widget.Toast.makeText(this, R.string.err_no_permission, android.widget.Toast.LENGTH_LONG).show();
+            finish();
+            return;
+        }
         binding = ActivitySalesBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 

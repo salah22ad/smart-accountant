@@ -1,4 +1,5 @@
 package com.hpp.accountantpro.ui.employees;
+import com.hpp.accountantpro.utils.NumericInputHelper;
 
 import android.os.Bundle;
 import android.view.View;
@@ -117,7 +118,7 @@ public class EmployeeEditorBottomSheet extends ExpressiveBottomSheetDialogFragme
         double salary = 0.0;
         if (!salStr.isEmpty()) {
             try {
-                salary = Double.parseDouble(salStr.replace(",", ""));
+                salary = NumericInputHelper.parseDouble(salStr);
             } catch (Exception ignored) {}
         }
 

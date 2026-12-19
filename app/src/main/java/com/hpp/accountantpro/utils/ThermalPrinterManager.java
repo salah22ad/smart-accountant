@@ -123,7 +123,8 @@ public class ThermalPrinterManager {
         byte[] payload = buildEscPosInvoiceBytes(header, details, user, partnerName, vouchers, boxNames, widthChars);
 
         if (printerType == 1) {
-            String ip = prefs.getString(PrefsManager.KEY_LOCAL_SERVER_IP, "").trim();
+            String ip = prefs.getString(PrefsManager.KEY_PRINTER_WIFI_IP,
+                    prefs.getString(PrefsManager.KEY_LOCAL_SERVER_IP, "")).trim();
             if (ip.isEmpty()) {
                 if (callback != null) callback.onError(context.getString(R.string.err_printer_connection_failed, "IP"));
                 return;
@@ -162,7 +163,8 @@ public class ThermalPrinterManager {
 
         byte[] payload = out.toByteArray();
         if (printerType == 1) {
-            String ip = prefs.getString(PrefsManager.KEY_LOCAL_SERVER_IP, "").trim();
+            String ip = prefs.getString(PrefsManager.KEY_PRINTER_WIFI_IP,
+                    prefs.getString(PrefsManager.KEY_LOCAL_SERVER_IP, "")).trim();
             if (ip.isEmpty()) {
                 if (callback != null) callback.onError(context.getString(R.string.err_printer_connection_failed, "IP"));
                 return;
@@ -326,7 +328,15 @@ public class ThermalPrinterManager {
                 if (callback != null) callback.onError(context.getString(R.string.err_no_paired_bluetooth_printer));
                 return;
             }
-            BluetoothDevice target = bonded.iterator().next();
+            // P1-10: اختيار الطابعة المقترنة المحفوظة أولاً بدل أول جهاز
+            String savedMac = prefs.getString(PrefsManager.KEY_PRINTER_MAC, "");
+            BluetoothDevice target = null;
+            if (savedMac != null && !savedMac.trim().isEmpty()) {
+                for (BluetoothDevice d : bonded) {
+                    if (savedMac.equalsIgnoreCase(d.getAddress())) { target = d; break; }
+                }
+            }
+            if (target == null) target = bonded.iterator().next();
             BluetoothSocket socket = null;
             try {
                 socket = target.createRfcommSocketToServiceRecord(SPP_UUID);
@@ -383,7 +393,8 @@ public class ThermalPrinterManager {
         byte[] payload = out.toByteArray();
         int printerType = prefs.getInt(PrefsManager.KEY_PRINTER_TYPE, 0);
         if (printerType == 1) {
-            String ip = prefs.getString(PrefsManager.KEY_LOCAL_SERVER_IP, "").trim();
+            String ip = prefs.getString(PrefsManager.KEY_PRINTER_WIFI_IP,
+                    prefs.getString(PrefsManager.KEY_LOCAL_SERVER_IP, "")).trim();
             if (ip.isEmpty()) {
                 if (callback != null) callback.onError(context.getString(R.string.err_printer_connection_failed, "IP"));
                 return;

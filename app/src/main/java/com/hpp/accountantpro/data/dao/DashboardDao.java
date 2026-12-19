@@ -145,4 +145,18 @@ public interface DashboardDao {
         public String partnerName;
         public String accountName;
     }
+
+    // P1-7: استعلامات Z-Report مفلترة بالصندوق المختار
+    @Query("SELECT COALESCE(SUM(CASE WHEN type = 'SALES' THEN net_amount WHEN type = 'SALES_RETURN' THEN -net_amount ELSE 0.0 END), 0.0) " +
+            "FROM invoice_headers WHERE type IN ('SALES','SALES_RETURN') AND status = 'POSTED' AND is_deleted = 0 " +
+            "AND date BETWEEN :start AND :end AND box_id = :boxId")
+    double getSalesTotalByBoxSync(long start, long end, String boxId);
+
+    @Query("SELECT COALESCE(SUM(amount), 0.0) FROM vouchers WHERE type = 'RECEIPT' AND is_deleted = 0 " +
+            "AND date BETWEEN :start AND :end AND box_id = :boxId")
+    double getReceiptsTotalByBoxSync(long start, long end, String boxId);
+
+    @Query("SELECT COALESCE(SUM(amount), 0.0) FROM vouchers WHERE type = 'PAYMENT' AND is_deleted = 0 " +
+            "AND date BETWEEN :start AND :end AND box_id = :boxId")
+    double getPaymentsTotalByBoxSync(long start, long end, String boxId);
 }

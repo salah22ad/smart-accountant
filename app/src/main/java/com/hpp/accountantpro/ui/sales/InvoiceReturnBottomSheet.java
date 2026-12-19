@@ -254,7 +254,7 @@ public class InvoiceReturnBottomSheet extends ExpressiveBottomSheetDialogFragmen
             InvoiceHeader h = db.invoiceDao().getInvoiceHeaderByIdSync(invoiceId);
             if (h == null || !InvoiceStatus.POSTED.name().equals(h.status)
                     || (!InvoiceType.SALES.name().equals(h.type) && !InvoiceType.PURCHASE.name().equals(h.type))
-                    || db.invoiceDao().countPostedReturnsForInvoiceSync(h.id) > 0) {
+                    ) {
                 if (!isAdded()) return;
                 requireActivity().runOnUiThread(this::loadPostedInvoices);
                 return;
@@ -272,7 +272,6 @@ public class InvoiceReturnBottomSheet extends ExpressiveBottomSheetDialogFragmen
             Map<String, String> nameCache = new HashMap<>();
             if (list != null) {
                 for (InvoiceHeader h : list) {
-                    if (db.invoiceDao().countPostedReturnsForInvoiceSync(h.id) > 0) continue;
                     String pName;
                     if (h.partnerId != null && !h.partnerId.trim().isEmpty()) {
                         pName = nameCache.get(h.partnerId);
@@ -409,13 +408,12 @@ public class InvoiceReturnBottomSheet extends ExpressiveBottomSheetDialogFragmen
 
         btnPostReturn.setEnabled(false);
 
+        // P1-4: التقاط السياق على خيط الواجهة قبل النزول للخيط الخلفي
+        final android.content.Context appCtx = requireContext().getApplicationContext();
         Executors.newSingleThreadExecutor().execute(() -> {
             try {
                 final String[] createdNumber = {""};
                 db.runInTransaction(() -> {
-                    if (db.invoiceDao().countPostedReturnsForInvoiceSync(selectedInvoice.id) > 0) {
-                        throw new IllegalStateException("تم ترحيل مرتجع لهذه الفاتورة مسبقاً");
-                    }
                     InvoiceHeader returnHeader = new InvoiceHeader();
                     returnHeader.type = isPurchase ? InvoiceType.PURCHASE_RETURN.name() : InvoiceType.SALES_RETURN.name();
                     returnHeader.status = InvoiceStatus.DRAFT.name();
@@ -435,8 +433,27 @@ public class InvoiceReturnBottomSheet extends ExpressiveBottomSheetDialogFragmen
                     returnHeader.notes = reason;
                     db.invoiceDao().insertHeader(returnHeader);
 
+                    // P1-4: توريث نسبة خصم وضريبة الفاتورة الأصلية على المرتجع نسبياً
+                    double origRatio = selectedInvoice.totalAmount > 0.0
+                            ? (selectedInvoice.discountAmount / selectedInvoice.totalAmount) : 0.0;
+                    double taxRatio = selectedInvoice.totalAmount > 0.0
+                            ? (selectedInvoice.taxAmount / selectedInvoice.totalAmount) : 0.0;
+                    double retSub = 0.0;
+                    for (ReturnLineDraft d0 : chosen) retSub += d0.returnQty * d0.original.price;
+                    retSub = Math.round(retSub * 100.0) / 100.0;
+                    returnHeader.discountAmount = Math.round(retSub * origRatio * 100.0) / 100.0;
+                    returnHeader.taxAmount = Math.round(retSub * taxRatio * 100.0) / 100.0;
+
                     List<InvoiceDetailItem> engineItems = new ArrayList<>();
                     for (ReturnLineDraft d : chosen) {
+                        // P1-4: التحقق من الكمية المتبقية القابلة للإرجاع لكل سطر
+                        double alreadyReturned = db.invoiceDao().getReturnedQuantitySync(
+                                selectedInvoice.id, d.original.productId, d.original.unitId);
+                        double maxReturnable = Math.max(0.0, d.original.quantity - alreadyReturned);
+                        if (d.returnQty > maxReturnable + 0.000001) {
+                            throw new IllegalStateException("الكمية القابلة للإرجاع المتبقية غير كافية: "
+                                    + (d.original.productName != null ? d.original.productName : ""));
+                        }
                         double lineTotal = Math.round(d.returnQty * d.original.price * 100.0) / 100.0;
                         double factor = d.original.conversionFactor > 0.0 ? d.original.conversionFactor : 1.0;
                         InvoiceDetail detail = new InvoiceDetail();
@@ -466,7 +483,7 @@ public class InvoiceReturnBottomSheet extends ExpressiveBottomSheetDialogFragmen
                         engineItems.add(itemDto);
                     }
 
-                    AccountingEngine engine = new AccountingEngine(requireContext(), db);
+                    AccountingEngine engine = new AccountingEngine(appCtx, db);
                     InvoiceHeader posted = isPurchase
                             ? engine.postPurchaseReturnSync(returnHeader, engineItems, isCashRefund, boxIdToUse, userName)
                             : engine.postSalesReturnSync(returnHeader, engineItems, isCashRefund, boxIdToUse, userName);

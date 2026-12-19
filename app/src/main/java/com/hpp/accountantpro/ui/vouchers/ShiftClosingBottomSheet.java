@@ -336,12 +336,17 @@ public class ShiftClosingBottomSheet extends ExpressiveBottomSheetDialogFragment
                 : "Admin";
 
         btnConfirmCloseShift.setEnabled(false);
+        // P1-7: التقاط السياق على خيط الواجهة قبل النزول للخيط الخلفي
+        final android.content.Context shiftCtx = requireContext().getApplicationContext();
         Executors.newSingleThreadExecutor().execute(() -> {
             try {
-                AccountingEngine engine = new AccountingEngine(requireContext(), db);
+                AccountingEngine engine = new AccountingEngine(shiftCtx, db);
                 AccountingEngine.ShiftCloseResult res = db.runInTransaction(() ->
                         engine.postShiftClosingSync(selectedBox.id, expectedBookBalance, actual, postAdj, notes, uid, uName));
-                prefs.saveLong(PrefsManager.KEY_LAST_SHIFT_CLOSE_TIME, System.currentTimeMillis());
+                long closeNow = System.currentTimeMillis();
+                prefs.saveLong(PrefsManager.KEY_LAST_SHIFT_CLOSE_TIME, closeNow);
+                // P1-7: تخزين وقت آخر إغلاق لكل صندوق على حدة
+                prefs.saveLong(PrefsManager.KEY_LAST_SHIFT_CLOSE_BOX_PREFIX + selectedBox.id, closeNow);
 
                 if (!isAdded()) return;
                 requireActivity().runOnUiThread(() -> {
@@ -381,7 +386,7 @@ public class ShiftClosingBottomSheet extends ExpressiveBottomSheetDialogFragment
         String boxSym = boxCurrencySymbol(selectedBox);
         if (boxSym.isEmpty()) boxSym = sym;
         String notes = etShiftNotes.getText() != null ? etShiftNotes.getText().toString().trim() : "";
-        boolean isArabic = Locale.getDefault().getLanguage().startsWith("ar");
+        boolean isArabic = "ar".equals(com.hpp.accountantpro.ui.base.BasicActivity.getSavedLanguage(requireContext())); // P1-7
 
         String report = ShiftClosingHelper.buildZReportText(
                 shopName, cashier, boxName, sym, boxSym,
@@ -444,7 +449,13 @@ public class ShiftClosingBottomSheet extends ExpressiveBottomSheetDialogFragment
     }
 
     private void exportZReportPdf() {
-        double actual = parseActualCash();
+        // P1-7: التقاط القيم على خيط الواجهة ثم توليد PDF في الخلفية
+        final android.content.Context pdfCtx = requireContext().getApplicationContext();
+        final double actual = parseActualCash();
+        Executors.newSingleThreadExecutor().execute(() -> exportZReportPdfBody(pdfCtx, actual));
+    }
+
+    private void exportZReportPdfBody(android.content.Context ctx, double actual) {
         double variance = ShiftClosingHelper.calculateVariance(expectedBookBalance, actual);
         List<ReportsDao.ReportRow> rows = new ArrayList<>();
         rows.add(makeRow(getString(R.string.shift_total_sales), salesCount, totalSales));
@@ -460,7 +471,7 @@ public class ShiftClosingBottomSheet extends ExpressiveBottomSheetDialogFragment
                 getString(R.string.quantity),
                 getString(R.string.amount)
         };
-        new PdfReportManager(requireContext()).createReportPdf(
+        new PdfReportManager(ctx).createReportPdf(
                 getString(R.string.shift_closing_title), headers, rows);
     }
 

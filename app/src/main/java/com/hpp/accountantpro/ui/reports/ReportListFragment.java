@@ -154,6 +154,9 @@ public class ReportListFragment extends Fragment {
         }
     }
 
+    // P1-8: مرجع لآخر LiveData مُراقب لمنع تراكم المراقبين عند كل نقرة
+    private androidx.lifecycle.LiveData<java.util.List<com.hpp.accountantpro.data.dao.ReportsDao.ReportRow>> lastReportLiveData;
+
     private void generateReport(ReportItem item) {
         if ("OPEN_STATEMENT".equals(item.reportType)) {
             startActivity(new Intent(requireContext(), AccountStatementActivity.class));
@@ -164,7 +167,11 @@ public class ReportListFragment extends Fragment {
             return;
         }
 
-        viewModel.getReportData(item.reportType, fromDate, toDate).observe(getViewLifecycleOwner(), data -> {
+        if (lastReportLiveData != null) {
+            lastReportLiveData.removeObservers(getViewLifecycleOwner()); // P1-8
+        }
+        lastReportLiveData = viewModel.getReportData(item.reportType, fromDate, toDate);
+        lastReportLiveData.observe(getViewLifecycleOwner(), data -> {
             if (data != null && !data.isEmpty()) {
                 String[] headers = getHeadersForReport(item.reportType);
                 File pdf = pdfManager.createReportPdfFile(item.title, headers, data);

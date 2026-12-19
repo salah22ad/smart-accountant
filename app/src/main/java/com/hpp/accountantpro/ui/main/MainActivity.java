@@ -82,6 +82,11 @@ public class MainActivity extends BasicActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // P1-9: حراسة الجلسة — لا مستخدم مسجّل ⇒ إنهاء النشاط
+        if (com.hpp.accountantpro.utils.SessionManager.getInstance(this).getCurrentUser() == null) {
+            finish();
+            return;
+        }
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 

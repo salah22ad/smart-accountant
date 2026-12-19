@@ -531,7 +531,16 @@ public class MultiPaymentBottomSheetFragment extends BottomSheetDialogFragment {
         lr.currencySymbol = opt.symbol;
         lr.rowBinding.tvCurrencyBadge.setText(lr.currencySymbol);
 
-        String balSym = (opt.symbol != null && !opt.symbol.isEmpty()) ? opt.symbol : getBaseCurrencySymbol();
+        // P1-3: رصيد الصندوق يُعرض دائماً برمز عملة الصندوق الأصلية لا برمز عملة الدفع
+        String boxNativeSymbol = null;
+        for (BoxCurrencyOption o : boxCurrencyOptions) {
+            if (opt.box != null && o.box != null && opt.box.id != null
+                    && opt.box.id.equals(o.box.id) && o.isBoxNativeCurrency && o.symbol != null) {
+                boxNativeSymbol = o.symbol; break;
+            }
+        }
+        String balSym = (boxNativeSymbol != null && !boxNativeSymbol.isEmpty()) ? boxNativeSymbol
+                : ((opt.symbol != null && !opt.symbol.isEmpty()) ? opt.symbol : getBaseCurrencySymbol());
         String balLabel = UIHelper.formatSmartAmount(opt.box.balance) + " " + balSym;
         lr.rowBinding.tvBoxBalanceHint.setText(getString(R.string.box_balance_fmt, balLabel));
 
