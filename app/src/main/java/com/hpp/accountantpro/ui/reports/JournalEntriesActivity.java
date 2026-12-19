@@ -101,7 +101,19 @@ public class JournalEntriesActivity extends BasicActivity {
                         .setMessage(sb.toString())
                         .setPositiveButton(R.string.close, null);
 
-                boolean canReverse = !"REVERSED".equals(entry.status) && !"REVERSAL".equals(entry.referenceType);
+                // P1-2: حجب زر العكس عن القيود المولدة آلياً + فرض صلاحية canManageJournals
+                java.util.Set<String> blockedReverseTypes = new java.util.HashSet<>(java.util.Arrays.asList(
+                        "SALES", "PURCHASE", "SALES_RETURN", "PURCHASE_RETURN",
+                        "COGS", "COGS_RETURN", "STOCK_AUDIT", "OPENING_STOCK", "REVERSAL"));
+                String refTypeForUi = entry.referenceType != null
+                        ? entry.referenceType.trim().toUpperCase(java.util.Locale.US) : "";
+                User rbacUser = SessionManager.getInstance(this).getCurrentUser();
+                boolean canManageJournals = rbacUser != null
+                        && (rbacUser.canManageJournals || rbacUser.isSuperAdmin);
+                boolean canReverse = canManageJournals
+                        && !"REVERSED".equals(entry.status)
+                        && !"REVERSAL".equals(refTypeForUi)
+                        && !blockedReverseTypes.contains(refTypeForUi);
                 if (canReverse) {
                     builder.setNeutralButton(R.string.action_reverse_entry, (d, w) -> confirmReverseEntry(entry));
                 }
@@ -111,6 +123,12 @@ public class JournalEntriesActivity extends BasicActivity {
     }
 
     private void confirmReverseEntry(JournalEntry entry) {
+        // P1-2: حارس صلاحية إدارة القيود
+        User rbacUser = SessionManager.getInstance(this).getCurrentUser();
+        if (rbacUser == null || !(rbacUser.canManageJournals || rbacUser.isSuperAdmin)) {
+            Toast.makeText(this, getString(R.string.err_no_journal_permission), Toast.LENGTH_LONG).show();
+            return;
+        }
         new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.confirm_reverse_entry_title)
                 .setMessage(getString(R.string.confirm_reverse_entry_msg, entry.entryNumber))

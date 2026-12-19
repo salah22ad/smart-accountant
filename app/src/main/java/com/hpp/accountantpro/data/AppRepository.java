@@ -365,13 +365,6 @@ public class AppRepository {
         });
     }
 
-    public void addPaymentToBox(String boxId, double amount, String desc) {
-        executor.execute(() -> {
-            db.runInTransaction(() -> boxDao.updateBoxBalance(boxId, amount));
-            com.hpp.accountantpro.sync.SyncManager.triggerSync(app);
-        });
-    }
-
     // --- Journals, Ledger, Trial Balance & Stock Card ---
     public LiveData<List<JournalEntry>> getAllJournalEntries() { return journalDao.getAllEntries(); }
     public LiveData<List<JournalEntryLine>> getJournalLines(String entryId) { return journalDao.getLinesByEntryId(entryId); }
@@ -472,10 +465,6 @@ public class AppRepository {
     // --- Accounts & Partners ---
     public LiveData<List<Account>> getAllAccounts() { return allAccounts; }
     public String getMaxCodeInParent(String id) { return accountDao.getMaxCodeInParent(id); }
-
-    public void updateAccountBalance(String accountId, double amount) {
-        executor.execute(() -> accountDao.updateAccountBalance(accountId, amount));
-    }
 
     public LiveData<List<Partner>> getAllPartners() { return partnerDao.getAllPartners(); }
     public LiveData<List<Partner>> getAllCustomers() { return partnerDao.getAllCustomers(); }

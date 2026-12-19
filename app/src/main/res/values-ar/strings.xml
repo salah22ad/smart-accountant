@@ -1565,4 +1565,5 @@
     <string name="seed_acc_transport">مصروفات النقل</string>
     <string name="seed_acc_maintenance">مصروفات الصيانة</string>
     <string name="seed_acc_cash_shortage">عجز الصندوق</string>
+    <string name="err_no_journal_permission">لا تملك صلاحية إدارة القيود المطلوبة</string>
 </resources>

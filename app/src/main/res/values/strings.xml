@@ -1567,4 +1567,5 @@ Invoice</string>
     <string name="seed_acc_transport">Transportation expense</string>
     <string name="seed_acc_maintenance">Maintenance expense</string>
     <string name="seed_acc_cash_shortage">Cash shortage</string>
+    <string name="err_no_journal_permission">You do not have permission to manage journals</string>
 </resources>

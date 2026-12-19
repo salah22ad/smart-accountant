@@ -262,6 +262,24 @@ public class AccountingEngine {
         original.isSynced = false;
         journalDao.updateEntry(original);
 
+        // P1-2: عكس سند قبض/صرف مرتبط بفاتورة يحدّث سداد الفاتورة داخل نفس المعاملة (ذرّياً)
+        if ("RECEIPT".equals(refType) || "PAYMENT".equals(refType)) {
+            Voucher linkedVoucher = (original.referenceId != null && !original.referenceId.trim().isEmpty())
+                    ? voucherDao.getVoucherByIdSync(original.referenceId.trim()) : null;
+            if (linkedVoucher != null && linkedVoucher.invoiceId != null && !linkedVoucher.invoiceId.trim().isEmpty()) {
+                InvoiceHeader linkedInvoice = invoiceDao.getInvoiceHeaderByIdSync(linkedVoucher.invoiceId.trim());
+                if (linkedInvoice != null) {
+                    double refunded = Math.max(0.0, linkedVoucher.amount);
+                    linkedInvoice.paidAmount = Math.max(0.0, linkedInvoice.paidAmount - refunded);
+                    linkedInvoice.remainingAmount = Math.max(0.0, linkedInvoice.remainingAmount + refunded);
+                    linkedInvoice.paymentType = linkedInvoice.remainingAmount > 0.005 ? "CREDIT" : "CASH";
+                    linkedInvoice.updatedAt = System.currentTimeMillis();
+                    linkedInvoice.isSynced = false;
+                    invoiceDao.updateHeader(linkedInvoice);
+                }
+            }
+        }
+
         // G1-07: إعادة مطابقة أرصدة الحسابات والشركاء والموظفين والصناديق ذرّياً
         // (الاستدعاء يتم داخل db.runInTransaction() الخارجي فتبقى العملية كلها ذرّية)
         recalculateDerivedBalancesSync();
