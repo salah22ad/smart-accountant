@@ -1536,4 +1536,17 @@
     <string name="shift_currency_breakdown_header">حركة الدرج حسب العملة (للمطابقة فقط)</string>
     <string name="warning_accountant_only">تنبيه: هذا القسم للمحاسبين؛ استشر محاسباً مالياً قبل أي إضافة لضمان دقة الحسابات والتقارير.</string>
     <string name="err_no_voucher_permission">ليس لديك صلاحية إنشاء سندات قبض أو صرف</string>
+    <string name="boxes_banks_title">الصناديق والبنوك</string>
+    <string name="boxes_banks_desc">إضافة وإدارة الصناديق والبنوك وأرصدتها الافتتاحية</string>
+    <string name="boxes_banks_subtitle">إنشاء صندوق نقدي أو بنكي مربوط بشجرة الحسابات مع قيد افتتاحي متوازن</string>
+    <string name="box_add_form_title">إضافة صندوق أو بنك جديد</string>
+    <string name="box_list_header">الصناديق والبنوك المسجلة</string>
+    <string name="box_opening_balance_hint">الرصيد الافتتاحي (اختياري، بعملة الصندوق)</string>
+    <string name="box_set_opening_title">تسجيل رصيد افتتاحي</string>
+    <string name="box_set_opening_msg">أدخل المبلغ الافتتاحي لـ %1$s (%2$s). سيُرحَّل قيد افتتاحي متوازن مقابل رأس المال.</string>
+    <string name="box_tap_for_opening">اضغط لتسجيل رصيد افتتاحي</string>
+    <string name="msg_box_opening_posted">تم ترحيل القيد الافتتاحي بنجاح</string>
+    <string name="err_box_name_duplicate">يوجد صندوق أو بنك بهذا الاسم مسبقاً</string>
+    <string name="box_type_cash_badge">صندوق</string>
+    <string name="box_type_bank_badge">بنك</string>
 </resources>

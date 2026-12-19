@@ -263,6 +263,9 @@ public class MainActivity extends BasicActivity {
             if (currentUser.canCloseShift || currentUser.isSuperAdmin) {
                 finance.children.add(new NavMenuItem(getString(R.string.menu_shift_closing), "ACT_SHIFT_CLOSING"));
             }
+            if (currentUser.isSuperAdmin || currentUser.canTransferBoxes || currentUser.canManageAccounts || currentUser.canAccessSettings) {
+                finance.children.add(new NavMenuItem(getString(R.string.boxes_banks_title), "ACT_BOXES_BANKS"));
+            }
             finance.children.add(new NavMenuItem(getString(R.string.menu_currencies_rates), "ACT_CURRENCIES"));
             if (com.hpp.accountantpro.utils.RoleManager.canAccessChartOfAccounts(currentUser)) {
                 finance.children.add(new NavMenuItem(getString(R.string.accounts_chart), "ACT_ACCOUNTS"));
@@ -314,6 +317,15 @@ public class MainActivity extends BasicActivity {
                 return;
             case "ACT_SHIFT_CLOSING":
                 openShiftClosingSheet();
+                return;
+            case "ACT_BOXES_BANKS":
+                if (currentUser != null && !currentUser.isSuperAdmin && !currentUser.canTransferBoxes
+                        && !currentUser.canManageAccounts && !currentUser.canAccessSettings) {
+                    Toast.makeText(this, R.string.err_no_transfer_permission, Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                com.hpp.accountantpro.ui.vouchers.BoxesBanksBottomSheet.newInstance()
+                        .show(getSupportFragmentManager(), "sheet_boxes_banks");
                 return;
             case "ACT_CURRENCIES":
                 com.hpp.accountantpro.ui.settings.CurrencyManagerBottomSheet.newInstance()

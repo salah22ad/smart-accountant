@@ -34,6 +34,11 @@ public class SettingsActivity extends BasicActivity {
                 () -> CurrencyManagerBottomSheet.newInstance()
                         .show(getSupportFragmentManager(), "sheet_currency_manager"));
 
+        setupCard(binding.btnBoxesBanks, R.drawable.ic_account_balance_wallet, R.color.icon_finance,
+                R.string.boxes_banks_title, R.string.boxes_banks_desc,
+                () -> com.hpp.accountantpro.ui.vouchers.BoxesBanksBottomSheet.newInstance()
+                        .show(getSupportFragmentManager(), "sheet_boxes_banks"));
+
         setupCard(binding.btnInvoiceSettings, R.drawable.ic_receipt, R.color.icon_sales,
                 R.string.invoice_settings, R.string.invoice_settings_desc,
                 () -> startActivity(new Intent(this, InvoiceSettingsActivity.class)));

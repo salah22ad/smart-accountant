@@ -23,6 +23,7 @@
 
             <include layout="@layout/item_settings_card" android:id="@+id/btnShopProfile"/>
             <include layout="@layout/item_settings_card" android:id="@+id/btnCurrencies"/>
+            <include layout="@layout/item_settings_card" android:id="@+id/btnBoxesBanks"/>
             <include layout="@layout/item_settings_card" android:id="@+id/btnInvoiceSettings"/>
             <include layout="@layout/item_settings_card" android:id="@+id/btnPrintSettings"/>
             <include layout="@layout/item_settings_card" android:id="@+id/btnExperienceMode"/>

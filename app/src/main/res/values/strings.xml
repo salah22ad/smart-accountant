@@ -1538,4 +1538,17 @@ Invoice</string>
     <string name="shift_currency_breakdown_header">Drawer Movement by Currency (Reconciliation)</string>
     <string name="warning_accountant_only">Warning: This section is for accountants; consult a financial accountant before adding accounts to ensure accurate accounts and reports.</string>
     <string name="err_no_voucher_permission">You do not have permission to create receipt or payment vouchers</string>
+    <string name="boxes_banks_title">Cash Boxes &amp; Banks</string>
+    <string name="boxes_banks_desc">Add and manage cash boxes, banks, and opening balances</string>
+    <string name="boxes_banks_subtitle">Create a cash box or bank linked to the chart of accounts with a balanced opening entry</string>
+    <string name="box_add_form_title">Add New Box or Bank</string>
+    <string name="box_list_header">Registered Boxes &amp; Banks</string>
+    <string name="box_opening_balance_hint">Opening balance (optional, in box currency)</string>
+    <string name="box_set_opening_title">Post Opening Balance</string>
+    <string name="box_set_opening_msg">Enter the opening balance for %1$s (%2$s). A balanced opening entry will be posted against Capital.</string>
+    <string name="box_tap_for_opening">Tap to post opening balance</string>
+    <string name="msg_box_opening_posted">Opening balance entry posted successfully</string>
+    <string name="err_box_name_duplicate">A box or bank with this name already exists</string>
+    <string name="box_type_cash_badge">Cash</string>
+    <string name="box_type_bank_badge">Bank</string>
 </resources>
