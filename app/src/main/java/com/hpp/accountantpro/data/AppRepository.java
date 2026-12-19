@@ -510,23 +510,54 @@ public class AppRepository {
     }
 
     public void insertAccount(Account account) {
-        executor.execute(() -> db.runInTransaction(() -> {
-            Account parent = account.parentId != null ? accountDao.getAccountByIdSync(account.parentId) : null;
-            if (!com.hpp.accountantpro.utils.SapAccountGuard.isValidParentForManualAccount(parent)) {
-                throw new IllegalStateException(app.getString(R.string.err_parent_must_be_group));
+        insertAccount(account, null, null);
+    }
+
+    public void insertAccount(Account account,
+                              @Nullable Runnable onSuccess,
+                              @Nullable Consumer<String> onError) {
+        executor.execute(() -> {
+            try {
+                db.runInTransaction(() -> {
+                    java.util.List<Account> all = accountDao.getAllAccountsFullSync();
+                    java.util.Map<String, Account> byId = new java.util.HashMap<>();
+                    if (all != null) {
+                        for (Account a : all) {
+                            if (a != null && a.id != null) byId.put(a.id, a);
+                        }
+                    }
+                    Account parent = account.parentId != null ? accountDao.getAccountByIdSync(account.parentId) : null;
+                    if (!com.hpp.accountantpro.utils.SapAccountGuard.isValidParentForManualAccount(parent, byId)) {
+                        throw new IllegalStateException(app.getString(R.string.err_parent_must_be_group));
+                    }
+                    if (account.code == null || account.code.trim().isEmpty()) {
+                        throw new IllegalStateException(app.getString(R.string.err_name_and_code_required));
+                    }
+                    if (accountDao.getAccountByCodeSync(account.code.trim()) != null) {
+                        throw new IllegalStateException(app.getString(R.string.err_account_code_exists, account.code.trim()));
+                    }
+                    account.code = account.code.trim();
+                    double openingBal = account.currentBalance;
+                    account.currentBalance = 0.0;
+                    account.isSystem = false;
+                    account.isSynced = false;
+                    account.updatedAt = System.currentTimeMillis();
+                    accountDao.insert(account);
+                    if (Math.abs(openingBal) >= 0.01) {
+                        User u = SessionManager.getInstance(app).getCurrentUser();
+                        accountingEngine.postAccountOpeningBalanceSync(account, openingBal, u != null ? u.id : null);
+                    }
+                });
+                com.hpp.accountantpro.sync.SyncManager.triggerSync(app);
+                if (onSuccess != null) onSuccess.run();
+            } catch (Exception e) {
+                if (onError != null) {
+                    onError.accept(e.getMessage() != null ? e.getMessage() : "Error");
+                } else {
+                    android.util.Log.e("AppRepository", "insertAccount failed", e);
+                }
             }
-            double openingBal = account.currentBalance;
-            account.currentBalance = 0.0;
-            account.isSystem = false;
-            account.isSynced = false;
-            account.updatedAt = System.currentTimeMillis();
-            accountDao.insert(account);
-            if (Math.abs(openingBal) >= 0.01) {
-                User u = SessionManager.getInstance(app).getCurrentUser();
-                accountingEngine.postAccountOpeningBalanceSync(account, openingBal, u != null ? u.id : null);
-            }
-            com.hpp.accountantpro.sync.SyncManager.triggerSync(app);
-        }));
+        });
     }
 
     public void renameCustomAccount(String accountId, String newName,

@@ -246,6 +246,7 @@ public class UserEditorBottomSheet extends ExpressiveBottomSheetDialogFragment {
                     selectedIdx = i + 1;
                 }
             }
+            if (selectedBoxId != null && selectedIdx == 0) selectedBoxId = null;
             actDefaultBox.setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_dropdown_item_1line, names));
             actDefaultBox.setText(names.get(selectedIdx), false);
             actDefaultBox.setOnItemClickListener((p, v, pos, id) ->
@@ -264,6 +265,7 @@ public class UserEditorBottomSheet extends ExpressiveBottomSheetDialogFragment {
                     selectedIdx = i + 1;
                 }
             }
+            if (selectedStoreId != null && selectedIdx == 0) selectedStoreId = null;
             actDefaultStore.setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_dropdown_item_1line, names));
             actDefaultStore.setText(names.get(selectedIdx), false);
             actDefaultStore.setOnItemClickListener((p, v, pos, id) ->

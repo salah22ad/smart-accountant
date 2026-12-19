@@ -395,7 +395,7 @@ public class CashTransferBottomSheet extends ExpressiveBottomSheetDialogFragment
             try {
                 final String[] entryNum = {""};
                 db.runInTransaction(() -> {
-                    AccountingEngine engine = new AccountingEngine(requireContext(), db);
+                    AccountingEngine engine = new AccountingEngine(appContext, db);
                     JournalEntry je = engine.postBoxTransferSync(fromBoxId, toBoxId, amount, note, userId, userName);
                     entryNum[0] = je.entryNumber != null ? je.entryNumber : "";
                 });

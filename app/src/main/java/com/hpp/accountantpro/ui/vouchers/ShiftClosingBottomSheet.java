@@ -221,7 +221,16 @@ public class ShiftClosingBottomSheet extends ExpressiveBottomSheetDialogFragment
 
     private void bindBoxesDropdown() {
         List<String> labels = new ArrayList<>();
-        String defaultBoxId = prefs.getString(PrefsManager.KEY_DEFAULT_BOX_ID, "");
+        String defaultBoxId = "";
+        if (isAdded() && getContext() != null) {
+            com.hpp.accountantpro.data.entities.User u = com.hpp.accountantpro.utils.SessionManager.getInstance(getContext()).getCurrentUser();
+            if (u != null && u.defaultBoxId != null && !u.defaultBoxId.trim().isEmpty()) {
+                defaultBoxId = u.defaultBoxId;
+            }
+        }
+        if (defaultBoxId.isEmpty()) {
+            defaultBoxId = prefs.getString(PrefsManager.KEY_DEFAULT_BOX_ID, "");
+        }
         int defaultIdx = 0;
         for (int i = 0; i < boxesCache.size(); i++) {
             Box b = boxesCache.get(i);

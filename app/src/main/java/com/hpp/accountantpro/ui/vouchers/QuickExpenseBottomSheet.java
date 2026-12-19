@@ -68,6 +68,21 @@ public class QuickExpenseBottomSheet extends ExpressiveBottomSheetDialogFragment
 
     private List<Box> boxesCache = new ArrayList<>();
     private List<Account> expenseAccountsCache = new ArrayList<>();
+    private final java.util.Map<String, com.hpp.accountantpro.data.entities.Currency> currencyMap = new java.util.HashMap<>();
+    private java.util.concurrent.ExecutorService executor;
+
+    private java.util.concurrent.ExecutorService getExecutor() {
+        if (executor == null || executor.isShutdown()) {
+            executor = Executors.newSingleThreadExecutor();
+        }
+        return executor;
+    }
+
+    @Override
+    public void onDestroy() {
+        super.onDestroy();
+        if (executor != null) executor.shutdown();
+    }
 
     private MaterialCardView cardExpRent, cardExpUtilities, cardExpSalaries, cardExpTransport, cardExpMaintenance, cardExpOther;
     private TextInputLayout tilCustomExpenseAccount, tilExpenseAmount;
@@ -128,6 +143,11 @@ public class QuickExpenseBottomSheet extends ExpressiveBottomSheetDialogFragment
             @Override public void afterTextChanged(Editable s) { checkBoxBalanceWarning(); }
         });
 
+        actCustomExpenseAccount.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            @Override public void afterTextChanged(Editable s) { selectedCustomAccountId = null; }
+        });
         observeBoxesAndExpenseAccounts();
         btnSaveExpense.setOnClickListener(v -> submitExpense());
     }
@@ -159,21 +179,20 @@ public class QuickExpenseBottomSheet extends ExpressiveBottomSheetDialogFragment
     }
 
     private void observeBoxesAndExpenseAccounts() {
+        new com.hpp.accountantpro.data.AppRepository(requireActivity().getApplication())
+                .getAllCurrencies().observe(getViewLifecycleOwner(), currencies -> {
+            currencyMap.clear();
+            if (currencies != null) {
+                for (com.hpp.accountantpro.data.entities.Currency c : currencies) {
+                    if (c != null && c.id != null) currencyMap.put(c.id, c);
+                }
+            }
+            if (!boxesCache.isEmpty()) refreshExpenseBoxesDropdown();
+        });
+
         db.boxDao().getAllBoxes().observe(getViewLifecycleOwner(), boxes -> {
             boxesCache = boxes != null ? boxes : new ArrayList<>();
-            List<String> names = new ArrayList<>();
-            for (Box b : boxesCache) {
-                names.add(b.name + " (" + UIHelper.formatCurrency(b.balance, prefs) + ")");
-            }
-            actExpenseBox.setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_dropdown_item_1line, names));
-            if (!boxesCache.isEmpty() && selectedBoxId == null) {
-                Box preferred = resolvePreferredBox(boxesCache);
-                selectedBoxId = preferred.id;
-                selectedBoxBalance = preferred.balance;
-                int idx = boxesCache.indexOf(preferred);
-                actExpenseBox.setText(idx >= 0 ? names.get(idx) : preferred.name, false);
-                checkBoxBalanceWarning();
-            }
+            refreshExpenseBoxesDropdown();
             actExpenseBox.setOnItemClickListener((parent, v, pos, id) -> {
                 if (pos >= 0 && pos < boxesCache.size()) {
                     Box b = boxesCache.get(pos);
@@ -204,10 +223,54 @@ public class QuickExpenseBottomSheet extends ExpressiveBottomSheetDialogFragment
         });
     }
 
+    private String boxCurrencySymbol(@androidx.annotation.Nullable Box box) {
+        if (box != null && box.currencyId != null) {
+            com.hpp.accountantpro.data.entities.Currency c = currencyMap.get(box.currencyId);
+            if (c != null) {
+                return (c.symbol != null && !c.symbol.isEmpty()) ? c.symbol : (c.code != null ? c.code : "");
+            }
+        }
+        return prefs.getString(PrefsManager.KEY_CURRENCY_SYMBOL, "");
+    }
+
+    private void refreshExpenseBoxesDropdown() {
+        if (!isAdded() || getContext() == null) return;
+        List<String> names = new ArrayList<>();
+        for (Box b : boxesCache) {
+            String sym = boxCurrencySymbol(b);
+            names.add(b.name + " (" + UIHelper.formatCurrency(b.balance) + (sym.isEmpty() ? "" : " " + sym) + ")");
+        }
+        actExpenseBox.setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_dropdown_item_1line, names));
+        int matchedIdx = -1;
+        if (selectedBoxId != null) {
+            for (int i = 0; i < boxesCache.size(); i++) {
+                if (selectedBoxId.equals(boxesCache.get(i).id)) { matchedIdx = i; break; }
+            }
+            if (matchedIdx == -1) selectedBoxId = null;
+        }
+        if (!boxesCache.isEmpty() && selectedBoxId == null) {
+            Box preferred = resolvePreferredBox(boxesCache);
+            selectedBoxId = preferred.id;
+            selectedBoxBalance = preferred.balance;
+            int idx = boxesCache.indexOf(preferred);
+            actExpenseBox.setText(idx >= 0 ? names.get(idx) : preferred.name, false);
+        } else if (matchedIdx >= 0) {
+            selectedBoxBalance = boxesCache.get(matchedIdx).balance;
+            actExpenseBox.setText(names.get(matchedIdx), false);
+        }
+        checkBoxBalanceWarning();
+    }
+
     private Box resolvePreferredBox(List<Box> list) {
-        if (currentUser != null && currentUser.defaultBoxId != null) {
+        if (currentUser != null && currentUser.defaultBoxId != null && !currentUser.defaultBoxId.trim().isEmpty()) {
             for (Box b : list) {
                 if (currentUser.defaultBoxId.equals(b.id)) return b;
+            }
+        }
+        String prefBoxId = prefs.getString(PrefsManager.KEY_DEFAULT_BOX_ID, "");
+        if (prefBoxId != null && !prefBoxId.trim().isEmpty()) {
+            for (Box b : list) {
+                if (prefBoxId.equals(b.id)) return b;
             }
         }
         return list.get(0);
@@ -217,8 +280,13 @@ public class QuickExpenseBottomSheet extends ExpressiveBottomSheetDialogFragment
         double amount = parseDoubleSafe(etExpenseAmount.getText() != null ? etExpenseAmount.getText().toString() : "");
         if (amount > 0 && amount > selectedBoxBalance) {
             tvExpenseBoxWarning.setVisibility(View.VISIBLE);
+            Box currentBox = null;
+            for (Box b : boxesCache) {
+                if (selectedBoxId != null && selectedBoxId.equals(b.id)) { currentBox = b; break; }
+            }
+            String sym = boxCurrencySymbol(currentBox);
             tvExpenseBoxWarning.setText(getString(R.string.warn_exceeds_box_balance,
-                    UIHelper.formatCurrency(selectedBoxBalance, prefs)));
+                    UIHelper.formatCurrency(selectedBoxBalance) + (sym.isEmpty() ? "" : " " + sym)));
         } else {
             tvExpenseBoxWarning.setVisibility(View.GONE);
         }
@@ -244,6 +312,17 @@ public class QuickExpenseBottomSheet extends ExpressiveBottomSheetDialogFragment
         }
 
         if (CODE_OTHER.equals(selectedCategoryCode) && selectedCustomAccountId == null) {
+            String typed = actCustomExpenseAccount.getText() != null ? actCustomExpenseAccount.getText().toString().trim() : "";
+            if (!typed.isEmpty()) {
+                for (Account a : expenseAccountsCache) {
+                    if (a != null && (typed.equalsIgnoreCase(a.name) || typed.equalsIgnoreCase(a.toString()))) {
+                        selectedCustomAccountId = a.id;
+                        break;
+                    }
+                }
+            }
+        }
+        if (CODE_OTHER.equals(selectedCategoryCode) && selectedCustomAccountId == null) {
             Toast.makeText(requireContext(), R.string.expense_select_account_hint, Toast.LENGTH_SHORT).show();
             return;
         }
@@ -254,17 +333,22 @@ public class QuickExpenseBottomSheet extends ExpressiveBottomSheetDialogFragment
         final String userId = currentUser != null ? currentUser.id : null;
         final String userName = currentUser != null ? currentUser.fullName : "System";
 
+        final android.content.Context appCtx = requireContext().getApplicationContext();
+        final android.app.Activity host = getActivity();
         btnSaveExpense.setEnabled(false);
 
-        Executors.newSingleThreadExecutor().execute(() -> {
+        getExecutor().execute(() -> {
             try {
                 final String[] resolvedCategoryTitle = {categoryLabel};
                 db.runInTransaction(() -> {
                     String expenseAccountId;
                     if (CODE_OTHER.equals(selectedCategoryCode)) {
-                        expenseAccountId = selectedCustomAccountId;
-                        Account acc = db.accountDao().getAccountByIdSync(expenseAccountId);
-                        if (acc != null && acc.name != null) resolvedCategoryTitle[0] = acc.name;
+                        Account acc = db.accountDao().getAccountByIdSync(selectedCustomAccountId);
+                        if (acc == null || !acc.isLeaf) {
+                            throw new IllegalStateException(appCtx.getString(R.string.expense_select_account_hint));
+                        }
+                        expenseAccountId = acc.id;
+                        if (acc.name != null) resolvedCategoryTitle[0] = acc.name;
                     } else {
                         expenseAccountId = ensureExpenseAccountSync(selectedCategoryCode, categoryLabel);
                     }
@@ -272,12 +356,13 @@ public class QuickExpenseBottomSheet extends ExpressiveBottomSheetDialogFragment
                     String baseSym = prefs.getString(PrefsManager.KEY_CURRENCY_SYMBOL, "");
                     String boxSym = baseSym;
                     double exRate = 1.0;
-                    com.hpp.accountantpro.data.entities.Box selectedBox = (selectedBoxId != null)
+                    Box selectedBox = (selectedBoxId != null)
                             ? db.boxDao().getBoxByIdSync(selectedBoxId) : null;
                     if (selectedBox != null && selectedBox.currencyId != null && !selectedBox.currencyId.isEmpty()) {
                         com.hpp.accountantpro.data.entities.Currency cur = db.currencyDao().getCurrencyByIdSync(selectedBox.currencyId);
                         if (cur != null) {
                             if (cur.symbol != null && !cur.symbol.isEmpty()) boxSym = cur.symbol;
+                            else if (cur.code != null && !cur.code.isEmpty()) boxSym = cur.code;
                             if (!cur.isBaseCurrency && cur.exchangeRate > 0.0) exRate = cur.exchangeRate;
                         }
                     }
@@ -286,7 +371,7 @@ public class QuickExpenseBottomSheet extends ExpressiveBottomSheetDialogFragment
                     voucher.type = "PAYMENT";
                     voucher.currencyAmount = amount;
                     voucher.exchangeRate = exRate;
-                    voucher.amount = amount * exRate;
+                    voucher.amount = Math.round(amount * exRate * 100.0) / 100.0;
                     voucher.currencySymbol = boxSym;
                     voucher.boxId = selectedBoxId;
                     voucher.accountId = expenseAccountId;
@@ -295,23 +380,25 @@ public class QuickExpenseBottomSheet extends ExpressiveBottomSheetDialogFragment
                     voucher.description = finalDesc;
                     voucher.voucherNumber = null;
 
-                    AccountingEngine engine = new AccountingEngine(requireContext(), db);
+                    AccountingEngine engine = new AccountingEngine(appCtx, db);
                     engine.postVoucherSync(voucher, userName);
                 });
 
-                if (!isAdded()) return;
-                requireActivity().runOnUiThread(() -> {
-                    Toast.makeText(requireContext(),
+                if (host == null || host.isFinishing() || host.isDestroyed()) return;
+                host.runOnUiThread(() -> {
+                    if (!isAdded() || getContext() == null) return;
+                    Toast.makeText(getContext(),
                             getString(R.string.msg_expense_posted_fmt, resolvedCategoryTitle[0]),
                             Toast.LENGTH_SHORT).show();
                     if (postedListener != null) postedListener.onExpensePosted();
-                    dismiss();
+                    dismissAllowingStateLoss();
                 });
             } catch (Exception e) {
-                if (!isAdded()) return;
-                requireActivity().runOnUiThread(() -> {
+                if (host == null || host.isFinishing() || host.isDestroyed()) return;
+                host.runOnUiThread(() -> {
+                    if (!isAdded() || getContext() == null) return;
                     btnSaveExpense.setEnabled(true);
-                    Toast.makeText(requireContext(),
+                    Toast.makeText(getContext(),
                             getString(R.string.err_generic, e.getMessage() != null ? e.getMessage() : "Error"),
                             Toast.LENGTH_LONG).show();
                 });
@@ -325,7 +412,12 @@ public class QuickExpenseBottomSheet extends ExpressiveBottomSheetDialogFragment
     private String ensureExpenseAccountSync(String code, String name) {
         AccountDao dao = db.accountDao();
         Account existing = dao.getAccountByCodeSync(code);
-        if (existing != null) return existing.id;
+        if (existing != null) {
+            if (!existing.isLeaf) {
+                throw new IllegalStateException("Expense account code " + code + " is a group account");
+            }
+            return existing.id;
+        }
 
         Account parent = dao.getAccountByCodeSync("52");
         if (parent == null) {

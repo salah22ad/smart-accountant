@@ -1508,17 +1508,28 @@ public class AccountingEngine {
         return requireSystemAccountId(fallbackParentCode);
     }
 
+    private Account resolvePostingAccountSync(@NonNull Account acc) {
+        if (acc.isLeaf) return acc;
+        if (acc.code != null && !acc.code.trim().isEmpty()) {
+            Account child = accountDao.getAccountByCodeSync(acc.code.trim() + "01");
+            if (child != null && !child.isDeleted && child.isActive && child.isLeaf) {
+                return child;
+            }
+        }
+        return acc;
+    }
+
     private String requireSystemAccountId(@NonNull String code) {
         Account acc = accountDao.getAccountByCodeSync(code);
         if (acc == null) {
             throw new IllegalStateException(appContext.getString(R.string.err_missing_system_account, code));
         }
-        return acc.id;
+        return resolvePostingAccountSync(acc).id;
     }
 
     private String getOptionalAccountId(@NonNull String code, @NonNull String fallbackAccountId) {
         Account acc = accountDao.getAccountByCodeSync(code);
-        return acc != null ? acc.id : fallbackAccountId;
+        return acc != null ? resolvePostingAccountSync(acc).id : fallbackAccountId;
     }
 
     private void logAuditSync(@Nullable String userId, @Nullable String userName, @NonNull String action, @NonNull String details) {

@@ -26,7 +26,11 @@ public class AccountsViewModel extends AndroidViewModel {
     }
 
     public void addNewAccount(Account account) {
-        executor.execute(() -> repository.insertAccount(account));
+        repository.insertAccount(account);
+    }
+
+    public void addNewAccount(Account account, Runnable onSuccess, java.util.function.Consumer<String> onError) {
+        repository.insertAccount(account, onSuccess, onError);
     }
 
     public void renameCustomAccount(String accountId, String newName, Runnable onSuccess, java.util.function.Consumer<String> onError) {

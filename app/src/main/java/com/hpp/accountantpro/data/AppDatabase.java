@@ -430,7 +430,7 @@ public abstract class AppDatabase extends RoomDatabase {
      * يضمن وجود الحسابات القياسية المضافة في الإصدار 2 حتى لقواعد البيانات المُرقّاة من الإصدار 1.
      */
     /**
-     * يضمن وجود حسابات تشغيلية من الرتبة الرابعة (isGroup = false, isLeaf = true) تحت الحسابات التجميعية
+     * يضمن وجود حسابات تشغيلية من الرتبة الرابعة (isLeaf = true) تحت الحسابات التجميعية
      * ويرقّي الحركات التاريخية المرتبطة بحسابات الرتبة الثالثة إلى فروع الرتبة الرابعة دون فقدان أي بيانات.
      */
     public static void ensureRank4HierarchyAndReconcile(AppDatabase db) {
@@ -451,9 +451,12 @@ public abstract class AppDatabase extends RoomDatabase {
             for (String code : groupCodes) {
                 Account parent = accDao.getAccountByCodeSync(code);
                 if (parent == null) continue;
-                parent.isGroup = true;
-                parent.isLeaf = false;
-                accDao.update(parent);
+                if (parent.isLeaf) {
+                    parent.isLeaf = false;
+                    parent.updatedAt = System.currentTimeMillis();
+                    parent.isSynced = false;
+                    accDao.update(parent);
+                }
 
                 String rank4Code = code + "01";
                 Account existingChild = accDao.getAccountByCodeSync(rank4Code);
@@ -465,7 +468,6 @@ public abstract class AppDatabase extends RoomDatabase {
                     child.nature = parent.nature;
                     child.parentId = parent.id;
                     child.level = Math.max(4, parent.level + 1);
-                    child.isGroup = false;
                     child.isLeaf = true;
                     child.isActive = true;
                     child.isSystem = parent.isSystem;
@@ -474,6 +476,21 @@ public abstract class AppDatabase extends RoomDatabase {
                 }
                 if (existingChild != null && !parent.id.equals(existingChild.id)) {
                     accDao.reassignJournalAccountSync(parent.id, existingChild.id);
+                    if (com.hpp.accountantpro.utils.AccountConstants.CODE_CASH_BOXES.equals(code)
+                            || com.hpp.accountantpro.utils.AccountConstants.CODE_BANKS.equals(code)) {
+                        java.util.List<Box> allBoxes = db.boxDao().getAllBoxesSync();
+                        if (allBoxes != null) {
+                            long nowTs = System.currentTimeMillis();
+                            for (Box b : allBoxes) {
+                                if (b != null && parent.id.equals(b.accountId)) {
+                                    b.accountId = existingChild.id;
+                                    b.updatedAt = nowTs;
+                                    b.isSynced = false;
+                                    db.boxDao().update(b);
+                                }
+                            }
+                        }
+                    }
                 }
             }
         });

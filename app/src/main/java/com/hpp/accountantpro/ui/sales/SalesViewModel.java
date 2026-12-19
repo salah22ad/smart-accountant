@@ -209,13 +209,18 @@ public class SalesViewModel extends AndroidViewModel {
     }
 
     private String resolveValidStoreIdSync(String candidateStoreId) {
+        List<Store> stores = db.storeDao().getAllStoresSync();
         if (candidateStoreId != null && !candidateStoreId.trim().isEmpty()
                 && !"DEFAULT".equals(candidateStoreId)
                 && !"DEFAULT_STORE_ID".equals(candidateStoreId)
-                && !"MAIN_STORE_UUID".equals(candidateStoreId)) {
-            return candidateStoreId;
+                && !"MAIN_STORE_UUID".equals(candidateStoreId)
+                && stores != null) {
+            for (Store s : stores) {
+                if (s != null && candidateStoreId.equals(s.id)) {
+                    return candidateStoreId;
+                }
+            }
         }
-        List<Store> stores = db.storeDao().getAllStoresSync();
         if (stores != null && !stores.isEmpty()) {
             return stores.get(0).id;
         }

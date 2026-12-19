@@ -33,12 +33,29 @@ public final class SapAccountGuard {
         return !AccountConstants.isRestrictedControlCode(candidate.code);
     }
 
+    public static boolean isValidParentForManualAccount(@Nullable Account candidate,
+                                                        @NonNull Map<String, Account> byId) {
+        if (!isValidParentForManualAccount(candidate)) return false;
+        return !isUnderControlGroup(candidate, byId, AccountConstants.CODE_CUSTOMERS)
+                && !isUnderControlGroup(candidate, byId, AccountConstants.CODE_SUPPLIERS)
+                && !isUnderControlGroup(candidate, byId, AccountConstants.CODE_EMPLOYEES)
+                && !isUnderControlGroup(candidate, byId, AccountConstants.CODE_CASH_BOXES)
+                && !isUnderControlGroup(candidate, byId, AccountConstants.CODE_BANKS)
+                && !isUnderControlGroup(candidate, byId, AccountConstants.CODE_INVENTORY);
+    }
+
     @NonNull
     public static List<Account> filterEligibleParentAccounts(@Nullable List<Account> allAccounts) {
         List<Account> result = new ArrayList<>();
         if (allAccounts == null) return result;
+        Map<String, Account> byId = new HashMap<>();
         for (Account a : allAccounts) {
-            if (isValidParentForManualAccount(a)) {
+            if (a != null && a.id != null) {
+                byId.put(a.id, a);
+            }
+        }
+        for (Account a : allAccounts) {
+            if (isValidParentForManualAccount(a, byId)) {
                 result.add(a);
             }
         }
