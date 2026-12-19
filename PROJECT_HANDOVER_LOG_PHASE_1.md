@@ -1,0 +1,377 @@
+# مفكرة التطوير ووثيقة التسليم الحية — مشروع «صافي برو» (Safi Pro)
+
+> **الغرض من هذا الملف:** يعمل هذا الملف في جذر المستودع كمفكرة تطوير زمنية رسمية (**Development & Commit Journal**) و**وثيقة تسليم جاهزة ومحدّثة باستمرار** (**Live Handover Document**). يتم تحديثه تلقائياً مع كل مرحلة وكل كوميت لإثبات التاريخ، التعديلات التقنية التفصيلية، الملفات المضافة/المعدّلة/المحذوفة، نتائج البناء، وحالة خارطة الطريق.
+
+---
+
+## 1. بطاقة المشروع والبيئة التقنية (Project Profile & Tech Stack)
+
+| البند | التفاصيل التقنية المعتمدة |
+| :--- | :--- |
+| **اسم التطبيق المعتمد (Brand)** | **صافي برو** (`Safi Pro`) |
+| **عنوان المتاجر (ASO Title)** | `صافي برو: محاسبة ومخزون وكاشير` / `Safi Pro: POS, Stock & Accounting` |
+| **معرّف الحزمة (`applicationId`)** | **`com.hpp.safi.accounting`** *(مُفعّل ومربوط بمشروع Firebase `safi-hpp` عبر `app/google-services.json`)* |
+| **المستودع الرسمي** | `https://github.com/salah22ad/smart-accountant` |
+| **الفرع الرئيسي** | `main` |
+| **لغة البرمجة و SDK** | Java 11، `minSdk = 26`، `compileSdk = 36`، `targetSdk = 36` |
+| **أداة البناء والتوزيع** | Gradle `9.5.0` (Kotlin DSL `build.gradle.kts`) + GitHub Actions (Signed APK / AAB / R8) |
+| **النمط المعماري** | MVVM (`ViewModel` + `LiveData` + `ViewBinding`) + **Offline-First Room DB** |
+| **قاعدة البيانات المحلية** | Room `2.8.4` — الإصدار الحالي **`version = 3`** (17 جدولاً، `MIGRATION_1_2`, `MIGRATION_2_3`, schema exported at `app/schemas/.../3.json`) |
+| **الخدمات السحابية و GMS** | Firebase BOM `33.14.0` (`auth`, `firestore`, `database`, `messaging`, `crashlytics`) + `play-services-auth:21.3.0` + `play-services-location:21.3.0` + `play-services-code-scanner:16.1.0` (كلها محمية عبر `GmsHelper`) |
+| **مخطط Cloud Firestore وقواعده** | • `users/{uid}`: للحسابات المسجلة (Google / Email) — خريطة أجهزة واحدة فقط `devices.{deviceId}` + `activeCompanyId`, `companyIds`, `appVersion`, `loginCount`, `createdAt`, `lastLoginAt`<br>• `guests/{guestUid}`: مستند وحيد فقط لكل ضيف بمعرّف محلي دائم `guestUid` وخريطة `device` واحدة (مع حظر أي مجموعات فرعية نهائياً)<br>• `companies/{companyId}`: المنشآت، الأعضاء `members`، الفروع `branches`، المخازن `warehouses`، العملات `currencies`، منارات المزامنة `sync_beacons/{scopeId}`، والعمليات بسطور مضمّنة ودفاتر Append-Only<br>• **قواعد الأمان الجاهزة:** [`firestore.rules`](firestore.rules) في جذر المستودع |
+| **الرسوم البيانية والوسائط** | `MPAndroidChart:v3.1.0`, `Glide:4.16.0`, `Gson:2.10.1`, `WorkManager:2.11.0` |
+| **نظام التصميم والتجربة** | **Android 17 Material 3 Expressive (`1.13.0`)** + فلسفة **Sheet-First UX** + شاشة الدخول **المقترح 1 (الهيبة المصرفية العائمة)** + سلوك Material القياسي لحركة لوحة المفاتيح IME بدون قص |
+| **اللغات والخطوط** | العربية (`values-ar/strings.xml`) والإنجليزية (`values/strings.xml`) بتطابق تام (**`1082 / 1082`** مفتاح)، خط **Cairo الأصلي متعدد الأوزان** (`res/font/cairo.xml` + `cairo_variable.ttf`) + `NotoSans.ttf` في `assets/` فقط عبر `AppFontHelper` و`SmartAccountantApp` |
+
+---
+
+## 2. الهوية البصرية ومعيار التجربة المعتمدة (Android 17 M3 Expressive + Sheet-First)
+
+### أ. لوحة الألوان (Zero-Purple Emerald Palette)
+- **إزالة اللون البنفسجي الافتراضي لـ Material 3 بالكامل** في `values/themes.xml` و `values-night/themes.xml`.
+- **الوضع الفاتح (Light Mode):** الأخضر الزمردي `#006B4F` (`primary_color`)، حاوية زمردية ناعمة `#E4F2EC`، خلفية `#F2F6F4`، أسطح بطاقات `#FFFFFF`، وحاويات باستيل للأيقونات (زمردي `#E3F3EC`، عنبري `#FEF3C7`، نيلي `#E0E7FF`، وردي `#FEE2E2`، تركوازي `#CCFBF1`).
+- **الوضع الداكن (OLED Dark Mode):** الأساسي `#10B981`، خلفية `#0B100E`، أسطح `#141C19`، وحدود ناعمة `#22302B`.
+
+### ب. معمارية الواجهة التفاعلية (Sheet-First Standard)
+- **الشيت الأساسي الموحد (`ExpressiveBottomSheetDialogFragment`):** جميع العمليات السريعة والمعالجات والتأكيدات والإعدادات تُفتح كـ `BottomSheet` حقيقي بحواف علوية `28dp` ومقبض سحب علوي (`bg_sheet_handle`) وتوريث تلقائي للخطوط و`Edge-to-Edge`، بدلاً من الشاشات الكاملة الثقيلة أو نوافذ `AlertDialog` التقليدية.
+- **الشريط العلوي العائم (`Floating Top AppBar`):** بطاقة عائمة بحواف `22dp–24dp` تحتوي على زر المساعدة التفاعلية `btnScreenHelp`.
+- **شريط التنقل السفلي العائم (`Floating Bottom Dock`):** منفصل عن حواف الشاشة بحواف `28dp` وظل ناعم وكبسولة زمردية للعنصر النشط، بدون زر `FAB` زائد في الشاشة الرئيسية.
+- **القائمة الجانبية العائمة (`Floating Side Drawer`):** بطاقة عائمة داخل `DrawerLayout` بهوامش `10dp` وزوايا `28dp` وترويسة زمردية متدرجة ومحوّل وضع مدمج (**الوضع السهل للتاجر ↔ الوضع المحاسبي المتقدم**).
+
+---
+
+## 3. القواعد الهندسية الإلزامية (Mandatory Engineering Rules)
+
+1. **تحديث هذه المفكرة في كل مرحلة/كوميت:** إضافة سجل مفصل بالتاريخ والـ Commit Hash والملفات ونتيجة البناء داخل `PROJECT_HANDOVER_LOG.md`.
+2. **الفحص القبلي قبل أي تعديل:** قراءة جميع الـ `Entity` و `DAO` و `ViewModel` و `Layout` المرتبطة قبل الكتابة، وعدم تخمين أسماء الحقول.
+3. **سلامة قاعدة البيانات (Room Migrations):** أي تغيير في البنية يتطلب رفع `version` وكتابة `Migration` صريح وآمن دون `fallbackToDestructiveMigration`.
+4. **تطابق الموارد 100% (AR/EN & Resources):** كل نص يُضاف معاً في `values/strings.xml` و `values-ar/strings.xml` مع تدقيق شامل لغياب أي مراجع مفقودة قبل كل كوميت.
+5. **حماية مسار البناء والتوقيع:** عدم تعديل `signingConfigs` أو تعليق `sed` في `app/build.gradle.kts` للحفاظ على عمل GitHub Actions.
+6. **دعم الأجهزة بدون GMS:** حماية أي استدعاء لخدمات جوجل عبر `GmsHelper.isGmsAvailable(context)`.
+7. **حجم APK والخطوط:** إبقاء `NotoSans.ttf` داخل `app/src/main/assets/` فقط وعدم نسخه إلى `res/font/`.
+
+---
+
+## 4. حالة خارطة المراحل الإجمالية (Roadmap Status)
+
+| المرحلة | النطاق | الحالة | الكوميتات المرتبطة |
+| :--- | :--- | :---: | :--- |
+| **النواة الأساسية (Pre-A)** | محرك القيد المزدوج `AccountingEngine`، قاعدة Room v3، المبيعات/المشتريات متعددة التبويبات، دليل الحسابات، التقارير والطباعة الحرارية/PDF | ✅ مكتملة | حتى `8e63fd2` |
+| **المرحلة A (مُعاد بناؤها + إغلاق نهائي)** | أساس الشيتات التعبيرية، الدوك والقائمة العائمان، هوية «صافي برو» وحزمة `com.hpp.safi.accounting`، شاشة الدخول (المقترح 1) + Google Sign-In محمي من R8 وإخفاء No-GMS، معالج التهيئة والموقع (4 طبقات)، قواعد [`firestore.rules`](firestore.rules) ورفع المنشأة بدفعة ذرّية `WriteBatch` واستعادة المستخدم القديم، إصلاح انهيار `Dialog` وخط Cairo واختبارات JUnit (8/8) | ✅ مكتملة | `1d16e2c` ← `752b2b8` |
+| **المرحلة B** | استكمال الدورة المالية اليومية (شيت سند قبض/صرف سريع، شيت مصروف تشغيلي سريع، شيت مرتجعات المبيعات والمشتريات، التحويل بين الصناديق، العملات وأسعار الصرف، ترقية POS بوضع الشبكة السريعة وتبديل نقدي/آجل وقيود `InvoiceSettings` وسقف الخصم، وإصلاح قص نصوص الأزرار وهوامش الشيتات وأيقونات التولبار الملونة والزر العائم بالمنتصف اليميني وتبويبات الإغلاق `×` + اختبارات JUnit 13/13) | ✅ مكتملة | `911ac48` ← `12e86da` |
+| **المرحلة C** | الرقابة والجرد وتحصيل الديون (شيت إغلاق الوردية `Z-Report`، جرد وتسوية المخزون وتنبيهات الصلاحية، شيت متابعة الديون وتذكير واتساب) | 🔜 المرحلة التالية | — |
+| **المرحلة D** | الأمان والاستمرارية وحواجز المنع المحاسبي (النسخ الاحتياطي محلي + Google Drive عبر WorkManager، حواجز منع الحذف وتجاوز رصيد الصندوق، إقفال السنة المالية) | ⏳ قادمة | — |
+| **المرحلة E (النهائية)** | صفحات المساعدة التفاعلية المتحركة (`assets/help/*.html`) داخل `WebView` مدمج في `ScreenHelpBottomSheet` بدون إنترنت | ⏳ قادمة | — |
+
+---
+
+## 5. سجل المراحل والكوميتات التفصيلي (Development & Commit Log)
+
+### خط الأساس قبل إعادة بناء المرحلة A (Baseline — حتى 2026-12-15)
+- **`72a5c1a`** *(2026-12-14 23:32 UTC)*: استقرار النواة المحاسبية (`AccountingEngine`) والمبيعات/المشتريات متعددة التبويبات وتحصين المفاتيح الأجنبية للأصناف.
+- **`d9992b6` ← `8e63fd2`** *(2026-12-15 02:42 – 14:38 +03:00)*: التنفيذ الأولي للمرحلة A (أضاف `GmsHelper`, `CountryCurrencyResolver`, `DemoDataSeeder`, ترقية `AppDatabase` إلى `version = 3` عبر `MIGRATION_2_3`، `RoleManager` بـ 26 صلاحية و6 قوالب، لوحة الألوان الزمردية، و`AppFontHelper`).
+  - **سبب إعادة البناء:** اعتمد التنفيذ الأولي على شاشات `Activity` كاملة (مثل `OnboardingActivity` و`AddUserActivity`) ونوافذ `AlertDialog` تقليدية (للإشعارات، الجولة التعريفية، اللغة/الثيم، نسيت كلمة المرور، تفعيل الموقع، تصفير كلمة المرور، سجل التدقيق، والمساعدة)، بالإضافة إلى شريط سفلي وقائمة جانبية ملتصقين ورسمين بيانيين مكررين في الرئيسية — مما لم يلبِّ معيار **Sheet-First** المعتمد في رؤية التصميم (`android_17_material_3_expressive.html`).
+
+---
+
+### ✅ المرحلة A (إعادة البناء الكاملة وفق معيار Sheet-First + Android 17 M3 Expressive)
+
+#### 1. الخطوة `A.0` — تأسيس نظام الشيتات التعبيرية والهيكل العائم للرئيسية
+- **الكوميت:** `1d16e2c`
+- **التاريخ:** `2026-12-15 13:31:43 UTC` (`16:31 +03:00`)
+- **رسالة الكوميت:** `feat(phase-a.0): build Expressive BottomSheet foundation, floating dock, floating drawer & unified dashboard chart`
+- **ما تم معالجته وتطويره:**
+  - إنشاء الكلاس الأب الموحد للشيتات [`ExpressiveBottomSheetDialogFragment.java`](app/src/main/java/com/hpp/accountantpro/ui/base/ExpressiveBottomSheetDialogFragment.java) مع الغلاف الموحّد `layout_expressive_sheet_shell.xml` وخلفية `bg_expressive_sheet.xml` وثيم `Theme.AccountantPro.ExpressiveBottomSheet` المربوط بـ `values/themes.xml` و`values-night/themes.xml`.
+  - إنشاء [`OptionPickerBottomSheet.java`](app/src/main/java/com/hpp/accountantpro/ui/common/OptionPickerBottomSheet.java) وتحويل مبدّلات اللغة والمظهر ووضع الاستخدام في [`BasicActivity.java`](app/src/main/java/com/hpp/accountantpro/ui/base/BasicActivity.java) من `AlertDialog` إلى بطاقات اختيار تعبيرية داخل شيت.
+  - إنشاء [`NotificationsBottomSheet.java`](app/src/main/java/com/hpp/accountantpro/ui/main/NotificationsBottomSheet.java) لاستبدال نافذة الإشعارات النصية القديمة ببطاقات باستيل وحالة فارغة تعبيرية.
+  - إعادة بناء [`activity_main.xml`](app/src/main/res/layout/activity_main.xml) و[`MainActivity.java`](app/src/main/java/com/hpp/accountantpro/ui/main/MainActivity.java):
+    - استبدال `BottomNavigationView` الملتصق بـ **Floating Bottom Dock** عائم ومنفصل عن الحواف (`28dp` زوايا، كبسولة زمردية `bg_dock_item_active`) وحذف زر `fab_add` الزائد.
+    - تحويل القائمة الجانبية إلى **Floating Side Drawer** داخل `MaterialCardView` عائم بهوامش `10dp` وزوايا `28dp` مع دعم `Edge-to-Edge` عبر `setupEdgeToEdgeFloating`.
+    - توحيد بطاقة الرسوم البيانية في [`content_dashboard_enhanced.xml`](app/src/main/res/layout/content_dashboard_enhanced.xml) إلى بطاقة واحدة مضغوطة لـ **«أداء المبيعات والأرباح»** (`Grouped BarChart` زمردي + عنبري مع نقاط مفتاح الألوان) متزامنة مباشرة مع فلاتر بطاقة السيولة العلوية (اليوم / أسبوع / شهر).
+  - ترقية أنماط البطاقات والأزرار والحقول في `values/styles.xml` إلى زوايا Expressive (`22dp`/`16dp`/`14dp`) وتصدير مخطط Room `app/schemas/com.hpp.accountantpro.data.AppDatabase/3.json`.
+- **التحقق:** `compileDebugJavaWithJavac` — **BUILD SUCCESSFUL** | تطابق النصوص: `936 / 936`.
+
+---
+
+#### 2. الخطوة `A.1` — بوابة الدخول والعملة التلقائية بأسلوب الشيتات
+- **الكوميت:** `365f18a`
+- **التاريخ:** `2026-12-15 13:34:33 UTC` (`16:34 +03:00`)
+- **رسالة الكوميت:** `feat(phase-a.1): refactor LoginActivity auth and auto-currency prompts into Expressive BottomSheets`
+- **ما تم معالجته وتطويره:**
+  - إنشاء [`EmailAuthBottomSheet.java`](app/src/main/java/com/hpp/accountantpro/ui/auth/EmailAuthBottomSheet.java) وتخطيط `sheet_email_auth.xml` لجمع **تسجيل الدخول**، **إنشاء حساب جديد**، و**استعادة كلمة المرور** عبر البريد الإلكتروني داخل شيت واحد متسق دون `AlertDialog`.
+  - إنشاء [`LocationCurrencyBottomSheet.java`](app/src/main/java/com/hpp/accountantpro/ui/auth/LocationCurrencyBottomSheet.java) وتخطيط `sheet_location_currency.xml` بديلاً لـ `AlertDialog` طلب تفعيل الموقع لتحديد عملة الدولة تلقائياً (أو اختيار العملة المحلية الافتراضية).
+  - تنظيف [`activity_login.xml`](app/src/main/res/layout/activity_login.xml) و[`LoginActivity.java`](app/src/main/java/com/hpp/accountantpro/ui/auth/LoginActivity.java) وإضافة زر اختيار اللغة السريع في ترويسة الترحيب الزمردية مع الحفاظ الكامل على حماية غياب GMS ودخول الموظف.
+- **التحقق:** `compileDebugJavaWithJavac` — **BUILD SUCCESSFUL** | تطابق النصوص: `937 / 937`.
+
+---
+
+#### 3. الخطوة `A.2` — معالج التثبيت الأول والجولة التعريفية كـ `BottomSheets` حقيقية
+- **الكوميت:** `0ea0879`
+- **التاريخ:** `2026-12-15 13:37:09 UTC` (`16:37 +03:00`)
+- **رسالة الكوميت:** `feat(phase-a.2): replace OnboardingActivity & GuidedTour dialog with true Expressive BottomSheets`
+- **ما تم معالجته وتطويره:**
+  - إنشاء [`OnboardingBottomSheet.java`](app/src/main/java/com/hpp/accountantpro/ui/onboarding/OnboardingBottomSheet.java) وتخطيط `sheet_onboarding.xml` (3 خطوات حقيقية داخل شيت عائم: اسم النشاط وشريط العملات الكبسولي ← 5 قوالب نشاط ببطاقات تعبيرية وعلامة صح ← اختيار الوضع السهل/المتقدم + زري «استكشف ببيانات تجريبية» و«ابدأ الآن»).
+  - ربط [`LoginActivity.java`](app/src/main/java/com/hpp/accountantpro/ui/auth/LoginActivity.java) و[`MainActivity.java`](app/src/main/java/com/hpp/accountantpro/ui/main/MainActivity.java) ليُفتح `OnboardingBottomSheet` مباشرة فوق الرئيسية عند أول تشغيل أو عند اختياره من القائمة الجانبية.
+  - إنشاء [`GuidedTourBottomSheet.java`](app/src/main/java/com/hpp/accountantpro/ui/onboarding/GuidedTourBottomSheet.java) وتخطيط `sheet_guided_tour.xml` (5 خطوات متصلة بمؤشر نقطي داخل نفس الشيت دون وميض) وتحديث [`GuidedTourHelper.java`](app/src/main/java/com/hpp/accountantpro/utils/GuidedTourHelper.java) لضمان عدم تداخل الجولة مع شيت التهيئة.
+  - حذف الشاشة القديمة والتخطيطات المستبدلة: `OnboardingActivity.java`، `activity_onboarding.xml`، `dialog_guided_tour.xml`، وإزالة تعريفها من `AndroidManifest.xml`.
+- **التحقق:** `compileDebugJavaWithJavac` — **BUILD SUCCESSFUL** | تطابق النصوص: `937 / 937`.
+
+---
+
+#### 4. الخطوة `A.3` — إدارة الموظفين والصلاحيات (`RBAC`) بأسلوب الشيتات
+- **الكوميت:** `18cbe3c`
+- **التاريخ:** `2026-12-15 13:40:29 UTC` (`16:40 +03:00`)
+- **رسالة الكوميت:** `feat(phase-a.3): upgrade Staff & RBAC management to Expressive BottomSheets (Editor, Password Reset, Audit Log)`
+- **ما تم معالجته وتطويره:**
+  - استبدال شاشة `AddUserActivity` بشيت [`UserEditorBottomSheet.java`](app/src/main/java/com/hpp/accountantpro/ui/settings/UserEditorBottomSheet.java) وتخطيط `sheet_user_editor.xml` مع كامل مزايا RBAC (بيانات الموظف، 6 قوالب وظيفية، الصندوق والمخزن الافتراضيان، سقف الخصم `maxDiscountPercent`، و6 مجموعات صلاحيات قابلة للطي تغطي 26 صلاحية).
+  - إنشاء [`ResetPasswordBottomSheet.java`](app/src/main/java/com/hpp/accountantpro/ui/settings/ResetPasswordBottomSheet.java) (`sheet_reset_password.xml`) بديلاً لـ `AlertDialog` إعادة تعيين كلمة المرور.
+  - إنشاء [`UserAuditLogBottomSheet.java`](app/src/main/java/com/hpp/accountantpro/ui/settings/UserAuditLogBottomSheet.java) (`sheet_user_audit_log.xml` + `item_audit_log_card.xml`) بديلاً لـ `AlertDialog` سجل التدقيق النصي.
+  - تحديث [`UsersActivity.java`](app/src/main/java/com/hpp/accountantpro/ui/settings/UsersActivity.java) وتوحيد ألوان `activity_users_list.xml` و`item_user_card.xml` و`item_permission_group.xml` على الهوية الزمردية، وحذف `AddUserActivity.java` و`activity_add_user.xml` وإزالتها من `AndroidManifest.xml`.
+- **التحقق:** `compileDebugJavaWithJavac` — **BUILD SUCCESSFUL** | تطابق النصوص: `939 / 939`.
+
+---
+
+#### 5. الخطوة `A.4` — شيت المساعدة التفاعلية وشيت التأكيد الموحّد والتدقيق الشامل
+- **الكوميت:** `012415b`
+- **التاريخ:** `2026-12-15 13:42:37 UTC` (`16:42 +03:00`)
+- **رسالة الكوميت:** `feat(phase-a.4): add ScreenHelpBottomSheet, ConfirmActionBottomSheet & complete Phase A resource audit`
+- **ما تم معالجته وتطويره:**
+  - إنشاء [`ScreenHelpBottomSheet.java`](app/src/main/java/com/hpp/accountantpro/ui/common/ScreenHelpBottomSheet.java) (`sheet_screen_help.xml`) وتحديث [`ScreenHelpHelper.java`](app/src/main/java/com/hpp/accountantpro/utils/ScreenHelpHelper.java) ليعرض المساعدة لكل شاشة داخل شيت تعبيري مع زر «إعادة الجولة» وجاهزية تامة لدمج صفحات `assets/help/*.html` في المرحلة E.
+  - إنشاء شيت التأكيد القابل لإعادة الاستخدام [`ConfirmActionBottomSheet.java`](app/src/main/java/com/hpp/accountantpro/ui/common/ConfirmActionBottomSheet.java) (`sheet_confirm_action.xml`) وربطه بإجراء مسح البيانات التجريبية في [`MainActivity.java`](app/src/main/java/com/hpp/accountantpro/ui/main/MainActivity.java) (لإزالة آخر `AlertDialog` من الرئيسية).
+  - توحيد تقوّس الشريط العائم [`layout_floating_appbar.xml`](app/src/main/res/layout/layout_floating_appbar.xml) إلى `22dp`.
+- **التحقق:** `compileDebugJavaWithJavac` — **BUILD SUCCESSFUL** | تطابق النصوص: **`943 / 943`** | تدقيق الموارد الكامل (`@string`, `@color`, `@drawable`): **0 مراجع مفقودة** | `app/build.gradle.kts` سليم ولم يُعدّل | `NotoSans.ttf` في `assets/` فقط.
+- **نتيجة CI على GitHub Actions:** `Build Signed APK & AAB` — Run `#49554256499` — **SUCCESS** (2m 42s).
+
+---
+
+### ✅ تنقيحات المرحلة A بعد التجربة الفعلية على الهاتف (Phase A Revisions: A.5 – A.7)
+
+#### 6. الخطوة `A.5` — إصلاح حشو البطاقات والقائمة الجانبية والبطاقات السريعة وهوية «صافي برو»
+- **الكوميت:** `97dab86`
+- **التاريخ:** `2026-12-15 17:13:31 UTC` (`20:13 +03:00`)
+- **رسالة الكوميت:** `fix(phase-a.5): remove global CardView contentPadding, fix drawer & quick action cards, crisp icons & Safi Pro branding`
+- **ما تم معالجته وتطويره:**
+  - **حل جذر الخلل البصري في `values/styles.xml`:** كان النمط العام `Widget.AccountantPro.CardView` يفرض `<item name="contentPadding">16dp</item>` على جميع بطاقات `MaterialCardView` بالتطبيق؛ مما تسبّب في فراغات بيضاء حول ترويسة القائمة الجانبية الزمردية، وسحق أيقونات القائمة الجانبية داخل حاويات `40dp`، وإخفاء مسمّيات البطاقات السريعة الأربع في الرئيسية، وتضخيم الشريطين العائمين. تم ضبط `contentPadding` إلى `0dp` وإزالة الحواف الزائدة (`strokeWidth="0dp"`) من جميع حاويات الباستيل.
+  - تحديث البطاقات السريعة الأربع في [`content_dashboard_enhanced.xml`](app/src/main/res/layout/content_dashboard_enhanced.xml) (`96dp` ارتفاع، زوايا `22dp`، وحاويات باستيل `42dp`) لتطابق الرؤية البصرية بكامل مسمّياتها وأيقوناتها.
+  - تحديث [`item_drawer_group.xml`](app/src/main/res/layout/item_drawer_group.xml)، [`nav_header.xml`](app/src/main/res/layout/nav_header.xml)، [`item_activity.xml`](app/src/main/res/layout/item_activity.xml)، وإضافة أيقونات Expressive حديثة: `ic_space_dashboard.xml` (لزر الرئيسية في الدوك العائم) و`ic_rocket_launch.xml` (لمعالج التهيئة في القائمة الجانبية).
+  - اعتماد الهوية التجارية الجديدة **«صافي برو» (`Safi Pro`)** في `values/strings.xml` و`values-ar/strings.xml` (بناءً على دراسة متاجر التطبيقات ASO).
+- **التحقق:** `compileDebugJavaWithJavac` — **BUILD SUCCESSFUL** | تطابق النصوص: `943 / 943`.
+
+---
+
+#### 7. الخطوة `A.6` — شاشة الدخول بالمقترح 1 + منطق Google Sign-In و Cloud Firestore (`users` / `guests` + خريطة الجهاز)
+- **الكوميت:** `139e113`
+- **التاريخ:** `2026-12-15 17:17:35 UTC` (`20:17 +03:00`)
+- **رسالة الكوميت:** `feat(phase-a.6): implement Concept 1 Login UI, full Google Sign-In & Cloud Firestore users/guests sync with device map`
+- **ما تم معالجته وتطويره:**
+  - إضافة تبعية `com.google.firebase:firebase-firestore` داخل `dependencies` في [`app/build.gradle.kts`](app/build.gradle.kts) مع الإبقاء التام على `signingConfigs` وتعليق `sed` دون أي مساس.
+  - إنشاء [`DeviceInfoHelper.java`](app/src/main/java/com/hpp/accountantpro/utils/DeviceInfoHelper.java) لتوليد وحفظ `deviceId` فريد وثابت وتاريخ الإنشاء `device_created_at` وبناء خريطة الجهاز الكاملة (`device`: `deviceId`, `deviceName`, `deviceModel`, `manufacturer`, `androidVersion`, `sdkInt`, `createdAt`, `lastSeenAt`) وإرجاع رقم إصدار التطبيق الفعلي.
+  - إنشاء [`CloudAuthRepository.java`](app/src/main/java/com/hpp/accountantpro/data/cloud/CloudAuthRepository.java):
+    - **للحسابات المسجلة (Google أو البريد الإلكتروني):** فحص `users/{uid}` في Firestore مع مهلة أمان 6 ثوانٍ للأوفلاين؛ إذا كان الحساب جديداً يتم إنشاء مستند المستخدم (`uid`, `fullName`, `email`, `authProvider`, `appVersion`, `createdAt`, `lastLoginAt`, `device`) وإطلاق خطوات تجهيز المشروع، وإذا كان عائداً يتم تحديث آخر ظهور والإصدار وبيانات الجهاز والدخول مباشرة.
+    - **للضيوف (Guest):** إنشاء/تحديث مستند وحيد فقط في مجموعة `guests/{deviceId}` (`deviceId`, `appVersion`, `createdAt`, `lastSeenAt`, `device`) دون إنشاء أي مجموعات فرعية أو حسابات أخرى للضيوف، وبأسلوب غير معطّل للأوفلاين.
+  - ترقية [`GmsHelper.java`](app/src/main/java/com/hpp/accountantpro/utils/GmsHelper.java) للتمييز الدقيق بين الأجهزة التي تحتاج تحديث خدمات Google Play والأجهزة الخالية تماماً من GMS.
+  - إعادة تصميم [`activity_login.xml`](app/src/main/res/layout/activity_login.xml) و[`LoginActivity.java`](app/src/main/java/com/hpp/accountantpro/ui/auth/LoginActivity.java) بالكامل وفق **المقترح 1 المعتمد («الهيبة المصرفية العائمة»)** بخلفية زمردية متدرجة كاملة (`bg_login_hero_gradient.xml`) وشيت سفلي مرتكز بزاوية `32dp` (`bg_login_sheet_top.xml`) يدعم الوضع الفاتح والداكن OLED، مع ربط كامل لتسجيل الدخول بحساب جوجل والبريد والضيف والموظف.
+- **التحقق:** `processDebugResources` (AAPT2) + `compileDebugJavaWithJavac` — **BUILD SUCCESSFUL** | تطابق النصوص: `955 / 955`.
+
+---
+
+#### 8. الخطوة `A.7` — تنقيح معالج التهيئة (`OnboardingBottomSheet`): عملتان + تنبيه + 10 أنشطة تجارية
+- **الكوميت:** `5b6c63e`
+- **التاريخ:** `2026-12-15 17:21:44 UTC` (`20:21 +03:00`)
+- **رسالة الكوميت:** `feat(phase-a.7): refine OnboardingBottomSheet to 2 smart currency pills with notice & 10 business activities`
+- **ما تم معالجته وتطويره:**
+  - **الخطوة 1 (العملة الأساسية):** الاكتفاء بخيارين كبسوليين ذكيين فقط في [`sheet_onboarding.xml`](app/src/main/res/layout/sheet_onboarding.xml) و[`OnboardingBottomSheet.java`](app/src/main/java/com/hpp/accountantpro/ui/onboarding/OnboardingBottomSheet.java):
+    1. **العملة الافتراضية** (مختارة افتراضياً دائماً): تعرض اسم عملة البلد المكتشفة إذا فعّل المستخدم الموقع، أو «محلي» في حال عدم تفعيله.
+    2. **دولار أمريكي ($)**.
+    - إضافة بطاقة تنبيه واضحة أسفل العملتين (*«يمكنك إضافة أي عملات أخرى وتعديل أسعار الصرف لاحقاً من الإعدادات»*) مع الإبقاء على زر إظهار وتعديل تفاصيل العملة بالبداية.
+  - **الخطوة 2 (الأنشطة التجارية):** توسعة الأنشطة التجارية من 5 إلى **10 أنشطة تجارية** داخل `NestedScrollView` مضبوط الارتفاع (`340dp`) ليبقى زر «التالي» مثبتاً وواضحاً: سوبرماركت وبقالة، جوالات وإلكترونيات، قطع غيار ومواد بناء، ملابس وأحذية وإكسسوارات، صيدلية ومستلزمات طبية، مطعم وكافيه ومخبز، عطور ومستحضرات تجميل، مكتبة وقرطاسية، خدمات وصيانة وورش، وتجارة عامة وجملة — مع إنشاء 7 أيقونات متجهة جديدة (`ic_build`, `ic_checkroom`, `ic_medical_services`, `ic_restaurant`, `ic_spa`, `ic_menu_book`, `ic_storefront`).
+- **التحقق:** `processDebugResources` (AAPT2) + `compileDebugJavaWithJavac` — **BUILD SUCCESSFUL** | تطابق النصوص: **`962 / 962`** | تدقيق الموارد الكامل: **0 مراجع مفقودة** | `signingConfigs` سليم | `NotoSans.ttf` في `assets/` فقط.
+- **نتيجة CI على GitHub Actions:** `Build Signed APK & AAB` — Run `#49601547159` — **SUCCESS** (4m 3s).
+
+---
+
+#### 9. الخطوة `A.8` — اعتماد `google-services.json` الجديد وتحويل معرّف الحزمة إلى `com.hpp.safi.accounting`
+- **الكوميت:** `8aa3c75`
+- **التاريخ:** `2026-12-15 20:10:54 UTC` (`23:10 +03:00`)
+- **رسالة الكوميت:** `chore(config): update google-services.json & switch applicationId to com.hpp.safi.accounting`
+- **ما تم معالجته وتطويره:**
+  - تحديث [`app/google-services.json`](app/google-services.json) بالملف الرسمي لمشروع Firebase الجديد (`safi-hpp`، معرّف الحزمة `com.hpp.safi.accounting`، مع OAuth Clients للـ Android والـ Web Client ID).
+  - قلب `applicationId` في [`app/build.gradle.kts`](app/build.gradle.kts) إلى **`com.hpp.safi.accounting`** مع الإبقاء التام على `signingConfigs` وتعليق `sed` دون أي تعديل، والتحقق من أن جميع `FileProvider` في [`AndroidManifest.xml`](app/src/main/AndroidManifest.xml) والـ Java تعتمد ديناميكياً على `${applicationId}.provider` و`getPackageName()`.
+- **التحقق:** `:app:processDebugGoogleServices` — **BUILD SUCCESSFUL**.
+
+---
+
+#### 10. الخطوة `A.9` — إصلاح طبقة لوحة المفاتيح IME في الشيتات + حقل الهاتف RTL/LTR + استبدال ملف `cairo.ttf` التالف بخط Cairo الأصلي
+- **الكوميت:** `e6f9a93`
+- **التاريخ:** `2026-12-15 20:14:31 UTC` (`23:14 +03:00`)
+- **رسالة الكوميت:** `fix(phase-a.9): fix BottomSheet IME keyboard overlay, RTL phone placement & replace corrupted cairo.ttf with authentic Cairo font`
+- **ما تم معالجته وتطويره:**
+  - **1. حل جذر اختفاء خط Cairo بالكامل:** تبيّن بالفحص الثنائي أن الملف القديم `app/src/main/res/font/cairo.ttf` كان صفحة HTML من GitHub بحجم 297KB وليس ملف خط TrueType حقيقي، مما جعل `ResourcesCompat.getFont` يفشل بصمت ويعود لخط النظام!
+    - تم حذف الملف التالف واستبداله بخط **Cairo** الأصلي الرسمي من Google Fonts (`app/src/main/res/font/cairo_variable.ttf` بصيغة `TrueType Font data`) مع عائلة [`res/font/cairo.xml`](app/src/main/res/font/cairo.xml) بأوزان حقيقية (`400`, `500`, `600`, `700`, `800`).
+    - ترقية [`AppFontHelper.java`](app/src/main/java/com/hpp/accountantpro/utils/AppFontHelper.java) لتحميل وزني Regular (`400`) وBold (`700`) الحقيقيين وتطبيق الخط أيضاً على `TextInputLayout`، وإضافة `ActivityLifecycleCallbacks` في [`SmartAccountantApp.java`](app/src/main/java/com/hpp/accountantpro/SmartAccountantApp.java) وربط `@font/cairo` مباشرة في ثيم الشيتات `Theme.AccountantPro.ExpressiveBottomSheet` في [`styles.xml`](app/src/main/res/values/styles.xml).
+  - **2. حل جذر تغطية الشيت بطبقة بيضاء فوق لوحة المفاتيح (IME):** كان الجمع بين `SOFT_INPUT_ADJUST_RESIZE` وحشو `ime.bottom` الداخلي داخل `expressiveSheetRoot` يضاعف ارتفاع لوحة المفاتيح كمساحة بيضاء صماء تقص الحقول!
+    - تم ضبط [`ExpressiveBottomSheetDialogFragment.java`](app/src/main/java/com/hpp/accountantpro/ui/base/ExpressiveBottomSheetDialogFragment.java) وثيم الشيت على `WindowCompat.setDecorFitsSystemWindows(window, false)` + `SOFT_INPUT_ADJUST_NOTHING`، ورفع `design_bottom_sheet` بهامش خارجي (`bottomMargin = imeBottom`) مع ضبط `behavior.setMaxHeight(availableHeight)` وتطبيق حشو شريط التنقل فقط عند إغلاق لوحة المفاتيح.
+    - تغليف [`sheet_onboarding.xml`](app/src/main/res/layout/sheet_onboarding.xml) و[`sheet_email_auth.xml`](app/src/main/res/layout/sheet_email_auth.xml) و[`sheet_reset_password.xml`](app/src/main/res/layout/sheet_reset_password.xml) داخل `NestedScrollView` واحد لضمان التمرير السلس فوق لوحة المفاتيح في كل الأجهزة.
+  - **3. ترتيب حقل الهاتف ومحاذاة RTL/LTR في معالج التهيئة:** نقل `etBusinessPhone` من القسم المخفي للعملات ليظهر مباشرة أسفل حقل اسم الشركة في الخطوة 1 من [`sheet_onboarding.xml`](app/src/main/res/layout/sheet_onboarding.xml)، وفرض `android:gravity="center_vertical|start"` و`android:textAlignment="viewStart"` و`android:textDirection="locale"` (وبرمجياً في [`OnboardingBottomSheet.java`](app/src/main/java/com/hpp/accountantpro/ui/onboarding/OnboardingBottomSheet.java)) ليتبع العربية (يمين) والإنجليزية (يسار) بدقة، مع إغلاق لوحة المفاتيح وإرجاع التمرير للأعلى عند الانتقال بين الخطوات.
+- **التحقق:** `processDebugResources` (AAPT2) + `compileDebugJavaWithJavac` — **BUILD SUCCESSFUL** | تطابق النصوص: **`962 / 962`** | `cairo_variable.ttf` TrueType magic bytes `\x00\x01\x00\x00` | `NotoSans.ttf` في `assets/` فقط | `signingConfigs` سليم.
+- **نتيجة CI على GitHub Actions:** `Build Signed APK & AAB` — Run `#49637287448` — **SUCCESS** (4m 21s).
+
+---
+
+#### 11. الخطوة `A.10` — إزالة كافة الأكواد اليدوية للوحة المفاتيح (`IME`) وإرجاع الشيتات لسلوك Material القياسي (مطابق لتطبيق محفظتي)
+- **الكوميت:** `ccb4e2e`
+- **التاريخ:** `2026-12-15 21:40:21 UTC` (`2026-12-16 00:40 +03:00`)
+- **رسالة الكوميت:** `fix(phase-a.10): remove all manual IME/insets hacks from ExpressiveBottomSheet so Material BottomSheet lifts natively`
+- **ما تم معالجته وتطويره:**
+  - إزالة `ViewCompat.setOnApplyWindowInsetsListener` و`SOFT_INPUT_ADJUST_NOTHING` و`topMargin`/`bottomMargin` اليدوية بالكامل من [`ExpressiveBottomSheetDialogFragment.java`](app/src/main/java/com/hpp/accountantpro/ui/base/ExpressiveBottomSheetDialogFragment.java) وتنظيف `Theme.AccountantPro.ExpressiveBottomSheet` في [`styles.xml`](app/src/main/res/values/styles.xml) إلى `android:windowSoftInputMode="adjustResize"` فقط (دون كسر `paddingBottomSystemWindowInsets` القياسي في Material 1.13.0).
+  - ضبط `paddingBottom="24dp"` في [`layout_expressive_sheet_shell.xml`](app/src/main/res/layout/layout_expressive_sheet_shell.xml) و`android:fillViewport="true"` على `NestedScrollView` في شيتات التهيئة والدخول وتصفير كلمة المرور — مطابق تماماً لتصميم `bottom_sheet_account.xml` و`AccountDetailsActivity` في تطبيق محفظتي بحيث يرتفع الشيت تلقائياً فوق الكيبورد وتبقى أزراره واضحة بالكامل فوق شريط التنقل.
+
+---
+
+#### 12. الخطوة `A.11` — مطابقة منظومة الدخول وتفعيل البريد واكتشاف عملة البلد (4 طبقات) مع منطق تطبيق محفظتي
+- **الكوميت:** `ca0761e`
+- **التاريخ:** `2026-12-15 21:45:31 UTC` (`2026-12-16 00:45 +03:00`)
+- **رسالة الكوميت:** `feat(phase-a.11): align Auth, Email Verification polling & 4-layer Country Currency detection with Mahfazati`
+- **ما تم معالجته وتطويره:**
+  - **اكتشاف عملة البلد الشامل في [`CountryCurrencyResolver.java`](app/src/main/java/com/hpp/accountantpro/utils/CountryCurrencyResolver.java):**
+    - 4 طبقات متدرجة بمهلة أمان 4.5 ثوانٍ: `FusedLocationProviderClient` (`getLastLocation` ← `getCurrentLocation`) ← `LocationManager` الأصيل (يعمل حتى بدون GMS أو داخل GBox) ← `Geocoder.GeocodeListener` الحديث (Android 13+) ← `TelephonyManager` ← `TimeZone -> ISO`.
+    - دعم جميع دول العالم تلقائياً عبر `java.util.Currency.getInstance(locale)` + تنسيق عربي موحّد + إدراج **العملة الأساسية + الدولار الأمريكي (`USD`)** معاً في Room تلقائياً عند التهيئة الأولى.
+  - **منظومة التسجيل وتفعيل البريد الكاملة:**
+    - إضافة حقل «تأكيد كلمة المرور» والتحقق الكامل في [`sheet_email_auth.xml`](app/src/main/res/layout/sheet_email_auth.xml) و[`EmailAuthBottomSheet.java`](app/src/main/java/com/hpp/accountantpro/ui/auth/EmailAuthBottomSheet.java).
+    - إنشاء شيت [`EmailVerificationBottomSheet.java`](app/src/main/java/com/hpp/accountantpro/ui/auth/EmailVerificationBottomSheet.java) (`sheet_email_verification.xml`) مع فحص تلقائي كل 3 ثوانٍ (`user.reload()`) وعدّاد تنازلي 60 ثانية لإعادة الإرسال.
+    - تحديث [`LoginActivity.java`](app/src/main/java/com/hpp/accountantpro/ui/auth/LoginActivity.java) و[`CloudAuthRepository.java`](app/src/main/java/com/hpp/accountantpro/data/cloud/CloudAuthRepository.java) بفحص الشبكة قبل المصادقة السحابية، رسائل خطأ معرّبة واضحة، تسجيل `loginCount` و`devices.{deviceId}` في `users/{uid}`، وإظهار شيت الموقع دائماً في أول تشغيل.
+- **التحقق:** `mergeDebugResources` + `processDebugResources` (AAPT2) + `compileDebugJavaWithJavac` — **BUILD SUCCESSFUL** | تطابق النصوص: **`976 / 976`** (0 تكرارات، 0 مراجع مفقودة).
+- **نتيجة CI على GitHub Actions:** `Build Signed APK & AAB` — Run `#49655315647` — **SUCCESS** (2m 37s).
+
+---
+
+#### 13. الخطوة `A.12` — ملف قواعد [`firestore.rules`](firestore.rules) الإنتاجي + إصلاح انهيار `MainActivity` القاتل (`colorSurface` الدائري)
+- **الكوميت:** `b9a1bab`
+- **التاريخ:** `2026-12-15 23:58:04 UTC` (`2026-12-16 02:58 +03:00`)
+- **رسالة الكوميت:** `fix(phase-a.12): add production firestore.rules in root, fix cyclic Dialog colorSurface crash & harden CrashLogger`
+- **ما تم معالجته وتطويره:**
+  - **إنتاج ملف [`firestore.rules`](firestore.rules) في جذر المستودع جاهزاً للنسخ واللصق في Firebase Console:**
+    - دالة تحقق عضو محسّنة بـ `get()` واحد فقط دون `exists()` المكرر لخفض كلفة قراءات القواعد للنصف.
+    - فصل صارم لـ `users/{uid}` و`guests/{guestUid}` (مستند وحيد فقط مع حظر `match /{subcollection=**}` نهائياً).
+    - دعم تأسيس المنشأة (`companies/{companyId}` + `members/{uid}` + `branches` + `warehouses` + `currencies` + `sync_beacons/master`) في دفعة ذرّية واحدة `WriteBatch` عبر `getAfter(...)`.
+    - فرض تضمين السطور `items`/`lines` داخل فواتير المبيعات والمشتريات والمرتجعات والقيود (لتوفير ~94% من قراءات/كتابات Firestore)، وقواعد `Append-Only` لـ `stock_movements` و`journal_entries` مع توثيق الفهارس المركّبة (`branchId ASC + serverUpdatedAt ASC`).
+  - **إصلاح جذر انهيار `MainActivity.onCreate` على أجهزة No-GMS (`IllegalArgumentException: requires attr/colorSurface`):**
+    - تبيّن أن `Theme.AccountantPro.Dialog` في [`styles.xml`](app/src/main/res/values/styles.xml) كان يحتوي على مرجع دائري `<item name="colorSurface">?attr/colorSurface</item>`، ما تسبّب في انهيار حلقي متكرر عند فتح `MaterialAlertDialogBuilder` داخل `CrashLogger.showPendingCrashIfAny`. تم إصلاحه إلى `@color/colorSurface` مع ربط خط `@font/cairo`.
+  - **تحصين [`CrashLogger.java`](app/src/main/java/com/hpp/accountantpro/utils/CrashLogger.java):** حذف ملف سجل الانهيار قبل إظهار الحوار وتغليف العرض بـ `try/catch` لمنع أي حلقة انهيار عند التشغيل.
+
+---
+
+#### 14. الخطوة `A.13` — إغلاق Google Sign-In المحمي من R8، إخفاء No-GMS الصارم، `guestUid` المحلي، دفعة تأسيس الشركة الذرّية، واستعادة المستخدم القديم
+- **الكوميت:** `9e8b2ea`
+- **التاريخ:** `2026-12-16 00:02:11 UTC` (`2026-12-16 03:02 +03:00`)
+- **رسالة الكوميت:** `feat(phase-a.13): fix Google Sign-In R8 resource, strict No-GMS hide, single-doc guestUid, atomic Firestore company WriteBatch & returning-user restore`
+- **ما تم معالجته وتطويره:**
+  - **حماية `default_web_client_id` من حذف R8 في نسخ Release:** استبدال `getIdentifier("default_web_client_id", ...)` في [`LoginActivity.java`](app/src/main/java/com/hpp/accountantpro/ui/auth/LoginActivity.java) بالمرجع المباشر `getString(R.string.default_web_client_id)`.
+  - **إخفاء زر Google Sign-In بصرامة على أجهزة No-GMS:** تعديل [`GmsHelper.java`](app/src/main/java/com/hpp/accountantpro/utils/GmsHelper.java) لفحص `status == ConnectionResult.SUCCESS` فقط (دون `isUserResolvableError` الذي كان يُرجع `true` على الأجهزة الخالية من خدمات جوجل)، وإخفاء `btnGoogleSignIn` تماماً عند غياب GMS.
+  - **توحيد بنية المستندات في [`CloudAuthRepository.java`](app/src/main/java/com/hpp/accountantpro/data/cloud/CloudAuthRepository.java) و[`DeviceInfoHelper.java`](app/src/main/java/com/hpp/accountantpro/utils/DeviceInfoHelper.java) و[`PrefsManager.java`](app/src/main/java/com/hpp/accountantpro/utils/PrefsManager.java):**
+    - إزالة التكرار من `users/{uid}` والاكتفاء بخريطة واحدة `devices.{deviceId}` فقط.
+    - توليد `guestUid` محلي دائم وتسجيل الضيف في مستند وحيد `guests/{guestUid}` متطابق مع `isValidGuestPayload` في `firestore.rules`.
+    - وسم الحساب الجديد بشكل دائم (`KEY_PENDING_NEW_USER`) يصمد حتى لو خرج المستخدم إلى Gmail لتفعيل رابط التحقق وعاد للتطبيق، ثم يمر بـ: فحص الموقع ← [`OnboardingBottomSheet`](app/src/main/java/com/hpp/accountantpro/ui/onboarding/OnboardingBottomSheet.java) ← الجولة التعريفية، مع رفع المنشأة والفرع والمخزن والعملات ومنارة المزامنة في `WriteBatch` ذرّي واحد (ولا يُستدعى أبداً للضيف).
+    - استعادة تلقائية لبيانات الشركة والعملات للمستخدم القديم (`restoreCompanyProfileFromCloud`) عند وجود `activeCompanyId` في `users/{uid}` مع تخطي الموقع والتهيئة والجولة مباشرة إلى `MainActivity`.
+  - إضافة نصي `main_branch_default_name` و`main_warehouse_default_name` في `values/strings.xml` و`values-ar/strings.xml`.
+- **التحقق:** `processDebugResources` (AAPT2) + `compileDebugJavaWithJavac` — **BUILD SUCCESSFUL** | تطابق النصوص: **`978 / 978`** (0 تكرارات، 0 مراجع مفقودة).
+
+---
+
+#### 15. الخطوة `A.14` — إضافة حزمة اختبارات المحاكاة والتدقيق الآلي [`PhaseAVerificationTest.java`](app/src/test/java/com/hpp/accountantpro/PhaseAVerificationTest.java)
+- **الكوميت:** `752b2b8`
+- **التاريخ:** `2026-12-16 00:06:19 UTC` (`2026-12-16 03:06 +03:00`)
+- **رسالة الكوميت:** `test(phase-a.14): add PhaseAVerificationTest JUnit suite for Auth/Role/Font logic, zero cyclic attrs, string parity & firestore.rules`
+- **ما تم معالجته وتطويره:**
+  - إنشاء 8 اختبارات JUnit آلية تعمل قبل كل دفع للتحقق من: `DeviceInfoHelper`، `SecurityHelper`، `RoleManager`، `AppFontHelper`، خلو جميع ملفات `values*/*.xml` من المراجع الدائرية `?attr/...`، تطابق 100% لنصوص EN/AR بدون تكرار، سلامة ملف `cairo_variable.ttf` (بايتات TrueType الأصلية)، وجود وسلامة `firestore.rules`، وضمان عدم التراجع عن `R.string.default_web_client_id` و`ConnectionResult.SUCCESS`.
+- **التحقق:** `./gradlew :app:testDebugUnitTest` — **BUILD SUCCESSFUL (`8/8 PASSED`, 0 failures, 0 errors)**.
+- **نتيجة CI على GitHub Actions (ختام المرحلة A — كوميت `385c49b`):** `Build Signed APK & AAB` — Run `#49680476174` — **SUCCESS** (2m 33s).
+
+---
+
+### ✅ المرحلة B — استكمال الدورة المالية اليومية (Sheet-First + Android 17 M3 Expressive)
+
+#### 16. الخطوة `B.1` — الشيتات المالية السريعة من الرئيسية (`QuickVoucherBottomSheet` + `QuickExpenseBottomSheet`)
+- **الكوميت:** `911ac48`
+- **التاريخ:** `2026-12-16 00:46:29 UTC` (`2026-12-16 03:46 +03:00`)
+- **رسالة الكوميت:** `feat(phase-b.1): add QuickVoucherBottomSheet & QuickExpenseBottomSheet wired to Dashboard & AccountingEngine`
+- **ما تم معالجته وتطويره:**
+  - إنشاء [`QuickVoucherBottomSheet.java`](app/src/main/java/com/hpp/accountantpro/ui/vouchers/QuickVoucherBottomSheet.java) وتخطيط [`sheet_quick_voucher.xml`](app/src/main/res/layout/sheet_quick_voucher.xml): بطاقتا اختيار تعبيريتان (سند قبض وارد / سند صرف منصرف)، اختيار الشريك أو الحساب العام، اختيار الصندوق مع عرض رصيده، اختيار العملة وسعر الصرف مع حساب المعادل بالعملة الأساسية لحظياً، والترحيل الحقيقي عبر `AccountingEngine.postVoucherSync` مع احترام صلاحيتي `canCreateReceipt` و`canCreatePayment`.
+  - إنشاء [`QuickExpenseBottomSheet.java`](app/src/main/java/com/hpp/accountantpro/ui/vouchers/QuickExpenseBottomSheet.java) وتخطيط [`sheet_quick_expense.xml`](app/src/main/res/layout/sheet_quick_expense.xml): 6 بطاقات مصروفات سريعة (إيجار `5202`، كهرباء ومياه `5203`، رواتب `5201`، نقل ومواصلات `5204`، صيانة ونثريات `5205`، أو أي حساب مصروف آخر) مع إنشاء تلقائي لحسابات `5204`/`5205` تحت المصروفات الإدارية `52` عند الحاجة، وتنبيه عند تجاوز رصيد الصندوق، واحترام صلاحية `canAddExpense`.
+  - ربط بطاقتي الداشبورد وبطاقة النقدية والقائمة الجانبية في [`MainActivity.java`](app/src/main/java/com/hpp/accountantpro/ui/main/MainActivity.java) مع تحديث فوري للسيولة والنشاطات.
+- **التحقق:** `processDebugResources` + `compileDebugJavaWithJavac` — **BUILD SUCCESSFUL** | تطابق النصوص: `1006 / 1006`.
+
+---
+
+#### 17. الخطوة `B.2` — شيت مرتجعات المبيعات والمشتريات (`InvoiceReturnBottomSheet`)
+- **الكوميت:** `23663f5`
+- **التاريخ:** `2026-12-16 00:50:48 UTC` (`2026-12-16 03:50 +03:00`)
+- **رسالة الكوميت:** `feat(phase-b.2): add InvoiceReturnBottomSheet for full/partial Sales & Purchase returns via AccountingEngine`
+- **ما تم معالجته وتطويره:**
+  - إضافة استعلام `getPostedInvoicesByTypeSync` في [`InvoiceDao.java`](app/src/main/java/com/hpp/accountantpro/data/dao/InvoiceDao.java) (دون تغيير بنية قاعدة البيانات).
+  - إنشاء [`InvoiceReturnBottomSheet.java`](app/src/main/java/com/hpp/accountantpro/ui/sales/InvoiceReturnBottomSheet.java) وتخطيطات `sheet_invoice_return.xml`، `item_return_invoice_pick.xml`، `item_return_line.xml`: اختيار الفاتورة المرحّلة بالبحث، تعديل الكمية المرتجعة لكل صنف (`-`/`+`) أو «إرجاع الكل»، خيارا التسوية (رد نقدي عبر الصندوق أو خصم من رصيد العميل/المورد)، والترحيل الفعلي عبر `AccountingEngine.postSalesReturnSync` و`postPurchaseReturnSync` (إصدار `SR`/`PR`، عكس المخزون والتكلفة `COGS`، القيد المزدوج وسجل التدقيق).
+  - الربط في [`SalesActivity.java`](app/src/main/java/com/hpp/accountantpro/ui/sales/SalesActivity.java) (`menu_sales.xml`)، [`PurchasesActivity.java`](app/src/main/java/com/hpp/accountantpro/ui/purchases/PurchasesActivity.java) (`menu_purchases.xml`)، والقائمة الجانبية والنقر على الفواتير المرحّلة في النشاطات الأخيرة داخل [`MainActivity.java`](app/src/main/java/com/hpp/accountantpro/ui/main/MainActivity.java) مع فحص صلاحيتي `canDoReturn` و`canDoPurchaseReturn`.
+- **التحقق:** `processDebugResources` + `compileDebugJavaWithJavac` — **BUILD SUCCESSFUL** | تطابق النصوص: `1026 / 1026`.
+
+---
+
+#### 18. الخطوة `B.3` — شيت التحويل بين الصناديق (`CashTransferBottomSheet`) وشيت إدارة العملات وأسعار الصرف (`CurrencyManagerBottomSheet`)
+- **الكوميت:** `7140f45`
+- **التاريخ:** `2026-12-16 00:54:26 UTC` (`2026-12-16 03:54 +03:00`)
+- **رسالة الكوميت:** `feat(phase-b.3): add CashTransferBottomSheet, CurrencyManagerBottomSheet & AccountingEngine.postBoxTransferSync`
+- **ما تم معالجته وتطويره:**
+  - إضافة دالة `postBoxTransferSync` وبادئة الترقيم `TRF` في [`AccountingEngine.java`](app/src/main/java/com/hpp/accountantpro/accounting/AccountingEngine.java) واستعلام `getCurrencyByIdSync` في [`CurrencyDao.java`](app/src/main/java/com/hpp/accountantpro/data/dao/CurrencyDao.java) لتنفيذ تحويل متوازن بين الصناديق والبنوك مع مراعاة فروق أسعار الصرف وتسجيل قيد مزدوج وسجل تدقيق `BOX_TRANSFER`.
+  - إنشاء [`CashTransferBottomSheet.java`](app/src/main/java/com/hpp/accountantpro/ui/vouchers/CashTransferBottomSheet.java) (`sheet_cash_transfer.xml`) مع إمكانية إنشاء صندوق نقدي (`1101`) أو حساب بنكي (`1102`) جديد وربطه بدليل الحسابات مباشرة من داخل الشيت، واحترام صلاحية `canTransferBoxes`.
+  - إنشاء [`CurrencyManagerBottomSheet.java`](app/src/main/java/com/hpp/accountantpro/ui/settings/CurrencyManagerBottomSheet.java) (`sheet_currency_manager.xml` + `item_currency_row.xml`) لاستعراض العملات وإضافة عملات جديدة وتحديث أسعار الصرف اليومية مع قفل سعر العملة الأساسية عند `1.0`.
+  - ربطهما في [`SettingsActivity.java`](app/src/main/java/com/hpp/accountantpro/ui/settings/SettingsActivity.java) (`activity_settings.xml`) وقسم المالية بالقائمة الجانبية في [`MainActivity.java`](app/src/main/java/com/hpp/accountantpro/ui/main/MainActivity.java).
+- **التحقق:** `processDebugResources` + `compileDebugJavaWithJavac` — **BUILD SUCCESSFUL** | تطابق النصوص: `1058 / 1058`.
+
+---
+
+#### 19. الخطوة `B.4` — ترقية تدفق نقطة البيع (POS Sheet-First + Quick Grid) وتفعيل قيود `InvoiceSettings` وسقف الخصم `maxDiscountPercent`
+- **الكوميت:** `1a305fa`
+- **التاريخ:** `2026-12-16 00:59:12 UTC` (`2026-12-16 03:59 +03:00`)
+- **رسالة الكوميت:** `feat(phase-b.4): upgrade POS to Sheet-First Quick Grid, 1-tap Cash/Credit & enforce InvoiceSettings + discount guards`
+- **ما تم معالجته وتطويره:**
+  - إنشاء [`PosGuardHelper.java`](app/src/main/java/com/hpp/accountantpro/utils/PosGuardHelper.java) لتوحيد ضوابط: منع البيع بأقل من التكلفة (`KEY_PREVENT_SELL_BELOW_COST`)، سقف خصم الموظف (`canApplyDiscount` + `maxDiscountPercent`)، والمخزون السالب (`KEY_ALLOW_NEGATIVE_STOCK` مع استثناء `SERVICE`).
+  - إنشاء [`ProductPickerBottomSheet.java`](app/src/main/java/com/hpp/accountantpro/ui/sales/ProductPickerBottomSheet.java) (`sheet_product_picker.xml` + `item_picker_product_card.xml`) بديلاً لـ `AlertDialog` البحث والكمية في المبيعات والمشتريات، مع تبديل فوري بين **الشبكة السريعة (Quick Grid — إضافة `+1` بنقرة واحدة)** والقائمة وتعديل الكمية/السعر مع تطبيق ضوابط التكلفة والمخزون.
+  - إنشاء [`InvoiceHeaderBottomSheet.java`](app/src/main/java/com/hpp/accountantpro/ui/sales/InvoiceHeaderBottomSheet.java) (`sheet_invoice_header.xml`) بديلاً لـ `AlertDialog` إعدادات الفاتورة وإضافة العميل/المورد، مع إضافة سريعة للعميل/المورد وتبديل (نقدي/آجل) وحقل خصم الفاتورة الخاضع لسقف `maxDiscountPercent`.
+  - ترقية [`fragment_invoice.xml`](app/src/main/res/layout/fragment_invoice.xml)، [`InvoiceFragment.java`](app/src/main/java/com/hpp/accountantpro/ui/sales/InvoiceFragment.java)، و[`SalesViewModel.java`](app/src/main/java/com/hpp/accountantpro/ui/sales/SalesViewModel.java): زر Quick Grid مباشر، تبديل نقدي ↔ آجل بنقرة واحدة، سطر خصم الفاتورة، تفعيل `KEY_SHOW_CURRENT_BALANCE`، واستبدال نافذة تأكيد الترحيل بـ `ConfirmActionBottomSheet`.
+  - حماية `GmsBarcodeScanning` في [`SalesActivity.java`](app/src/main/java/com/hpp/accountantpro/ui/sales/SalesActivity.java) و[`PurchasesActivity.java`](app/src/main/java/com/hpp/accountantpro/ui/purchases/PurchasesActivity.java) عبر `GmsHelper.isGmsAvailable(this)`.
+- **التحقق:** `processDebugResources` + `compileDebugJavaWithJavac` — **BUILD SUCCESSFUL** | تطابق النصوص: **`1076 / 1076`** (0 تكرارات، 0 مراجع مفقودة، `NotoSans.ttf` في `assets/` فقط).
+
+---
+
+#### 20. الخطوة `B.5` — اختبارات المحاكاة الآلية للمرحلة B ([`PhaseBVerificationTest.java`](app/src/test/java/com/hpp/accountantpro/PhaseBVerificationTest.java))
+- **الكوميت:** `683f450`
+- **التاريخ:** `2026-12-16 01:00:24 UTC` (`2026-12-16 04:00 +03:00`)
+- **رسالة الكوميت:** `test(phase-b.5): add PhaseBVerificationTest JUnit suite for POS cost/discount/stock guards & Phase B architecture`
+- **ما تم معالجته وتطويره:**
+  - إضافة 4 اختبارات JUnit جديدة لـ `PosGuardHelper` (منع البيع بأقل من التكلفة، سقف خصم الكاشير/المحاسب/المدير، المخزون السالب والخدمات) والتدقيق المعماري لربط جميع شيتات المرحلة B وحماية GMS في POS.
+- **التحقق:** `./gradlew :app:testDebugUnitTest` — **BUILD SUCCESSFUL (`12/12 PASSED`: 8 Phase A + 4 Phase B، 0 failures، 0 errors)**.
+- **نتيجة CI على GitHub Actions (كوميت `d6a3938`):** `Build Signed APK & AAB` — Run `#49688896452` — **SUCCESS** (2m 54s).
+
+---
+
+#### 21. الخطوة `B.6` — صقل واجهة المرحلة B بعد التجربة الميدانية (نصوص الأزرار، هوامش الشيتات، أيقونات التولبار الملونة، موضع الزر العائم `+`، وإغلاق التبويبات بـ `×` حمراء)
+- **الكوميت:** `12e86da`
+- **التاريخ:** `2026-12-16 01:38:31 UTC` (`2026-12-16 04:38 +03:00`)
+- **رسالة الكوميت:** `fix(phase-b.6): fix clipped MaterialButton text, add 20dp sheet margins, colored toolbar icons, middle-right FAB & red X closeable tabs`
+- **ما تم معالجته وتطويره:**
+  - **إصلاح اختفاء/قص نصوص الأزرار المصمتة عالمياً:** معالجة السبب الجذري في `Widget.AccountantPro.Button` داخل [`styles.xml`](app/src/main/res/values/styles.xml) (`paddingTop/Bottom` من `12dp` إلى `6dp` مع `insetTop="0dp"` و`insetBottom="0dp"` و`gravity="center"` و`textColor/iconTint="@android:color/white"`)، وتثبيت `insetTop/Bottom="0dp"` و`paddingVertical="0dp"` على جميع أزرار الشيتات السبعة الجديدة و[`sheet_confirm_action.xml`](app/src/main/res/layout/sheet_confirm_action.xml) وشريط ذيل الفاتورة [`fragment_invoice.xml`](app/src/main/res/layout/fragment_invoice.xml)، مع استبدال `setBackgroundColor` بـ `setBackgroundTintList` في [`InvoiceFragment.java`](app/src/main/java/com/hpp/accountantpro/ui/sales/InvoiceFragment.java) للحفاظ على زوايا `14dp`.
+  - **ضبط الهوامش الأفقية للشيتات (`20dp`):** إضافة `android:paddingHorizontal="20dp"` و`paddingBottom="12dp"` لجميع شيتات المرحلة B السبعة (`sheet_quick_voucher`، `sheet_quick_expense`، `sheet_invoice_return`، `sheet_cash_transfer`، `sheet_currency_manager`، `sheet_product_picker`، `sheet_invoice_header`) لمنع التصاق المحتوى بحواف الشاشة.
+  - **توحيد وتلوين أيقونات شريط المبيعات والمشتريات وحل تكرار `⋮ ⋮`:** إزالة عنصر `action_more` المزدوج من [`menu_sales.xml`](app/src/main/res/menu/menu_sales.xml) و[`menu_purchases.xml`](app/src/main/res/menu/menu_purchases.xml)، اختصار عنوان المشتريات إلى «المشتريات» لمنع القطع، وتلوين أيقونات الشريط العلوي بألوان الهوية البصرية (زمردي للبحث، عنبري للمرتجعات/إضافة صنف، نيلي لإعدادات الفاتورة، ومرجاني لمرتجع المشتريات).
+  - **نقل الزر العائم `+` إلى منتصف يمين الشاشة:** تعديل [`activity_sales.xml`](app/src/main/res/layout/activity_sales.xml) و[`activity_purchases.xml`](app/src/main/res/layout/activity_purchases.xml) إلى `layout_gravity="center_vertical|right"` (`fabSize="mini"`) لمنع تداخله نهائياً مع حقول المبلغ المدفوع والمتبقي.
+  - **تزويد تبويبات الفواتير بعلامة إغلاق `×` حمراء ذكية:** إنشاء [`item_invoice_tab.xml`](app/src/main/res/layout/item_invoice_tab.xml) وإضافة `getDraftInvoicesByTypeSync` و`deleteHeaderById` في [`InvoiceDao.java`](app/src/main/java/com/hpp/accountantpro/data/dao/InvoiceDao.java) ومنطق `requestCloseDraftTab` / `deleteDraftTabConfirmed` في [`SalesViewModel.java`](app/src/main/java/com/hpp/accountantpro/ui/sales/SalesViewModel.java) وربطه في [`SalesActivity.java`](app/src/main/java/com/hpp/accountantpro/ui/sales/SalesActivity.java) و[`PurchasesActivity.java`](app/src/main/java/com/hpp/accountantpro/ui/purchases/PurchasesActivity.java) (إغلاق فوري إذا كان التبويب فارغاً، وشيت تحذير وتأكيد [`ConfirmActionBottomSheet`](app/src/main/java/com/hpp/accountantpro/ui/common/ConfirmActionBottomSheet.java) إذا كان يحتوي على أصناف).
+  - إضافة 6 مفاتيح لغة جديدة في `values/strings.xml` و`values-ar/strings.xml` + اختبار رجوع آلي جديد في [`PhaseBVerificationTest.java`](app/src/test/java/com/hpp/accountantpro/PhaseBVerificationTest.java).
+- **التحقق:** `processDebugResources` + `compileDebugJavaWithJavac` + `testDebugUnitTest` — **BUILD SUCCESSFUL (`13/13 PASSED`: 8 Phase A + 5 Phase B، 0 failures، 0 errors)** | تطابق النصوص: **`1082 / 1082`** (0 تكرارات، 0 مراجع مفقودة).
+
+---
+
+## 6. نقطة الانطلاق التالية (Next Up — Phase C)
+
+عند اعتماد المرحلة B والانتقال إلى **المرحلة C — الرقابة والجرد وتحصيل الديون (Sheet-First)**، سيتم تقسيمها إلى كوميتات منفصلة وموثقة هنا:
+1. **`Phase C.1` — إغلاق الوردية ومطابقة الصندوق اليومي (`ShiftClosingBottomSheet` / Z-Report):** مقارنة الرصيد الدفتري بالنقد الفعلي المعدود، حساب العجز/الزيادة، وإصدار تقرير حراري/PDF للوردية مع صلاحية `canCloseShift`.
+2. **`Phase C.2` — جرد وتسوية المخزون وتنبيهات الصلاحية (`StockAuditBottomSheet`):** مقارنة الكمية الفعلية بالدفترية، توليد حركات تسوية في `StockMovement` وترحيل الفارق آلياً إلى حساب فروق الجرد (`5102`)، وإظهار تنبيهات قرب انتهاء الصلاحية (`expiryDate`) في الداشبورد.
+3. **`Phase C.3` — متابعة الديون وأعمار الذمم وتذكير واتساب (`DebtCollectionBottomSheet`):** قائمة العملاء المتأخرين مرتبين حسب المديونية مع زر «تذكير عبر واتساب» برسالة جاهزة تتضمن الرصيد وآخر حركة.
+
