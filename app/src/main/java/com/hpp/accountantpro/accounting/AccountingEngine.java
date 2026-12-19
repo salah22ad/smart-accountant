@@ -1123,7 +1123,6 @@ public class AccountingEngine {
         if (contraAcc != null) {
             contraAcc = resolvePostingAccountSync(contraAcc);
         }
-        if (contraAcc != null) contraAcc = resolvePostingAccountSync(contraAcc);
         if (contraAcc == null || contraAcc.id.equals(targetAcc.id)) {
             applyBalanceHierarchySync(targetAcc.id,
                     isCreditNature ? 0.0 : openingAmount,
