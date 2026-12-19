@@ -58,6 +58,41 @@ public class ProductViewModel extends AndroidViewModel {
     public LiveData<String> getStatusMessage() { return statusMessage; }
     public LiveData<List<ProductWithStock>> searchProducts(String query) { return productDao.searchProductsWithStock(query); }
     public LiveData<List<Store>> getAllStores() { return repository.getAllStores(); }
+
+    public void createStore(String name, String location, Consumer<Store> onSuccess, Consumer<String> onError) {
+        executor.execute(() -> {
+            android.os.Handler mainHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+            String cleanName = name != null ? name.trim() : "";
+            String cleanLocation = location != null ? location.trim() : "";
+            if (cleanName.isEmpty()) {
+                String err = getApplication().getString(R.string.err_required);
+                mainHandler.post(() -> { if (onError != null) onError.accept(err); });
+                return;
+            }
+            try {
+                List<Store> existing = storeDao.getAllStoresSync();
+                if (existing != null) {
+                    for (Store s : existing) {
+                        if (s != null && s.name != null && s.name.trim().equalsIgnoreCase(cleanName)) {
+                            String err = getApplication().getString(R.string.err_store_name_exists);
+                            mainHandler.post(() -> { if (onError != null) onError.accept(err); });
+                            return;
+                        }
+                    }
+                }
+                Store newStore = new Store();
+                newStore.name = cleanName;
+                newStore.location = cleanLocation;
+                newStore.updatedAt = System.currentTimeMillis();
+                newStore.isSynced = false;
+                storeDao.insert(newStore);
+                mainHandler.post(() -> { if (onSuccess != null) onSuccess.accept(newStore); });
+            } catch (Exception e) {
+                String err = e.getMessage() != null ? e.getMessage() : getApplication().getString(R.string.err_required);
+                mainHandler.post(() -> { if (onError != null) onError.accept(err); });
+            }
+        });
+    }
     public LiveData<List<Partner>> getAllSuppliers() { return repository.getAllSuppliers(); }
     public LiveData<List<ProductUnit>> getUnitsForProduct(String productId) { return productUnitDao.getUnitsForProduct(productId); }
 

@@ -287,6 +287,7 @@ public class AddProductActivity extends BasicActivity {
         binding.btnAddCustomUnit.setOnClickListener(v -> showAddCustomCatalogDialog(true));
         binding.btnAddCustomCategory.setOnClickListener(v -> showAddCustomCatalogDialog(false));
 
+        binding.btnAddCustomStore.setOnClickListener(v -> showAddCustomStoreDialog());
         binding.actUnit.setOnItemClickListener((p, v, pos, id) -> refreshAllUnitRowsUI());
 
         binding.etSellPrice.addTextChangedListener(new TextWatcher() {
@@ -369,6 +370,65 @@ public class AddProductActivity extends BasicActivity {
                 })
                 .setNegativeButton(R.string.cancel, null)
                 .show();
+    }
+
+    private void showAddCustomStoreDialog() {
+        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        android.widget.LinearLayout container = new android.widget.LinearLayout(this);
+        container.setOrientation(android.widget.LinearLayout.VERTICAL);
+        container.setPadding(pad, pad / 2, pad, 0);
+
+        TextInputLayout tilName = new TextInputLayout(this);
+        tilName.setHint(getString(R.string.hint_store_name));
+        TextInputEditText etName = new TextInputEditText(tilName.getContext());
+        etName.setSingleLine(true);
+        tilName.addView(etName);
+        container.addView(tilName);
+
+        TextInputLayout tilLocation = new TextInputLayout(this);
+        android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = pad / 2;
+        tilLocation.setLayoutParams(lp);
+        tilLocation.setHint(getString(R.string.hint_store_location));
+        TextInputEditText etLocation = new TextInputEditText(tilLocation.getContext());
+        etLocation.setSingleLine(true);
+        tilLocation.addView(etLocation);
+        container.addView(tilLocation);
+
+        androidx.appcompat.app.AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.title_add_store)
+                .setView(container)
+                .setPositiveButton(R.string.action_add, null)
+                .setNegativeButton(R.string.cancel, null)
+                .create();
+        dialog.show();
+
+        android.widget.Button positiveBtn = dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE);
+        positiveBtn.setOnClickListener(v -> {
+            String storeName = etName.getText() != null ? etName.getText().toString().trim() : "";
+            String storeLocation = etLocation.getText() != null ? etLocation.getText().toString().trim() : "";
+            if (storeName.isEmpty()) {
+                tilName.setError(getString(R.string.err_required));
+                return;
+            }
+            tilName.setError(null);
+            positiveBtn.setEnabled(false);
+            viewModel.createStore(storeName, storeLocation,
+                    createdStore -> {
+                        if (isFinishing() || isDestroyed()) return;
+                        selectedStoreId = createdStore.id;
+                        binding.actStore.setText(createdStore.name, false);
+                        Toast.makeText(this, getString(R.string.msg_store_added, createdStore.name), Toast.LENGTH_SHORT).show();
+                        dialog.dismiss();
+                    },
+                    errMsg -> {
+                        if (isFinishing() || isDestroyed()) return;
+                        positiveBtn.setEnabled(true);
+                        tilName.setError(errMsg);
+                    });
+        });
     }
 
     private void addPackagingUnitRow(ProductUnit existing) {
@@ -702,16 +762,17 @@ public class AddProductActivity extends BasicActivity {
 
     private void setupSpinners() {
         viewModel.getAllStores().observe(this, stores -> {
+            List<Store> storeSnapshot = (stores != null) ? new ArrayList<>(stores) : new ArrayList<>();
             List<String> names = new ArrayList<>();
-            for (Store s : stores) names.add(s.name);
+            for (Store s : storeSnapshot) names.add(s.name);
             ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line, names);
             binding.actStore.setAdapter(adapter);
-            if (!stores.isEmpty()) {
+            if (!storeSnapshot.isEmpty()) {
                 if (selectedStoreId == null) {
-                    selectedStoreId = stores.get(0).id;
-                    binding.actStore.setText(stores.get(0).name, false);
+                    selectedStoreId = storeSnapshot.get(0).id;
+                    binding.actStore.setText(storeSnapshot.get(0).name, false);
                 } else {
-                    for (Store s : stores) {
+                    for (Store s : storeSnapshot) {
                         if (selectedStoreId.equals(s.id)) {
                             binding.actStore.setText(s.name, false);
                             break;
@@ -719,7 +780,11 @@ public class AddProductActivity extends BasicActivity {
                     }
                 }
             }
-            binding.actStore.setOnItemClickListener((parent, v, pos, id) -> selectedStoreId = stores.get(pos).id);
+            binding.actStore.setOnItemClickListener((parent, v, pos, id) -> {
+                if (pos >= 0 && pos < storeSnapshot.size()) {
+                    selectedStoreId = storeSnapshot.get(pos).id;
+                }
+            });
         });
 
         viewModel.getAllSuppliers().observe(this, suppliers -> {

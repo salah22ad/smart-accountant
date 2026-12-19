@@ -1550,4 +1550,12 @@
     <string name="box_type_cash_badge">صندوق</string>
     <string name="box_type_bank_badge">بنك</string>
     <string name="err_account_code_exists">رقم الحساب موجود مسبقاً: %1$s</string>
+
+    <!-- إضافة مخزن من شاشة الصنف -->
+    <string name="btn_add_custom_store">+ إضافة مخزن</string>
+    <string name="title_add_store">إضافة مخزن جديد</string>
+    <string name="hint_store_name">اسم المخزن</string>
+    <string name="hint_store_location">الموقع (اختياري)</string>
+    <string name="msg_store_added">تمت إضافة المخزن: %1$s</string>
+    <string name="err_store_name_exists">يوجد مخزن بهذا الاسم مسبقاً</string>
 </resources>
