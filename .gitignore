@@ -17,3 +17,9 @@ local.properties
 _backup/
 *.bak*
 *.pre_fix_*
+.audit_backups/
+apply_fixes_*.py
+patch_*.py
+split_audit.py
+audit_missing_snippets.txt
+fix_state_snapshot.txt
