@@ -1072,7 +1072,12 @@ public class AccountingEngine {
         if (totalVal >= 0.01) {
             Account invAcc = accountDao.getAccountByCodeSync(AccountConstants.CODE_INVENTORY);
             Account capAcc = accountDao.getAccountByCodeSync(AccountConstants.CODE_CAPITAL);
+        if (capAcc != null) {
+            capAcc = resolvePostingAccountSync(capAcc);
+        }
             if (invAcc != null && capAcc != null) {
+                invAcc = resolvePostingAccountSync(invAcc);
+                capAcc = resolvePostingAccountSync(capAcc);
                 Product p = productDao.getProductByIdSync(productId);
                 String pName = (p != null && p.name != null) ? p.name : productId;
                 String desc = appContext.getString(R.string.stock_move_opening) + " - " + pName;
@@ -1110,6 +1115,9 @@ public class AccountingEngine {
                         AccountConstants.CODE_EQUITY,
                         com.hpp.accountantpro.data.enums.AccountType.EQUITY.name(),
                         AccountNature.CREDIT.name()));
+        if (contraAcc != null) {
+            contraAcc = resolvePostingAccountSync(contraAcc);
+        }
         if (contraAcc == null || contraAcc.id.equals(account.id)) {
             applyBalanceHierarchySync(account.id,
                     isCreditNature ? 0.0 : openingAmount,
