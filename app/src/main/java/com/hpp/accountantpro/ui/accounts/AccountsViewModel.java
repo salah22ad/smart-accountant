@@ -81,6 +81,23 @@ public class AccountsViewModel extends AndroidViewModel {
                 }
                 guard++;
             }
+            com.hpp.accountantpro.data.dao.AccountDao accDao =
+                    com.hpp.accountantpro.data.AppDatabase.getDatabase(getApplication()).accountDao();
+            int guard = 0;
+            while (accDao.getAccountByCodeSync(nextCode) != null && guard < 999) {
+                try {
+                    long current = Long.parseLong(nextCode);
+                    nextCode = String.format(java.util.Locale.US, "%0" + nextCode.length() + "d", current + 1);
+                } catch (NumberFormatException e) {
+                    nextCode = com.hpp.accountantpro.data.AppDatabase.nextRank4Code(accDao, parentAccount.code, parentAccount.code);
+                    break;
+                }
+                guard++;
+            }
+            if (accDao.getAccountByCodeSync(nextCode) != null) {
+                nextCode = com.hpp.accountantpro.data.AppDatabase.nextRank4Code(accDao, parentAccount.code, parentAccount.code);
+            }
+
             String finalCode = nextCode;
             new Handler(Looper.getMainLooper()).post(() -> listener.onCodeGenerated(finalCode));
         });

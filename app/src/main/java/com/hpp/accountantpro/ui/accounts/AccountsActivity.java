@@ -213,6 +213,26 @@ public class AccountsActivity extends BasicActivity {
         List<Account> eligibleParents = com.hpp.accountantpro.utils.SapAccountGuard.filterEligibleParentAccounts(allAccountsList);
         actParent.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line, eligibleParents));
 
+
+        final java.util.Map<String, Account> parentById = new java.util.HashMap<>();
+        for (Account a : allAccountsList) {
+            if (a != null && a.id != null) parentById.put(a.id, a);
+        }
+        actParent.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            @Override public void afterTextChanged(android.text.Editable s) {
+                if (selectedParent[0] != null) {
+                    String txt = s != null ? s.toString().trim() : "";
+                    if (!txt.equals(selectedParent[0].toString().trim())) {
+                        selectedParent[0] = null;
+                        tilParent.setError(null);
+                        btnSave.setEnabled(true);
+                        btnSave.setAlpha(1.0f);
+                    }
+                }
+            }
+        });
         actParent.setOnItemClickListener((parent, v, position, id) -> {
             Account selected = (Account) parent.getItemAtPosition(position);
             selectedParent[0] = selected;
