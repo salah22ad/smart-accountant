@@ -1,4 +1,5 @@
 package com.hpp.accountantpro.ui.settings;
+import com.hpp.accountantpro.utils.AppExecutors;
 
 import android.content.Context;
 import android.os.Bundle;
@@ -66,7 +67,7 @@ public class UserAuditLogBottomSheet extends ExpressiveBottomSheetDialogFragment
         rv.setAdapter(adapter);
 
         Context appCtx = requireContext().getApplicationContext();
-        Executors.newSingleThreadExecutor().execute(() -> {
+        AppExecutors.get().io().execute(() -> {
             List<AuditLog> logs = AppDatabase.getDatabase(appCtx).auditLogDao().getLogsByUserIdSync(userId);
             if (isAdded() && getActivity() != null) {
                 getActivity().runOnUiThread(() -> {

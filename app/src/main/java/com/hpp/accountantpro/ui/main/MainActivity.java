@@ -1,4 +1,5 @@
 package com.hpp.accountantpro.ui.main;
+import com.hpp.accountantpro.utils.AppExecutors;
 
 import android.content.Intent;
 import android.content.res.Configuration;
@@ -60,7 +61,7 @@ import java.util.concurrent.Executors;
 
 public class MainActivity extends BasicActivity {
     private final com.hpp.accountantpro.data.cloud.DeviceSessionWatcher deviceSessionWatcher = new com.hpp.accountantpro.data.cloud.DeviceSessionWatcher();
-    private final com.hpp.accountantpro.sync.CloudBeaconWatcher cloudBeaconWatcher = new com.hpp.accountantpro.sync.CloudBeaconWatcher();
+    // P2-5: أُزيلت النسخة المكررة — AppSyncLifecycleManager هو المرجع
     private final Runnable cloudSyncRefreshListener = this::refreshDashboardFromCloudSync;
 
     public static final String EXTRA_SHOW_ONBOARDING = "extra_show_onboarding";
@@ -842,7 +843,7 @@ public class MainActivity extends BasicActivity {
                             true
                     );
             sheet.setOnConfirmListener(() ->
-                    Executors.newSingleThreadExecutor().execute(() -> {
+                    AppExecutors.get().io().execute(() -> {
                         DemoDataSeeder.clearDemoDataSync(this);
                         runOnUiThread(() -> {
                             binding.content.cardDemoBanner.setVisibility(View.GONE);
@@ -858,7 +859,7 @@ public class MainActivity extends BasicActivity {
     protected void onStart() {
         super.onStart();
         deviceSessionWatcher.start(this, this::handleRemoteSessionRevoked);
-        cloudBeaconWatcher.start(this);
+        // P2-5: يديره AppSyncLifecycleManager
         com.hpp.accountantpro.sync.CloudSyncEngine.addSyncListener(cloudSyncRefreshListener);
         com.hpp.accountantpro.sync.SyncManager.triggerSyncNow(this);
         com.hpp.accountantpro.sync.SyncManager.schedulePeriodicSync(this);
@@ -867,7 +868,7 @@ public class MainActivity extends BasicActivity {
     @Override
     protected void onStop() {
         deviceSessionWatcher.stop();
-        cloudBeaconWatcher.stop();
+        // P2-5: يديره AppSyncLifecycleManager
         com.hpp.accountantpro.sync.CloudSyncEngine.removeSyncListener(cloudSyncRefreshListener);
         super.onStop();
     }

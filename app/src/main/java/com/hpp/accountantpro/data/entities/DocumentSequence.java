@@ -5,7 +5,6 @@ import androidx.room.ColumnInfo;
 import androidx.room.Entity;
 import androidx.room.Ignore;
 import androidx.room.Index;
-import com.google.firebase.database.PropertyName;
 import com.google.gson.annotations.SerializedName;
 
 @Entity(
@@ -18,22 +17,18 @@ public class DocumentSequence extends BaseEntity {
 
     @NonNull
     @ColumnInfo(name = "doc_type")
-    @PropertyName("doc_type")
     @SerializedName("doc_type")
     public String docType = "";
 
     @ColumnInfo(name = "fiscal_year")
-    @PropertyName("fiscal_year")
     @SerializedName("fiscal_year")
     public int fiscalYear;
 
     @ColumnInfo(name = "prefix")
-    @PropertyName("prefix")
     @SerializedName("prefix")
     public String prefix;
 
     @ColumnInfo(name = "last_number")
-    @PropertyName("last_number")
     @SerializedName("last_number")
     public long lastNumber;
 

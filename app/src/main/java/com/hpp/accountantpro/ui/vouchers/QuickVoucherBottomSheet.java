@@ -116,7 +116,7 @@ public class QuickVoucherBottomSheet extends ExpressiveBottomSheetDialogFragment
 
     @Override
     protected void onSheetViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-        repository = new AppRepository(requireActivity().getApplication());
+        repository = AppRepository.getInstance(requireActivity().getApplication());
         prefs = PrefsManager.getInstance(requireContext());
         currentUser = SessionManager.getInstance(requireContext()).getCurrentUser();
 

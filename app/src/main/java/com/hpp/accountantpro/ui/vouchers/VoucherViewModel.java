@@ -22,7 +22,7 @@ public class VoucherViewModel extends AndroidViewModel {
 
     public VoucherViewModel(Application application) {
         super(application);
-        repository = new AppRepository(application);
+        repository = AppRepository.getInstance(application);
     }
 
     public void setVoucherType(String type) { voucherType.setValue(type); }

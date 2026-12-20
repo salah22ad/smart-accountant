@@ -6,7 +6,6 @@ import androidx.room.Entity;
 import androidx.room.ForeignKey;
 import androidx.room.Index;
 
-import com.google.firebase.database.PropertyName;
 import com.google.gson.annotations.SerializedName;
 
 /**
@@ -31,48 +30,39 @@ public class ProductUnit extends BaseEntity {
 
     @NonNull
     @ColumnInfo(name = "product_id")
-    @PropertyName("product_id")
     @SerializedName("product_id")
     public String productId = "";
 
     @NonNull
     @ColumnInfo(name = "unit_name")
-    @PropertyName("unit_name")
     @SerializedName("unit_name")
     public String unitName = "";
 
     @ColumnInfo(name = "conversion_factor")
-    @PropertyName("conversion_factor")
     @SerializedName("conversion_factor")
     public double conversionFactor = 1.0;
 
     @ColumnInfo(name = "barcode")
-    @PropertyName("barcode")
     @SerializedName("barcode")
     public String barcode;
 
     @ColumnInfo(name = "sell_price_retail")
-    @PropertyName("sell_price_retail")
     @SerializedName("sell_price_retail")
     public double sellPriceRetail;
 
     @ColumnInfo(name = "sell_price_wholesale")
-    @PropertyName("sell_price_wholesale")
     @SerializedName("sell_price_wholesale")
     public double sellPriceWholesale;
 
     @ColumnInfo(name = "cost_price")
-    @PropertyName("cost_price")
     @SerializedName("cost_price")
     public double costPrice;
 
     @ColumnInfo(name = "is_default_purchase")
-    @PropertyName("is_default_purchase")
     @SerializedName("is_default_purchase")
     public boolean isDefaultPurchase = false;
 
     @ColumnInfo(name = "sort_order")
-    @PropertyName("sort_order")
     @SerializedName("sort_order")
     public int sortOrder = 0;
 

@@ -52,7 +52,7 @@ public class ProductViewModel extends AndroidViewModel {
         stockDao = db.stockDao();
         storeDao = db.storeDao();
         partnerDao = db.partnerDao();
-        repository = new AppRepository(application);
+        repository = AppRepository.getInstance(application);
     }
 
     public LiveData<String> getStatusMessage() { return statusMessage; }

@@ -1,4 +1,5 @@
 package com.hpp.accountantpro.ui.onboarding;
+import com.hpp.accountantpro.utils.AppExecutors;
 
 import android.content.Context;
 import android.os.Bundle;
@@ -371,7 +372,7 @@ public class OnboardingBottomSheet extends ExpressiveBottomSheetDialogFragment {
         final CountryCurrencyResolver.CurrencySpec finalSpec =
                 new CountryCurrencyResolver.CurrencySpec(curName, curName, curCode, curCode, curSym, false);
 
-        Executors.newSingleThreadExecutor().execute(() -> {
+        AppExecutors.get().io().execute(() -> {
             CountryCurrencyResolver.applyBaseCurrencySync(appCtx, finalSpec);
             // رفع بيانات المنشأة والفرع والمخزن والعملات ومنارة المزامنة في WriteBatch واحد للحسابات المسجلة فقط (لا يُستدعى للضيف)
             com.hpp.accountantpro.data.cloud.CloudAuthRepository.uploadOnboardingCompanySetupBatch(

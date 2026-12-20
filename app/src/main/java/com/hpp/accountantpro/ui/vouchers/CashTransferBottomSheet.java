@@ -1,4 +1,5 @@
 package com.hpp.accountantpro.ui.vouchers;
+import com.hpp.accountantpro.utils.AppExecutors;
 
 import android.os.Bundle;
 import android.text.Editable;
@@ -262,7 +263,7 @@ public class CashTransferBottomSheet extends ExpressiveBottomSheetDialogFragment
         }
         btnCreateBoxNow.setEnabled(false);
 
-        Executors.newSingleThreadExecutor().execute(() -> {
+        AppExecutors.get().io().execute(() -> {
             try {
                 final String[] createdBoxId = {null};
                 db.runInTransaction(() -> {
@@ -395,7 +396,7 @@ public class CashTransferBottomSheet extends ExpressiveBottomSheetDialogFragment
 
         btnExecuteTransfer.setEnabled(false);
 
-        Executors.newSingleThreadExecutor().execute(() -> {
+        AppExecutors.get().io().execute(() -> {
             try {
                 final String[] entryNum = {""};
                 db.runInTransaction(() -> {

@@ -1,4 +1,5 @@
 package com.hpp.accountantpro.data.cloud;
+import com.hpp.accountantpro.utils.AppExecutors;
 
 import android.content.Context;
 import android.os.Handler;
@@ -364,7 +365,7 @@ public class CloudEmployeeRepository {
                                         FieldPath.of("serverUpdatedAt"), FieldValue.serverTimestamp()
                                 ).addOnSuccessListener(unused -> {
                                     User employee = mapMemberDocToUser(memberSnap, memberId, maxDevices);
-                                    Executors.newSingleThreadExecutor().execute(() -> {
+                                    AppExecutors.get().io().execute(() -> {
                                         try {
                                             AppDatabase.getDatabase(appCtx).userDao().upsert(employee);
                                         } catch (Throwable ignored) {}

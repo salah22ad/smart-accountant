@@ -1,4 +1,5 @@
 package com.hpp.accountantpro.ui.settings;
+import com.hpp.accountantpro.utils.AppExecutors;
 
 import android.net.Uri;
 import android.os.Bundle;
@@ -66,7 +67,7 @@ public class ShopProfileActivity extends BasicActivity {
         if (type == null || type.isEmpty()) return;
         final String mediaId = ImageMediaManager.buildCompanyMediaId(type);
 
-        Executors.newSingleThreadExecutor().execute(() -> {
+        AppExecutors.get().io().execute(() -> {
             ImageMediaManager.MediaResult res = ImageMediaManager.persistCompressedImageFromUri(this, uri, mediaId);
             if (res == null) {
                 runOnUiThread(() -> Toast.makeText(this, R.string.err_image_process_failed, Toast.LENGTH_SHORT).show());

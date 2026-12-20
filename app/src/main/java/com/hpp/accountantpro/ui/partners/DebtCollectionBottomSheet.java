@@ -1,4 +1,5 @@
 package com.hpp.accountantpro.ui.partners;
+import com.hpp.accountantpro.utils.AppExecutors;
 
 import android.content.Intent;
 import android.net.Uri;
@@ -124,7 +125,7 @@ public class DebtCollectionBottomSheet extends ExpressiveBottomSheetDialogFragme
     }
 
     private void loadDebts() {
-        Executors.newSingleThreadExecutor().execute(() -> {
+        AppExecutors.get().io().execute(() -> {
             List<PartnerDao.PartnerDebtRow> rows = db.partnerDao().getPartnersWithDebtSync();
             if (!isAdded()) return;
             requireActivity().runOnUiThread(() -> {

@@ -13,7 +13,7 @@ public class PartnersViewModel extends AndroidViewModel {
 
     public PartnersViewModel(@NonNull Application application) {
         super(application);
-        repository = new AppRepository(application);
+        repository = AppRepository.getInstance(application);
     }
 
     public LiveData<List<Partner>> getAllPartners() {

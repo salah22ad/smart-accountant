@@ -4,7 +4,6 @@ import androidx.room.ColumnInfo;
 import androidx.room.Entity;
 import androidx.room.ForeignKey;
 import androidx.room.Index;
-import com.google.firebase.database.PropertyName;
 import com.google.gson.annotations.SerializedName;
 
 @Entity(
@@ -18,22 +17,18 @@ import com.google.gson.annotations.SerializedName;
 public class Box extends BaseEntity {
 
     @ColumnInfo(name = "name")
-    @PropertyName("name")
     @SerializedName("name")
     public String name;
 
     @ColumnInfo(name = "currency_id")
-    @PropertyName("currency_id")
     @SerializedName("currency_id")
     public String currencyId; // UUID
 
     @ColumnInfo(name = "account_id")
-    @PropertyName("account_id")
     @SerializedName("account_id")
     public String accountId; // UUID
 
     @ColumnInfo(name = "balance")
-    @PropertyName("balance")
     @SerializedName("balance")
     public double balance;
 

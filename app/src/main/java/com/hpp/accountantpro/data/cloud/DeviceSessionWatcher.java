@@ -1,4 +1,5 @@
 package com.hpp.accountantpro.data.cloud;
+import com.hpp.accountantpro.utils.AppExecutors;
 
 import android.content.Context;
 import android.util.Log;
@@ -85,7 +86,7 @@ public class DeviceSessionWatcher {
             if (cur != null && cur.id != null) {
                 cur.maxDevices = serverMax;
                 SessionManager.getInstance(appCtx).loginUser(cur);
-                Executors.newSingleThreadExecutor().execute(() ->
+                AppExecutors.get().io().execute(() ->
                         AppDatabase.getDatabase(appCtx).userDao().updateMaxDevicesSync(cur.id, serverMax, System.currentTimeMillis()));
             }
         }

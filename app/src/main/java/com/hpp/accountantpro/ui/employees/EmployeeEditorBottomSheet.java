@@ -1,4 +1,5 @@
 package com.hpp.accountantpro.ui.employees;
+import com.hpp.accountantpro.utils.AppExecutors;
 import com.hpp.accountantpro.utils.NumericInputHelper;
 
 import android.os.Bundle;
@@ -70,7 +71,7 @@ public class EmployeeEditorBottomSheet extends ExpressiveBottomSheetDialogFragme
         btnSave.setOnClickListener(btn -> saveEmployee());
 
         if (isEditMode) {
-            Executors.newSingleThreadExecutor().execute(() -> {
+            AppExecutors.get().io().execute(() -> {
                 Employee found = AppDatabase.getDatabase(requireContext().getApplicationContext())
                         .employeeDao().getEmployeeByIdSync(editId);
                 if (found != null && isAdded() && getActivity() != null) {
@@ -131,7 +132,7 @@ public class EmployeeEditorBottomSheet extends ExpressiveBottomSheetDialogFragme
         editingEmployee.isActive = swActive.isChecked();
 
         btnSave.setEnabled(false);
-        new AppRepository(requireActivity().getApplication()).saveEmployee(editingEmployee, isEditMode, () -> {
+        AppRepository.getInstance(requireActivity().getApplication()).saveEmployee(editingEmployee, isEditMode, () -> {
             if (!isAdded() || getActivity() == null) return;
             getActivity().runOnUiThread(() -> {
                 Toast.makeText(requireContext(),

@@ -1,4 +1,5 @@
 package com.hpp.accountantpro.utils;
+import com.hpp.accountantpro.utils.AppExecutors;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
@@ -231,7 +232,7 @@ public class CountryCurrencyResolver {
 
         final Runnable finishWithFallback = () -> {
             if (completed.compareAndSet(false, true)) {
-                Executors.newSingleThreadExecutor().execute(() -> {
+                AppExecutors.get().io().execute(() -> {
                     String iso = extractCountryIsoFallbackOnly(appCtx);
                     CurrencySpec spec = resolveByCountryIso(appCtx, iso);
                     mainHandler.post(() -> callback.onCurrencyDetected(spec));
@@ -310,7 +311,7 @@ public class CountryCurrencyResolver {
             resolveLocationToCurrency(appCtx, nativeLoc, completed, mainHandler, callback);
         } else if (completed.compareAndSet(false, true)) {
             mainHandler.removeCallbacksAndMessages(null);
-            Executors.newSingleThreadExecutor().execute(() -> {
+            AppExecutors.get().io().execute(() -> {
                 String iso = extractCountryIsoFallbackOnly(appCtx);
                 CurrencySpec spec = resolveByCountryIso(appCtx, iso);
                 mainHandler.post(() -> callback.onCurrencyDetected(spec));
@@ -370,7 +371,7 @@ public class CountryCurrencyResolver {
                 }
             }
         } else {
-            Executors.newSingleThreadExecutor().execute(() -> {
+            AppExecutors.get().io().execute(() -> {
                 String iso = null;
                 try {
                     List<Address> addresses = geocoder.getFromLocation(location.getLatitude(), location.getLongitude(), 1);

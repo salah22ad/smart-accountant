@@ -1,4 +1,5 @@
 package com.hpp.accountantpro.ui.accounts;
+import com.hpp.accountantpro.utils.AppExecutors;
 
 import android.content.Intent;
 import android.graphics.Color;
@@ -336,7 +337,7 @@ public class AccountsActivity extends BasicActivity {
             Toast.makeText(this, getString(R.string.msg_no_data_to_export), Toast.LENGTH_SHORT).show();
             return;
         }
-        Executors.newSingleThreadExecutor().execute(() -> {
+        AppExecutors.get().io().execute(() -> {
             try {
                 File baseDir = getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS);
                 if (baseDir == null) baseDir = getCacheDir();

@@ -1,4 +1,5 @@
 package com.hpp.accountantpro.ui.reports;
+import com.hpp.accountantpro.utils.AppExecutors;
 
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -46,7 +47,7 @@ public class JournalEntriesActivity extends BasicActivity {
         binding = ActivityJournalEntriesBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        repository = new AppRepository(getApplication());
+        repository = AppRepository.getInstance(getApplication());
 
         initFloatingToolbar(binding.getRoot(), binding.topBar.getRoot(), binding.topBar.toolbar,
                 getString(R.string.report_journal_entries_title), R.drawable.ic_back_arrow, null);
@@ -65,7 +66,7 @@ public class JournalEntriesActivity extends BasicActivity {
     }
 
     private void showEntryDetailsDialog(JournalEntry entry) {
-        Executors.newSingleThreadExecutor().execute(() -> {
+        AppExecutors.get().io().execute(() -> {
             AppDatabase db = AppDatabase.getDatabase(this);
             List<JournalEntryLine> lines = db.journalDao().getLinesByEntryIdSync(entry.id);
             List<Account> allAccounts = db.accountDao().getAllAccountsFullSync();

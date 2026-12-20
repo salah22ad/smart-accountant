@@ -1,4 +1,5 @@
 package com.hpp.accountantpro.data.cloud;
+import com.hpp.accountantpro.utils.AppExecutors;
 
 import android.content.Context;
 import android.os.Handler;
@@ -277,7 +278,7 @@ public class CloudAuthRepository {
                             final String safeSym = (curSymbol != null && !curSymbol.isEmpty()) ? curSymbol : safeCode;
                             final CountryCurrencyResolver.CurrencySpec restoredSpec =
                                     new CountryCurrencyResolver.CurrencySpec(curName, curName, safeCode, safeCode, safeSym, false);
-                            Executors.newSingleThreadExecutor().execute(() ->
+                            AppExecutors.get().io().execute(() ->
                                     CountryCurrencyResolver.applyBaseCurrencySync(appCtx, restoredSpec));
                         }
                     }
@@ -286,7 +287,7 @@ public class CloudAuthRepository {
                     compRef.collection("currencies").get()
                             .addOnSuccessListener(curSnaps -> {
                                 if (curSnaps != null && !curSnaps.isEmpty()) {
-                                    Executors.newSingleThreadExecutor().execute(() -> {
+                                    AppExecutors.get().io().execute(() -> {
                                         try {
                                             AppDatabase roomDb = AppDatabase.getDatabase(appCtx);
                                             CurrencyDao dao = roomDb.currencyDao();

@@ -57,7 +57,7 @@ public class SalesViewModel extends AndroidViewModel {
 
     public SalesViewModel(@NonNull Application application) {
         super(application);
-        repository = new AppRepository(application);
+        repository = AppRepository.getInstance(application);
         db = AppDatabase.getDatabase(application);
         currentUser = SessionManager.getInstance(application).getCurrentUser();
         prefs = PrefsManager.getInstance(application);

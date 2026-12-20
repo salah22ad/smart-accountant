@@ -1,4 +1,5 @@
 package com.hpp.accountantpro.ui.vouchers;
+import com.hpp.accountantpro.utils.AppExecutors;
 
 import android.content.Context;
 import android.os.Bundle;
@@ -119,7 +120,7 @@ public class BoxesBanksBottomSheet extends ExpressiveBottomSheetDialogFragment {
             adapter.submit(boxesCache);
         });
 
-        Executors.newSingleThreadExecutor().execute(() -> {
+        AppExecutors.get().io().execute(() -> {
             List<Currency> curs = db.currencyDao().getAllActiveCurrenciesSync();
             if (!isAdded() || getActivity() == null) return;
             getActivity().runOnUiThread(() -> {
@@ -184,7 +185,7 @@ public class BoxesBanksBottomSheet extends ExpressiveBottomSheetDialogFragment {
         final String userId = currentUser != null ? currentUser.id : null;
 
         btnCreateBox.setEnabled(false);
-        Executors.newSingleThreadExecutor().execute(() -> {
+        AppExecutors.get().io().execute(() -> {
             try {
                 db.runInTransaction(() -> {
                     List<Box> existing = db.boxDao().getAllActiveBoxesSync();
@@ -295,7 +296,7 @@ public class BoxesBanksBottomSheet extends ExpressiveBottomSheetDialogFragment {
 
     private void postOpeningForExistingBox(String boxId, double openingInBoxCur) {
         final String userId = currentUser != null ? currentUser.id : null;
-        Executors.newSingleThreadExecutor().execute(() -> {
+        AppExecutors.get().io().execute(() -> {
             try {
                 db.runInTransaction(() -> {
                     Box box = db.boxDao().getBoxByIdSync(boxId);

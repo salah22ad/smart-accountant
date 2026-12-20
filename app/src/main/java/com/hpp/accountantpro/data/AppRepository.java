@@ -49,7 +49,17 @@ public class AppRepository {
     private final LiveData<List<Account>> allAccounts;
     private final LiveData<List<InvoiceHeader>> draftInvoices;
 
-    public AppRepository(Application app) {
+    // P2-4: Singleton بخيوط مشتركة
+    private static volatile AppRepository INSTANCE;
+    public static AppRepository getInstance(Application app) {
+        if (INSTANCE == null) {
+            synchronized (AppRepository.class) {
+                if (INSTANCE == null) INSTANCE = new AppRepository(app);
+            }
+        }
+        return INSTANCE;
+    }
+    private AppRepository(Application app) {
         this.app = app;
         this.db = AppDatabase.getDatabase(app);
         this.accountingEngine = new AccountingEngine(app, db);

@@ -1,4 +1,5 @@
 package com.hpp.accountantpro.ui.settings;
+import com.hpp.accountantpro.utils.AppExecutors;
 
 import android.content.Context;
 import android.os.Bundle;
@@ -62,7 +63,7 @@ public class ResetPasswordBottomSheet extends ExpressiveBottomSheetDialogFragmen
             btnConfirm.setEnabled(false);
             Context appCtx = requireContext().getApplicationContext();
             String hash = SecurityHelper.hashPassword(raw);
-            Executors.newSingleThreadExecutor().execute(() -> {
+            AppExecutors.get().io().execute(() -> {
                 AppDatabase.getDatabase(appCtx).userDao()
                         .updatePasswordHashSync(userId, hash, System.currentTimeMillis());
                 if (isAdded() && getActivity() != null) {

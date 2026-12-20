@@ -1,4 +1,5 @@
 package com.hpp.accountantpro.ui.sales;
+import com.hpp.accountantpro.utils.AppExecutors;
 
 import android.os.Bundle;
 import android.text.Editable;
@@ -250,7 +251,7 @@ public class InvoiceReturnBottomSheet extends ExpressiveBottomSheetDialogFragmen
     }
 
     private void loadPreselectedInvoice(String invoiceId) {
-        Executors.newSingleThreadExecutor().execute(() -> {
+        AppExecutors.get().io().execute(() -> {
             InvoiceHeader h = db.invoiceDao().getInvoiceHeaderByIdSync(invoiceId);
             if (h == null || !InvoiceStatus.POSTED.name().equals(h.status)
                     || (!InvoiceType.SALES.name().equals(h.type) && !InvoiceType.PURCHASE.name().equals(h.type))
@@ -266,7 +267,7 @@ public class InvoiceReturnBottomSheet extends ExpressiveBottomSheetDialogFragmen
     }
 
     private void loadPostedInvoices() {
-        Executors.newSingleThreadExecutor().execute(() -> {
+        AppExecutors.get().io().execute(() -> {
             List<InvoiceHeader> list = db.invoiceDao().getPostedInvoicesByTypeSync(filterType, 60);
             List<PostedInvoiceRow> rows = new ArrayList<>();
             Map<String, String> nameCache = new HashMap<>();
@@ -332,7 +333,7 @@ public class InvoiceReturnBottomSheet extends ExpressiveBottomSheetDialogFragmen
         boolean hasPartner = header.partnerId != null && !header.partnerId.trim().isEmpty();
         isCashRefund = !hasPartner || "CASH".equals(header.paymentType);
 
-        Executors.newSingleThreadExecutor().execute(() -> {
+        AppExecutors.get().io().execute(() -> {
             List<InvoiceDetailItem> details = db.invoiceDao().getInvoiceDetailsSync(header.id);
             List<ReturnLineDraft> drafts = new ArrayList<>();
             if (details != null) {
@@ -410,7 +411,7 @@ public class InvoiceReturnBottomSheet extends ExpressiveBottomSheetDialogFragmen
 
         // P1-4: التقاط السياق على خيط الواجهة قبل النزول للخيط الخلفي
         final android.content.Context appCtx = requireContext().getApplicationContext();
-        Executors.newSingleThreadExecutor().execute(() -> {
+        AppExecutors.get().io().execute(() -> {
             try {
                 final String[] createdNumber = {""};
                 db.runInTransaction(() -> {

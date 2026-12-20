@@ -12,7 +12,7 @@ public class AuthViewModel extends AndroidViewModel {
 
     public AuthViewModel(@NonNull Application application) {
         super(application);
-        repository = new AppRepository(application);
+        repository = AppRepository.getInstance(application);
     }
 
     public LiveData<User> login(String username, String passwordHash) {

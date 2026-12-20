@@ -6,7 +6,6 @@ import androidx.room.Entity;
 import androidx.room.Ignore;
 import androidx.room.ForeignKey;
 import androidx.room.Index;
-import com.google.firebase.database.PropertyName;
 import com.google.gson.annotations.SerializedName;
 
 @Entity(
@@ -22,23 +21,19 @@ public class StockBalance {
 
     @NonNull
     @ColumnInfo(name = "product_id")
-    @PropertyName("product_id")
     @SerializedName("product_id")
     public String productId; // UUID
 
     @NonNull
     @ColumnInfo(name = "store_id")
-    @PropertyName("store_id")
     @SerializedName("store_id")
     public String storeId; // UUID
 
     @ColumnInfo(name = "quantity")
-    @PropertyName("quantity")
     @SerializedName("quantity")
     public double quantity;
 
     @ColumnInfo(name = "last_updated")
-    @PropertyName("last_updated")
     @SerializedName("last_updated")
     public long lastUpdated;
 

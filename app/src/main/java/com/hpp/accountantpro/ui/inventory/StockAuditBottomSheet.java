@@ -1,4 +1,5 @@
 package com.hpp.accountantpro.ui.inventory;
+import com.hpp.accountantpro.utils.AppExecutors;
 
 import android.os.Bundle;
 import android.text.Editable;
@@ -150,7 +151,7 @@ public class StockAuditBottomSheet extends ExpressiveBottomSheetDialogFragment {
     }
 
     private void loadStoresAndProducts() {
-        Executors.newSingleThreadExecutor().execute(() -> {
+        AppExecutors.get().io().execute(() -> {
             List<Store> stores = db.storeDao().getAllStoresFullSync();
             if (!isAdded()) return;
             requireActivity().runOnUiThread(() -> {
@@ -179,7 +180,7 @@ public class StockAuditBottomSheet extends ExpressiveBottomSheetDialogFragment {
     }
 
     private void loadGoodsForStore(@Nullable String storeId) {
-        Executors.newSingleThreadExecutor().execute(() -> {
+        AppExecutors.get().io().execute(() -> {
             List<ProductWithStock> items = (storeId != null && !storeId.isEmpty())
                     ? db.productDao().getGoodsWithStockInStoreSync(storeId)
                     : db.productDao().getAllGoodsWithStockSync();
@@ -336,7 +337,7 @@ public class StockAuditBottomSheet extends ExpressiveBottomSheetDialogFragment {
                 : "Admin";
 
         btnPostStockAudit.setEnabled(false);
-        Executors.newSingleThreadExecutor().execute(() -> {
+        AppExecutors.get().io().execute(() -> {
             try {
                 AccountingEngine engine = new AccountingEngine(requireContext(), db);
                 AccountingEngine.StockAuditResult res = db.runInTransaction(() ->

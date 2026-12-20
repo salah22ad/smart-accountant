@@ -1,4 +1,5 @@
 package com.hpp.accountantpro.ui.vouchers;
+import com.hpp.accountantpro.utils.AppExecutors;
 
 import android.content.Intent;
 import android.os.Bundle;
@@ -161,7 +162,7 @@ public class ShiftClosingBottomSheet extends ExpressiveBottomSheetDialogFragment
                 timeFmt.format(new Date(shiftStartMillis)),
                 timeFmt.format(new Date(shiftEndMillis))));
 
-        Executors.newSingleThreadExecutor().execute(() -> {
+        AppExecutors.get().io().execute(() -> {
             DashboardDao dDao = db.dashboardDao();
             List<Box> boxes = db.boxDao().getAllActiveBoxesSync();
             List<Currency> currencies = db.currencyDao().getAllActiveCurrenciesSync();
@@ -338,7 +339,7 @@ public class ShiftClosingBottomSheet extends ExpressiveBottomSheetDialogFragment
         btnConfirmCloseShift.setEnabled(false);
         // P1-7: التقاط السياق على خيط الواجهة قبل النزول للخيط الخلفي
         final android.content.Context shiftCtx = requireContext().getApplicationContext();
-        Executors.newSingleThreadExecutor().execute(() -> {
+        AppExecutors.get().io().execute(() -> {
             try {
                 AccountingEngine engine = new AccountingEngine(shiftCtx, db);
                 AccountingEngine.ShiftCloseResult res = db.runInTransaction(() ->
@@ -452,7 +453,7 @@ public class ShiftClosingBottomSheet extends ExpressiveBottomSheetDialogFragment
         // P1-7: التقاط القيم على خيط الواجهة ثم توليد PDF في الخلفية
         final android.content.Context pdfCtx = requireContext().getApplicationContext();
         final double actual = parseActualCash();
-        Executors.newSingleThreadExecutor().execute(() -> exportZReportPdfBody(pdfCtx, actual));
+        AppExecutors.get().io().execute(() -> exportZReportPdfBody(pdfCtx, actual));
     }
 
     private void exportZReportPdfBody(android.content.Context ctx, double actual) {

@@ -1,4 +1,5 @@
 package com.hpp.accountantpro.ui.settings;
+import com.hpp.accountantpro.utils.AppExecutors;
 import com.hpp.accountantpro.utils.NumericInputHelper;
 
 import android.os.Bundle;
@@ -255,7 +256,7 @@ public class CurrencyManagerBottomSheet extends ExpressiveBottomSheetDialogFragm
 
         btnSaveCurrency.setEnabled(false);
 
-        Executors.newSingleThreadExecutor().execute(() -> {
+        AppExecutors.get().io().execute(() -> {
             try {
                 db.runInTransaction(() -> {
                     long now = System.currentTimeMillis();

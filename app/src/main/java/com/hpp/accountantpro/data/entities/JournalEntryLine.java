@@ -6,7 +6,6 @@ import androidx.room.Entity;
 import androidx.room.ForeignKey;
 import androidx.room.Ignore;
 import androidx.room.Index;
-import com.google.firebase.database.PropertyName;
 import com.google.gson.annotations.SerializedName;
 
 @Entity(
@@ -25,53 +24,43 @@ public class JournalEntryLine extends BaseEntity {
 
     @NonNull
     @ColumnInfo(name = "journal_entry_id")
-    @PropertyName("journal_entry_id")
     @SerializedName("journal_entry_id")
     public String journalEntryId = "";
 
     @NonNull
     @ColumnInfo(name = "account_id")
-    @PropertyName("account_id")
     @SerializedName("account_id")
     public String accountId = "";
 
     @ColumnInfo(name = "partner_id")
-    @PropertyName("partner_id")
     @SerializedName("partner_id")
     public String partnerId;
 
     @ColumnInfo(name = "description")
-    @PropertyName("description")
     @SerializedName("description")
     public String description;
 
     @ColumnInfo(name = "debit")
-    @PropertyName("debit")
     @SerializedName("debit")
     public double debit;
 
     @ColumnInfo(name = "credit")
-    @PropertyName("credit")
     @SerializedName("credit")
     public double credit;
 
     @ColumnInfo(name = "currency_id")
-    @PropertyName("currency_id")
     @SerializedName("currency_id")
     public String currencyId;
 
     @ColumnInfo(name = "exchange_rate")
-    @PropertyName("exchange_rate")
     @SerializedName("exchange_rate")
     public double exchangeRate = 1.0;
 
     @ColumnInfo(name = "foreign_amount")
-    @PropertyName("foreign_amount")
     @SerializedName("foreign_amount")
     public double foreignAmount;
 
     @ColumnInfo(name = "line_order")
-    @PropertyName("line_order")
     @SerializedName("line_order")
     public int lineOrder;
 

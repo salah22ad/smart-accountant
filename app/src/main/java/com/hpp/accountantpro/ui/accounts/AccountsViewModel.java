@@ -18,7 +18,7 @@ public class AccountsViewModel extends AndroidViewModel {
 
     public AccountsViewModel(@NonNull Application application) {
         super(application);
-        repository = new AppRepository(application);
+        repository = AppRepository.getInstance(application);
     }
 
     public LiveData<List<Account>> getAllAccounts() {

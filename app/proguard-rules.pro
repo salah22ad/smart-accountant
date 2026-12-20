@@ -1,35 +1,90 @@
-# Smart Accountant ProGuard / R8 Rules
--keepattributes Signature,*Annotation*,EnclosingMethod,InnerClasses,SourceFile,LineNumberTable
+# R8 High-Obfuscation — Safi Pro (قواعد منقولة عن تطبيق الدفتر 90%+)
+-dontusemixedcaseclassnames
+-allowaccessmodification
+-repackageclasses 'c.h.d'
+-overloadaggressively
 
-# --- Room Entities, Relations, Models & DAOs ---
--keep class com.hpp.accountantpro.data.entities.** { *; }
--keep class com.hpp.accountantpro.data.models.** { *; }
--keep class com.hpp.accountantpro.data.relations.** { *; }
--keep class com.hpp.accountantpro.data.enums.** { *; }
--keep class com.hpp.accountantpro.data.dao.DashboardDao$* { *; }
--keep class com.hpp.accountantpro.data.dao.ReportsDao$* { *; }
--keep class com.hpp.accountantpro.data.dao.PartnerDao$* { *; }
+-keepattributes Signature,*Annotation*,EnclosingMethod,InnerClasses,SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
+
+# --- Room: الحد الأدنى (القواعد الأساسية مدمجة في room-runtime) ---
 -keep class * extends androidx.room.RoomDatabase
 -dontwarn androidx.room.paging.**
 
-# --- Gson Serialization & TypeToken (R8 Full Mode Safe) ---
--keep class com.google.gson.reflect.TypeToken { *; }
--keep class * extends com.google.gson.reflect.TypeToken
+# --- الكيانات: المُنشئات فقط + حقول Gson المسمّاة (الأسماء تُموَّه) ---
+-keepclassmembers class com.hpp.accountantpro.data.entities.** { public <init>(); }
+-keepclassmembers,allowobfuscation class com.hpp.accountantpro.data.entities.** {
+    @com.google.gson.annotations.SerializedName <fields>;
+}
+-keepclassmembers class com.hpp.accountantpro.data.models.** { public <init>(); }
+-keepclassmembers,allowobfuscation class com.hpp.accountantpro.data.models.** {
+    @com.google.gson.annotations.SerializedName <fields>;
+}
+-keepclassmembers class com.hpp.accountantpro.data.relations.** { public <init>(); }
+-keepclassmembers,allowobfuscation class com.hpp.accountantpro.data.relations.** {
+    @com.google.gson.annotations.SerializedName <fields>;
+}
 -keepclassmembers,allowobfuscation class * {
     @com.google.gson.annotations.SerializedName <fields>;
 }
+-keep class com.google.gson.reflect.TypeToken { *; }
+-keep,allowobfuscation class * extends com.google.gson.reflect.TypeToken
 
-# --- Firebase Realtime Database ---
--keepclassmembers class * {
-    @com.google.firebase.database.PropertyName <fields>;
-    @com.google.firebase.database.PropertyName <methods>;
+# --- Firestore: PropertyName (نسخة Firestore لا RTDB) ---
+-keepclassmembers class com.hpp.accountantpro.data.** {
+    @com.google.firebase.firestore.PropertyName <fields>;
+    @com.google.firebase.firestore.PropertyName <methods>;
 }
 
-# --- MPAndroidChart ---
--keep class com.github.mikephil.charting.** { *; }
--dontwarn io.realm.**
+# --- Serializable / ViewBinding / WorkManager / JS ---
+-keepclassmembers class com.hpp.accountantpro.** implements java.io.Serializable {
+    static final long serialVersionUID;
+    private void writeObject(java.io.ObjectOutputStream);
+    private void readObject(java.io.ObjectInputStream);
+    java.lang.Object writeReplace();
+    java.lang.Object readResolve();
+}
+-keepclassmembers class * implements androidx.viewbinding.ViewBinding {
+    public static ** inflate(...);
+    public static ** bind(...);
+}
+-keepclassmembers class * extends androidx.work.Worker {
+    public <init>(android.content.Context, androidx.work.WorkerParameters);
+}
+-keepclassmembers class * { @android.webkit.JavascriptInterface <methods>; }
 
-# --- Glide ---
--keep public class * implements com.bumptech.glide.module.GlideModule
--keep class * extends com.bumptech.glide.module.AppGlideModule { <init>(...); }
--keep public enum com.bumptech.glide.load.ImageHeaderParser$** { **[] $VALUES; public *; }
+# --- MPAndroidChart: قواعد ضيقة ---
+-keep class com.github.mikephil.charting.animation.ChartAnimator { *; }
+-keepclassmembers class com.github.mikephil.charting.** {
+    public void set*(...);
+    public *** get*();
+}
+-dontwarn com.github.mikephil.charting.**
+
+# --- Firebase registrars (Full Mode) ---
+-keep class com.google.firebase.components.ComponentDiscoveryService { <init>(); }
+-keep class * implements com.google.firebase.components.ComponentRegistrar { <init>(); }
+
+# --- Material (إصلاح Play Pre-Launch Crawler) ---
+-keep class com.google.android.material.focus.** { *; }
+-keep class com.google.android.material.shape.** { *; }
+
+-dontwarn com.google.android.gms.**
+-dontwarn com.google.firebase.**
+-dontwarn javax.annotation.**
+-dontwarn org.checkerframework.**
+-dontwarn com.google.errorprone.annotations.**
+-dontwarn com.google.j2objc.annotations.**
+-dontwarn org.codehaus.mojo.animal_sniffer.**
+-dontwarn java.awt.**
+-dontwarn javax.imageio.**
+
+# --- إزالة سجلات Logcat من الإنتاج ---
+-assumenosideeffects class android.util.Log {
+    public static boolean isLoggable(java.lang.String, int);
+    public static int v(...);
+    public static int i(...);
+    public static int d(...);
+    public static int w(...);
+    public static int e(...);
+}

@@ -1,4 +1,5 @@
 package com.hpp.accountantpro.ui.settings;
+import com.hpp.accountantpro.utils.AppExecutors;
 
 import android.content.Context;
 import android.os.Bundle;
@@ -275,7 +276,7 @@ public class UserEditorBottomSheet extends ExpressiveBottomSheetDialogFragment {
 
     private void loadExistingUser(String userId) {
         Context appCtx = requireContext().getApplicationContext();
-        Executors.newSingleThreadExecutor().execute(() -> {
+        AppExecutors.get().io().execute(() -> {
             User found = AppDatabase.getDatabase(appCtx).userDao().getUserByIdSync(userId);
             if (found != null && isAdded() && getActivity() != null) {
                 tempUser = found;
@@ -570,7 +571,7 @@ public class UserEditorBottomSheet extends ExpressiveBottomSheetDialogFragment {
         btnSaveUser.setEnabled(false);
         final Context appCtx = requireContext().getApplicationContext();
         final android.app.Application appObj = requireActivity().getApplication();
-        Executors.newSingleThreadExecutor().execute(() -> {
+        AppExecutors.get().io().execute(() -> {
             UserDao dao = AppDatabase.getDatabase(appCtx).userDao();
             if (dao.countByEmailExcluding(normEmail, tempUser.id) > 0) {
                 postFieldError(etEmail, R.string.err_email_exists_employee);
@@ -596,7 +597,7 @@ public class UserEditorBottomSheet extends ExpressiveBottomSheetDialogFragment {
                 newEmp.jobTitle = tempUser.roleTitle;
                 newEmp.jobDescription = tempUser.jobDescription;
                 newEmp.isActive = tempUser.isActive;
-                Employee savedEmp = new AppRepository(appObj).createEmployeeWithAccountSync(newEmp);
+                Employee savedEmp = AppRepository.getInstance(appObj).createEmployeeWithAccountSync(newEmp);
                 if (savedEmp != null) {
                     tempUser.employeeId = savedEmp.id;
                 }
@@ -625,7 +626,7 @@ public class UserEditorBottomSheet extends ExpressiveBottomSheetDialogFragment {
                     return;
                 }
 
-                Executors.newSingleThreadExecutor().execute(() -> {
+                AppExecutors.get().io().execute(() -> {
                     if (isEditMode) {
                         dao.update(tempUser);
                     } else {

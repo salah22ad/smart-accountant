@@ -65,7 +65,12 @@ public final class ImageMediaManager {
     private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
     private static final Set<String> IN_FLIGHT_DOWNLOADS = Collections.synchronizedSet(new HashSet<>());
 
-    private static final LruCache<String, Bitmap> MEMORY_CACHE = new LruCache<String, Bitmap>(6 * 1024) {
+    // P2-5: كاش ديناميكي (maxMemory/16 بحد 2–8MB)
+    private static int computeMemoryCacheKiB() {
+        long kib = Runtime.getRuntime().maxMemory() / 16L / 1024L;
+        return (int) Math.min(Math.max(kib, 2 * 1024L), 8 * 1024L);
+    }
+    private static final LruCache<String, Bitmap> MEMORY_CACHE = new LruCache<String, Bitmap>(computeMemoryCacheKiB()) {
         @Override
         protected int sizeOf(@NonNull String key, @NonNull Bitmap value) {
             return Math.max(1, value.getByteCount() / 1024);

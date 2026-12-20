@@ -50,6 +50,13 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            // P2-3: تجاهل قواعد AAR الاستهلاكية من firebase-auth (مثل تطبيق الدفتر)
+            @Suppress("UnstableApiUsage")
+            optimization {
+                keepRules {
+                    ignoreFrom("com.google.firebase:firebase-auth")
+                }
+            }
             // ✅ سطر واحد فقط للتوقيع — سيتم استبداله بواسطة sed في GitHub Actions
             signingConfig = signingConfigs.getByName("release")
             ndk {
@@ -71,8 +78,8 @@ android {
 
 dependencies {
     // الأساسيات
-    implementation("androidx.appcompat:appcompat:1.7.0")
-    implementation("com.google.android.material:material:1.13.0")
+    implementation("androidx.appcompat:appcompat:1.7.1")
+    implementation("com.google.android.material:material:1.14.0")
     implementation("androidx.constraintlayout:constraintlayout:2.2.1")
 
     // Architecture Components (ViewModel, LiveData)
@@ -87,9 +94,7 @@ dependencies {
 
     // Google Services & Firebase
     implementation(platform("com.google.firebase:firebase-bom:33.14.0"))
-    implementation("com.google.firebase:firebase-database")
     implementation("com.google.firebase:firebase-firestore")
-    implementation("com.google.firebase:firebase-messaging")
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
     implementation("com.google.firebase:firebase-crashlytics")
     implementation("com.google.firebase:firebase-auth")
@@ -111,6 +116,4 @@ dependencies {
     androidTestImplementation("androidx.test.espresso:espresso-core:3.7.0")
 
     // Glide
-    implementation("com.github.bumptech.glide:glide:4.16.0")
-    annotationProcessor("com.github.bumptech.glide:compiler:4.16.0")
 }
