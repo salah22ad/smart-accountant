@@ -17,6 +17,9 @@ public interface StockMovementDao {
     @Query("SELECT * FROM stock_movements WHERE product_id = :productId AND is_deleted = 0 ORDER BY movement_date DESC, created_at DESC")
     LiveData<List<StockMovement>> getMovementsByProduct(String productId);
 
+    @Query("SELECT * FROM stock_movements WHERE product_id = :productId AND is_deleted = 0 ORDER BY movement_date DESC, created_at DESC")
+    List<StockMovement> getMovementsByProductSync(String productId);
+
     @Query("SELECT * FROM stock_movements WHERE product_id = :productId AND store_id = :storeId AND is_deleted = 0 ORDER BY movement_date DESC, created_at DESC")
     List<StockMovement> getMovementsByProductAndStoreSync(String productId, String storeId);
 

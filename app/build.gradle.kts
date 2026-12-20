@@ -116,7 +116,8 @@ dependencies {
     implementation("androidx.work:work-runtime:2.11.0")
     // Batch 6-v7: ListenableFuture for WorkManager (كانت متعدية عبر firebase-database المحذوف)
     implementation("androidx.concurrent:concurrent-futures:1.2.0")
-    implementation("com.google.guava:listenablefuture:1.0")
+    // Fix: guava-android provides ListenableFuture on compileClasspath (avoids empty 9999.0 stub conflict)
+    implementation("com.google.guava:guava:33.3.1-android")
 
     // Testing
     testImplementation("junit:junit:4.13.2")

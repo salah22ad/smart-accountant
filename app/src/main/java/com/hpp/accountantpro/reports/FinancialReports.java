@@ -7,6 +7,7 @@ import com.hpp.accountantpro.data.AppDatabase;
 import com.hpp.accountantpro.data.entities.Account;
 import com.hpp.accountantpro.data.entities.InvoiceHeader;
 import com.hpp.accountantpro.data.entities.StockMovement;
+import com.hpp.accountantpro.data.models.LedgerLineItem;
 import com.hpp.accountantpro.utils.AccountConstants;
 
 import java.util.ArrayList;
@@ -38,10 +39,10 @@ public class FinancialReports {
     /** صافي الحركة (مدين - دائن) لحساب واحد في فترة. */
     private double netMovement(Account a, long from, long to) {
         double net = 0.0;
-        List<com.hpp.accountantpro.data.dao.LedgerLineItem> ledger =
+        List<LedgerLineItem> ledger =
                 db.journalDao().getAccountLedgerSync(a.id, from, to);
         if (ledger != null)
-            for (com.hpp.accountantpro.data.dao.LedgerLineItem it : ledger)
+            for (LedgerLineItem it : ledger)
                 net += it.debit - it.credit;
         return net;
     }
@@ -87,9 +88,9 @@ public class FinancialReports {
                     || a.code.startsWith(AccountConstants.CODE_CASH_BOXES)
                     || a.code.startsWith(AccountConstants.CODE_BANKS);
             if (!cash) continue;
-            List<com.hpp.accountantpro.data.dao.LedgerLineItem> ledger =
+            List<LedgerLineItem> ledger =
                     db.journalDao().getAccountLedgerSync(a.id, from, to);
-            if (ledger != null) for (com.hpp.accountantpro.data.dao.LedgerLineItem it : ledger) {
+            if (ledger != null) for (LedgerLineItem it : ledger) {
                 inflow += it.debit; outflow += it.credit;
             }
         }
@@ -123,6 +124,6 @@ public class FinancialReports {
 
     /** كارت حركة الصنف. */
     public List<StockMovement> stockCard(String productId) {
-        return db.stockMovementDao().getMovementsByProduct(productId);
+        return db.stockMovementDao().getMovementsByProductSync(productId);
     }
 }
