@@ -479,11 +479,15 @@ public class CloudAuthRepository {
         DocumentReference beaconRef = compRef.collection("sync_beacons").document("master");
         Map<String, Object> beaconData = new HashMap<>();
         beaconData.put("masterVer", 1);
+        beaconData.put("productsVer", 1);
         beaconData.put("salesVer", 0);
         beaconData.put("purchasesVer", 0);
         beaconData.put("returnsVer", 0);
         beaconData.put("stockVer", 0);
+        beaconData.put("vouchersVer", 0);
         beaconData.put("journalVer", 0);
+        beaconData.put("stockMapVersion", 1);
+        beaconData.put("userTxVer", Collections.emptyMap());
         beaconData.put("lastDeviceId", deviceId);
         beaconData.put("serverUpdatedAt", FieldValue.serverTimestamp());
         batch.set(beaconRef, beaconData, SetOptions.merge());

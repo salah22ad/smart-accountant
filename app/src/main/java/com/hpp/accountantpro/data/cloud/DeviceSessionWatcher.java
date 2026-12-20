@@ -98,6 +98,31 @@ public class DeviceSessionWatcher {
             return;
         }
 
+        // 2.ب تحديث صلاحيات الموظف لحظياً عند تعديلها من المدير وتنشيط مزامنة النطاق الجديد
+        String authType = prefs.getString(PrefsManager.KEY_AUTH_TYPE, "GUEST");
+        if ("EMPLOYEE".equals(authType)) {
+            String memberId = prefs.getString(PrefsManager.KEY_ACTIVE_MEMBER_ID, "");
+            User oldUser = SessionManager.getInstance(appCtx).getCurrentUser();
+            if (!memberId.isEmpty() && snapshot.getId().equals(memberId)) {
+                User updated = CloudEmployeeRepository.mapMemberDocToUser(snapshot, memberId, serverMax);
+                if (oldUser != null && (updated.passwordHash == null || updated.passwordHash.isEmpty())) {
+                    updated.passwordHash = oldUser.passwordHash;
+                }
+                String oldScopeSig = com.hpp.accountantpro.sync.SyncScopeHelper.resolve(oldUser, memberId).signature;
+                String newScopeSig = com.hpp.accountantpro.sync.SyncScopeHelper.resolve(updated, memberId).signature;
+                String oldBox = oldUser != null && oldUser.defaultBoxId != null ? oldUser.defaultBoxId : "";
+                String newBox = updated.defaultBoxId != null ? updated.defaultBoxId : "";
+                String oldStore = oldUser != null && oldUser.defaultStoreId != null ? oldUser.defaultStoreId : "";
+                String newStore = updated.defaultStoreId != null ? updated.defaultStoreId : "";
+                if (!oldScopeSig.equals(newScopeSig) || !oldBox.equals(newBox) || !oldStore.equals(newStore)) {
+                    SessionManager.getInstance(appCtx).loginUser(updated);
+                    AppExecutors.get().io().execute(() ->
+                            AppDatabase.getDatabase(appCtx).userDao().upsert(updated));
+                    com.hpp.accountantpro.sync.SyncManager.triggerSyncNow(appCtx);
+                }
+            }
+        }
+
         // 3. فحص وجود الجهاز الحالي داخل خريطة devices
         Object rawDevices = snapshot.get("devices");
         if (rawDevices instanceof Map) {

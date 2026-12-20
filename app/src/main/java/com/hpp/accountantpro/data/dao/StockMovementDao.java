@@ -38,8 +38,9 @@ public interface StockMovementDao {
     @Query("SELECT COUNT(*) FROM stock_movements WHERE is_deleted = 0")
     int countActiveMovementsSync();
 
-    @Query("SELECT COUNT(*) FROM stock_movements WHERE store_id = :storeId")
-    int countMovementsByStoreSync(String storeId);
+\1\n\n    @Query("SELECT COALESCE(SUM(quantity_in - quantity_out), 0.0) FROM stock_movements "
+            + "WHERE product_id = :productId AND store_id = :storeId AND is_synced = 0 AND is_deleted = 0")
+    double getUnsyncedNetQtySync(String productId, String storeId);
 
     // P3-5: حركات الصنف داخل فترة (كارت حركة الصنف) — مرتبة تصاعدياً لحساب الرصيد الجاري
     @Query("SELECT * FROM stock_movements WHERE product_id = :productId AND is_deleted = 0 " +

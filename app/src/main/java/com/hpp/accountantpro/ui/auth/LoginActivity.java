@@ -699,11 +699,43 @@ public class LoginActivity extends BasicActivity {
         prefs.saveBoolean(PrefsManager.KEY_TOUR_DONE, true);
         prefs.saveBoolean(PrefsManager.KEY_PENDING_NEW_USER, false);
 
-        prefs.saveLong(PrefsManager.KEY_SYNC_CURSOR_MS, 0L);
-        com.hpp.accountantpro.sync.SyncManager.triggerSyncNow(this);
-        SessionManager.getInstance(this).loginUser(employee);
-        setLoading(false, null);
-        goToMain();
+        final String newComp = (companyId != null) ? companyId.trim() : "";
+        final String prevComp = prefs.getString(PrefsManager.KEY_LAST_SYNC_COMPANY_ID, "");
+        final String prevMem = prefs.getString(PrefsManager.KEY_LAST_SYNC_MEMBER_ID, "");
+        executor.execute(() -> {
+            boolean compChanged = !prevComp.isEmpty() && !newComp.isEmpty() && !prevComp.equals(newComp);
+            boolean memChanged = !prevMem.isEmpty() && !prevMem.equals(employee.id);
+            AppDatabase roomDb = AppDatabase.getDatabase(this);
+            if (compChanged || memChanged) {
+                if (!com.hpp.accountantpro.sync.SyncScopeHelper.hasAnyUnsyncedRecordsSync(roomDb)) {
+                    if (compChanged) {
+                        roomDb.clearAllTables();
+                        roomDb.userDao().upsert(employee);
+                    } else {
+                        roomDb.runInTransaction(() -> {
+                            androidx.sqlite.db.SupportSQLiteDatabase sdb = roomDb.getOpenHelper().getWritableDatabase();
+                            sdb.execSQL("DELETE FROM `invoice_details`");
+                            sdb.execSQL("DELETE FROM `invoice_headers`");
+                            sdb.execSQL("DELETE FROM `vouchers`");
+                            sdb.execSQL("DELETE FROM `stock_movements`");
+                            sdb.execSQL("DELETE FROM `journal_entry_lines`");
+                            sdb.execSQL("DELETE FROM `journal_entries`");
+                            sdb.execSQL("DELETE FROM `stock_balances`");
+                            roomDb.userDao().upsert(employee);
+                        });
+                    }
+                }
+                com.hpp.accountantpro.sync.SyncScopeHelper.resetAllSyncState(prefs);
+            }
+            prefs.saveString(PrefsManager.KEY_LAST_SYNC_COMPANY_ID, newComp);
+            prefs.saveString(PrefsManager.KEY_LAST_SYNC_MEMBER_ID, employee.id);
+            SessionManager.getInstance(this).loginUser(employee);
+            com.hpp.accountantpro.sync.SyncManager.triggerSyncNow(this);
+            runOnUiThread(() -> {
+                setLoading(false, null);
+                goToMain();
+            });
+        });
     }
 
     // =========================================================================
@@ -788,11 +820,24 @@ public class LoginActivity extends BasicActivity {
             if (isRegistered) {
                 prefs.saveString(PrefsManager.KEY_AUTH_EMAIL, emailOrUsername);
             }
+            String activeComp = prefs.getString(PrefsManager.KEY_ACTIVE_COMPANY_ID, "");
+            String prevComp = prefs.getString(PrefsManager.KEY_LAST_SYNC_COMPANY_ID, "");
+            String prevMem = prefs.getString(PrefsManager.KEY_LAST_SYNC_MEMBER_ID, "");
+            boolean compChanged = !prevComp.isEmpty() && !activeComp.isEmpty() && !prevComp.equals(activeComp);
+            boolean memChanged = !prevMem.isEmpty() && resolvedOwner[0] != null && !prevMem.equals(resolvedOwner[0].id);
+            if (isRegistered && (compChanged || memChanged)) {
+                com.hpp.accountantpro.sync.SyncScopeHelper.resetAllSyncState(prefs);
+            }
             if (isRegistered) {
-                prefs.saveLong(PrefsManager.KEY_SYNC_CURSOR_MS, 0L);
-                com.hpp.accountantpro.sync.SyncManager.triggerSyncNow(this);
+                prefs.saveString(PrefsManager.KEY_LAST_SYNC_COMPANY_ID, activeComp);
+                if (resolvedOwner[0] != null) {
+                    prefs.saveString(PrefsManager.KEY_LAST_SYNC_MEMBER_ID, resolvedOwner[0].id);
+                }
             }
             SessionManager.getInstance(this).loginUser(resolvedOwner[0]);
+            if (isRegistered) {
+                com.hpp.accountantpro.sync.SyncManager.triggerSyncNow(this);
+            }
 
             runOnUiThread(() -> {
                 setLoading(false, null);

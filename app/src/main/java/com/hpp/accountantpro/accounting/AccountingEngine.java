@@ -1654,7 +1654,13 @@ public class AccountingEngine {
      * 4) أرصدة الصناديق (boxes) من السندات والمرتجعات النقدية والتحويلات وتسويات الوردية
      */
     public void recalculateDerivedBalancesSync() {
+        recalculateDerivedBalancesForScopeSync(true, true);
+    }
+
+    public void recalculateDerivedBalancesForScopeSync(boolean includeFullStock, boolean includeFullAccounting) {
+        if (!includeFullStock && !includeFullAccounting) return;
         db.runInTransaction(() -> {
+            if (includeFullStock) {
             // 1. إعادة بناء أرصدة المخزون من كارت الصنف (stock_movements) مع الحفاظ على أي رصيد احتياطي للأصناف بدون حركات
             if (stockMovementDao.countActiveMovementsSync() > 0) {
                 List<StockMovementDao.StockAggregateRow> stockRows = stockMovementDao.getStockAggregatesSync();
@@ -1668,7 +1674,7 @@ public class AccountingEngine {
                 }
             }
 
-            // 2. إعادة بناء أرصدة دليل الحسابات هرمياً من قيود اليومية (journal_entry_lines)
+\1}\n\1if (!includeFullAccounting) return;\n\n\1\2 هرمياً من قيود اليومية (journal_entry_lines)
             if (journalDao.countActiveEntriesSync() > 0) {
                 List<Account> allAccounts = accountDao.getAllAccountsFullSync();
                 java.util.Map<String, Account> accMap = new java.util.HashMap<>();
