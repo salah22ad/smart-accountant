@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tafqeet_grammar">cjk</string>
+    <string name="tafqeet_join"></string>
+    <string name="tafqeet_minus">负</string>
+    <string name="tafqeet_zero">零</string>
+    <string name="tafqeet_only_suffix">整</string>
+    <string-array name="tafqeet_ones">
+        <item>零</item>
+        <item>一</item>
+        <item>二</item>
+        <item>三</item>
+        <item>四</item>
+        <item>五</item>
+        <item>六</item>
+        <item>七</item>
+        <item>八</item>
+        <item>九</item>
+        <item>十</item>
+        <item>十一</item>
+        <item>十二</item>
+        <item>十三</item>
+        <item>十四</item>
+        <item>十五</item>
+        <item>十六</item>
+        <item>十七</item>
+        <item>十八</item>
+        <item>十九</item>
+    </string-array>
+    <string-array name="tafqeet_tens">
+        <item></item>
+        <item></item>
+        <item>二十</item>
+        <item>三十</item>
+        <item>四十</item>
+        <item>五十</item>
+        <item>六十</item>
+        <item>七十</item>
+        <item>八十</item>
+        <item>九十</item>
+    </string-array>
+    <string-array name="tafqeet_hundreds">
+        <item></item>
+        <item>一百</item>
+        <item>二百</item>
+        <item>三百</item>
+        <item>四百</item>
+        <item>五百</item>
+        <item>六百</item>
+        <item>七百</item>
+        <item>八百</item>
+        <item>九百</item>
+    </string-array>
+    <string-array name="tafqeet_scales">
+        <item></item>
+        <item>万</item>
+        <item>亿</item>
+        <item>兆</item>
+    </string-array>
+    <string-array name="tafqeet_scales_dual">
+        <item></item>
+        <item></item>
+        <item></item>
+        <item></item>
+    </string-array>
+    <string-array name="tafqeet_scales_plural">
+        <item></item>
+        <item></item>
+        <item></item>
+        <item></item>
+    </string-array>
+    <string-array name="tafqeet_cjk_units">
+        <item></item>
+        <item>十</item>
+        <item>百</item>
+        <item>千</item>
+    </string-array>
+    <string-array name="tafqeet_currency">
+        <item>里亚尔</item>
+        <item>里亚尔</item>
+        <item>里亚尔</item>
+        <item>哈拉拉</item>
+        <item>哈拉拉</item>
+        <item>哈拉拉</item>
+    </string-array>
+</resources>

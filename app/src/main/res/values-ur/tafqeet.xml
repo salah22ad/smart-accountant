@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tafqeet_grammar">south_asian</string>
+    <string name="tafqeet_join">و</string>
+    <string name="tafqeet_minus">منفی </string>
+    <string name="tafqeet_zero">صفر</string>
+    <string name="tafqeet_only_suffix">صرف</string>
+    <string-array name="tafqeet_ones">
+        <item></item>
+        <item>ایک</item>
+        <item>دو</item>
+        <item>تین</item>
+        <item>چار</item>
+        <item>پانچ</item>
+        <item>چھ</item>
+        <item>سات</item>
+        <item>آٹھ</item>
+        <item>نو</item>
+        <item>دس</item>
+        <item>گیارہ</item>
+        <item>بارہ</item>
+        <item>تیرہ</item>
+        <item>چودہ</item>
+        <item>پندرہ</item>
+        <item>سولہ</item>
+        <item>سترہ</item>
+        <item>اٹھارہ</item>
+        <item>انیس</item>
+    </string-array>
+    <string-array name="tafqeet_tens">
+        <item></item>
+        <item></item>
+        <item>بیس</item>
+        <item>تیس</item>
+        <item>چالیس</item>
+        <item>پچاس</item>
+        <item>ساٹھ</item>
+        <item>ستر</item>
+        <item>اسی</item>
+        <item>نوے</item>
+    </string-array>
+    <string-array name="tafqeet_hundreds">
+        <item></item>
+        <item>ایک سو</item>
+        <item>دو سو</item>
+        <item>تین سو</item>
+        <item>چار سو</item>
+        <item>پانچ سو</item>
+        <item>چھ سو</item>
+        <item>سات سو</item>
+        <item>آٹھ سو</item>
+        <item>نو سو</item>
+    </string-array>
+    <string-array name="tafqeet_scales">
+        <item></item>
+        <item>ہزار</item>
+        <item>لاکھ</item>
+        <item>کروڑ</item>
+    </string-array>
+    <string-array name="tafqeet_scales_dual">
+        <item></item>
+        <item></item>
+        <item></item>
+        <item></item>
+    </string-array>
+    <string-array name="tafqeet_scales_plural">
+        <item></item>
+        <item></item>
+        <item></item>
+        <item></item>
+    </string-array>
+    <string-array name="tafqeet_cjk_units">
+        <item></item>
+        <item></item>
+        <item></item>
+        <item></item>
+    </string-array>
+    <string-array name="tafqeet_currency">
+        <item>روپیہ</item>
+        <item>روپیہ</item>
+        <item>روپے</item>
+        <item>پیسہ</item>
+        <item>پیسہ</item>
+        <item>پیسے</item>
+    </string-array>
+</resources>

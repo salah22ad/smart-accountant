@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tafqeet_grammar">arabic</string>
+    <string name="tafqeet_join">و</string>
+    <string name="tafqeet_minus">سالب </string>
+    <string name="tafqeet_zero">صفر</string>
+    <string name="tafqeet_only_suffix">لا غير</string>
+    <string-array name="tafqeet_ones">
+        <item></item>
+        <item>واحد</item>
+        <item>اثنان</item>
+        <item>ثلاثة</item>
+        <item>أربعة</item>
+        <item>خمسة</item>
+        <item>ستة</item>
+        <item>سبعة</item>
+        <item>ثمانية</item>
+        <item>تسعة</item>
+        <item>عشرة</item>
+        <item>أحد عشر</item>
+        <item>اثنا عشر</item>
+        <item>ثلاثة عشر</item>
+        <item>أربعة عشر</item>
+        <item>خمسة عشر</item>
+        <item>ستة عشر</item>
+        <item>سبعة عشر</item>
+        <item>ثمانية عشر</item>
+        <item>تسعة عشر</item>
+    </string-array>
+    <string-array name="tafqeet_tens">
+        <item></item>
+        <item></item>
+        <item>عشرون</item>
+        <item>ثلاثون</item>
+        <item>أربعون</item>
+        <item>خمسون</item>
+        <item>ستون</item>
+        <item>سبعون</item>
+        <item>ثمانون</item>
+        <item>تسعون</item>
+    </string-array>
+    <string-array name="tafqeet_hundreds">
+        <item></item>
+        <item>مائة</item>
+        <item>مئتان</item>
+        <item>ثلاثمائة</item>
+        <item>أربعمائة</item>
+        <item>خمسمائة</item>
+        <item>ستمائة</item>
+        <item>سبعمائة</item>
+        <item>ثمانمائة</item>
+        <item>تسعمائة</item>
+    </string-array>
+    <string-array name="tafqeet_scales">
+        <item></item>
+        <item>ألف</item>
+        <item>مليون</item>
+        <item>مليار</item>
+    </string-array>
+    <string-array name="tafqeet_scales_dual">
+        <item></item>
+        <item>ألفان</item>
+        <item>مليونان</item>
+        <item>ملياران</item>
+    </string-array>
+    <string-array name="tafqeet_scales_plural">
+        <item></item>
+        <item>آلاف</item>
+        <item>ملايين</item>
+        <item>مليارات</item>
+    </string-array>
+    <string-array name="tafqeet_cjk_units">
+        <item></item>
+        <item></item>
+        <item></item>
+        <item></item>
+    </string-array>
+    <string-array name="tafqeet_currency">
+        <item>ريال</item>
+        <item>ريالان</item>
+        <item>ريالات</item>
+        <item>هللة</item>
+        <item>هللتان</item>
+        <item>هللات</item>
+    </string-array>
+</resources>

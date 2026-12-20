@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tafqeet_grammar">latin</string>
+    <string name="tafqeet_join">و</string>
+    <string name="tafqeet_minus">منفی </string>
+    <string name="tafqeet_zero">صفر</string>
+    <string name="tafqeet_only_suffix">فقط</string>
+    <string-array name="tafqeet_ones">
+        <item></item>
+        <item>یک</item>
+        <item>دو</item>
+        <item>سه</item>
+        <item>چهار</item>
+        <item>پنج</item>
+        <item>شش</item>
+        <item>هفت</item>
+        <item>هشت</item>
+        <item>نه</item>
+        <item>ده</item>
+        <item>یازده</item>
+        <item>دوازده</item>
+        <item>سیزده</item>
+        <item>چهارده</item>
+        <item>پانزده</item>
+        <item>شانزده</item>
+        <item>هفده</item>
+        <item>هجده</item>
+        <item>نوزده</item>
+    </string-array>
+    <string-array name="tafqeet_tens">
+        <item></item>
+        <item></item>
+        <item>بیست</item>
+        <item>سی</item>
+        <item>چهل</item>
+        <item>پنجاه</item>
+        <item>شصت</item>
+        <item>هفتاد</item>
+        <item>هشتاد</item>
+        <item>نود</item>
+    </string-array>
+    <string-array name="tafqeet_hundreds">
+        <item></item>
+        <item>صد</item>
+        <item>دویست</item>
+        <item>سیصد</item>
+        <item>چهارصد</item>
+        <item>پانصد</item>
+        <item>ششصد</item>
+        <item>هفتصد</item>
+        <item>هشتصد</item>
+        <item>نهصد</item>
+    </string-array>
+    <string-array name="tafqeet_scales">
+        <item></item>
+        <item>هزار</item>
+        <item>میلیون</item>
+        <item>میلیارد</item>
+    </string-array>
+    <string-array name="tafqeet_scales_dual">
+        <item></item>
+        <item></item>
+        <item></item>
+        <item></item>
+    </string-array>
+    <string-array name="tafqeet_scales_plural">
+        <item></item>
+        <item></item>
+        <item></item>
+        <item></item>
+    </string-array>
+    <string-array name="tafqeet_cjk_units">
+        <item></item>
+        <item></item>
+        <item></item>
+        <item></item>
+    </string-array>
+    <string-array name="tafqeet_currency">
+        <item>ریال</item>
+        <item>ریال</item>
+        <item>ریال</item>
+        <item>هلله</item>
+        <item>هلله</item>
+        <item>هلله</item>
+    </string-array>
+</resources>
