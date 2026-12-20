@@ -83,11 +83,6 @@ public class MainActivity extends BasicActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        // P1-9: حراسة الجلسة — لا مستخدم مسجّل ⇒ إنهاء النشاط
-        if (com.hpp.accountantpro.utils.SessionManager.getInstance(this).getCurrentUser() == null) {
-            finish();
-            return;
-        }
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
@@ -101,6 +96,7 @@ public class MainActivity extends BasicActivity {
         prefsManager = PrefsManager.getInstance(this);
         isPrivacyMode = prefsManager.getBoolean(PrefsManager.KEY_PRIVACY_MODE, false);
 
+        CrashLogger.showPendingCrashIfAny(this);
         viewModel = new ViewModelProvider(this).get(MainViewModel.class);
 
         setupEdgeToEdgeFloating(
@@ -117,7 +113,6 @@ public class MainActivity extends BasicActivity {
         setupQuickActions();
         setupDemoBanner();
 
-        CrashLogger.showPendingCrashIfAny(this);
 
         boolean needsOnboarding = !prefsManager.getBoolean(PrefsManager.KEY_ONBOARDING_DONE, false)
                 || getIntent().getBooleanExtra(EXTRA_SHOW_ONBOARDING, false);
