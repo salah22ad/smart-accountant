@@ -56,6 +56,7 @@ public class ReportsActivity extends BasicActivity {
         cal.set(Calendar.HOUR_OF_DAY, 23);
         cal.set(Calendar.MINUTE, 59);
         cal.set(Calendar.SECOND, 59);
+        cal.set(Calendar.MILLISECOND, 999);
         long to = cal.getTimeInMillis();
 
         cal.set(Calendar.HOUR_OF_DAY, 0);
@@ -64,7 +65,12 @@ public class ReportsActivity extends BasicActivity {
         cal.set(Calendar.MILLISECOND, 0);
 
         if (chipId == R.id.chip_week) {
-            cal.set(Calendar.DAY_OF_WEEK, cal.getFirstDayOfWeek());
+            int firstDay = cal.getFirstDayOfWeek();
+            int guard = 0;
+            while (cal.get(Calendar.DAY_OF_WEEK) != firstDay && guard < 7) {
+                cal.add(Calendar.DAY_OF_YEAR, -1);
+                guard++;
+            }
         } else if (chipId == R.id.chip_month) {
             cal.set(Calendar.DAY_OF_MONTH, 1);
         } else if (chipId == R.id.chip_year) {

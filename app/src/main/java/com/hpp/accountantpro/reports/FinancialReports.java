@@ -69,7 +69,7 @@ public class FinancialReports {
             double net = netMovement(a, from, to);
             String t = a.type != null ? a.type : "";
             if ("ASSET".equals(t)) assets += ("DEBIT".equals(a.nature) ? net : -net);
-            else if ("LIABILITIES".equals(t)) liabilities += ("CREDIT".equals(a.nature) ? -net : net);
+            else if ("LIABILITY".equals(t) || "LIABILITIES".equals(t)) liabilities += ("CREDIT".equals(a.nature) ? -net : net);
             else if ("EQUITY".equals(t)) equityBase += ("CREDIT".equals(a.nature) ? -net : net);
             else if ("REVENUE".equals(t)) revenue += ("CREDIT".equals(a.nature) ? -net : net);
             else if ("EXPENSE".equals(t)) expense += ("DEBIT".equals(a.nature) ? net : -net);

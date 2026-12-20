@@ -10,11 +10,12 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.hpp.accountantpro.R;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 public class ReportAdapter extends RecyclerView.Adapter<ReportAdapter.ViewHolder> {
 
-    private final List<ReportItem> originalItems; // القائمة الأصلية
-    private List<ReportItem> filteredItems;       // القائمة المعروضة (بعد الفلترة)
+    private final List<ReportItem> originalItems;
+    private final List<ReportItem> filteredItems;
     private final OnItemClickListener listener;
 
     public interface OnItemClickListener {
@@ -22,8 +23,8 @@ public class ReportAdapter extends RecyclerView.Adapter<ReportAdapter.ViewHolder
     }
 
     public ReportAdapter(List<ReportItem> items, OnItemClickListener listener) {
-        this.originalItems = new ArrayList<>(items);
-        this.filteredItems = new ArrayList<>(items);
+        this.originalItems = items != null ? new ArrayList<>(items) : new ArrayList<>();
+        this.filteredItems = new ArrayList<>(this.originalItems);
         this.listener = listener;
     }
 
@@ -37,13 +38,13 @@ public class ReportAdapter extends RecyclerView.Adapter<ReportAdapter.ViewHolder
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         ReportItem item = filteredItems.get(position);
-        holder.title.setText(item.title);
-        holder.desc.setText(item.description);
+        holder.title.setText(item.title != null ? item.title : "");
+        holder.desc.setText(item.description != null ? item.description : "");
         holder.icon.setImageResource(item.iconRes);
-        holder.itemView.setOnClickListener(v -> listener.onItemClick(item));
-
-        // إخفاء العدادات الثابتة في الكارد لأنها عامة
-        // يمكن تفعيلها لاحقاً إذا أردنا عداد لكل تقرير
+        holder.itemView.setOnClickListener(v -> {
+            if (listener != null) listener.onItemClick(item);
+        });
+        if (holder.countContainer != null) holder.countContainer.setVisibility(View.GONE);
         holder.count.setVisibility(View.GONE);
         holder.updated.setVisibility(View.GONE);
     }
@@ -51,16 +52,16 @@ public class ReportAdapter extends RecyclerView.Adapter<ReportAdapter.ViewHolder
     @Override
     public int getItemCount() { return filteredItems.size(); }
 
-    // دالة الفلترة (البحث)
     public void filter(String query) {
         filteredItems.clear();
-        if (query.isEmpty()) {
+        String q = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
+        if (q.isEmpty()) {
             filteredItems.addAll(originalItems);
         } else {
-            String lowerQuery = query.toLowerCase();
             for (ReportItem item : originalItems) {
-                if (item.title.toLowerCase().contains(lowerQuery) ||
-                        item.description.toLowerCase().contains(lowerQuery)) {
+                String t = item.title != null ? item.title.toLowerCase(Locale.ROOT) : "";
+                String d = item.description != null ? item.description.toLowerCase(Locale.ROOT) : "";
+                if (t.contains(q) || d.contains(q)) {
                     filteredItems.add(item);
                 }
             }
@@ -68,16 +69,15 @@ public class ReportAdapter extends RecyclerView.Adapter<ReportAdapter.ViewHolder
         notifyDataSetChanged();
     }
 
-    // للتحقق هل القائمة فارغة (لإظهار Empty View)
-    public boolean isEmpty() {
-        return filteredItems.isEmpty();
-    }
+    public boolean isEmpty() { return filteredItems.isEmpty(); }
 
     static class ViewHolder extends RecyclerView.ViewHolder {
+        View countContainer;
         TextView title, desc, count, updated;
         ImageView icon;
         public ViewHolder(View v) {
             super(v);
+            countContainer = v.findViewById(R.id.layoutRecordCount);
             title = v.findViewById(R.id.tvReportTitle);
             desc = v.findViewById(R.id.tvReportDescription);
             icon = v.findViewById(R.id.ivReportIcon);

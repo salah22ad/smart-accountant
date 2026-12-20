@@ -118,8 +118,8 @@ public interface ReportsDao {
             "COALESCE(SUM((CASE WHEN h.type = 'SALES' THEN 1.0 ELSE -1.0 END) * COALESCE(d.quantity, 0.0) * " +
             "CASE WHEN d.conversion_factor > 0 THEN d.conversion_factor ELSE 1.0 END), 0.0) as count, " +
             "COALESCE(SUM(CASE WHEN h.type = 'SALES' THEN " +
-            "COALESCE(d.total, 0.0) - (COALESCE(NULLIF(d.cost_price, 0.0), p.cost_price, 0.0) * COALESCE(d.quantity, 0.0)) " +
-            "ELSE -(COALESCE(d.total, 0.0) - (COALESCE(NULLIF(d.cost_price, 0.0), p.cost_price, 0.0) * COALESCE(d.quantity, 0.0))) END), 0.0) as total " +
+            "COALESCE(d.total, 0.0) - (COALESCE(NULLIF(d.cost_price, 0.0), p.cost_price * CASE WHEN d.conversion_factor > 0 THEN d.conversion_factor ELSE 1.0 END, 0.0) * COALESCE(d.quantity, 0.0)) " +
+            "ELSE -(COALESCE(d.total, 0.0) - (COALESCE(NULLIF(d.cost_price, 0.0), p.cost_price * CASE WHEN d.conversion_factor > 0 THEN d.conversion_factor ELSE 1.0 END, 0.0) * COALESCE(d.quantity, 0.0))) END), 0.0) as total " +
             "FROM invoice_details d " +
             "JOIN invoice_headers h ON d.invoice_id = h.id " +
             "JOIN products p ON d.product_id = p.id " +

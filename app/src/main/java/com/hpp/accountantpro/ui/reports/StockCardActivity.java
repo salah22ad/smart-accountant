@@ -92,6 +92,7 @@ public class StockCardActivity extends BasicActivity {
         cal.set(Calendar.HOUR_OF_DAY, 23);
         cal.set(Calendar.MINUTE, 59);
         cal.set(Calendar.SECOND, 59);
+        cal.set(Calendar.MILLISECOND, 999);
         toDate = cal.getTimeInMillis();
         cal.set(Calendar.HOUR_OF_DAY, 0);
         cal.set(Calendar.MINUTE, 0);
@@ -100,7 +101,12 @@ public class StockCardActivity extends BasicActivity {
         if (field == Calendar.DAY_OF_MONTH) {
             fromDate = cal.getTimeInMillis();
         } else if (field == Calendar.WEEK_OF_YEAR) {
-            cal.set(Calendar.DAY_OF_WEEK, cal.getFirstDayOfWeek());
+            int firstDay = cal.getFirstDayOfWeek();
+            int guard = 0;
+            while (cal.get(Calendar.DAY_OF_WEEK) != firstDay && guard < 7) {
+                cal.add(Calendar.DAY_OF_YEAR, -1);
+                guard++;
+            }
             fromDate = cal.getTimeInMillis();
         } else if (field == Calendar.YEAR) {
             cal.set(Calendar.DAY_OF_YEAR, 1);
@@ -161,8 +167,18 @@ public class StockCardActivity extends BasicActivity {
                 .build();
         picker.addOnPositiveButtonClickListener(sel -> {
             if (sel != null && sel.first != null && sel.second != null) {
-                fromDate = sel.first;
-                toDate = sel.second;
+                java.util.Calendar utc1 = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"));
+                utc1.setTimeInMillis(sel.first);
+                java.util.Calendar loc1 = java.util.Calendar.getInstance();
+                loc1.set(utc1.get(java.util.Calendar.YEAR), utc1.get(java.util.Calendar.MONTH), utc1.get(java.util.Calendar.DAY_OF_MONTH), 0, 0, 0);
+                loc1.set(java.util.Calendar.MILLISECOND, 0);
+                fromDate = loc1.getTimeInMillis();
+                java.util.Calendar utc2 = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"));
+                utc2.setTimeInMillis(sel.second);
+                java.util.Calendar loc2 = java.util.Calendar.getInstance();
+                loc2.set(utc2.get(java.util.Calendar.YEAR), utc2.get(java.util.Calendar.MONTH), utc2.get(java.util.Calendar.DAY_OF_MONTH), 23, 59, 59);
+                loc2.set(java.util.Calendar.MILLISECOND, 999);
+                toDate = loc2.getTimeInMillis();
                 updatePeriodText();
                 refresh();
             }

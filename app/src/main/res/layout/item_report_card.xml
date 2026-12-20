@@ -1,9 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/cardReportItem"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="12dp"
+    android:clickable="true"
+    android:focusable="true"
+    android:foreground="?attr/selectableItemBackground"
     app:cardCornerRadius="16dp"
     app:cardElevation="4dp"
     app:cardBackgroundColor="?attr/colorSurface">
@@ -12,12 +16,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:padding="16dp"
-        android:background="?android:attr/selectableItemBackground"
-        android:clickable="true"
-        android:focusable="true">
+        android:padding="16dp">
 
-        <!-- أيقونة التقرير -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="48dp"
             android:layout_height="48dp"
@@ -38,7 +38,6 @@
 
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- تفاصيل التقرير -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -46,7 +45,6 @@
             android:orientation="vertical"
             android:layout_gravity="center_vertical">
 
-            <!-- اسم التقرير -->
             <TextView
                 android:id="@+id/tvReportTitle"
                 android:layout_width="wrap_content"
@@ -56,7 +54,6 @@
                 android:textStyle="bold"
                 android:layout_marginBottom="4dp" />
 
-            <!-- وصف التقرير -->
             <TextView
                 android:id="@+id/tvReportDescription"
                 android:layout_width="wrap_content"
@@ -64,9 +61,8 @@
                 android:text="@string/sales_report_desc"
                 android:textSize="12sp"
                 android:textColor="@color/secondary_text_color"
-                android:layout_marginBottom="8dp" />
+                android:layout_marginBottom="4dp" />
 
-            <!-- تاريخ آخر تحديث -->
             <TextView
                 android:id="@+id/tvLastUpdated"
                 android:layout_width="wrap_content"
@@ -77,20 +73,19 @@
 
         </LinearLayout>
 
-        <!-- إحصائيات سريعة -->
         <LinearLayout
+            android:id="@+id/layoutRecordCount"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:layout_gravity="center_vertical"
             android:layout_marginEnd="8dp">
 
-            <!-- عدد السجلات -->
             <TextView
                 android:id="@+id/tvRecordCount"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="150"
+                android:text="0"
                 android:textSize="18sp"
                 android:textStyle="bold"
                 android:textColor="@color/primary_color"
@@ -106,7 +101,6 @@
 
         </LinearLayout>
 
-        <!-- سهم الانتقال -->
         <ImageView
             android:layout_width="20dp"
             android:layout_height="20dp"

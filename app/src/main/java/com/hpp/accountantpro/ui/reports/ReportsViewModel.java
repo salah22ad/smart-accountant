@@ -175,12 +175,18 @@ public class ReportsViewModel extends AndroidViewModel {
                         r.id = h.id;
                         r.date = h.date != null ? h.date : 0L;
                         r.refNumber = h.invoiceNumber;
-                        boolean isPurchase = "PURCHASE".equals(h.type);
-                        r.description = app.getString(isPurchase ? R.string.activity_purchase_invoice : R.string.activity_sales_invoice,
-                                h.invoiceNumber != null ? h.invoiceNumber : "");
-                        if (isPurchase) {
+                        String num = h.invoiceNumber != null ? h.invoiceNumber : "";
+                        if ("PURCHASE".equals(h.type)) {
+                            r.description = app.getString(R.string.activity_purchase_invoice, num);
                             r.credit = h.netAmount;
+                        } else if ("SALES_RETURN".equals(h.type)) {
+                            r.description = app.getString(R.string.activity_sales_return, num);
+                            r.credit = h.netAmount;
+                        } else if ("PURCHASE_RETURN".equals(h.type)) {
+                            r.description = app.getString(R.string.activity_purchase_return, num);
+                            r.debit = h.netAmount;
                         } else {
+                            r.description = app.getString(R.string.activity_sales_invoice, num);
                             r.debit = h.netAmount;
                         }
                         legacy.add(r);
@@ -221,6 +227,10 @@ public class ReportsViewModel extends AndroidViewModel {
             result.rows = rows;
             statementData.postValue(result);
         });
+    }
+
+    public List<ReportsDao.ReportRow> fetchReportDataSync(String type, long from, long to) {
+        return fetchReportDataInternal(type, from, to);
     }
 
     private List<ReportsDao.ReportRow> fetchReportDataInternal(String type, long from, long to) {

@@ -14,7 +14,8 @@
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1">
+        android:layout_weight="1"
+        android:fillViewport="true">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -40,60 +41,80 @@
                         android:layout_height="wrap_content"
                         android:text="@string/filter_report_type"
                         android:textColor="@color/primary_color"
-                        android:textSize="14sp"
+                        android:textSize="13sp"
                         android:textStyle="bold" />
 
-                    <com.google.android.material.chip.ChipGroup
-                        android:id="@+id/chipGroupReportType"
+                    <HorizontalScrollView
+                        android:id="@+id/frScrollChips"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        app:checkedChip="@+id/chipBalanceSheet"
-                        app:selectionRequired="true"
-                        app:singleSelection="true">
+                        android:scrollbars="none">
 
-                        <com.google.android.material.chip.Chip
-                            android:id="@+id/chipBalanceSheet"
-                            style="@style/Widget.Material3.Chip.Filter"
+                        <com.google.android.material.chip.ChipGroup
+                            android:id="@+id/chipGroupReportType"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="@string/fr_balance_sheet" />
+                            app:checkedChip="@+id/chipBalanceSheet"
+                            app:selectionRequired="true"
+                            app:singleLine="true"
+                            app:singleSelection="true">
 
-                        <com.google.android.material.chip.Chip
-                            android:id="@+id/chipCashFlow"
-                            style="@style/Widget.Material3.Chip.Filter"
+                            <com.google.android.material.chip.Chip android:id="@+id/chipBalanceSheet" style="@style/Widget.Material3.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/fr_balance_sheet" />
+                            <com.google.android.material.chip.Chip android:id="@+id/chipCashFlow" style="@style/Widget.Material3.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/fr_cash_flow" />
+                            <com.google.android.material.chip.Chip android:id="@+id/chipVat" style="@style/Widget.Material3.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/fr_vat_report" />
+                            <com.google.android.material.chip.Chip android:id="@+id/chipProfits" style="@style/Widget.Material3.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/fr_profits" />
+                            <com.google.android.material.chip.Chip android:id="@+id/chipExpenses" style="@style/Widget.Material3.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/fr_report_exp_title" />
+                            <com.google.android.material.chip.Chip android:id="@+id/chipItemProfit" style="@style/Widget.Material3.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/fr_report_pp_title" />
+                            <com.google.android.material.chip.Chip android:id="@+id/chipIncomeStatement" style="@style/Widget.Material3.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/report_income_statement_title" />
+                            <com.google.android.material.chip.Chip android:id="@+id/chipTrialBalance" style="@style/Widget.Material3.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/trial_balance" />
+                            <com.google.android.material.chip.Chip android:id="@+id/chipSalesCustomer" style="@style/Widget.Material3.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/report_sales_by_customer_title" />
+                            <com.google.android.material.chip.Chip android:id="@+id/chipSalesItem" style="@style/Widget.Material3.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/report_sales_by_item_title" />
+                            <com.google.android.material.chip.Chip android:id="@+id/chipPurchaseSupplier" style="@style/Widget.Material3.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/report_purchases_by_supplier_title" />
+                            <com.google.android.material.chip.Chip android:id="@+id/chipPurchaseItem" style="@style/Widget.Material3.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/report_purchases_by_item_title" />
+                            <com.google.android.material.chip.Chip android:id="@+id/chipStockValuation" style="@style/Widget.Material3.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/report_stock_valuation_title" />
+                            <com.google.android.material.chip.Chip android:id="@+id/chipStockLow" style="@style/Widget.Material3.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/report_low_stock_title" />
+
+                        </com.google.android.material.chip.ChipGroup>
+                    </HorizontalScrollView>
+
+                    <HorizontalScrollView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:scrollbars="none">
+
+                        <com.google.android.material.chip.ChipGroup
+                            android:id="@+id/frChipGroupPeriod"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="@string/fr_cash_flow" />
+                            app:checkedChip="@+id/frChipAll"
+                            app:selectionRequired="true"
+                            app:singleLine="true"
+                            app:singleSelection="true">
 
-                        <com.google.android.material.chip.Chip
-                            android:id="@+id/chipVat"
-                            style="@style/Widget.Material3.Chip.Filter"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/fr_vat_report" />
+                            <com.google.android.material.chip.Chip android:id="@+id/frChipToday" style="@style/Widget.Material3.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/today" />
+                            <com.google.android.material.chip.Chip android:id="@+id/frChipWeek" style="@style/Widget.Material3.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/week" />
+                            <com.google.android.material.chip.Chip android:id="@+id/frChipMonth" style="@style/Widget.Material3.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/month" />
+                            <com.google.android.material.chip.Chip android:id="@+id/frChipYear" style="@style/Widget.Material3.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/year" />
+                            <com.google.android.material.chip.Chip android:id="@+id/frChipAll" style="@style/Widget.Material3.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/show_all" />
 
-                        <com.google.android.material.chip.Chip
-                            android:id="@+id/chipProfits"
-                            style="@style/Widget.Material3.Chip.Filter"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/fr_profits" />
+                        </com.google.android.material.chip.ChipGroup>
+                    </HorizontalScrollView>
 
-                        <com.google.android.material.chip.Chip
-                            android:id="@+id/chipExpenses"
-                            style="@style/Widget.Material3.Chip.Filter"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/fr_report_exp_title" />
+                    <TextView
+                        android:id="@+id/frPeriod"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:background="@color/input_fill_soft"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="10dp"
+                        android:textColor="@color/secondary_text_color"
+                        android:textSize="12.5sp" />
 
-                        <com.google.android.material.chip.Chip
-                            android:id="@+id/chipItemProfit"
-                            style="@style/Widget.Material3.Chip.Filter"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/fr_report_pp_title" />
-                    </com.google.android.material.chip.ChipGroup>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -110,46 +131,74 @@
                     android:layout_height="wrap_content"
                     android:orientation="vertical">
 
-                    <TextView
-                        android:id="@+id/frReportTitle"
+                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:padding="12dp"
-                        android:textSize="16sp"
-                        android:textStyle="bold" />
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:padding="12dp">
 
-                    <TextView
-                        android:id="@+id/frPeriod"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:paddingStart="12dp"
-                        android:paddingEnd="12dp"
-                        android:paddingBottom="8dp"
-                        android:textColor="@color/secondary_text_color"
-                        android:textSize="12sp" />
+                        <TextView
+                            android:id="@+id/frReportTitle"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:textColor="?attr/colorOnSurface"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/frBtnExportPdf"
+                            style="@style/Widget.Material3.Button.TonalButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="40dp"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:paddingHorizontal="12dp"
+                            android:paddingVertical="0dp"
+                            android:text="@string/export_pdf"
+                            android:textSize="12sp"
+                            app:cornerRadius="12dp"
+                            app:icon="@drawable/ic_picture_as_pdf"
+                            app:iconSize="16dp" />
+                    </LinearLayout>
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:background="@color/table_header_bg"
                         android:orientation="horizontal"
-                        android:paddingStart="12dp"
-                        android:paddingTop="8dp"
-                        android:paddingEnd="12dp"
-                        android:paddingBottom="8dp">
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="8dp">
 
                         <TextView
+                            android:id="@+id/frHeaderCol1"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
+                            android:layout_weight="1.5"
                             android:text="@string/description"
                             android:textColor="@color/secondary_text_color"
                             android:textSize="12sp"
                             android:textStyle="bold" />
 
                         <TextView
-                            android:layout_width="wrap_content"
+                            android:id="@+id/frHeaderCol2"
+                            android:layout_width="0dp"
                             android:layout_height="wrap_content"
+                            android:layout_weight="0.85"
+                            android:gravity="center"
+                            android:text="@string/col_count"
+                            android:textColor="@color/secondary_text_color"
+                            android:textSize="12sp"
+                            android:textStyle="bold"
+                            android:visibility="gone" />
+
+                        <TextView
+                            android:id="@+id/frHeaderCol3"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="0.95"
+                            android:gravity="end"
                             android:text="@string/total_amount"
                             android:textColor="@color/secondary_text_color"
                             android:textSize="12sp"
@@ -161,14 +210,25 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="vertical"
-                        android:paddingStart="12dp"
-                        android:paddingEnd="12dp" />
+                        android:paddingHorizontal="12dp" />
+
+                    <TextView
+                        android:id="@+id/frEmptyView"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:padding="24dp"
+                        android:text="@string/msg_no_data_in_period"
+                        android:textColor="@color/secondary_text_color"
+                        android:textSize="13.5sp"
+                        android:visibility="gone" />
 
                     <TextView
                         android:id="@+id/frAmountWords"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:padding="12dp"
+                        android:textColor="@color/secondary_text_color"
                         android:textSize="13sp" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>

@@ -395,7 +395,10 @@ public class AccountsActivity extends BasicActivity {
             adapter.setShowBalances(balancesVisible);
             return true;
         } else if (id == R.id.action_trial_balance) {
-            startActivity(new Intent(this, ReportsActivity.class));
+            Intent tbIntent = new Intent(this, com.hpp.accountantpro.ui.reports.FinancialReportsActivity.class);
+            tbIntent.putExtra(com.hpp.accountantpro.ui.reports.FinancialReportsActivity.EXTRA_REPORT_INDEX,
+                    com.hpp.accountantpro.ui.reports.FinancialReportsActivity.REPORT_TRIAL_BALANCE);
+            startActivity(tbIntent);
             return true;
         } else if (id == R.id.action_export_accounts) {
             exportAccountsCsv();
