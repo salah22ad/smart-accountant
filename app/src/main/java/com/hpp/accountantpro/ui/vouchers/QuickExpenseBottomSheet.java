@@ -179,7 +179,7 @@ public class QuickExpenseBottomSheet extends ExpressiveBottomSheetDialogFragment
     }
 
     private void observeBoxesAndExpenseAccounts() {
-        new com.hpp.accountantpro.data.AppRepository(requireActivity().getApplication())
+        com.hpp.accountantpro.data.AppRepository.getInstance(requireActivity().getApplication())
                 .getAllCurrencies().observe(getViewLifecycleOwner(), currencies -> {
             currencyMap.clear();
             if (currencies != null) {

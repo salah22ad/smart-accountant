@@ -841,7 +841,7 @@ public class AddProductActivity extends BasicActivity {
 
     private void processAndPersistProductImage(Uri sourceUri, boolean deleteTempCameraAfter) {
         final String mediaId = ImageMediaManager.buildProductMediaId(ensureProductIdForMedia());
-        java.util.concurrent.AppExecutors.get().io().execute(() -> {
+        AppExecutors.get().io().execute(() -> {
             ImageMediaManager.MediaResult res = ImageMediaManager.persistCompressedImageFromUri(this, sourceUri, mediaId);
             if (deleteTempCameraAfter && tempCameraFile != null && tempCameraFile.exists()) {
                 try { tempCameraFile.delete(); } catch (Exception ignored) {}
@@ -874,7 +874,7 @@ public class AddProductActivity extends BasicActivity {
 
     private void generateUniqueBarcodeForField(TextInputEditText targetField) {
         if (targetField == null) return;
-        java.util.concurrent.AppExecutors.get().io().execute(() -> {
+        AppExecutors.get().io().execute(() -> {
             AppDatabase db = AppDatabase.getDatabase(getApplicationContext());
             java.util.HashSet<String> inForm = new java.util.HashSet<>();
             String mainBc = binding.etBarcode.getText() != null ? binding.etBarcode.getText().toString().trim() : "";
