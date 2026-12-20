@@ -167,6 +167,19 @@ public class ReportListFragment extends Fragment {
             return;
         }
 
+        // Batch 9: التقارير المالية تفتح الشاشة مباشرة على التقرير المطلوب
+        java.util.Map<String, Integer> frIndex = new java.util.HashMap<>();
+        frIndex.put("BALANCE_SHEET", 0);
+        frIndex.put("CASH_FLOW", 1);
+        frIndex.put("VAT_REPORT", 2);
+        frIndex.put("PROFITS", 3);
+        if (frIndex.containsKey(item.reportType)) {
+            Intent frIntent = new Intent(requireContext(), FinancialReportsActivity.class);
+            frIntent.putExtra(FinancialReportsActivity.EXTRA_REPORT_INDEX, frIndex.get(item.reportType));
+            startActivity(frIntent);
+            return;
+        }
+
         if (lastReportLiveData != null) {
             lastReportLiveData.removeObservers(getViewLifecycleOwner()); // P1-8
         }
@@ -220,6 +233,11 @@ public class ReportListFragment extends Fragment {
                 list.add(new ReportItem(getString(R.string.trial_balance), getString(R.string.report_trial_balance_desc), R.drawable.ic_account_balance, "TRIAL_BALANCE"));
                 list.add(new ReportItem(getString(R.string.report_journal_entries_title), getString(R.string.report_journal_entries_desc), R.drawable.ic_assignment, "OPEN_JOURNALS"));
             }
+            // Batch 9: التقارير المالية الجديدة (نصوصها من الموارد حصراً)
+            list.add(new ReportItem(getString(R.string.fr_report_bs_title), getString(R.string.fr_report_bs_desc), R.drawable.ic_account_balance, "BALANCE_SHEET"));
+            list.add(new ReportItem(getString(R.string.fr_report_cf_title), getString(R.string.fr_report_cf_desc), R.drawable.ic_trending_up, "CASH_FLOW"));
+            list.add(new ReportItem(getString(R.string.fr_report_vat_title), getString(R.string.fr_report_vat_desc), R.drawable.ic_receipt, "VAT_REPORT"));
+            list.add(new ReportItem(getString(R.string.fr_report_pf_title), getString(R.string.fr_report_pf_desc), R.drawable.ic_assignment, "PROFITS"));
         } else if (index == 1) { // مبيعات
             list.add(new ReportItem(getString(R.string.report_sales_by_customer_title), getString(R.string.report_sales_by_customer_desc), R.drawable.ic_person, "SALES_CUSTOMER"));
             list.add(new ReportItem(getString(R.string.report_sales_by_item_title), getString(R.string.report_sales_by_item_desc), R.drawable.ic_shopping_bag, "SALES_ITEM"));

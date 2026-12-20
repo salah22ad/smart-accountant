@@ -17,6 +17,9 @@ import java.util.List;
 /** P3-4: شاشة التقارير المالية — RTL للعربية وLTR لبقية اللغات (من الإعداد المحفوظ). */
 public class FinancialReportsActivity extends BasicActivity {
 
+    /** Batch 9: فتح الشاشة مباشرة على تقرير محدد (0=ميزانية، 1=تدفق، 2=ضريبة، 3=أرباح). */
+    public static final String EXTRA_REPORT_INDEX = "extra_report_index";
+
     private FinancialReports reports;
     private TextView tvResult;
 
@@ -31,6 +34,11 @@ public class FinancialReportsActivity extends BasicActivity {
         decor.setTextDirection(isArabic ? View.TEXT_DIRECTION_RTL : View.TEXT_DIRECTION_LTR);
 
         reports = new FinancialReports(this, AppDatabase.getDatabase(getApplicationContext()));
+        // Batch 9: التقرير المطلوب من القائمة (إن وُجد) يُفتح تلقائياً
+        if (getIntent() != null && getIntent().hasExtra(EXTRA_REPORT_INDEX)) {
+            final int requested = getIntent().getIntExtra(EXTRA_REPORT_INDEX, 0);
+            tvResult.post(() -> generate(requested));
+        }
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);

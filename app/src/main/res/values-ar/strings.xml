@@ -1585,4 +1585,12 @@
     <string name="fr_row_vat_due">الصافي المستحق</string>
     <string name="fr_loading">جارٍ توليد التقرير…</string>
     <string name="fr_err_generic">خطأ في التقرير: %1$s</string>
+    <string name="fr_report_bs_title">الميزانية العمومية</string>
+    <string name="fr_report_bs_desc">الأصول مقابل الخصوم وحقوق الملكية ونتيجة الفترة</string>
+    <string name="fr_report_cf_title">التدفقات النقدية</string>
+    <string name="fr_report_cf_desc">النقد الداخل والخارج عبر الصناديق والبنوك</string>
+    <string name="fr_report_vat_title">تقرير الضريبة</string>
+    <string name="fr_report_vat_desc">ضريبة المخرجات مطروحاً منها ضريبة المدخلات</string>
+    <string name="fr_report_pf_title">الأرباح</string>
+    <string name="fr_report_pf_desc">الإيرادات مطروحاً منها المصروفات للفترة</string>
 </resources>

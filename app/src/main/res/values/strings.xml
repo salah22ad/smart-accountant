@@ -1587,4 +1587,12 @@ Invoice</string>
     <string name="fr_row_vat_due">VAT due</string>
     <string name="fr_loading">Generating report…</string>
     <string name="fr_err_generic">Report error: %1$s</string>
+    <string name="fr_report_bs_title">Balance Sheet</string>
+    <string name="fr_report_bs_desc">Assets vs. liabilities, equity and period result</string>
+    <string name="fr_report_cf_title">Cash Flow</string>
+    <string name="fr_report_cf_desc">Cash in/out across boxes and banks</string>
+    <string name="fr_report_vat_title">VAT Report</string>
+    <string name="fr_report_vat_desc">Output VAT minus input VAT</string>
+    <string name="fr_report_pf_title">Profits</string>
+    <string name="fr_report_pf_desc">Revenue minus expenses for the period</string>
 </resources>
