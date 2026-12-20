@@ -1566,4 +1566,23 @@
     <string name="seed_acc_maintenance">مصروفات الصيانة</string>
     <string name="seed_acc_cash_shortage">عجز الصندوق</string>
     <string name="err_no_journal_permission">لا تملك صلاحية إدارة القيود المطلوبة</string>
+    <string name="fr_balance_sheet">الميزانية العمومية</string>
+    <string name="fr_cash_flow">التدفقات النقدية</string>
+    <string name="fr_vat_report">تقرير الضريبة</string>
+    <string name="fr_profits">الأرباح</string>
+    <string name="fr_row_assets">الأصول</string>
+    <string name="fr_row_liabilities">الخصوم</string>
+    <string name="fr_row_equity_opening">حقوق الملكية (افتتاحي)</string>
+    <string name="fr_row_revenue">الإيرادات</string>
+    <string name="fr_row_expense">المصروفات</string>
+    <string name="fr_row_period_result">نتيجة الفترة (ربح/خسارة)</string>
+    <string name="fr_row_liab_eq_total">الخصوم + حقوق الملكية + النتيجة</string>
+    <string name="fr_row_cash_in">تدفقات داخلية</string>
+    <string name="fr_row_cash_out">تدفقات خارجة</string>
+    <string name="fr_row_net_cash">صافي التدفق النقدي</string>
+    <string name="fr_row_vat_output">ضريبة المخرجات (مبيعات)</string>
+    <string name="fr_row_vat_input">ضريبة المدخلات (مشتريات)</string>
+    <string name="fr_row_vat_due">الصافي المستحق</string>
+    <string name="fr_loading">جارٍ توليد التقرير…</string>
+    <string name="fr_err_generic">خطأ في التقرير: %1$s</string>
 </resources>

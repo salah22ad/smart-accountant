@@ -1568,4 +1568,23 @@ Invoice</string>
     <string name="seed_acc_maintenance">Maintenance expense</string>
     <string name="seed_acc_cash_shortage">Cash shortage</string>
     <string name="err_no_journal_permission">You do not have permission to manage journals</string>
+    <string name="fr_balance_sheet">Balance Sheet</string>
+    <string name="fr_cash_flow">Cash Flow</string>
+    <string name="fr_vat_report">VAT Report</string>
+    <string name="fr_profits">Profits</string>
+    <string name="fr_row_assets">Assets</string>
+    <string name="fr_row_liabilities">Liabilities</string>
+    <string name="fr_row_equity_opening">Equity (opening)</string>
+    <string name="fr_row_revenue">Revenue</string>
+    <string name="fr_row_expense">Expenses</string>
+    <string name="fr_row_period_result">Period result (profit/loss)</string>
+    <string name="fr_row_liab_eq_total">Liabilities + Equity + Result</string>
+    <string name="fr_row_cash_in">Cash inflows</string>
+    <string name="fr_row_cash_out">Cash outflows</string>
+    <string name="fr_row_net_cash">Net cash flow</string>
+    <string name="fr_row_vat_output">Output VAT (sales)</string>
+    <string name="fr_row_vat_input">Input VAT (purchases)</string>
+    <string name="fr_row_vat_due">VAT due</string>
+    <string name="fr_loading">Generating report…</string>
+    <string name="fr_err_generic">Report error: %1$s</string>
 </resources>

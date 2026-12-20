@@ -39,6 +39,11 @@ android {
         }
     }
 
+    // P2-7: إتاحة مخططات Room كأصول لاختبارات الترقية
+    sourceSets.getByName("androidTest") {
+        assets.srcDir("$projectDir/schemas")
+    }
+
   buildTypes {
         release {
             isMinifyEnabled = true
