@@ -107,6 +107,27 @@ public interface ReportsDao {
             "WHERE type IN ('PURCHASE', 'PURCHASE_RETURN') AND status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :from AND :to")
     ReportRow getDailyPurchasesSummary(long from, long to);
 
+
+    // P3-4: إجمالي ضريبة نوع فاتورة داخل فترة — SUM من قاعدة البيانات (لا حد 2000 كما كانت القراءة بالقوائم)
+    @Query("SELECT COALESCE(SUM(tax_amount), 0.0) FROM invoice_headers " +
+            "WHERE type = :type AND status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :from AND :to")
+    double sumTaxByTypeInRangeSync(String type, long from, long to);
+
+    // P3-4: أرباح الأصناف = إيراد الصنف ناقص تكلفته (تكلفة السطر وإن غابت تُؤخذ من تكلفة الصنف)
+    @Query("SELECT p.name as name, " +
+            "COALESCE(SUM((CASE WHEN h.type = 'SALES' THEN 1.0 ELSE -1.0 END) * COALESCE(d.quantity, 0.0) * " +
+            "CASE WHEN d.conversion_factor > 0 THEN d.conversion_factor ELSE 1.0 END), 0.0) as count, " +
+            "COALESCE(SUM(CASE WHEN h.type = 'SALES' THEN " +
+            "COALESCE(d.total, 0.0) - (COALESCE(NULLIF(d.cost_price, 0.0), p.cost_price, 0.0) * COALESCE(d.quantity, 0.0)) " +
+            "ELSE -(COALESCE(d.total, 0.0) - (COALESCE(NULLIF(d.cost_price, 0.0), p.cost_price, 0.0) * COALESCE(d.quantity, 0.0))) END), 0.0) as total " +
+            "FROM invoice_details d " +
+            "JOIN invoice_headers h ON d.invoice_id = h.id " +
+            "JOIN products p ON d.product_id = p.id " +
+            "WHERE h.type IN ('SALES', 'SALES_RETURN') AND h.status = 'POSTED' AND h.is_deleted = 0 AND h.date BETWEEN :from AND :to " +
+            "GROUP BY p.id " +
+            "HAVING ABS(COALESCE(SUM(CASE WHEN h.type = 'SALES' THEN COALESCE(d.total, 0.0) ELSE -COALESCE(d.total, 0.0) END), 0.0)) > 0.005")
+    List<ReportRow> getProductProfit(long from, long to);
+
     // --- كلاس مساعد لاستقبال البيانات التجميعية ---
     public static class ReportRow {
         public String name;  // الاسم (اسم العميل، الصنف، أو عنوان الملخص)

@@ -166,6 +166,10 @@ public class ReportListFragment extends Fragment {
             startActivity(new Intent(requireContext(), JournalEntriesActivity.class));
             return;
         }
+        if ("OPEN_STOCK_CARD".equals(item.reportType)) {
+            startActivity(new Intent(requireContext(), StockCardActivity.class));
+            return;
+        }
 
         // Batch 9: التقارير المالية تفتح الشاشة مباشرة على التقرير المطلوب
         java.util.Map<String, Integer> frIndex = new java.util.HashMap<>();
@@ -219,6 +223,8 @@ public class ReportListFragment extends Fragment {
             case "PURCHASE_ITEM": return new String[]{getString(R.string.col_item), getString(R.string.quantity), getString(R.string.total)};
             case "STOCK_VALUATION": return new String[]{getString(R.string.col_item), getString(R.string.col_available), getString(R.string.col_value)};
             case "STOCK_LOW": return new String[]{getString(R.string.col_item), getString(R.string.col_current), getString(R.string.col_minimum)};
+            case "EXPENSES": return new String[]{getString(R.string.col_account), getString(R.string.col_count), getString(R.string.col_value)};
+            case "PRODUCT_PROFIT": return new String[]{getString(R.string.col_item), getString(R.string.quantity), getString(R.string.col_value)};
             default: return new String[]{getString(R.string.description), getString(R.string.col_count), getString(R.string.col_value)};
         }
     }
@@ -238,6 +244,8 @@ public class ReportListFragment extends Fragment {
             list.add(new ReportItem(getString(R.string.fr_report_cf_title), getString(R.string.fr_report_cf_desc), R.drawable.ic_trending_up, "CASH_FLOW"));
             list.add(new ReportItem(getString(R.string.fr_report_vat_title), getString(R.string.fr_report_vat_desc), R.drawable.ic_receipt, "VAT_REPORT"));
             list.add(new ReportItem(getString(R.string.fr_report_pf_title), getString(R.string.fr_report_pf_desc), R.drawable.ic_assignment, "PROFITS"));
+            list.add(new ReportItem(getString(R.string.fr_report_exp_title), getString(R.string.fr_report_exp_desc), R.drawable.ic_assignment, "EXPENSES"));
+            list.add(new ReportItem(getString(R.string.fr_report_pp_title), getString(R.string.fr_report_pp_desc), R.drawable.ic_trending_up, "PRODUCT_PROFIT"));
         } else if (index == 1) { // مبيعات
             list.add(new ReportItem(getString(R.string.report_sales_by_customer_title), getString(R.string.report_sales_by_customer_desc), R.drawable.ic_person, "SALES_CUSTOMER"));
             list.add(new ReportItem(getString(R.string.report_sales_by_item_title), getString(R.string.report_sales_by_item_desc), R.drawable.ic_shopping_bag, "SALES_ITEM"));
@@ -247,6 +255,7 @@ public class ReportListFragment extends Fragment {
         } else if (index == 3) { // مخازن
             list.add(new ReportItem(getString(R.string.report_stock_valuation_title), getString(R.string.report_stock_valuation_desc), R.drawable.ic_inventory, "STOCK_VALUATION"));
             list.add(new ReportItem(getString(R.string.report_low_stock_title), getString(R.string.report_low_stock_desc), R.drawable.ic_warning, "STOCK_LOW"));
+            list.add(new ReportItem(getString(R.string.fr_report_sc_title), getString(R.string.fr_report_sc_desc), R.drawable.ic_receipt, "OPEN_STOCK_CARD"));
         }
         return list;
     }

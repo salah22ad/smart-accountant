@@ -232,6 +232,8 @@ public class ReportsViewModel extends AndroidViewModel {
             case "STOCK_VALUATION": return dao.getInventoryValuation();
             case "STOCK_LOW": return dao.getLowStockItems();
             case "TRIAL_BALANCE": return buildTrialBalanceReportRows(from, to);
+            case "PRODUCT_PROFIT": return dao.getProductProfit(from, to);
+            case "EXPENSES": return buildExpenseReportRows(from, to);
             case "INCOME_STATEMENT": return buildIncomeStatementReportRows(from, to);
             default: return null;
         }
@@ -249,6 +251,33 @@ public class ReportsViewModel extends AndroidViewModel {
             rr.count = r.totalDebit;
             rr.total = r.totalCredit;
             out.add(rr);
+        }
+        return out;
+    }
+
+    private List<ReportsDao.ReportRow> buildExpenseReportRows(long from, long to) {
+        Application app = getApplication();
+        List<TrialBalanceRow> rows = journalDao.getTrialBalanceSync(from, to);
+        List<ReportsDao.ReportRow> out = new ArrayList<>();
+        if (rows == null) return out;
+        double total = 0.0;
+        for (TrialBalanceRow r : rows) {
+            if (!"EXPENSE".equals(r.accountType)) continue;
+            double amt = r.getNetBalance();
+            if (Math.abs(amt) < 0.005) continue;
+            total += amt;
+            ReportsDao.ReportRow rr = new ReportsDao.ReportRow();
+            rr.name = r.accountCode + " - " + r.accountName;
+            rr.count = 1;
+            rr.total = amt;
+            out.add(rr);
+        }
+        if (!out.isEmpty()) {
+            ReportsDao.ReportRow t = new ReportsDao.ReportRow();
+            t.name = app.getString(R.string.fr_exp_total);
+            t.count = 0;
+            t.total = total;
+            out.add(t);
         }
         return out;
     }

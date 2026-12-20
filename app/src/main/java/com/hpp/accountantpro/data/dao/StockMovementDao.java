@@ -41,6 +41,16 @@ public interface StockMovementDao {
     @Query("SELECT COUNT(*) FROM stock_movements WHERE store_id = :storeId")
     int countMovementsByStoreSync(String storeId);
 
+    // P3-5: حركات الصنف داخل فترة (كارت حركة الصنف) — مرتبة تصاعدياً لحساب الرصيد الجاري
+    @Query("SELECT * FROM stock_movements WHERE product_id = :productId AND is_deleted = 0 " +
+            "AND movement_date BETWEEN :from AND :to ORDER BY movement_date ASC, created_at ASC")
+    List<StockMovement> getMovementsByProductInRangeSync(String productId, long from, long to);
+
+    // P3-5: صافي كمية الصنف قبل بداية الفترة (رصيد افتتاحي)
+    @Query("SELECT COALESCE(SUM(quantity_in - quantity_out), 0.0) FROM stock_movements " +
+            "WHERE product_id = :productId AND is_deleted = 0 AND movement_date < :from")
+    double getNetQtyBeforeSync(String productId, long from);
+
     @Query("SELECT product_id AS productId, store_id AS storeId, " +
             "COALESCE(SUM(quantity_in - quantity_out), 0.0) AS netQty, " +
             "COALESCE(MAX(movement_date), 0) AS lastDate " +
