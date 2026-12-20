@@ -43,13 +43,13 @@ jobs:
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
       - name: Setup Gradle with dependency caching (fixes Maven 429)
         uses: gradle/actions/setup-gradle@v4
         with:
           cache-read-only: false
-        with:
-          fetch-depth: 1
-
       - name: Set up JDK 21 with Gradle Cache
         uses: actions/setup-java@v4
         with:
