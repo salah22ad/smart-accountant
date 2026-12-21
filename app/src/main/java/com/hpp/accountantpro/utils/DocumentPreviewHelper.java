@@ -284,7 +284,7 @@ public final class DocumentPreviewHelper {
         root.setLayoutDirection(rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         int pad = dp(activity, 20);
         root.setPadding(pad, dp(activity, 14), pad, dp(activity, 18));
-        root.setBackgroundColor(ContextCompat.getColor(activity, R.color.card_background_color));
+        root.setBackgroundColor(ContextCompat.getColor(activity, R.color.surface_color));
         return root;
     }
 
