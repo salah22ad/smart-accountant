@@ -80,3 +80,8 @@
 -dontwarn javax.imageio.**
 
 
+
+# --- Firebase Auth & Google Sign-In (Fix JsonResponse Instantiation under R8) ---
+-keep class com.google.android.gms.internal.firebase-auth-api.** { *; }
+-keep class com.google.firebase.auth.** { *; }
+-dontwarn com.google.android.gms.internal.firebase-auth-api.**

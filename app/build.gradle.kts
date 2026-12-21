@@ -55,13 +55,6 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            // P2-3: تجاهل قواعد AAR الاستهلاكية من firebase-auth (مثل تطبيق الدفتر)
-            @Suppress("UnstableApiUsage")
-            optimization {
-                keepRules {
-                    ignoreFrom("com.google.firebase:firebase-auth")
-                }
-            }
             // ✅ سطر واحد فقط للتوقيع — سيتم استبداله بواسطة sed في GitHub Actions
             signingConfig = signingConfigs.getByName("release")
             ndk {
