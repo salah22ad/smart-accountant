@@ -2486,7 +2486,7 @@ public class AccountingEngine {
                 String changeBoxSymbol = resolveCurrencySymbol(changeBoxCur, baseSymbol);
                 Voucher cv = buildInvoiceVoucher("PAYMENT", header, changeBoxId, changeLocal,
                         changeBoxAmount, changeBoxRate, changeBoxSymbol, changeDesc, invDate);
-                cv.voucherNumber = nextDocumentNumberSync("PAYMENT", invDate, v.userId);
+                cv.voucherNumber = nextDocumentNumberSync("PAYMENT", invDate, cv.userId);
                 voucherDao.insert(cv);
             }
         }
@@ -2727,7 +2727,7 @@ public class AccountingEngine {
                 String changeBoxSymbol = resolveCurrencySymbol(changeBoxCur, baseSymbol);
                 Voucher cv = buildInvoiceVoucher("RECEIPT", header, changeBoxId, changeLocal,
                         changeBoxAmount, changeBoxRate, changeBoxSymbol, changeDesc, invDate);
-                cv.voucherNumber = nextDocumentNumberSync("RECEIPT", invDate, v.userId);
+                cv.voucherNumber = nextDocumentNumberSync("RECEIPT", invDate, cv.userId);
                 voucherDao.insert(cv);
             }
         }
