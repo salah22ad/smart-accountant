@@ -479,19 +479,20 @@ public class MainActivity extends BasicActivity {
         statsCardAdapter.setPrefsManager(prefsManager);
         statsCardAdapter.setPrivacyMode(isPrivacyMode);
         statsCardAdapter.setOnStatsClickListener(card -> {
+            if (card == null || card.id == null) return;
             switch (card.id) {
                 case "sales":
                 case "orders":
-                    startActivity(new Intent(this, SalesActivity.class));
+                    openFinancialReport(com.hpp.accountantpro.ui.reports.FinancialReportsActivity.REPORT_SALES_CUSTOMER);
                     break;
                 case "profit":
-                    startActivity(new Intent(this, ReportsActivity.class));
+                    openFinancialReport(com.hpp.accountantpro.ui.reports.FinancialReportsActivity.REPORT_PROFITS);
                     break;
                 case "inventory":
-                    startActivity(new Intent(this, ProductListActivity.class));
+                    openFinancialReport(com.hpp.accountantpro.ui.reports.FinancialReportsActivity.REPORT_STOCK_LOW);
                     break;
                 case "cash":
-                    openQuickVoucherSheet(null);
+                    openFinancialReport(com.hpp.accountantpro.ui.reports.FinancialReportsActivity.REPORT_CASH_FLOW);
                     break;
             }
         });
@@ -531,19 +532,17 @@ public class MainActivity extends BasicActivity {
     private void setupRecentActivities() {
         RecyclerView rvRecentActivities = binding.content.rvRecentActivities;
         activityAdapter = new ActivityAdapter(activityItem -> {
+            if (activityItem == null || activityItem.id == null || activityItem.id.trim().isEmpty()) {
+                return;
+            }
             if (activityItem.type == MainViewModel.ActivityItem.TYPE_INVOICE
                     || activityItem.type == MainViewModel.ActivityItem.TYPE_PURCHASE) {
-                boolean canReturn = currentUser != null && (currentUser.isSuperAdmin
-                        || (activityItem.type == MainViewModel.ActivityItem.TYPE_INVOICE && currentUser.canDoReturn)
-                        || (activityItem.type == MainViewModel.ActivityItem.TYPE_PURCHASE && currentUser.canDoPurchaseReturn));
-                if (canReturn && activityItem.id != null && !activityItem.id.isEmpty()) {
-                    openInvoiceReturnSheet(activityItem.id);
-                } else {
-                    startActivity(new Intent(this, activityItem.type == MainViewModel.ActivityItem.TYPE_PURCHASE
-                            ? PurchasesActivity.class : SalesActivity.class));
-                }
-            } else {
-                openQuickVoucherSheet(null);
+                com.hpp.accountantpro.utils.DocumentPreviewHelper.showInvoicePreview(
+                        this, activityItem.id, currentUser);
+            } else if (activityItem.type == MainViewModel.ActivityItem.TYPE_RECEIPT
+                    || activityItem.type == MainViewModel.ActivityItem.TYPE_PAYMENT) {
+                com.hpp.accountantpro.utils.DocumentPreviewHelper.showVoucherPreview(
+                        this, activityItem.id, currentUser);
             }
         });
         activityAdapter.setPrivacyMode(isPrivacyMode);
@@ -681,6 +680,21 @@ public class MainActivity extends BasicActivity {
         binding.content.cardQuickVoucher.setOnClickListener(v -> openQuickVoucherSheet(null));
 
         binding.content.cardQuickExpense.setOnClickListener(v -> openQuickExpenseSheet());
+    }
+
+    private void openFinancialReport(int reportIndex) {
+        if (currentUser != null && !currentUser.isSuperAdmin && !currentUser.canViewReports) {
+            Toast.makeText(this, getString(R.string.err_no_permission), Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Intent intent = new Intent(this, com.hpp.accountantpro.ui.reports.FinancialReportsActivity.class);
+        intent.putExtra(com.hpp.accountantpro.ui.reports.FinancialReportsActivity.EXTRA_REPORT_INDEX, reportIndex);
+        Long[] range = viewModel != null ? viewModel.getActiveDateRange() : null;
+        if (range != null && range.length == 2 && range[0] != null && range[1] != null) {
+            intent.putExtra(com.hpp.accountantpro.ui.reports.FinancialReportsActivity.EXTRA_FROM_DATE, range[0]);
+            intent.putExtra(com.hpp.accountantpro.ui.reports.FinancialReportsActivity.EXTRA_TO_DATE, range[1]);
+        }
+        startActivity(intent);
     }
 
     private void openQuickVoucherSheet(String initialType) {

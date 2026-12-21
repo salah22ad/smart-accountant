@@ -450,4 +450,42 @@ public class ThermalPrinterManager {
         for (int i = 0; i < count; i++) sb.append(c);
         return sb.toString();
     }
+
+    public void printVoucherReceipt(Voucher v,
+                                    @Nullable String partnerName,
+                                    @Nullable String accountName,
+                                    @Nullable String boxName,
+                                    @Nullable User user,
+                                    PrintCallback callback) {
+        if (v == null) return;
+        boolean isReceipt = "RECEIPT".equalsIgnoreCase(v.type);
+        String title = context.getString(isReceipt ? R.string.voucher_btn_post_receipt : R.string.voucher_btn_post_payment);
+        String vNum = v.voucherNumber != null ? v.voucherNumber : "-";
+        long dt = v.date != null ? v.date : System.currentTimeMillis();
+        String dateStr = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(new Date(dt));
+        String counterpart = (partnerName != null && !partnerName.trim().isEmpty())
+                ? partnerName.trim()
+                : ((accountName != null && !accountName.trim().isEmpty()) ? accountName.trim() : "-");
+        String sym = (v.currencySymbol != null && !v.currencySymbol.trim().isEmpty()) ? (" " + v.currencySymbol.trim()) : "";
+        double shownAmt = v.currencyAmount > 0.0 ? v.currencyAmount : v.amount;
+
+        StringBuilder sb = new StringBuilder();
+        sb.append(context.getString(R.string.label_voucher_number_colon)).append(" ").append(vNum).append("\n");
+        sb.append(context.getString(R.string.label_date_colon)).append(" ").append(dateStr).append("\n");
+        sb.append(context.getString(R.string.label_counterpart_colon)).append(" ").append(counterpart).append("\n");
+        sb.append(context.getString(R.string.label_box_bank_colon)).append(" ").append(boxName != null ? boxName : "-").append("\n");
+        sb.append(context.getString(R.string.label_amount_colon)).append(" ").append(UIHelper.formatSmartAmount(shownAmt)).append(sym).append("\n");
+        if (v.exchangeRate > 0.0 && Math.abs(v.exchangeRate - 1.0) > 0.0001) {
+            sb.append(context.getString(R.string.label_exchange_rate_colon)).append(" ").append(UIHelper.formatSmartAmount(v.exchangeRate)).append("\n");
+            sb.append(context.getString(R.string.label_equivalent_colon)).append(" ").append(UIHelper.formatSmartAmount(v.amount)).append("\n");
+        }
+        if (v.description != null && !v.description.trim().isEmpty()) {
+            sb.append(context.getString(R.string.label_description_colon)).append(" ").append(v.description.trim()).append("\n");
+        }
+        if (user != null && user.fullName != null) {
+            sb.append(context.getString(R.string.label_user_colon)).append(" ").append(user.fullName).append("\n");
+        }
+        sb.append(Tafqeet.toWords(context, Math.abs(v.amount))).append("\n");
+        printPlainText(title, sb.toString(), callback);
+    }
 }

@@ -388,6 +388,7 @@ public class MainViewModel extends AndroidViewModel {
     public LiveData<List<ChartDataPoint>> getProfitChartData() { return profitChartData; }
     public LiveData<ChartBundle> getChartBundle() { return chartBundle; }
     public LiveData<Integer> getChartPeriod() { return chartPeriod; }
+    public Long[] getActiveDateRange() { return dateRange.getValue(); }
 
     // --- Filters ---
     public void setFilterToday() {

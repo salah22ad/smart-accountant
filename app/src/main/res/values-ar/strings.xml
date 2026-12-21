@@ -1620,4 +1620,17 @@
     <string name="sc_move_transfer_out">تحويل مخزني صادر</string>
     <string name="sc_move_other">حركة أخرى</string>
     <string name="filter_report_type">نوع التقرير</string>
+
+    <!-- Document Preview & Voucher Print/PDF -->
+    <string name="label_voucher_number_colon">رقم السند:</string>
+    <string name="label_counterpart_colon">الجهة / الحساب:</string>
+    <string name="label_box_bank_colon">الصندوق / البنك:</string>
+    <string name="label_amount_colon">المبلغ:</string>
+    <string name="label_exchange_rate_colon">سعر الصرف:</string>
+    <string name="label_equivalent_colon">المعادل:</string>
+    <string name="label_local_equivalent_colon">المعادل بالعملة المحلية:</string>
+    <string name="label_description_colon">البيان:</string>
+    <string name="label_in_words_colon">التفقيط:</string>
+    <string name="btn_print_thermal">طباعة حراري</string>
+    <string name="btn_export_pdf">PDF</string>
 </resources>

@@ -1622,4 +1622,17 @@ Invoice</string>
     <string name="sc_move_transfer_out">Store transfer out</string>
     <string name="sc_move_other">Other movement</string>
     <string name="filter_report_type">Report type</string>
+
+    <!-- Document Preview & Voucher Print/PDF -->
+    <string name="label_voucher_number_colon">Voucher No:</string>
+    <string name="label_counterpart_colon">Counterpart:</string>
+    <string name="label_box_bank_colon">Cash Box / Bank:</string>
+    <string name="label_amount_colon">Amount:</string>
+    <string name="label_exchange_rate_colon">Exchange Rate:</string>
+    <string name="label_equivalent_colon">Equivalent:</string>
+    <string name="label_local_equivalent_colon">Local Equivalent:</string>
+    <string name="label_description_colon">Description:</string>
+    <string name="label_in_words_colon">In Words:</string>
+    <string name="btn_print_thermal">Thermal</string>
+    <string name="btn_export_pdf">PDF</string>
 </resources>

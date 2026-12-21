@@ -45,6 +45,24 @@ public class PdfReportManager {
         this.prefs = new PrefsManager(context);
     }
 
+    private boolean isRtl() {
+        try {
+            return context.getResources().getConfiguration().getLayoutDirection()
+                    == android.view.View.LAYOUT_DIRECTION_RTL;
+        } catch (Throwable ignored) {
+            String lang = Locale.getDefault().getLanguage();
+            return "ar".equalsIgnoreCase(lang) || "fa".equalsIgnoreCase(lang) || "ur".equalsIgnoreCase(lang);
+        }
+    }
+
+    private String getLocalizedShopName() {
+        String ar = prefs.getString(PrefsManager.KEY_SHOP_NAME_AR, "").trim();
+        String en = prefs.getString(PrefsManager.KEY_SHOP_NAME_EN, "").trim();
+        if (isRtl()) return !ar.isEmpty() ? ar : (!en.isEmpty() ? en : context.getString(R.string.app_name));
+        return !en.isEmpty() ? en : (!ar.isEmpty() ? ar : context.getString(R.string.app_name));
+    }
+
+
     public void createReportPdf(String reportTitle, String[] headers, List<ReportsDao.ReportRow> data) {
         PdfDocument document = new PdfDocument();
         PdfDocument.PageInfo pageInfo = new PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, 1).create();
@@ -74,52 +92,72 @@ public class PdfReportManager {
 
     private int drawHeader(Canvas canvas, Paint paint, int startY, String title) {
         int y = startY;
+        boolean rtl = isRtl();
         boolean showName = prefs.getBoolean(PrefsManager.KEY_PRINT_HEADER_NAME, true);
         boolean showPhone = prefs.getBoolean(PrefsManager.KEY_PRINT_HEADER_PHONE, true);
+        boolean showAddress = prefs.getBoolean(PrefsManager.KEY_PRINT_HEADER_ADDRESS, true);
 
-        // الشعار (يسار الصفحة)
         String logoPath = prefs.getString(PrefsManager.KEY_LOGO_PATH);
-        if (!logoPath.isEmpty()) {
+        if (logoPath != null && !logoPath.isEmpty()) {
             Bitmap logo = BitmapFactory.decodeFile(logoPath);
             if (logo != null) {
-                Bitmap scaled = Bitmap.createScaledBitmap(logo, 80, 80, false);
-                canvas.drawBitmap(scaled, MARGIN, y, paint);
+                Bitmap scaled = Bitmap.createScaledBitmap(logo, 72, 72, false);
+                float logoX = rtl ? (PAGE_WIDTH - MARGIN - 72) : MARGIN;
+                canvas.drawBitmap(scaled, logoX, y, paint);
             }
         }
 
-        // نصوص الترويسة (وسط الصفحة)
         paint.setTextAlign(Paint.Align.CENTER);
         paint.setColor(Color.BLACK);
-        
+
         if (showName) {
             paint.setTextSize(18);
             paint.setFakeBoldText(true);
-            canvas.drawText(prefs.getString(PrefsManager.KEY_SHOP_NAME_AR), PAGE_WIDTH / 2, y + 30, paint);
-        }
-        
-        if (showPhone) {
-            paint.setTextSize(12);
-            paint.setFakeBoldText(false);
-            canvas.drawText(prefs.getString(PrefsManager.KEY_MOBILE), PAGE_WIDTH / 2, y + 50, paint);
+            canvas.drawText(getLocalizedShopName(), PAGE_WIDTH / 2f, y + 26, paint);
         }
 
-        // عنوان التقرير (تحت الترويسة)
-        y += 100;
-        paint.setColor(Color.parseColor("#006C50")); // لون مميز
-        paint.setTextSize(22);
+        if (showPhone) {
+            String phone = prefs.getString(PrefsManager.KEY_MOBILE, "").trim();
+            if (!phone.isEmpty()) {
+                paint.setTextSize(11);
+                paint.setFakeBoldText(false);
+                canvas.drawText(phone, PAGE_WIDTH / 2f, y + 46, paint);
+            }
+        }
+
+        if (showAddress) {
+            String addr = prefs.getString(PrefsManager.KEY_ADDRESS, "").trim();
+            if (!addr.isEmpty()) {
+                paint.setTextSize(10);
+                paint.setFakeBoldText(false);
+                paint.setColor(Color.DKGRAY);
+                canvas.drawText(addr, PAGE_WIDTH / 2f, y + 62, paint);
+            }
+        }
+
+        y += 96;
+        paint.setColor(Color.parseColor("#006C50"));
+        paint.setTextSize(20);
         paint.setFakeBoldText(true);
-        canvas.drawText(title, PAGE_WIDTH / 2, y, paint);
-        
+        paint.setTextAlign(Paint.Align.CENTER);
+        canvas.drawText(title != null ? title : "", PAGE_WIDTH / 2f, y, paint);
+
         paint.setColor(Color.GRAY);
         paint.setTextSize(10);
         paint.setFakeBoldText(false);
-        paint.setTextAlign(Paint.Align.LEFT);
-        canvas.drawText(context.getString(R.string.label_date_colon) + " " + new java.text.SimpleDateFormat("yyyy-MM-dd").format(new Date()), PAGE_WIDTH - MARGIN - 120, y, paint);
+        String dateStr = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+        if (rtl) {
+            paint.setTextAlign(Paint.Align.LEFT);
+            canvas.drawText(context.getString(R.string.label_date_colon) + " " + dateStr, MARGIN, y, paint);
+        } else {
+            paint.setTextAlign(Paint.Align.RIGHT);
+            canvas.drawText(context.getString(R.string.label_date_colon) + " " + dateStr, PAGE_WIDTH - MARGIN, y, paint);
+        }
 
         paint.setStrokeWidth(1);
-        canvas.drawLine(MARGIN, y + 20, PAGE_WIDTH - MARGIN, y + 20, paint);
-        
-        return y + 50;
+        canvas.drawLine(MARGIN, y + 16, PAGE_WIDTH - MARGIN, y + 16, paint);
+
+        return y + 40;
     }
 
     private void drawTable(Canvas canvas, Paint paint, int startY, String[] headers, List<ReportsDao.ReportRow> data) {
@@ -712,4 +750,281 @@ public class PdfReportManager {
         return y + 26;
     }
 
+
+    public File createInvoicePdfFile(InvoiceHeader header,
+                                     List<InvoiceDetailItem> details,
+                                     User user,
+                                     @Nullable String partnerName,
+                                     @Nullable List<Voucher> vouchers,
+                                     @Nullable Map<String, String> boxNames) {
+        if (header == null) return null;
+        if (details == null) details = java.util.Collections.emptyList();
+        boolean rtl = isRtl();
+        Paint.Align startAlign = rtl ? Paint.Align.RIGHT : Paint.Align.LEFT;
+        Paint.Align endAlign = rtl ? Paint.Align.LEFT : Paint.Align.RIGHT;
+        int startX = rtl ? (PAGE_WIDTH - MARGIN) : MARGIN;
+        int endX = rtl ? MARGIN : (PAGE_WIDTH - MARGIN);
+
+        PdfDocument document = new PdfDocument();
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setTypeface(AppFontHelper.getAppTypeface(context, false));
+
+        String invType = header.type != null ? header.type : InvoiceType.SALES.name();
+        boolean isPurchaseLike = InvoiceType.PURCHASE.name().equals(invType)
+                || InvoiceType.PURCHASE_RETURN.name().equals(invType);
+        String docTitle;
+        if (InvoiceType.PURCHASE.name().equals(invType)) {
+            docTitle = context.getString(R.string.pdf_purchase_invoice);
+        } else if (InvoiceType.SALES_RETURN.name().equals(invType)) {
+            docTitle = context.getString(R.string.pdf_sales_return_invoice);
+        } else if (InvoiceType.PURCHASE_RETURN.name().equals(invType)) {
+            docTitle = context.getString(R.string.pdf_purchase_return_invoice);
+        } else {
+            docTitle = context.getString(R.string.pdf_sales_tax_invoice);
+        }
+
+        int pageNumber = 1;
+        PdfDocument.Page page = document.startPage(new PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, pageNumber).create());
+        Canvas canvas = page.getCanvas();
+        int y = drawHeader(canvas, paint, MARGIN, docTitle);
+
+        long invDate = header.date != null ? header.date : System.currentTimeMillis();
+        String invNumber = header.invoiceNumber != null ? header.invoiceNumber : "-";
+        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US);
+
+        paint.setColor(Color.BLACK);
+        paint.setFakeBoldText(false);
+        paint.setTextSize(11);
+        paint.setTextAlign(startAlign);
+        canvas.drawText(context.getString(R.string.label_invoice_number_colon) + " " + invNumber, startX, y, paint);
+        canvas.drawText(context.getString(R.string.label_date_colon) + " " + sdf.format(new Date(invDate)), startX, y + 18, paint);
+
+        paint.setTextAlign(endAlign);
+        String displayPartner = (partnerName != null && !partnerName.trim().isEmpty())
+                ? partnerName.trim()
+                : ((header.partnerId != null && !header.partnerId.trim().isEmpty())
+                ? context.getString(isPurchaseLike ? R.string.registered_supplier : R.string.registered_customer)
+                : context.getString(isPurchaseLike ? R.string.cash_supplier : R.string.cash_customer));
+        String partnerLabel = context.getString(isPurchaseLike ? R.string.label_supplier_colon : R.string.label_customer_colon);
+        canvas.drawText(partnerLabel + " " + displayPartner, endX, y, paint);
+        canvas.drawText(context.getString(R.string.label_user_colon) + " " + (user != null && user.fullName != null ? user.fullName : "-"), endX, y + 18, paint);
+
+        y += 42;
+        int colItem = rtl ? (PAGE_WIDTH - MARGIN) : MARGIN;
+        int colQty = rtl ? (PAGE_WIDTH / 2 + 15) : (PAGE_WIDTH / 2 - 15);
+        int colPrice = rtl ? (PAGE_WIDTH / 2 - 75) : (PAGE_WIDTH / 2 + 75);
+        int colTotal = rtl ? (MARGIN + 10) : (PAGE_WIDTH - MARGIN - 10);
+
+        paint.setColor(Color.parseColor("#EEF3F1"));
+        canvas.drawRect(MARGIN, y - 14, PAGE_WIDTH - MARGIN, y + 8, paint);
+        paint.setColor(Color.BLACK);
+        paint.setTextSize(11);
+        paint.setFakeBoldText(true);
+        paint.setTextAlign(startAlign);
+        canvas.drawText(context.getString(R.string.col_item), colItem, y, paint);
+        paint.setTextAlign(Paint.Align.CENTER);
+        canvas.drawText(context.getString(R.string.quantity), colQty, y, paint);
+        canvas.drawText(context.getString(R.string.price), colPrice, y, paint);
+        paint.setTextAlign(endAlign);
+        canvas.drawText(context.getString(R.string.total), colTotal, y, paint);
+        y += 26;
+
+        paint.setFakeBoldText(false);
+        paint.setTextSize(10.5f);
+        for (InvoiceDetailItem item : details) {
+            if (y > PAGE_HEIGHT - 120) {
+                drawStatementPageFooter(canvas, paint, pageNumber);
+                document.finishPage(page);
+                pageNumber++;
+                page = document.startPage(new PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, pageNumber).create());
+                canvas = page.getCanvas();
+                y = MARGIN + 25;
+                paint.setColor(Color.BLACK);
+                paint.setFakeBoldText(false);
+                paint.setTextSize(10.5f);
+            }
+            paint.setTextAlign(startAlign);
+            canvas.drawText(item.productName != null ? item.productName : "-", colItem, y, paint);
+            paint.setTextAlign(Paint.Align.CENTER);
+            String qtyWithUnit = UnitConversionHelper.formatQty(item.quantity)
+                    + (item.unitName != null && !item.unitName.trim().isEmpty() ? (" " + item.unitName.trim()) : "");
+            canvas.drawText(qtyWithUnit, colQty, y, paint);
+            canvas.drawText(UIHelper.formatSmartAmount(item.price), colPrice, y, paint);
+            paint.setTextAlign(endAlign);
+            canvas.drawText(UIHelper.formatSmartAmount(item.total), colTotal, y, paint);
+            y += 22;
+        }
+
+        y += 8;
+        paint.setColor(Color.GRAY);
+        canvas.drawLine(MARGIN, y, PAGE_WIDTH - MARGIN, y, paint);
+        y += 22;
+
+        paint.setColor(Color.BLACK);
+        paint.setTextSize(11.5f);
+        paint.setFakeBoldText(true);
+        paint.setTextAlign(endAlign);
+        canvas.drawText(context.getString(R.string.label_total_colon) + " " + UIHelper.formatSmartAmount(header.totalAmount), endX, y, paint);
+        y += 18;
+        if (header.discountAmount > 0.001) {
+            canvas.drawText(context.getString(R.string.label_discount_colon) + " " + UIHelper.formatSmartAmount(header.discountAmount), endX, y, paint);
+            y += 18;
+        }
+        if (header.taxAmount > 0.001) {
+            canvas.drawText(context.getString(R.string.label_tax_colon) + " " + UIHelper.formatSmartAmount(header.taxAmount), endX, y, paint);
+            y += 18;
+        }
+        paint.setTextSize(13.5f);
+        paint.setColor(Color.parseColor("#006C50"));
+        canvas.drawText(context.getString(R.string.label_net_colon) + " " + UIHelper.formatSmartAmount(header.netAmount), endX, y, paint);
+        y += 20;
+        paint.setTextSize(11);
+        paint.setColor(Color.DKGRAY);
+        canvas.drawText(context.getString(R.string.label_paid_colon) + " " + UIHelper.formatSmartAmount(header.paidAmount), endX, y, paint);
+        y += 18;
+        if (header.remainingAmount > 0.009) {
+            paint.setColor(Color.parseColor("#DC2626"));
+            canvas.drawText(context.getString(R.string.label_remaining_colon) + " " + UIHelper.formatSmartAmount(header.remainingAmount), endX, y, paint);
+            y += 18;
+        }
+
+        if (vouchers != null && !vouchers.isEmpty()) {
+            y += 10;
+            paint.setColor(Color.parseColor("#EEF3F1"));
+            canvas.drawRect(MARGIN, y - 13, PAGE_WIDTH - MARGIN, y + 6, paint);
+            paint.setColor(Color.BLACK);
+            paint.setTextSize(10.5f);
+            paint.setFakeBoldText(true);
+            paint.setTextAlign(startAlign);
+            canvas.drawText(context.getString(R.string.label_payments_breakdown), startX, y, paint);
+            y += 20;
+            paint.setFakeBoldText(false);
+            paint.setTextSize(10);
+            for (Voucher v : vouchers) {
+                if (v == null || y > PAGE_HEIGHT - 85) continue;
+                String vNum = v.voucherNumber != null ? v.voucherNumber : "-";
+                String bName = (boxNames != null && v.boxId != null && boxNames.containsKey(v.boxId)) ? boxNames.get(v.boxId) : "-";
+                String sym = (v.currencySymbol != null && !v.currencySymbol.trim().isEmpty()) ? (" " + v.currencySymbol.trim()) : "";
+                paint.setTextAlign(startAlign);
+                canvas.drawText(vNum + " | " + bName, startX, y, paint);
+                paint.setTextAlign(endAlign);
+                canvas.drawText(UIHelper.formatSmartAmount(v.amount) + sym, endX, y, paint);
+                y += 17;
+            }
+        }
+
+        drawStatementPageFooter(canvas, paint, pageNumber);
+        document.finishPage(page);
+        try {
+            File baseDir = context.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS);
+            if (baseDir == null) baseDir = context.getCacheDir();
+            File dir = new File(baseDir, "Reports");
+            if (!dir.exists()) dir.mkdirs();
+            String safeNum = invNumber.replaceAll("[^A-Za-z0-9\u0600-\u06FF_-]", "_");
+            File file = new File(dir, "Invoice_" + safeNum + "_" + System.currentTimeMillis() + ".pdf");
+            try (FileOutputStream fos = new FileOutputStream(file)) {
+                document.writeTo(fos);
+            }
+            document.close();
+            showToastOnMain(context.getString(R.string.msg_report_saved, file.getName()), Toast.LENGTH_LONG);
+            return file;
+        } catch (Exception e) {
+            try { document.close(); } catch (Exception ignored) {}
+            showToastOnMain(context.getString(R.string.err_save_failed, e.getMessage()), Toast.LENGTH_SHORT);
+            return null;
+        }
+    }
+
+    public File createVoucherPdfFile(Voucher voucher,
+                                     @Nullable String partnerName,
+                                     @Nullable String accountName,
+                                     @Nullable String boxName,
+                                     @Nullable User user) {
+        if (voucher == null) return null;
+        boolean rtl = isRtl();
+        boolean isReceipt = "RECEIPT".equalsIgnoreCase(voucher.type);
+        Paint.Align startAlign = rtl ? Paint.Align.RIGHT : Paint.Align.LEFT;
+        Paint.Align endAlign = rtl ? Paint.Align.LEFT : Paint.Align.RIGHT;
+        int startX = rtl ? (PAGE_WIDTH - MARGIN) : MARGIN;
+        int endX = rtl ? MARGIN : (PAGE_WIDTH - MARGIN);
+
+        String title = context.getString(isReceipt ? R.string.voucher_btn_post_receipt : R.string.voucher_btn_post_payment);
+        PdfDocument document = new PdfDocument();
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setTypeface(AppFontHelper.getAppTypeface(context, false));
+        PdfDocument.Page page = document.startPage(new PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, 1).create());
+        Canvas canvas = page.getCanvas();
+        int y = drawHeader(canvas, paint, MARGIN, title);
+
+        String vNum = voucher.voucherNumber != null ? voucher.voucherNumber : "-";
+        long vDate = voucher.date != null ? voucher.date : System.currentTimeMillis();
+        String dateStr = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(new Date(vDate));
+
+        paint.setColor(Color.BLACK);
+        paint.setTextSize(12);
+        paint.setFakeBoldText(true);
+        paint.setTextAlign(startAlign);
+        canvas.drawText(context.getString(R.string.label_voucher_number_colon) + " " + vNum, startX, y, paint);
+        paint.setFakeBoldText(false);
+        paint.setTextAlign(endAlign);
+        canvas.drawText(dateStr, endX, y, paint);
+        y += 30;
+
+        String counterpart = (partnerName != null && !partnerName.trim().isEmpty())
+                ? partnerName.trim()
+                : ((accountName != null && !accountName.trim().isEmpty()) ? accountName.trim() : "-");
+        String sym = (voucher.currencySymbol != null && !voucher.currencySymbol.trim().isEmpty())
+                ? (" " + voucher.currencySymbol.trim()) : "";
+
+        paint.setColor(Color.parseColor("#EEF3F1"));
+        canvas.drawRect(MARGIN, y - 16, PAGE_WIDTH - MARGIN, y + 18, paint);
+        paint.setColor(isReceipt ? Color.parseColor("#006C50") : Color.parseColor("#DC2626"));
+        paint.setTextSize(16);
+        paint.setFakeBoldText(true);
+        paint.setTextAlign(Paint.Align.CENTER);
+        double shownAmt = voucher.currencyAmount > 0.0 ? voucher.currencyAmount : voucher.amount;
+        canvas.drawText(UIHelper.formatSmartAmount(shownAmt) + sym, PAGE_WIDTH / 2f, y + 6, paint);
+        y += 42;
+
+        paint.setColor(Color.BLACK);
+        paint.setTextSize(12);
+        paint.setFakeBoldText(false);
+        paint.setTextAlign(startAlign);
+        canvas.drawText(context.getString(R.string.label_counterpart_colon) + " " + counterpart, startX, y, paint);
+        y += 24;
+        canvas.drawText(context.getString(R.string.label_box_bank_colon) + " " + (boxName != null ? boxName : "-"), startX, y, paint);
+        y += 24;
+        if (voucher.exchangeRate > 0.0 && Math.abs(voucher.exchangeRate - 1.0) > 0.0001) {
+            canvas.drawText(context.getString(R.string.label_exchange_rate_colon) + " " + UIHelper.formatSmartAmount(voucher.exchangeRate)
+                    + "   |   " + context.getString(R.string.label_equivalent_colon) + " " + UIHelper.formatSmartAmount(voucher.amount), startX, y, paint);
+            y += 24;
+        }
+        canvas.drawText(context.getString(R.string.label_description_colon) + " "
+                + (voucher.description != null && !voucher.description.trim().isEmpty() ? voucher.description : "-"), startX, y, paint);
+        y += 24;
+        canvas.drawText(context.getString(R.string.label_in_words_colon) + " " + Tafqeet.toWords(context, Math.abs(voucher.amount)), startX, y, paint);
+        y += 28;
+        canvas.drawText(context.getString(R.string.label_user_colon) + " " + (user != null && user.fullName != null ? user.fullName : "-"), startX, y, paint);
+
+        drawStatementPageFooter(canvas, paint, 1);
+        document.finishPage(page);
+        try {
+            File baseDir = context.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS);
+            if (baseDir == null) baseDir = context.getCacheDir();
+            File dir = new File(baseDir, "Reports");
+            if (!dir.exists()) dir.mkdirs();
+            String safeNum = vNum.replaceAll("[^A-Za-z0-9\u0600-\u06FF_-]", "_");
+            File file = new File(dir, "Voucher_" + safeNum + "_" + System.currentTimeMillis() + ".pdf");
+            try (FileOutputStream fos = new FileOutputStream(file)) {
+                document.writeTo(fos);
+            }
+            document.close();
+            showToastOnMain(context.getString(R.string.msg_report_saved, file.getName()), Toast.LENGTH_LONG);
+            return file;
+        } catch (Exception e) {
+            try { document.close(); } catch (Exception ignored) {}
+            showToastOnMain(context.getString(R.string.err_save_failed, e.getMessage()), Toast.LENGTH_SHORT);
+            return null;
+        }
+    }
 }
