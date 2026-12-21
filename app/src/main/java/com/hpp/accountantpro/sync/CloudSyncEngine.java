@@ -219,6 +219,10 @@ public final class CloudSyncEngine {
                 m.put("isLeaf", a.isLeaf);
                 m.put("isActive", a.isActive);
                 m.put("isSystem", a.isSystem);
+                m.put("codeStatus", a.codeStatus != null ? a.codeStatus : "CONFIRMED");
+                m.put("requestedCode", safeStr(a.requestedCode));
+                m.put("codeConfirmedAt", a.codeConfirmedAt);
+                m.put("createdByCode", safeStr(a.createdByCode));
                 writes.add(new PendingWrite(compRef.collection("accounts").document(a.id), m, true));
             }
             if (commitBatchedWritesSafe(fs, writes, "accounts")) {
@@ -350,7 +354,7 @@ public final class CloudSyncEngine {
                 m.put("isActive", p.isActive);
 
                 List<ProductUnit> pUnits = roomDb.productUnitDao().getUnitsForProductSync(p.id);
-                List> unitMaps = new ArrayList<>();
+                List unitMaps = new ArrayList<>();
                 if (pUnits != null) {
                     for (ProductUnit u : pUnits) {
                         Map<String, Object> um = new HashMap<>();
@@ -369,7 +373,7 @@ public final class CloudSyncEngine {
                 m.put("units", unitMaps);
 
                 List<StockBalance> prodBalances = roomDb.stockDao().getBalancesForProductSync(p.id);
-                List> stockMaps = new ArrayList<>();
+                List stockMaps = new ArrayList<>();
                 if (prodBalances != null) {
                     for (StockBalance sb : prodBalances) {
                         Map<String, Object> sm = new HashMap<>();
@@ -444,7 +448,7 @@ public final class CloudSyncEngine {
                 m.put("remainingAmount", h.remainingAmount);
 
                 List<InvoiceDetail> rawDetails = roomDb.invoiceDao().getRawDetailsByInvoiceIdSync(h.id);
-                List> itemMaps = new ArrayList<>();
+                List itemMaps = new ArrayList<>();
                 if (rawDetails != null) {
                     for (InvoiceDetail d : rawDetails) {
                         Map<String, Object> dm = new HashMap<>();
@@ -545,7 +549,7 @@ public final class CloudSyncEngine {
                 m.put("fiscalYear", je.fiscalYear);
 
                 List<JournalEntryLine> jeLines = roomDb.journalDao().getLinesByEntryIdSync(je.id);
-                List> lineMaps = new ArrayList<>();
+                List lineMaps = new ArrayList<>();
                 if (jeLines != null) {
                     for (JournalEntryLine l : jeLines) {
                         Map<String, Object> lm = new HashMap<>();

@@ -1,6 +1,7 @@
 package com.hpp.accountantpro.accounting;
 
 import android.content.Context;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
@@ -22,6 +23,7 @@ import java.util.Locale;
 
 import com.hpp.accountantpro.ui.sales.PaymentLeg;
 import com.hpp.accountantpro.data.entities.Box;
+
 /**
  * المحرك المحاسبي الموحد (Double-Entry Accounting Engine).
  * يتولى الترقيم التسلسلي، توازن القيود، تحديث أرصدة الحسابات هرمياً،
@@ -93,18 +95,30 @@ public class AccountingEngine {
     private String resolvePrefix(String docType) {
         if (docType == null) return "DOC";
         switch (docType) {
-            case "SALES": return "SAL";
-            case "PURCHASE": return "PUR";
-            case "SALES_RETURN": return "SR";
-            case "PURCHASE_RETURN": return "PR";
-            case "QUOTATION": return "QT";
-            case "RECEIPT": return "RV";
-            case "PAYMENT": return "PV";
-            case "TRANSFER": return "TRF";
-            case "SHIFT_CLOSE": return "SHF";
-            case "STOCK_AUDIT": return "ADJ";
-            case "JOURNAL": return "JE";
-            default: return "DOC";
+            case "SALES":
+                return "SAL";
+            case "PURCHASE":
+                return "PUR";
+            case "SALES_RETURN":
+                return "SR";
+            case "PURCHASE_RETURN":
+                return "PR";
+            case "QUOTATION":
+                return "QT";
+            case "RECEIPT":
+                return "RV";
+            case "PAYMENT":
+                return "PV";
+            case "TRANSFER":
+                return "TRF";
+            case "SHIFT_CLOSE":
+                return "SHF";
+            case "STOCK_AUDIT":
+                return "ADJ";
+            case "JOURNAL":
+                return "JE";
+            default:
+                return "DOC";
         }
     }
 
@@ -224,7 +238,7 @@ public class AccountingEngine {
                 || "SALES_RETURN".equals(refType) || "PURCHASE_RETURN".equals(refType)
                 || "COGS".equals(refType) || "COGS_RETURN".equals(refType)
                 || "STOCK_AUDIT".equals(refType) || "OPENING_STOCK".equals(refType)
-                || "REVERSAL".equals(refType)) {
+                || "REVERSAL".equals(refType) || "YEAR_CLOSING".equals(refType)) {
             throw new IllegalStateException(appContext.getString(R.string.err_reverse_use_return));
         }
 
@@ -828,7 +842,8 @@ public class AccountingEngine {
                     if (baseQtyOrig > 0.0) return round4(orig.total / baseQtyOrig);
                 }
             }
-        } catch (Exception ignored) { }
+        } catch (Exception ignored) {
+        }
         return product != null ? product.costPrice : 0.0;
     }
 
@@ -1169,12 +1184,12 @@ public class AccountingEngine {
         Account contraAcc = (capAcc != null && !capAcc.id.equals(targetAcc.id))
                 ? capAcc
                 : accountDao.getAccountByIdSync(ensureSystemLeafAccountSync(
-                        AccountConstants.CODE_OPENING_OFFSET,
-                        appContext.getString(R.string.acc_opening_balance_offset),
-                        AccountConstants.CODE_EQUITY,
-                        AccountConstants.CODE_EQUITY,
-                        com.hpp.accountantpro.data.enums.AccountType.EQUITY.name(),
-                        AccountNature.CREDIT.name()));
+                AccountConstants.CODE_OPENING_OFFSET,
+                appContext.getString(R.string.acc_opening_balance_offset),
+                AccountConstants.CODE_EQUITY,
+                AccountConstants.CODE_EQUITY,
+                com.hpp.accountantpro.data.enums.AccountType.EQUITY.name(),
+                AccountNature.CREDIT.name()));
         if (contraAcc != null) {
             contraAcc = resolvePostingAccountSync(contraAcc);
         }
@@ -1449,12 +1464,14 @@ public class AccountingEngine {
                                                  @NonNull String accountType,
                                                  @NonNull String accountNature) {
         Account existing = accountDao.getAccountByCodeSync(code);
-        if (existing != null && existing.isLeaf && existing.level == 4 && !existing.isDeleted) return existing.id;
+        if (existing != null && existing.isLeaf && existing.level == 4 && !existing.isDeleted)
+            return existing.id;
         String leafCode = code;
         Account parent;
         if (existing != null) {
             Account child = accountDao.getAccountByCodeSync(code + "01");
-            if (child != null && child.isLeaf && child.level == 4 && !child.isDeleted) return child.id;
+            if (child != null && child.isLeaf && child.level == 4 && !child.isDeleted)
+                return child.id;
             if (existing.isLeaf) {
                 if (accountDao.countJournalLinesForAccountSync(existing.id) > 0) {
                     throw new IllegalStateException("Account " + code + " has ledger history; rank-four conversion requires a clean development database.");
@@ -1469,7 +1486,8 @@ public class AccountingEngine {
         } else {
             parent = preferredParentCode != null ? accountDao.getAccountByCodeSync(preferredParentCode) : null;
             if (parent == null) parent = accountDao.getAccountByCodeSync(fallbackRootCode);
-            if (parent == null) throw new IllegalStateException("Missing parent for system account " + code);
+            if (parent == null)
+                throw new IllegalStateException("Missing parent for system account " + code);
             if (parent.level < 3) {
                 String groupCode = code.length() > 4 ? code.substring(0, 4) : code;
                 Account group = accountDao.getAccountByCodeSync(groupCode);
@@ -1616,7 +1634,8 @@ public class AccountingEngine {
         if (acc.isLeaf && acc.level == 4) return acc;
         if (acc.code != null && !acc.code.trim().isEmpty()) {
             Account child = accountDao.getAccountByCodeSync(acc.code.trim() + "01");
-            if (child != null && !child.isDeleted && child.isActive && child.isLeaf && child.level == 4) return child;
+            if (child != null && !child.isDeleted && child.isActive && child.isLeaf && child.level == 4)
+                return child;
         }
         throw new IllegalStateException("No rank-four posting leaf exists for account " + acc.code);
     }
@@ -1661,20 +1680,21 @@ public class AccountingEngine {
         if (!includeFullStock && !includeFullAccounting) return;
         db.runInTransaction(() -> {
             if (includeFullStock) {
-            // 1. إعادة بناء أرصدة المخزون من كارت الصنف (stock_movements) مع الحفاظ على أي رصيد احتياطي للأصناف بدون حركات
-            if (stockMovementDao.countActiveMovementsSync() > 0) {
-                List<StockMovementDao.StockAggregateRow> stockRows = stockMovementDao.getStockAggregatesSync();
-                if (stockRows != null) {
-                    for (StockMovementDao.StockAggregateRow row : stockRows) {
-                        if (row.productId == null || row.storeId == null) continue;
-                        StockBalance sb = new StockBalance(row.productId, row.storeId, round4(row.netQty));
-                        sb.lastUpdated = row.lastDate > 0L ? row.lastDate : System.currentTimeMillis();
-                        stockDao.insert(sb);
+                // 1. إعادة بناء أرصدة المخزون من كارت الصنف (stock_movements) مع الحفاظ على أي رصيد احتياطي للأصناف بدون حركات
+                if (stockMovementDao.countActiveMovementsSync() > 0) {
+                    List<StockMovementDao.StockAggregateRow> stockRows = stockMovementDao.getStockAggregatesSync();
+                    if (stockRows != null) {
+                        for (StockMovementDao.StockAggregateRow row : stockRows) {
+                            if (row.productId == null || row.storeId == null) continue;
+                            StockBalance sb = new StockBalance(row.productId, row.storeId, round4(row.netQty));
+                            sb.lastUpdated = row.lastDate > 0L ? row.lastDate : System.currentTimeMillis();
+                            stockDao.insert(sb);
+                        }
                     }
                 }
-            }
 
-\1}\n\1if (!includeFullAccounting) return;\n\n\1\2 هرمياً من قيود اليومية (journal_entry_lines)
+            }
+            if (!includeFullAccounting) return;
             if (journalDao.countActiveEntriesSync() > 0) {
                 List<Account> allAccounts = accountDao.getAllAccountsFullSync();
                 java.util.Map<String, Account> accMap = new java.util.HashMap<>();
@@ -1879,7 +1899,8 @@ public class AccountingEngine {
                     hasBoxActivity = true;
                     for (JournalEntry sc : shiftCloses) {
                         if ("REVERSED".equals(sc.status)) continue;
-                        if (sc.referenceId == null || !boxBalances.containsKey(sc.referenceId)) continue;
+                        if (sc.referenceId == null || !boxBalances.containsKey(sc.referenceId))
+                            continue;
                         String bId = sc.referenceId;
                         String bAccId = boxAccountIds.get(bId);
                         double rate = boxRates.get(bId) != null ? boxRates.get(bId) : 1.0;
@@ -1928,7 +1949,9 @@ public class AccountingEngine {
         });
     }
 
-    /** إرجاع كائن عملة الصندوق أو null إذا كان الصندوق/العملة غير محددة */
+    /**
+     * إرجاع كائن عملة الصندوق أو null إذا كان الصندوق/العملة غير محددة
+     */
     @Nullable
     private Currency resolveBoxCurrencySync(@Nullable String boxId) {
         if (boxId == null || boxId.trim().isEmpty()) return null;
@@ -1937,7 +1960,9 @@ public class AccountingEngine {
         return db.currencyDao().getCurrencyByIdSync(box.currencyId);
     }
 
-    /** طبيعة حساب الشريك: دائنة للمورد البحت (2101)، مدينة للعميل وBOTH (1103) — G1-03 */
+    /**
+     * طبيعة حساب الشريك: دائنة للمورد البحت (2101)، مدينة للعميل وBOTH (1103) — G1-03
+     */
     private boolean isPartnerCreditNatureSync(@NonNull String partnerId) {
         Partner partner = partnerDao.getPartnerByIdSync(partnerId);
         if (partner != null && partner.accountId != null && !partner.accountId.trim().isEmpty()) {
@@ -1949,7 +1974,9 @@ public class AccountingEngine {
         return partner != null && "SUPPLIER".equals(partner.type);
     }
 
-    /** تحديث رصيد الشريك بما يطابق إشارة حركة الأستاذ العام (مدين/دائن) دائماً — G1-03 */
+    /**
+     * تحديث رصيد الشريك بما يطابق إشارة حركة الأستاذ العام (مدين/دائن) دائماً — G1-03
+     */
     private void applyPartnerBalanceDeltaSync(@NonNull String partnerId, double debit, double credit) {
         boolean creditNature = isPartnerCreditNatureSync(partnerId);
         double delta = round2(creditNature ? (credit - debit) : (debit - credit));
@@ -1960,7 +1987,9 @@ public class AccountingEngine {
         }
     }
 
-    /** حفظ بيانات العملة التاريخية على سطر الصندوق حتى لا تتغير الأرصدة عند إعادة المطابقة — G1-08 */
+    /**
+     * حفظ بيانات العملة التاريخية على سطر الصندوق حتى لا تتغير الأرصدة عند إعادة المطابقة — G1-08
+     */
     private JournalEntryLine tagBoxLine(@NonNull JournalEntryLine line,
                                         @Nullable Currency boxCurrency,
                                         double boxRate,
@@ -1973,7 +2002,9 @@ public class AccountingEngine {
         return line;
     }
 
-    /** هل عملة السند/الدفعة هي نفس عملة الصندوق؟ (رمز مطابق، أو سعر مطابق عند غياب الرمز) */
+    /**
+     * هل عملة السند/الدفعة هي نفس عملة الصندوق؟ (رمز مطابق، أو سعر مطابق عند غياب الرمز)
+     */
     private boolean isSameCurrencyAsBox(@Nullable String currencySymbol, double rate,
                                         @Nullable Currency boxCurrency, double boxRate) {
         if (boxCurrency == null) return true;
@@ -2058,7 +2089,8 @@ public class AccountingEngine {
 
         if (rawLegs != null) {
             for (PaymentLeg raw : rawLegs) {
-                if (raw == null || !Double.isFinite(raw.foreignAmount) || raw.foreignAmount <= 0.0) continue;
+                if (raw == null || !Double.isFinite(raw.foreignAmount) || raw.foreignAmount <= 0.0)
+                    continue;
                 String bId = resolveBoxIdSync(raw.boxId);
                 if (bId == null) {
                     throw new IllegalStateException(appContext.getString(R.string.err_select_box));
@@ -2210,19 +2242,19 @@ public class AccountingEngine {
 
 
     public InvoiceHeader postSalesInvoiceMultiSync(@NonNull InvoiceHeader header,
-                                                 @Nullable List<InvoiceDetailItem> items,
-                                                 @Nullable List<PaymentLeg> rawLegs,
-                                                 @Nullable String note,
-                                                 @Nullable String userName) {
+                                                   @Nullable List<InvoiceDetailItem> items,
+                                                   @Nullable List<PaymentLeg> rawLegs,
+                                                   @Nullable String note,
+                                                   @Nullable String userName) {
         return postSalesInvoiceMultiSync(header, items, rawLegs, note, userName, true);
     }
 
     public InvoiceHeader postSalesInvoiceMultiSync(@NonNull InvoiceHeader header,
-                                                 @Nullable List<InvoiceDetailItem> items,
-                                                 @Nullable List<PaymentLeg> rawLegs,
-                                                 @Nullable String note,
-                                                 @Nullable String userName,
-                                                 boolean returnChangeInCash) {
+                                                   @Nullable List<InvoiceDetailItem> items,
+                                                   @Nullable List<PaymentLeg> rawLegs,
+                                                   @Nullable String note,
+                                                   @Nullable String userName,
+                                                   boolean returnChangeInCash) {
         if (InvoiceStatus.POSTED.name().equals(header.status)) {
             throw new IllegalStateException(appContext.getString(R.string.err_invoice_already_posted));
         }

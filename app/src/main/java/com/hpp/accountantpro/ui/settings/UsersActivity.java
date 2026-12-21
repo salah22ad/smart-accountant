@@ -221,6 +221,9 @@ public class UsersActivity extends BasicActivity {
                 role = role + " • " + u.jobDescription.trim();
             }
             holder.b.tvUserRoleBadge.setText(role);
+        if (u.employeeCode != null && !u.employeeCode.trim().isEmpty()) {
+            holder.b.tvUserRoleBadge.append(" · " + u.employeeCode.trim());
+        }
 
             String cap = String.format(Locale.US, "%.0f", u.maxDiscountPercent);
             holder.b.tvUserLimits.setText(holder.itemView.getContext().getString(R.string.discount_cap_badge, cap));

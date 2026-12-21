@@ -36,6 +36,7 @@ import java.util.Map;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import com.hpp.accountantpro.utils.EmployeeCodeHelper;
 /**
  * مستودع إدارة ومصادقة الموظفين السحابي بدون Firebase Auth:
  * - يُضاف الموظف كمستند عضو تحت companies/{companyId}/members/{memberId}
@@ -55,6 +56,7 @@ public class CloudEmployeeRepository {
     public static final int SAVE_CONFLICT_PHONE = 2;
     public static final int SAVE_SKIPPED_OFFLINE_OR_GUEST = 3;
     public static final int SAVE_ERROR = 4;
+    public static final int SAVE_CONFLICT_CODE = 5;
 
     public interface SaveEmployeeCallback {
         void onResult(int statusCode, @Nullable String errorMessage);
@@ -115,7 +117,11 @@ public class CloudEmployeeRepository {
         Task<DocumentSnapshot> tEmail = emailIdxRef.get();
         Task<DocumentSnapshot> tPhone = phoneIdxRef.get();
 
-        Tasks.whenAllComplete(tEmail, tPhone).addOnCompleteListener(allTask -> {
+        String normalizedEmpCode = EmployeeCodeHelper.sanitizeOrDefault(employee.employeeCode, "EMP");
+        DocumentReference codeRef = db.collection(COL_COMPANIES).document(companyId)
+                .collection("employee_codes").document(normalizedEmpCode);
+        Task<DocumentSnapshot> tCode = codeRef.get();
+        Tasks.whenAllComplete(tEmail, tPhone, tCode).addOnCompleteListener(allTask -> {
             if (!tEmail.isSuccessful() || !tPhone.isSuccessful()) {
                 Exception ex = !tEmail.isSuccessful() ? tEmail.getException() : tPhone.getException();
                 callback.onResult(SAVE_ERROR, ex != null ? ex.getMessage() : "Index lookup failed");
@@ -232,6 +238,7 @@ public class CloudEmployeeRepository {
         data.put("passwordHash", u.passwordHash != null ? u.passwordHash : "");
         data.put("role", EmployeeAuthHelper.mapRoleCodeToCloudRole(u.roleCode, false));
         data.put("roleCode", u.roleCode != null ? u.roleCode : RoleManager.ROLE_CASHIER);
+        data.put("employeeCode", EmployeeCodeHelper.sanitizeOrDefault(u.employeeCode, "EMP"));
         data.put("roleTitle", u.roleTitle != null ? u.roleTitle : "");
         data.put("jobDescription", u.jobDescription != null ? u.jobDescription : "");
         data.put("employeeId", u.employeeId != null ? u.employeeId : "");
@@ -411,6 +418,7 @@ public class CloudEmployeeRepository {
         u.username = (u.email != null && !u.email.isEmpty()) ? u.email : (u.phone != null ? u.phone : memberId);
         u.passwordHash = doc.getString("passwordHash");
         u.roleCode = doc.getString("roleCode");
+        u.employeeCode = EmployeeCodeHelper.sanitizeOrDefault(doc.getString("employeeCode"), "EMP");
         u.roleTitle = doc.getString("roleTitle");
         String jd = doc.getString("jobDescription");
         String eid = doc.getString("employeeId");

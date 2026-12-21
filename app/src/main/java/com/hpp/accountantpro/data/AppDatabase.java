@@ -21,6 +21,8 @@ import java.util.concurrent.Executors;
 
 @Database(entities = {
         User.class,
+    com.hpp.accountantpro.data.entities.FiscalYear.class,
+    com.hpp.accountantpro.data.entities.BalanceSnapshot.class,
         Account.class,
         Partner.class,
         Product.class,
@@ -39,10 +41,12 @@ import java.util.concurrent.Executors;
         DocumentSequence.class,
         ProductUnit.class,
         Employee.class
-}, version = 7, exportSchema = true)
+}, version = 8, exportSchema = true)
 public abstract class AppDatabase extends RoomDatabase {
 
     public abstract UserDao userDao();
+    public abstract com.hpp.accountantpro.data.dao.FiscalYearDao fiscalYearDao();
+    public abstract com.hpp.accountantpro.data.dao.BalanceSnapshotDao balanceSnapshotDao();
     public abstract AccountDao accountDao();
     public abstract ProductDao productDao();
     public abstract InvoiceDao invoiceDao();
@@ -293,13 +297,27 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
 
+    
+    public static final Migration MIGRATION_7_8 = new Migration(7, 8) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("ALTER TABLE `users` ADD COLUMN `employee_code` TEXT");
+            db.execSQL("ALTER TABLE `accounts` ADD COLUMN `code_status` TEXT DEFAULT 'CONFIRMED'");
+            db.execSQL("ALTER TABLE `accounts` ADD COLUMN `requested_code` TEXT");
+            db.execSQL("ALTER TABLE `accounts` ADD COLUMN `code_confirmed_at` INTEGER NOT NULL DEFAULT 0");
+            db.execSQL("ALTER TABLE `accounts` ADD COLUMN `created_by_code` TEXT");
+            db.execSQL("CREATE TABLE IF NOT EXISTS `fiscal_years` (`id` TEXT NOT NULL, `year` INTEGER NOT NULL, `status` TEXT, `closing_entry_id` TEXT, `closed_at` INTEGER NOT NULL DEFAULT 0, `closed_by` TEXT, `is_synced` INTEGER NOT NULL DEFAULT 0, `updated_at` INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(`id`))");
+            db.execSQL("CREATE TABLE IF NOT EXISTS `balance_snapshots` (`id` TEXT NOT NULL, `fiscal_year` INTEGER NOT NULL, `account_id` TEXT, `account_code` TEXT, `closing_balance` REAL NOT NULL DEFAULT 0.0, `snapshot_type` TEXT, `created_at` INTEGER NOT NULL DEFAULT 0, `is_synced` INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(`id`))");
+        }
+    };
+
     public static AppDatabase getDatabase(final Context context) {
         if (INSTANCE == null) {
             synchronized (AppDatabase.class) {
                 if (INSTANCE == null) {
                     INSTANCE = Room.databaseBuilder(context.getApplicationContext(),
                                     AppDatabase.class, "accountant_pro_db")
-                            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+                            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
                             .addCallback(createCallback(context.getApplicationContext()))
                             .build();
                 }

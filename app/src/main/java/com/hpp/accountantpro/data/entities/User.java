@@ -26,7 +26,10 @@ public class User extends BaseEntity {
 
     @ColumnInfo(name = "role_code")
     @SerializedName("role_code")
-    public String roleCode; // ADMIN, ACCOUNTANT, CASHIER, STORE_KEEPER, SALES_REP, AUDITOR
+    public String roleCode;
+
+    @ColumnInfo(name = "employee_code")
+    public String employeeCode; // ADMIN, ACCOUNTANT, CASHIER, STORE_KEEPER, SALES_REP, AUDITOR
 
     @ColumnInfo(name = "phone")
     @SerializedName("phone")

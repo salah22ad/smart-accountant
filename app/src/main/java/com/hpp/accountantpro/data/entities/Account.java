@@ -59,6 +59,18 @@ public class Account extends BaseEntity {
     @SerializedName("is_system")
     public boolean isSystem = false;
 
+    @ColumnInfo(name = "code_status")
+    public String codeStatus = "CONFIRMED";
+
+    @ColumnInfo(name = "requested_code")
+    public String requestedCode;
+
+    @ColumnInfo(name = "code_confirmed_at")
+    public long codeConfirmedAt = 0L;
+
+    @ColumnInfo(name = "created_by_code")
+    public String createdByCode;
+
     public Account() { super(); }
 
     @Ignore

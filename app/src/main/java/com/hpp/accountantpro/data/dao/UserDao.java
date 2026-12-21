@@ -41,6 +41,12 @@ public interface UserDao {
     @Query("SELECT COUNT(*) FROM users WHERE is_deleted = 0 AND phone = :phone AND id != :excludeId")
     int countByPhoneExcluding(String phone, String excludeId);
 
+    @Query("SELECT COUNT(*) FROM users WHERE is_deleted = 0 AND UPPER(employee_code) = UPPER(:code) AND id != :excludeId")
+    int countByEmployeeCodeExcludingId(String code, String excludeId);
+
+    @Query("SELECT COUNT(*) FROM users WHERE is_deleted = 0 AND UPPER(employee_code) = UPPER(:code)")
+    int countByEmployeeCode(String code);
+
     @Query("SELECT * FROM users WHERE is_deleted = 0 AND (LOWER(email) = LOWER(:identifier) OR phone = :identifier OR LOWER(username) = LOWER(:identifier)) AND password_hash = :passwordHash LIMIT 1")
     LiveData<User> login(String identifier, String passwordHash);
 

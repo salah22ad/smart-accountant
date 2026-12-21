@@ -105,7 +105,7 @@ public class JournalEntriesActivity extends BasicActivity {
                 // P1-2: حجب زر العكس عن القيود المولدة آلياً + فرض صلاحية canManageJournals
                 java.util.Set<String> blockedReverseTypes = new java.util.HashSet<>(java.util.Arrays.asList(
                         "SALES", "PURCHASE", "SALES_RETURN", "PURCHASE_RETURN",
-                        "COGS", "COGS_RETURN", "STOCK_AUDIT", "OPENING_STOCK", "REVERSAL"));
+                        "COGS", "COGS_RETURN", "STOCK_AUDIT", "OPENING_STOCK", "REVERSAL", "YEAR_CLOSING"));
                 String refTypeForUi = entry.referenceType != null
                         ? entry.referenceType.trim().toUpperCase(java.util.Locale.US) : "";
                 User rbacUser = SessionManager.getInstance(this).getCurrentUser();

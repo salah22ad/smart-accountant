@@ -41,6 +41,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.Executors;
 
+import com.hpp.accountantpro.utils.EmployeeCodeHelper;
 /**
  * شيت إضافة وتعديل الموظف وصلاحياته (Enterprise RBAC BottomSheet)
  * بديل عصري عن شاشة AddUserActivity المنفصلة.

@@ -58,6 +58,7 @@ import com.hpp.accountantpro.utils.SessionManager;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+import com.hpp.accountantpro.utils.EmployeeCodeHelper;
 /**
  * شاشة تسجيل الدخول — المقترح 1 المعتمد (الهيبة المصرفية العائمة).
  * - Google Sign-In بمرجع مباشر `R.string.default_web_client_id` (محمي من R8 shrinkResources).
@@ -780,6 +781,7 @@ public class LoginActivity extends BasicActivity {
                     owner.email = isRegistered ? emailOrUsername : null;
                     owner.passwordHash = SecurityHelper.hashPassword("123456");
                     owner.isSuperAdmin = true;
+                    owner.employeeCode = EmployeeCodeHelper.DEFAULT_OWNER_CODE;
                     owner.isActive = true;
                     owner.isDeleted = false;
                     owner.maxDevices = Math.max(1, prefs.getInt(PrefsManager.KEY_MAX_DEVICES, 1));
@@ -795,6 +797,7 @@ public class LoginActivity extends BasicActivity {
                         owner.username = emailOrUsername;
                     }
                     owner.isSuperAdmin = true;
+                    owner.employeeCode = EmployeeCodeHelper.DEFAULT_OWNER_CODE;
                     owner.isActive = true;
                     owner.isDeleted = false;
                     owner.maxDevices = Math.max(1, prefs.getInt(PrefsManager.KEY_MAX_DEVICES, Math.max(1, owner.maxDevices)));

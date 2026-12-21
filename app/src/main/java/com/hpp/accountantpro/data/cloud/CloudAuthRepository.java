@@ -37,6 +37,7 @@ import java.util.Map;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import com.hpp.accountantpro.utils.EmployeeCodeHelper;
 /**
  * مستودع المصادقة والتهيئة والاستعادة السحابية عبر Cloud Firestore وفق المخطط الهرمي المعتمد:
  *
@@ -405,6 +406,9 @@ public class CloudAuthRepository {
         memberData.put("email", fUser.getEmail() != null ? fUser.getEmail() : "");
         memberData.put("phone", phone);
         memberData.put("role", "owner");
+        memberData.put("employeeCode", EmployeeCodeHelper.DEFAULT_OWNER_CODE);
+        batch.set(compRef.collection("employee_codes").document(EmployeeCodeHelper.DEFAULT_OWNER_CODE),
+                java.util.Collections.singletonMap("uid", uid));
         memberData.put("isActive", true);
         memberData.put("max_devices", 1);
         memberData.put("branchIds", Collections.singletonList(branchId));
