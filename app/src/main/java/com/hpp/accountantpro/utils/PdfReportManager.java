@@ -657,12 +657,7 @@ public class PdfReportManager {
     }
 
     private void drawStatementPageFooter(Canvas canvas, Paint paint, int pageNumber) {
-        drawFooter(canvas, paint);
-        paint.setColor(Color.GRAY);
-        paint.setTextSize(9);
-        paint.setFakeBoldText(false);
-        paint.setTextAlign(Paint.Align.RIGHT);
-        canvas.drawText(context.getString(R.string.page_number_label, pageNumber), PAGE_WIDTH - MARGIN, PAGE_HEIGHT - 25, paint);
+        drawDocumentFooter(canvas, paint, PaperSize.A4, pageNumber);
     }
 
 
@@ -1027,4 +1022,75 @@ public class PdfReportManager {
             return null;
         }
     }
+
+    public enum PaperSize {
+        A4(595, 842, 36, 1.0f),
+        A5(420, 595, 24, 0.82f);
+
+        public final int width;
+        public final int height;
+        public final int margin;
+        public final float scale;
+
+        PaperSize(int width, int height, int margin, float scale) {
+            this.width = width;
+            this.height = height;
+            this.margin = margin;
+            this.scale = scale;
+        }
+    }
+
+    /**
+     * تذييل الصفحة الموحّد للطباعة المكتبية (A4 / A5):
+     * - الطرف الأول (يمين في RTL / يسار في LTR): "تم الإنشاء بواسطة تطبيق {app_name}"
+     * - الوسط: رقم الصفحة
+     * - الطرف الآخر: تاريخ ووقت الطباعة (Locale.US)
+     */
+    private void drawDocumentFooter(Canvas canvas, Paint paint, PaperSize size, int pageNumber) {
+        boolean rtl = isRtl();
+        int w = size.width;
+        int h = size.height;
+        int m = size.margin;
+        int lineY = h - m - 18;
+        int textY = h - m - 4;
+
+        int savedColor = paint.getColor();
+        float savedSize = paint.getTextSize();
+        boolean savedBold = paint.isFakeBoldText();
+        Paint.Align savedAlign = paint.getTextAlign();
+
+        paint.setColor(Color.parseColor("#D5DDD9"));
+        paint.setStrokeWidth(0.8f);
+        canvas.drawLine(m, lineY, w - m, lineY, paint);
+
+        paint.setColor(Color.parseColor("#6B7280"));
+        paint.setTextSize(8.2f * size.scale);
+        paint.setFakeBoldText(false);
+
+        String appName = context.getString(R.string.app_name);
+        String createdBy = context.getString(R.string.pdf_footer_created_by_app, appName);
+        String pageStr = context.getString(R.string.pdf_footer_page_fmt, pageNumber);
+        String printedAt = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(new Date());
+
+        if (rtl) {
+            paint.setTextAlign(Paint.Align.RIGHT);
+            canvas.drawText(createdBy, w - m, textY, paint);
+            paint.setTextAlign(Paint.Align.LEFT);
+            canvas.drawText(printedAt, m, textY, paint);
+        } else {
+            paint.setTextAlign(Paint.Align.LEFT);
+            canvas.drawText(createdBy, m, textY, paint);
+            paint.setTextAlign(Paint.Align.RIGHT);
+            canvas.drawText(printedAt, w - m, textY, paint);
+        }
+
+        paint.setTextAlign(Paint.Align.CENTER);
+        canvas.drawText(pageStr, w / 2f, textY, paint);
+
+        paint.setColor(savedColor);
+        paint.setTextSize(savedSize);
+        paint.setFakeBoldText(savedBold);
+        paint.setTextAlign(savedAlign);
+    }
+
 }

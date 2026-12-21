@@ -1635,4 +1635,26 @@ Invoice</string>
     <string name="label_in_words_colon">In Words:</string>
     <string name="btn_print_thermal">Thermal</string>
     <string name="btn_export_pdf">PDF</string>
+
+    <!-- Print Footer & Templates (A4/A5/Thermal) -->
+    <string name="pdf_footer_created_by_app">Created by %1$s</string>
+    <string name="pdf_footer_page_fmt">Page %1$d</string>
+    <string name="pdf_footer_page_of_fmt">Page %1$d of %2$d</string>
+    <string name="pdf_col_index">#</string>
+    <string name="pdf_col_unit">Unit</string>
+    <string name="pdf_col_discount">Disc.</string>
+    <string name="pdf_col_tax">Tax</string>
+    <string name="pdf_sig_accountant">Accountant</string>
+    <string name="pdf_sig_receiver">Received By</string>
+    <string name="pdf_sig_storekeeper">Storekeeper</string>
+    <string name="pdf_sig_delivered_by">Delivered By</string>
+    <string name="pdf_tax_number_colon">Tax No:</string>
+    <string name="pdf_ref_invoice_colon">Ref. Invoice:</string>
+    <string name="pdf_payment_method_colon">Payment Method:</string>
+    <string name="pdf_receipt_from_colon">Received From:</string>
+    <string name="pdf_paid_to_colon">Paid To:</string>
+    <string name="pdf_for_purpose_colon">Being:</string>
+    <string name="pdf_badge_return">RETURN</string>
+    <string name="pdf_receipt_voucher_title">Cash Receipt Voucher</string>
+    <string name="pdf_payment_voucher_title">Cash Payment Voucher</string>
 </resources>

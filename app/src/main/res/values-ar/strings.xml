@@ -1633,4 +1633,26 @@
     <string name="label_in_words_colon">التفقيط:</string>
     <string name="btn_print_thermal">طباعة حراري</string>
     <string name="btn_export_pdf">PDF</string>
+
+    <!-- Print Footer & Templates (A4/A5/Thermal) -->
+    <string name="pdf_footer_created_by_app">تم الإنشاء بواسطة تطبيق %1$s</string>
+    <string name="pdf_footer_page_fmt">صفحة %1$d</string>
+    <string name="pdf_footer_page_of_fmt">صفحة %1$d من %2$d</string>
+    <string name="pdf_col_index">م</string>
+    <string name="pdf_col_unit">الوحدة</string>
+    <string name="pdf_col_discount">الخصم</string>
+    <string name="pdf_col_tax">الضريبة</string>
+    <string name="pdf_sig_accountant">المحاسب</string>
+    <string name="pdf_sig_receiver">المستلم</string>
+    <string name="pdf_sig_storekeeper">أمين المخزن</string>
+    <string name="pdf_sig_delivered_by">المسلّم</string>
+    <string name="pdf_tax_number_colon">الرقم الضريبي:</string>
+    <string name="pdf_ref_invoice_colon">مرجع الفاتورة:</string>
+    <string name="pdf_payment_method_colon">طريقة الدفع:</string>
+    <string name="pdf_receipt_from_colon">استلمنا من:</string>
+    <string name="pdf_paid_to_colon">صرفنا إلى:</string>
+    <string name="pdf_for_purpose_colon">وذلك عن:</string>
+    <string name="pdf_badge_return">مرتجع</string>
+    <string name="pdf_receipt_voucher_title">سند قبض نقدي</string>
+    <string name="pdf_payment_voucher_title">سند صرف نقدي</string>
 </resources>
