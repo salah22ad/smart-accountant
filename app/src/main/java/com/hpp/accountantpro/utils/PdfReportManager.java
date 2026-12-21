@@ -1119,7 +1119,7 @@ public class PdfReportManager {
     }
 
 
-    public File createReportPdfFile(String title, String[] headers, List<ReportRow> rows, PaperSize paperSize) {
+    public File createReportPdfFile(String title, String[] headers, List<ReportsDao.ReportRow> rows, PaperSize paperSize) {
         this.activePaperSize = (paperSize != null) ? paperSize : PaperSize.A4;
         try {
             return createReportPdfFile(title, headers, rows);
