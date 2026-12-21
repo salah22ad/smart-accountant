@@ -1,6 +1,11 @@
 package com.hpp.accountantpro.utils;
 
 import com.hpp.accountantpro.R;
+import android.view.View;
+import android.text.TextUtils;
+import android.content.res.Configuration;
+import androidx.core.os.LocaleListCompat;
+import androidx.appcompat.app.AppCompatDelegate;
 import java.util.ArrayList;
 import android.content.Context;
 import android.graphics.Bitmap;
@@ -32,6 +37,25 @@ import com.hpp.accountantpro.data.enums.InvoiceType;
 import java.util.HashMap;
 import java.util.Map;
 public class PdfReportManager {
+
+    private static Locale resolveActiveLocale(Context base) {
+        try {
+            LocaleListCompat appLocales = AppCompatDelegate.getApplicationLocales();
+            if (!appLocales.isEmpty() && appLocales.get(0) != null) {
+                return appLocales.get(0);
+            }
+        } catch (Exception ignored) {}
+        return base.getResources().getConfiguration().getLocales().get(0);
+    }
+
+    private static Context resolveLocalizedContext(Context base) {
+        Locale locale = resolveActiveLocale(base);
+        Configuration config = new Configuration(base.getResources().getConfiguration());
+        config.setLocale(locale);
+        config.setLayoutDirection(locale);
+        return base.createConfigurationContext(config);
+    }
+
     private PaperSize activePaperSize = PaperSize.A4;
 
 
@@ -44,15 +68,14 @@ public class PdfReportManager {
     private static final int MARGIN = 40;
 
     public PdfReportManager(Context context) {
-        this.context = context;
+        this.context = resolveLocalizedContext(context);
         this.prefs = new PrefsManager(context);
     }
 
     private boolean isRtl() {
-        try {
-            return context.getResources().getConfiguration().getLayoutDirection()
-                    == android.view.View.LAYOUT_DIRECTION_RTL;
-        } catch (Throwable ignored) {
+        Locale loc = resolveActiveLocale(context);
+        return TextUtils.getLayoutDirectionFromLocale(loc) == View.LAYOUT_DIRECTION_RTL;
+    } catch (Throwable ignored) {
             String lang = Locale.getDefault().getLanguage();
             return "ar".equalsIgnoreCase(lang) || "fa".equalsIgnoreCase(lang) || "ur".equalsIgnoreCase(lang);
         }
