@@ -1,6 +1,7 @@
 package com.hpp.accountantpro.ui.purchases;
 
 import android.content.Context;
+import com.hpp.accountantpro.utils.DocumentPreviewHelper;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.InputType;
@@ -220,7 +221,11 @@ public class PurchasesActivity extends BasicActivity {
         InvoiceHeader header = viewModel.getActiveInvoiceHeader().getValue();
         List<InvoiceDetailItem> details = viewModel.getActiveInvoiceDetails().getValue();
         if (header != null && details != null && !details.isEmpty()) {
-            new PdfReportManager(this).printInvoice(header, details, viewModel.currentUser);
+            if (header.id != null && !header.id.trim().isEmpty()) {
+                DocumentPreviewHelper.showInvoicePreview(this, header.id, viewModel.currentUser);
+            } else {
+                new PdfReportManager(this).printInvoice(header, details, viewModel.currentUser);
+            }
         } else {
             Toast.makeText(this, getString(R.string.msg_wait_or_empty_invoice), Toast.LENGTH_SHORT).show();
         }

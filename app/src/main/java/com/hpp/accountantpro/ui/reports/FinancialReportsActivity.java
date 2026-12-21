@@ -520,8 +520,17 @@ public class FinancialReportsActivity extends BasicActivity {
             rr.total = dr.n3;
             pdfRows.add(rr);
         }
-        AppExecutors.get().io().execute(() -> {
-            File pdf = new PdfReportManager(getApplicationContext()).createReportPdfFile(title, headers, pdfRows);
+        String[] paperOptions = new String[] {
+                getString(R.string.paper_size_a4),
+                getString(R.string.paper_size_a5)
+        };
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.title_select_paper_size)
+                .setItems(paperOptions, (dialog, which) -> {
+                    PdfReportManager.PaperSize selectedSize = (which == 1)
+                            ? PdfReportManager.PaperSize.A5 : PdfReportManager.PaperSize.A4;
+                    AppExecutors.get().io().execute(() -> {
+                        File pdf = new PdfReportManager(getApplicationContext()).createReportPdfFile(title, headers, pdfRows, selectedSize);
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed() || pdf == null) return;
                 try {
@@ -535,6 +544,7 @@ public class FinancialReportsActivity extends BasicActivity {
                 }
             });
         });
+                }).show();
     }
 
     private String fmt(double val) { return String.format(Locale.US, "%,.2f", val); }

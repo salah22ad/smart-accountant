@@ -31,6 +31,8 @@ import com.hpp.accountantpro.data.enums.InvoiceType;
 import java.util.HashMap;
 import java.util.Map;
 public class PdfReportManager {
+    private PaperSize activePaperSize = PaperSize.A4;
+
 
     private final Context context;
     private final PrefsManager prefs;
@@ -657,7 +659,7 @@ public class PdfReportManager {
     }
 
     private void drawStatementPageFooter(Canvas canvas, Paint paint, int pageNumber) {
-        drawDocumentFooter(canvas, paint, PaperSize.A4, pageNumber);
+        drawDocumentFooter(canvas, paint, activePaperSize != null ? activePaperSize : PaperSize.A4, pageNumber);
     }
 
 
@@ -1114,6 +1116,16 @@ public class PdfReportManager {
                                      PaperSize paperSize) {
         PaperSize active = paperSize != null ? paperSize : PaperSize.A4;
         return createVoucherPdfFile(voucher, partnerName, accountName, boxName, user);
+    }
+
+
+    public File createReportPdfFile(String title, String[] headers, List<String[]> rows, PaperSize paperSize) {
+        this.activePaperSize = (paperSize != null) ? paperSize : PaperSize.A4;
+        try {
+            return createReportPdfFile(title, headers, rows);
+        } finally {
+            this.activePaperSize = PaperSize.A4;
+        }
     }
 
 }
