@@ -21,7 +21,7 @@ android {
     }
 
     namespace = "com.hpp.accountantpro"
-    compileSdk = 36 // يدعم أحدث أندرويد (14/15)
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.hpp.safi.accounting"
