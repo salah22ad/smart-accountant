@@ -421,19 +421,11 @@ public final class DocumentPreviewHelper {
 
     private static void showPaperSizePicker(Activity activity,
                                             java.util.function.Consumer<PdfReportManager.PaperSize> onSelected) {
-        String[] options = new String[] {
-                activity.getString(R.string.paper_size_a4),
-                activity.getString(R.string.paper_size_a5)
-        };
-        new com.google.android.material.dialog.MaterialAlertDialogBuilder(activity)
-                .setTitle(R.string.title_select_paper_size)
-                .setItems(options, (d, which) -> {
-                    PdfReportManager.PaperSize size = (which == 1)
-                            ? PdfReportManager.PaperSize.A5
-                            : PdfReportManager.PaperSize.A4;
-                    onSelected.accept(size);
-                })
-                .show();
+        String saved = new PrefsManager(activity).getPdfPaperSize();
+        PdfReportManager.PaperSize size = "A5".equalsIgnoreCase(saved)
+                ? PdfReportManager.PaperSize.A5
+                : PdfReportManager.PaperSize.A4;
+        onSelected.accept(size);
     }
 
 }

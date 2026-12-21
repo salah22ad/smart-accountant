@@ -1663,4 +1663,8 @@
 
     <!-- Designed PDF Templates -->
     <string name="pdf_amount_in_words_colon">مبلغ وقدره:</string>
+
+    <!-- Default PDF Paper Size -->
+    <string name="pref_pdf_paper_size_title">مقاس ورق PDF الافتراضي</string>
+    <string name="pref_pdf_paper_size_desc">يُستخدم تلقائياً عند تصدير الفواتير والسندات والتقارير</string>
 </resources>

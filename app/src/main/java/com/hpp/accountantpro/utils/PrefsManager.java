@@ -8,6 +8,18 @@ import android.content.SharedPreferences;
  * يوحّد مفاتيح المنشأة والفواتير والطباعة والمزامنة في ملف واحد.
  */
 public class PrefsManager {
+    public static final String KEY_PDF_PAPER_SIZE = "pdf_paper_size";
+
+    public String getPdfPaperSize() {
+        String val = getString(KEY_PDF_PAPER_SIZE, "A4");
+        return ("A5".equalsIgnoreCase(val)) ? "A5" : "A4";
+    }
+
+    public void setPdfPaperSize(String size) {
+        String clean = ("A5".equalsIgnoreCase(size)) ? "A5" : "A4";
+        putString(KEY_PDF_PAPER_SIZE, clean);
+    }
+
     private static final String PREF_NAME = "AccountantProPrefs";
     private static volatile PrefsManager instance;
 
