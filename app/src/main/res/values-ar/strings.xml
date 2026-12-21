@@ -1660,4 +1660,7 @@
     <string name="title_select_paper_size">اختر مقاس الورق</string>
     <string name="paper_size_a4">A4 (ورقة مكتبية كاملة)</string>
     <string name="paper_size_a5">A5 (نصف ورقة)</string>
+
+    <!-- Designed PDF Templates -->
+    <string name="pdf_amount_in_words_colon">مبلغ وقدره:</string>
 </resources>

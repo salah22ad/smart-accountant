@@ -1662,4 +1662,7 @@ Invoice</string>
     <string name="title_select_paper_size">Select Paper Size</string>
     <string name="paper_size_a4">A4 (Full Office Page)</string>
     <string name="paper_size_a5">A5 (Half Page)</string>
+
+    <!-- Designed PDF Templates -->
+    <string name="pdf_amount_in_words_colon">Amount in Words:</string>
 </resources>
