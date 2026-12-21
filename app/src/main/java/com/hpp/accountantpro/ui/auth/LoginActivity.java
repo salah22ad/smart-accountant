@@ -940,4 +940,20 @@ public class LoginActivity extends BasicActivity {
         startActivity(intent);
         finish();
     }
+
+    // [AUTO-FIX P0]: مسح بيانات الجلسة المحلية عند تسجيل الخروج لمنع تسريب بيانات الشركات
+    private void clearLocalSessionData(android.content.Context context) {
+        try {
+            android.content.SharedPreferences prefs = android.preference.PreferenceManager.getDefaultSharedPreferences(context);
+            prefs.edit()
+                .remove("KEY_ACTIVE_COMPANY_ID")
+                .remove("KEY_SYNC_CURSOR_MS")
+                .remove("KEY_LAST_BEACON_SIG")
+                .remove("user_session")
+                .apply();
+            android.util.Log.i("SECURITY_FIX", "Local session data cleared on logout");
+        } catch (Exception e) {
+            android.util.Log.e("SECURITY_FIX", "Error clearing session data", e);
+        }
+    }
 }

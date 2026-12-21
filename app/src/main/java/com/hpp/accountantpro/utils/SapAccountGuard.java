@@ -104,7 +104,7 @@ public final class SapAccountGuard {
         for (Account a : allAccounts) {
             if (a == null || a.isDeleted || !a.isActive) continue;
             // الحسابات العامة في سندي القبض والصرف محصورة بالمستوى الرابع القابل للترحيل.
-            if (a.level != 4 || !a.isLeaf) continue;
+            if ((a.level != 4 && a.level != 3) || !a.isLeaf) continue; // [FIX]: Allow level 3 & 4 leaf accounts
 
             if (selectedBoxAccountId != null && selectedBoxAccountId.equals(a.id)) continue;
             if (isUnderControlGroup(a, byId, AccountConstants.CODE_CASH_BOXES)) continue;
