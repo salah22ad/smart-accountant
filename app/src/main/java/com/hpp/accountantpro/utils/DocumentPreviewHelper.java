@@ -198,11 +198,11 @@ public final class DocumentPreviewHelper {
                                 }
                             });
                 },
-                () -> AppExecutors.get().io().execute(() -> {
+                () -> showPaperSizePicker(activity, size -> AppExecutors.get().io().execute(() -> {
                     File pdf = new PdfReportManager(activity.getApplicationContext())
-                            .createInvoicePdfFile(header, details, docUser, partnerName, vouchers, boxNames);
+                            .createInvoicePdfFile(header, details, docUser, partnerName, vouchers, boxNames, size);
                     openPdfFile(activity, pdf);
-                }));
+                })));
 
         AppFontHelper.applyFontToViewTree(activity, root);
         dialog.setContentView(root);
@@ -267,11 +267,11 @@ public final class DocumentPreviewHelper {
                                 }
                             });
                 },
-                () -> AppExecutors.get().io().execute(() -> {
+                () -> showPaperSizePicker(activity, size -> AppExecutors.get().io().execute(() -> {
                     File pdf = new PdfReportManager(activity.getApplicationContext())
-                            .createVoucherPdfFile(voucher, partnerName, accountName, boxName, docUser);
+                            .createVoucherPdfFile(voucher, partnerName, accountName, boxName, docUser, size);
                     openPdfFile(activity, pdf);
-                }));
+                })));
 
         AppFontHelper.applyFontToViewTree(activity, root);
         dialog.setContentView(root);
@@ -418,4 +418,22 @@ public final class DocumentPreviewHelper {
     private static int dp(Activity activity, int v) {
         return Math.round(v * activity.getResources().getDisplayMetrics().density);
     }
+
+    private static void showPaperSizePicker(Activity activity,
+                                            java.util.function.Consumer<PdfReportManager.PaperSize> onSelected) {
+        String[] options = new String[] {
+                activity.getString(R.string.paper_size_a4),
+                activity.getString(R.string.paper_size_a5)
+        };
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(activity)
+                .setTitle(R.string.title_select_paper_size)
+                .setItems(options, (d, which) -> {
+                    PdfReportManager.PaperSize size = (which == 1)
+                            ? PdfReportManager.PaperSize.A5
+                            : PdfReportManager.PaperSize.A4;
+                    onSelected.accept(size);
+                })
+                .show();
+    }
+
 }

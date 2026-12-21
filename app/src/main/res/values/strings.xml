@@ -1657,4 +1657,9 @@ Invoice</string>
     <string name="pdf_badge_return">RETURN</string>
     <string name="pdf_receipt_voucher_title">Cash Receipt Voucher</string>
     <string name="pdf_payment_voucher_title">Cash Payment Voucher</string>
+
+    <!-- PDF Paper Size Picker -->
+    <string name="title_select_paper_size">Select Paper Size</string>
+    <string name="paper_size_a4">A4 (Full Office Page)</string>
+    <string name="paper_size_a5">A5 (Half Page)</string>
 </resources>

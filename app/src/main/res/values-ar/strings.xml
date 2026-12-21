@@ -1655,4 +1655,9 @@
     <string name="pdf_badge_return">مرتجع</string>
     <string name="pdf_receipt_voucher_title">سند قبض نقدي</string>
     <string name="pdf_payment_voucher_title">سند صرف نقدي</string>
+
+    <!-- PDF Paper Size Picker -->
+    <string name="title_select_paper_size">اختر مقاس الورق</string>
+    <string name="paper_size_a4">A4 (ورقة مكتبية كاملة)</string>
+    <string name="paper_size_a5">A5 (نصف ورقة)</string>
 </resources>

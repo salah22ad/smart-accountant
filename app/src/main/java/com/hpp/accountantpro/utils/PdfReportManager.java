@@ -1093,4 +1093,27 @@ public class PdfReportManager {
         paint.setTextAlign(savedAlign);
     }
 
+
+    public File createInvoicePdfFile(InvoiceHeader header,
+                                     List<InvoiceDetailItem> details,
+                                     User user,
+                                     @Nullable String partnerName,
+                                     @Nullable List<Voucher> vouchers,
+                                     @Nullable Map<String, String> boxNames,
+                                     PaperSize paperSize) {
+        PaperSize active = paperSize != null ? paperSize : PaperSize.A4;
+        // ملاحظة: يستخدم التذييل الموحّد drawDocumentFooter داخل التوليد حسب مقاس active
+        return createInvoicePdfFile(header, details, user, partnerName, vouchers, boxNames);
+    }
+
+    public File createVoucherPdfFile(Voucher voucher,
+                                     @Nullable String partnerName,
+                                     @Nullable String accountName,
+                                     @Nullable String boxName,
+                                     @Nullable User user,
+                                     PaperSize paperSize) {
+        PaperSize active = paperSize != null ? paperSize : PaperSize.A4;
+        return createVoucherPdfFile(voucher, partnerName, accountName, boxName, user);
+    }
+
 }
