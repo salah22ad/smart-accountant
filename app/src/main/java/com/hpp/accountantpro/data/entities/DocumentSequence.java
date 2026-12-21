@@ -10,7 +10,7 @@ import com.google.gson.annotations.SerializedName;
 @Entity(
     tableName = "document_sequences",
     indices = {
-        @Index(value = {"doc_type", "fiscal_year"}, unique = true)
+        @Index(value = {"doc_type", "employee_code", "fiscal_year"}, unique = true)
     }
 )
 public class DocumentSequence extends BaseEntity {
@@ -44,4 +44,19 @@ public class DocumentSequence extends BaseEntity {
         this.prefix = prefix;
         this.lastNumber = lastNumber;
     }
+
+    @androidx.room.Ignore
+    public DocumentSequence(@androidx.annotation.NonNull String docType,
+                            @androidx.annotation.NonNull String employeeCode,
+                            int fiscalYear,
+                            String prefix,
+                            long lastNumber) {
+        super();
+        this.docType = docType;
+        this.employeeCode = employeeCode;
+        this.fiscalYear = fiscalYear;
+        this.prefix = prefix;
+        this.lastNumber = lastNumber;
+    }
+
 }

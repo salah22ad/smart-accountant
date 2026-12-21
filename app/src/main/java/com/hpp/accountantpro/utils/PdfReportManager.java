@@ -119,7 +119,8 @@ public class PdfReportManager {
         boolean showPhone = prefs.getBoolean(PrefsManager.KEY_PRINT_HEADER_PHONE, true);
         boolean showAddress = prefs.getBoolean(PrefsManager.KEY_PRINT_HEADER_ADDRESS, true);
 
-        String logoPath = prefs.getString(PrefsManager.KEY_LOGO_PATH);
+        boolean showLogo = prefs.getBoolean(PrefsManager.KEY_PRINT_LOGO, true);
+        String logoPath = showLogo ? prefs.getString(PrefsManager.KEY_LOGO_PATH) : "";
         if (logoPath != null && !logoPath.isEmpty()) {
             Bitmap logo = BitmapFactory.decodeFile(logoPath);
             if (logo != null) {
@@ -139,7 +140,7 @@ public class PdfReportManager {
         }
 
         if (showPhone) {
-            String phone = prefs.getString(PrefsManager.KEY_MOBILE, "").trim();
+            String phone = (prefs.getBoolean(PrefsManager.KEY_PRINT_HEADER, true) && prefs.getBoolean(PrefsManager.KEY_PRINT_HEADER_PHONE, true)) ? prefs.getString(PrefsManager.KEY_MOBILE, "").trim() : "";
             if (!phone.isEmpty()) {
                 paint.setTextSize(11);
                 paint.setFakeBoldText(false);
@@ -148,7 +149,7 @@ public class PdfReportManager {
         }
 
         if (showAddress) {
-            String addr = prefs.getString(PrefsManager.KEY_ADDRESS, "").trim();
+            String addr = (prefs.getBoolean(PrefsManager.KEY_PRINT_HEADER, true) && prefs.getBoolean(PrefsManager.KEY_PRINT_HEADER_ADDRESS, true)) ? prefs.getString(PrefsManager.KEY_ADDRESS, "").trim() : "";
             if (!addr.isEmpty()) {
                 paint.setTextSize(10);
                 paint.setFakeBoldText(false);
@@ -689,13 +690,13 @@ public class PdfReportManager {
         paint.setTypeface(AppFontHelper.getAppTypeface(context, false));
 
         int pageNumber = 1;
-        PdfDocument.Page page = document.startPage(new PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, pageNumber).create());
+        PdfDocument.Page page = document.startPage(new PdfDocument.PageInfo.Builder((activePaperSize != null ? activePaperSize.width : PaperSize.A4.width), (activePaperSize != null ? activePaperSize.height : PaperSize.A4.height), pageNumber).create());
         Canvas canvas = page.getCanvas();
         int y = drawHeader(canvas, paint, MARGIN, reportTitle);
         y = drawReportHeaders(canvas, paint, y, headers);
 
-        int col1X = PAGE_WIDTH - MARGIN;
-        int col2X = PAGE_WIDTH / 2;
+        int col1X = (activePaperSize != null ? activePaperSize.width : PaperSize.A4.width) - MARGIN;
+        int col2X = (activePaperSize != null ? activePaperSize.width : PaperSize.A4.width) / 2;
         int col3X = MARGIN + 20;
 
         paint.setColor(Color.BLACK);
@@ -703,11 +704,11 @@ public class PdfReportManager {
         paint.setFakeBoldText(false);
 
         for (ReportsDao.ReportRow row : data) {
-            if (y > PAGE_HEIGHT - 95) {
+            if (y > (activePaperSize != null ? activePaperSize.height : PaperSize.A4.height) - 95) {
                 drawStatementPageFooter(canvas, paint, pageNumber);
                 document.finishPage(page);
                 pageNumber++;
-                page = document.startPage(new PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, pageNumber).create());
+                page = document.startPage(new PdfDocument.PageInfo.Builder((activePaperSize != null ? activePaperSize.width : PaperSize.A4.width), (activePaperSize != null ? activePaperSize.height : PaperSize.A4.height), pageNumber).create());
                 canvas = page.getCanvas();
                 y = MARGIN + 25;
                 y = drawReportHeaders(canvas, paint, y, headers);

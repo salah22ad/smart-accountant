@@ -163,10 +163,7 @@ public class AccountingEngine {
     }
 
     private boolean needsOfficialNumber(@Nullable String currentNumber, @NonNull String docType) {
-        if (currentNumber == null || currentNumber.trim().isEmpty()) return true;
-        // G1-01: لا يُعتمد الرقم إلا إذا طابق الصيغة الرسمية PREFIX-YYYY-NNNN (وليس مجرد البادئة)
-        String expectedPrefix = resolvePrefix(docType);
-        return !currentNumber.trim().matches("^" + java.util.regex.Pattern.quote(expectedPrefix) + "-\\d{2}-[A-Z]{3}-\\d{4,}$");
+        return !EmployeeCodeHelper.matchesOfficialDocumentNumber(currentNumber, resolvePrefix(docType));
     }
 
     // =========================================================================

@@ -18,4 +18,8 @@ public interface SequenceDao {
 
     @Update
     void update(DocumentSequence sequence);
+
+    @Query("SELECT * FROM document_sequences WHERE doc_type = :docType AND employee_code = :employeeCode AND fiscal_year = :fiscalYear LIMIT 1")
+    DocumentSequence getSequenceSync(String docType, String employeeCode, int fiscalYear);
+
 }

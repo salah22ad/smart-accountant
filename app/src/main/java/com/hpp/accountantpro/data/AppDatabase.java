@@ -302,6 +302,9 @@ public abstract class AppDatabase extends RoomDatabase {
         @Override
         public void migrate(@NonNull SupportSQLiteDatabase db) {
             db.execSQL("ALTER TABLE `users` ADD COLUMN `employee_code` TEXT");
+            db.execSQL("ALTER TABLE `document_sequences` ADD COLUMN `employee_code` TEXT NOT NULL DEFAULT 'MAN'");
+            db.execSQL("DROP INDEX IF EXISTS `index_document_sequences_doc_type_fiscal_year`");
+            db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_document_sequences_doc_type_employee_code_fiscal_year` ON `document_sequences` (`doc_type`, `employee_code`, `fiscal_year`)");
             db.execSQL("ALTER TABLE `accounts` ADD COLUMN `code_status` TEXT DEFAULT 'CONFIRMED'");
             db.execSQL("ALTER TABLE `accounts` ADD COLUMN `requested_code` TEXT");
             db.execSQL("ALTER TABLE `accounts` ADD COLUMN `code_confirmed_at` INTEGER NOT NULL DEFAULT 0");

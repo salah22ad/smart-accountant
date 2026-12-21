@@ -2,6 +2,7 @@ package com.hpp.accountantpro.utils;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+
 import java.util.Locale;
 import java.util.regex.Pattern;
 
@@ -39,6 +40,33 @@ public final class EmployeeCodeHelper {
         if (fb.length() >= EXACT_LENGTH) {
             return fb.substring(0, EXACT_LENGTH);
         }
-        return DEFAULT_EMPLOYEE_CODE;
+        return DEFAULT_OWNER_CODE;
+    }
+
+    /**
+     * الصيغة المعتمدة: PREFIX-YY-XXX-0001 (تتمدد تلقائياً بعد 9999 إلى 10000+)
+     */
+    @NonNull
+    public static String formatDocumentNumber(@NonNull String prefix,
+                                              int fiscalYear,
+                                              @Nullable String employeeCode,
+                                              long sequenceNumber) {
+        int shortYear = Math.abs(fiscalYear % 100);
+        String safeCode = isValid(employeeCode) ? normalize(employeeCode) : DEFAULT_OWNER_CODE;
+        long safeSeq = Math.max(1L, sequenceNumber);
+        return String.format(Locale.US, "%s-%02d-%s-%04d", prefix.trim(), shortYear, safeCode, safeSeq);
+    }
+
+    /**
+     * يقبل الصيغة الجديدة PREFIX-YY-XXX-0001+ ويحافظ على توافق الصيغ القديمة عند الفحص.
+     */
+    public static boolean matchesOfficialDocumentNumber(@Nullable String currentNumber,
+                                                        @NonNull String expectedPrefix) {
+        if (currentNumber == null || currentNumber.trim().isEmpty()) return false;
+        String q = Pattern.quote(expectedPrefix.trim());
+        String t = currentNumber.trim();
+        return t.matches("^" + q + "-\\d{2}-[A-Z]{3}-\\d{4,}$")
+                || t.matches("^" + q + "-[A-Z]{3}-\\d{4,}$")
+                || t.matches("^" + q + "-\\d{4}-\\d{4,}$");
     }
 }

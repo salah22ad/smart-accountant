@@ -17,7 +17,7 @@ public class PrefsManager {
 
     public void setPdfPaperSize(String size) {
         String clean = ("A5".equalsIgnoreCase(size)) ? "A5" : "A4";
-        putString(KEY_PDF_PAPER_SIZE, clean);
+        saveString(KEY_PDF_PAPER_SIZE, clean);
     }
 
     private static final String PREF_NAME = "AccountantProPrefs";
