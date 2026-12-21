@@ -15,6 +15,12 @@ import com.google.gson.annotations.SerializedName;
 )
 public class DocumentSequence extends BaseEntity {
 
+    @androidx.annotation.NonNull
+    @ColumnInfo(name = "employee_code", defaultValue = "'MAN'")
+    @SerializedName("employee_code")
+    public String employeeCode = "MAN";
+
+
     @NonNull
     @ColumnInfo(name = "doc_type")
     @SerializedName("doc_type")
