@@ -48,7 +48,7 @@ public class CurrencyManagerBottomSheet extends ExpressiveBottomSheetDialogFragm
     private PrefsManager prefs;
     private Currency editingCurrency = null;
     private String baseSymbolOrCode = CurrencySubunitHelper.RIAL_UNICODE_SYMBOL;
-    private boolean isArabicUi = true;
+    private boolean isArabicUi = resolveArabicUi();
 
     private RecyclerView rvCurrencies;
     private CurrencyAdapter adapter;
@@ -72,7 +72,7 @@ public class CurrencyManagerBottomSheet extends ExpressiveBottomSheetDialogFragm
     protected void onSheetViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         db = AppDatabase.getDatabase(requireContext());
         prefs = PrefsManager.getInstance(requireContext());
-        isArabicUi = "ar".equalsIgnoreCase(BasicActivity.getSavedLanguage(requireContext()));
+        isArabicUi = resolveArabicUi();
 
         String savedBaseSym = prefs.getString(PrefsManager.KEY_CURRENCY_SYMBOL, "");
         if (!savedBaseSym.isEmpty()) {
@@ -143,6 +143,18 @@ public class CurrencyManagerBottomSheet extends ExpressiveBottomSheetDialogFragm
             adapter.setItems(safe);
         });
     }
+    private boolean resolveArabicUi() {
+        try {
+            android.content.res.Configuration cfg = requireContext().getResources().getConfiguration();
+            if (cfg != null && cfg.getLocales() != null && !cfg.getLocales().isEmpty()) {
+                String lang = cfg.getLocales().get(0).getLanguage();
+                if ("ar".equalsIgnoreCase(lang)) return true;
+                if ("en".equalsIgnoreCase(lang)) return false;
+            }
+        } catch (Exception ignored) {}
+        return "ar".equalsIgnoreCase(java.util.Locale.getDefault().getLanguage());
+    }
+
 
     private void setupSubunitDropdown() {
         List<String> options = CurrencySubunitHelper.getStandardSubunitOptions(isArabicUi);

@@ -16,6 +16,7 @@ public class PrefsManager {
 
     // --- مفاتيح هوية المنشأة ---
     public static final String KEY_SHOP_NAME_AR = "shop_name_ar";
+    public static final String KEY_CURRENCY_SUBUNIT = "currency_subunit";
     public static final String KEY_SHOP_NAME_EN = "shop_name_en";
     public static final String KEY_ADDRESS = "shop_address";
     public static final String KEY_PHONE = "shop_phone";
