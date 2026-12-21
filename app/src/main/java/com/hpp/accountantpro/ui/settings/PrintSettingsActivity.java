@@ -41,6 +41,10 @@ public class PrintSettingsActivity extends BasicActivity {
         if (paperSize == 0) binding.rb80mm.setChecked(true);
         else binding.rb58mm.setChecked(true);
 
+        String pdfSize = prefs.getPdfPaperSize();
+        if ("A5".equalsIgnoreCase(pdfSize)) binding.rbPdfA5.setChecked(true);
+        else binding.rbPdfA4.setChecked(true);
+
         // خيارات الرأس (Switches)
         binding.swPrintHeader.setChecked(prefs.getBoolean(PrefsManager.KEY_PRINT_HEADER, true));
         binding.swPrintLogo.setChecked(prefs.getBoolean(PrefsManager.KEY_PRINT_LOGO, true));
@@ -67,6 +71,7 @@ public class PrintSettingsActivity extends BasicActivity {
 
         // حجم الورق
         int size = binding.rb80mm.isChecked() ? 0 : 1;
+        prefs.setPdfPaperSize(binding.rbPdfA5.isChecked() ? "A5" : "A4");
         prefs.saveInt(PrefsManager.KEY_PAPER_SIZE, size);
 
         // حفظ السويتشات

@@ -1667,4 +1667,5 @@
     <!-- Default PDF Paper Size -->
     <string name="pref_pdf_paper_size_title">مقاس ورق PDF الافتراضي</string>
     <string name="pref_pdf_paper_size_desc">يُستخدم تلقائياً عند تصدير الفواتير والسندات والتقارير</string>
+    <string name="print_pdf_paper_size_label">مقاس ورق التقارير (PDF)</string>
 </resources>

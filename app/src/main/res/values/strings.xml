@@ -1669,4 +1669,5 @@ Invoice</string>
     <!-- Default PDF Paper Size -->
     <string name="pref_pdf_paper_size_title">Default PDF Paper Size</string>
     <string name="pref_pdf_paper_size_desc">Used automatically when exporting invoices and reports</string>
+    <string name="print_pdf_paper_size_label">Report paper size (PDF)</string>
 </resources>

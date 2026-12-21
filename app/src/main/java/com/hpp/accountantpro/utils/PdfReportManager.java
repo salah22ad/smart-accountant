@@ -115,9 +115,11 @@ public class PdfReportManager {
     private int drawHeader(Canvas canvas, Paint paint, int startY, String title) {
         int y = startY;
         boolean rtl = isRtl();
-        boolean showName = prefs.getBoolean(PrefsManager.KEY_PRINT_HEADER_NAME, true);
-        boolean showPhone = prefs.getBoolean(PrefsManager.KEY_PRINT_HEADER_PHONE, true);
-        boolean showAddress = prefs.getBoolean(PrefsManager.KEY_PRINT_HEADER_ADDRESS, true);
+        boolean showHeader = prefs.getBoolean(PrefsManager.KEY_PRINT_HEADER, true);
+        boolean showName = showHeader && prefs.getBoolean(PrefsManager.KEY_PRINT_COMPANY_NAME, true);
+        boolean showPhone = showHeader && prefs.getBoolean(PrefsManager.KEY_PRINT_PHONE, true);
+        boolean showAddress = showHeader && prefs.getBoolean(PrefsManager.KEY_PRINT_ADDRESS, true);
+        int curWidth = (activePaperSize != null ? activePaperSize.width : PaperSize.A4.width);
 
         boolean showLogo = prefs.getBoolean(PrefsManager.KEY_PRINT_LOGO, true);
         String logoPath = showLogo ? prefs.getString(PrefsManager.KEY_LOGO_PATH) : "";
@@ -125,7 +127,7 @@ public class PdfReportManager {
             Bitmap logo = BitmapFactory.decodeFile(logoPath);
             if (logo != null) {
                 Bitmap scaled = Bitmap.createScaledBitmap(logo, 72, 72, false);
-                float logoX = rtl ? (PAGE_WIDTH - MARGIN - 72) : MARGIN;
+                float logoX = rtl ? (curWidth - MARGIN - 72) : MARGIN;
                 canvas.drawBitmap(scaled, logoX, y, paint);
             }
         }
@@ -136,25 +138,25 @@ public class PdfReportManager {
         if (showName) {
             paint.setTextSize(18);
             paint.setFakeBoldText(true);
-            canvas.drawText(getLocalizedShopName(), PAGE_WIDTH / 2f, y + 26, paint);
+            canvas.drawText(getLocalizedShopName(), curWidth / 2f, y + 26, paint);
         }
 
         if (showPhone) {
-            String phone = (prefs.getBoolean(PrefsManager.KEY_PRINT_HEADER, true) && prefs.getBoolean(PrefsManager.KEY_PRINT_HEADER_PHONE, true)) ? prefs.getString(PrefsManager.KEY_MOBILE, "").trim() : "";
+            String phone = (prefs.getBoolean(PrefsManager.KEY_PRINT_HEADER, true) && prefs.getBoolean(PrefsManager.KEY_PRINT_PHONE, true)) ? prefs.getString(PrefsManager.KEY_MOBILE, "").trim() : "";
             if (!phone.isEmpty()) {
                 paint.setTextSize(11);
                 paint.setFakeBoldText(false);
-                canvas.drawText(phone, PAGE_WIDTH / 2f, y + 46, paint);
+                canvas.drawText(phone, curWidth / 2f, y + 46, paint);
             }
         }
 
         if (showAddress) {
-            String addr = (prefs.getBoolean(PrefsManager.KEY_PRINT_HEADER, true) && prefs.getBoolean(PrefsManager.KEY_PRINT_HEADER_ADDRESS, true)) ? prefs.getString(PrefsManager.KEY_ADDRESS, "").trim() : "";
+            String addr = (prefs.getBoolean(PrefsManager.KEY_PRINT_HEADER, true) && prefs.getBoolean(PrefsManager.KEY_PRINT_ADDRESS, true)) ? prefs.getString(PrefsManager.KEY_ADDRESS, "").trim() : "";
             if (!addr.isEmpty()) {
                 paint.setTextSize(10);
                 paint.setFakeBoldText(false);
                 paint.setColor(Color.DKGRAY);
-                canvas.drawText(addr, PAGE_WIDTH / 2f, y + 62, paint);
+                canvas.drawText(addr, curWidth / 2f, y + 62, paint);
             }
         }
 
@@ -163,7 +165,7 @@ public class PdfReportManager {
         paint.setTextSize(20);
         paint.setFakeBoldText(true);
         paint.setTextAlign(Paint.Align.CENTER);
-        canvas.drawText(title != null ? title : "", PAGE_WIDTH / 2f, y, paint);
+        canvas.drawText(title != null ? title : "", curWidth / 2f, y, paint);
 
         paint.setColor(Color.GRAY);
         paint.setTextSize(10);
@@ -174,11 +176,11 @@ public class PdfReportManager {
             canvas.drawText(context.getString(R.string.label_date_colon) + " " + dateStr, MARGIN, y, paint);
         } else {
             paint.setTextAlign(Paint.Align.RIGHT);
-            canvas.drawText(context.getString(R.string.label_date_colon) + " " + dateStr, PAGE_WIDTH - MARGIN, y, paint);
+            canvas.drawText(context.getString(R.string.label_date_colon) + " " + dateStr, curWidth - MARGIN, y, paint);
         }
 
         paint.setStrokeWidth(1);
-        canvas.drawLine(MARGIN, y + 16, PAGE_WIDTH - MARGIN, y + 16, paint);
+        canvas.drawLine(MARGIN, y + 16, curWidth - MARGIN, y + 16, paint);
 
         return y + 40;
     }
@@ -234,7 +236,7 @@ public class PdfReportManager {
         int y = PAGE_HEIGHT - 50;
         
         // العنوان في التذييل
-        if (prefs.getBoolean(PrefsManager.KEY_PRINT_HEADER_ADDRESS, true)) {
+        if (prefs.getBoolean(PrefsManager.KEY_PRINT_ADDRESS, true)) {
             paint.setColor(Color.GRAY);
             paint.setTextSize(10);
             paint.setTextAlign(Paint.Align.CENTER);

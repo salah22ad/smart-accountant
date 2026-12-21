@@ -90,6 +90,34 @@
                     android:text="58mm"
                     android:layout_weight="1"/>
             </RadioGroup>
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="@string/print_pdf_paper_size_label"
+                android:textStyle="bold" />
+
+            <RadioGroup
+                android:id="@+id/rgPdfPaperSize"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginTop="4dp">
+
+                <RadioButton
+                    android:id="@+id/rbPdfA4"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="A4" />
+
+                <RadioButton
+                    android:id="@+id/rbPdfA5"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="24dp"
+                    android:text="A5" />
+            </RadioGroup>
+
 
             <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/divider_color" android:layout_marginBottom="16dp"/>
 
