@@ -75,10 +75,6 @@ public class PdfReportManager {
     private boolean isRtl() {
         Locale loc = resolveActiveLocale(context);
         return TextUtils.getLayoutDirectionFromLocale(loc) == View.LAYOUT_DIRECTION_RTL;
-    } catch (Throwable ignored) {
-            String lang = Locale.getDefault().getLanguage();
-            return "ar".equalsIgnoreCase(lang) || "fa".equalsIgnoreCase(lang) || "ur".equalsIgnoreCase(lang);
-        }
     }
 
     private String getLocalizedShopName() {
