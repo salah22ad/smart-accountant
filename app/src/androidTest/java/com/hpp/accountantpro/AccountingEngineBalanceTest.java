@@ -11,7 +11,7 @@ import com.hpp.accountantpro.data.AppDatabase;
 import com.hpp.accountantpro.data.entities.Box;
 import com.hpp.accountantpro.data.entities.InvoiceHeader;
 import com.hpp.accountantpro.data.enums.InvoiceStatus;
-import com.hpp.accountantpro.data.model.InvoiceDetailItem;
+//import com.hpp.accountantpro.data.model.InvoiceDetailItem;
 import com.hpp.accountantpro.data.relations.InvoiceDetailItem;
 
 import org.junit.After;

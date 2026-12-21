@@ -107,7 +107,9 @@ public class PrefsManager {
     public static final String KEY_SYNC_CURSOR_MS = "sync_cursor_ms";
     public static final String KEY_LAST_SYNC_TIME = "last_sync_time";
     public static final String KEY_LAST_BEACON_SIG = "last_beacon_sig";
-\1\n    public static final String KEY_LAST_SYNC_COMPANY_ID = "last_sync_company_id";\n    public static final String KEY_LAST_SYNC_MEMBER_ID = "last_sync_member_id";\n    public static final String KEY_LAST_SYNC_SCOPE_SIG = "last_sync_scope_sig";
+    public static final String KEY_LAST_SYNC_COMPANY_ID = "last_sync_company_id";
+    public static final String KEY_LAST_SYNC_MEMBER_ID = "last_sync_member_id";
+    public static final String KEY_LAST_SYNC_SCOPE_SIG = "last_sync_scope_sig";
 
     public PrefsManager(Context context) {
         pref = context.getApplicationContext().getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
@@ -154,5 +156,5 @@ public class PrefsManager {
         }
         editor.apply();
     }
-\1
+
 }
