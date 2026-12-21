@@ -14,6 +14,9 @@ import com.hpp.accountantpro.data.enums.InvoiceStatus;
 import com.hpp.accountantpro.data.enums.InvoiceType;
 import com.hpp.accountantpro.data.relations.InvoiceDetailItem;
 import com.hpp.accountantpro.utils.AccountConstants;
+import com.hpp.accountantpro.utils.SessionManager;
+import com.hpp.accountantpro.utils.PrefsManager;
+import com.hpp.accountantpro.utils.EmployeeCodeHelper;
 import com.hpp.accountantpro.utils.UnitConversionHelper;
 
 import java.util.ArrayList;
@@ -75,8 +78,14 @@ public class AccountingEngine {
     // =========================================================================
 
     public String nextDocumentNumberSync(@NonNull String docType, long timestamp) {
+        return nextDocumentNumberSync(docType, timestamp, null);
+    }
+
+    public String nextDocumentNumberSync(@NonNull String docType, long timestamp, @Nullable String userId) {
         int fiscalYear = extractFiscalYear(timestamp);
+        int shortYear = Math.abs(fiscalYear % 100);
         String prefix = resolvePrefix(docType);
+        String empCode = resolveActorEmployeeCodeSync(userId);
         DocumentSequence seq = sequenceDao.getSequenceSync(docType, fiscalYear);
         long nextNum;
         if (seq == null) {
@@ -89,7 +98,32 @@ public class AccountingEngine {
             seq.updatedAt = System.currentTimeMillis();
             sequenceDao.update(seq);
         }
-        return String.format(Locale.US, "%s-%d-%04d", prefix, fiscalYear, nextNum);
+        return String.format(Locale.US, "%s-%02d-%s-%04d", prefix, shortYear, empCode, nextNum);
+    }
+
+    @NonNull
+    private String resolveActorEmployeeCodeSync(@Nullable String userId) {
+        User u = null;
+        if (userId != null && !userId.trim().isEmpty()) {
+            u = userDao.getUserByIdSync(userId.trim());
+        }
+        if (u == null) {
+            u = SessionManager.getInstance(appContext).getCurrentUser();
+        }
+        if (u != null && EmployeeCodeHelper.isValid(u.employeeCode)) {
+            return EmployeeCodeHelper.normalize(u.employeeCode);
+        }
+        String authType = PrefsManager.getInstance(appContext).getString(PrefsManager.KEY_AUTH_TYPE, "GUEST");
+        if ("GUEST".equalsIgnoreCase(authType)) {
+            return EmployeeCodeHelper.DEFAULT_GUEST_CODE;
+        }
+        if (u != null && u.isSuperAdmin) {
+            return EmployeeCodeHelper.DEFAULT_OWNER_CODE;
+        }
+        if (u != null && !u.isSuperAdmin) {
+            return EmployeeCodeHelper.DEFAULT_EMPLOYEE_CODE;
+        }
+        return EmployeeCodeHelper.DEFAULT_OWNER_CODE;
     }
 
     private String resolvePrefix(String docType) {
@@ -132,7 +166,7 @@ public class AccountingEngine {
         if (currentNumber == null || currentNumber.trim().isEmpty()) return true;
         // G1-01: لا يُعتمد الرقم إلا إذا طابق الصيغة الرسمية PREFIX-YYYY-NNNN (وليس مجرد البادئة)
         String expectedPrefix = resolvePrefix(docType);
-        return !currentNumber.trim().matches("^" + java.util.regex.Pattern.quote(expectedPrefix) + "-\\d{4}-\\d{4,}$");
+        return !currentNumber.trim().matches("^" + java.util.regex.Pattern.quote(expectedPrefix) + "-\\d{2}-[A-Z]{3}-\\d{4,}$");
     }
 
     // =========================================================================
@@ -172,7 +206,7 @@ public class AccountingEngine {
         if (entry.entryDate <= 0) entry.entryDate = now;
         entry.fiscalYear = extractFiscalYear(entry.entryDate);
         if (entry.entryNumber == null || entry.entryNumber.trim().isEmpty()) {
-            entry.entryNumber = nextDocumentNumberSync("JOURNAL", entry.entryDate);
+            entry.entryNumber = nextDocumentNumberSync("JOURNAL", entry.entryDate, entry.userId);
         }
         entry.totalDebit = round2(sumDebit);
         entry.totalCredit = round2(sumCredit);
@@ -330,7 +364,7 @@ public class AccountingEngine {
         long now = System.currentTimeMillis();
         long invDate = (header.date != null && header.date > 0L) ? header.date : now; // G1-06: الحفاظ على تاريخ الفاتورة المختار
         if (needsOfficialNumber(header.invoiceNumber, InvoiceType.SALES.name())) {
-            header.invoiceNumber = nextDocumentNumberSync(InvoiceType.SALES.name(), invDate);
+            header.invoiceNumber = nextDocumentNumberSync(InvoiceType.SALES.name(), invDate, header.userId);
         }
 
         double subTotal = 0.0;
@@ -485,7 +519,7 @@ public class AccountingEngine {
                     appContext.getString(R.string.voucher_desc_sales_payment, header.invoiceNumber)
                             + (note != null && !note.trim().isEmpty() ? " - " + note.trim() : ""),
                     invDate);
-            v.voucherNumber = nextDocumentNumberSync("RECEIPT", invDate);
+            v.voucherNumber = nextDocumentNumberSync("RECEIPT", invDate, v.userId);
             voucherDao.insert(v);
         }
 
@@ -521,7 +555,7 @@ public class AccountingEngine {
         long now = System.currentTimeMillis();
         long invDate = (header.date != null && header.date > 0L) ? header.date : now; // G1-06: الحفاظ على تاريخ الفاتورة المختار
         if (needsOfficialNumber(header.invoiceNumber, InvoiceType.PURCHASE.name())) {
-            header.invoiceNumber = nextDocumentNumberSync(InvoiceType.PURCHASE.name(), invDate);
+            header.invoiceNumber = nextDocumentNumberSync(InvoiceType.PURCHASE.name(), invDate, header.userId);
         }
 
         double subTotal = 0.0;
@@ -688,7 +722,7 @@ public class AccountingEngine {
                     appContext.getString(R.string.voucher_desc_purchase_payment, header.invoiceNumber)
                             + (note != null && !note.trim().isEmpty() ? " - " + note.trim() : ""),
                     invDate);
-            v.voucherNumber = nextDocumentNumberSync("PAYMENT", invDate);
+            v.voucherNumber = nextDocumentNumberSync("PAYMENT", invDate, v.userId);
             voucherDao.insert(v);
         }
 
@@ -717,7 +751,7 @@ public class AccountingEngine {
         long now = System.currentTimeMillis();
         long invDate = (header.date != null && header.date > 0L) ? header.date : now; // G1-06: الحفاظ على تاريخ المرتجع المختار
         if (needsOfficialNumber(header.invoiceNumber, InvoiceType.SALES_RETURN.name())) {
-            header.invoiceNumber = nextDocumentNumberSync(InvoiceType.SALES_RETURN.name(), invDate);
+            header.invoiceNumber = nextDocumentNumberSync(InvoiceType.SALES_RETURN.name(), invDate, header.userId);
         }
 
         double subTotal = 0.0;
@@ -864,7 +898,7 @@ public class AccountingEngine {
         long now = System.currentTimeMillis();
         long invDate = (header.date != null && header.date > 0L) ? header.date : now; // G1-06: الحفاظ على تاريخ المرتجع المختار
         if (needsOfficialNumber(header.invoiceNumber, InvoiceType.PURCHASE_RETURN.name())) {
-            header.invoiceNumber = nextDocumentNumberSync(InvoiceType.PURCHASE_RETURN.name(), invDate);
+            header.invoiceNumber = nextDocumentNumberSync(InvoiceType.PURCHASE_RETURN.name(), invDate, header.userId);
         }
 
         double subTotal = 0.0;
@@ -979,7 +1013,7 @@ public class AccountingEngine {
         if (voucher.exchangeRate <= 0) voucher.exchangeRate = 1.0;
 
         if (needsOfficialNumber(voucher.voucherNumber, type)) {
-            voucher.voucherNumber = nextDocumentNumberSync(type, vDate);
+            voucher.voucherNumber = nextDocumentNumberSync(type, vDate, voucher.userId);
         }
 
         String resolvedBoxId = resolveBoxIdSync(voucher.boxId);
@@ -1088,7 +1122,7 @@ public class AccountingEngine {
                 : round2(localEquivalent / toRate);
 
         long now = System.currentTimeMillis();
-        String transferNumber = nextDocumentNumberSync("TRANSFER", now);
+        String transferNumber = nextDocumentNumberSync("TRANSFER", now, userId);
         String validUserId = resolveValidUserIdSync(userId);
 
         // 1. تحديث أرصدة الصندوقين
@@ -1269,7 +1303,7 @@ public class AccountingEngine {
         }
 
         long now = System.currentTimeMillis();
-        String closingNumber = nextDocumentNumberSync("SHIFT_CLOSE", now);
+        String closingNumber = nextDocumentNumberSync("SHIFT_CLOSE", now, userId);
         String validUserId = resolveValidUserIdSync(userId);
         double cleanExpected = round2(expectedBalance);
         double cleanActual = round2(actualCounted);
@@ -1370,7 +1404,7 @@ public class AccountingEngine {
         }
 
         long now = System.currentTimeMillis();
-        String auditNumber = nextDocumentNumberSync("STOCK_AUDIT", now);
+        String auditNumber = nextDocumentNumberSync("STOCK_AUDIT", now, userId);
         String validUserId = resolveValidUserIdSync(userId);
         String defaultStoreId = resolveDefaultStoreIdSync();
 
@@ -2269,7 +2303,7 @@ public class AccountingEngine {
         long now = System.currentTimeMillis();
         long invDate = (header.date != null && header.date > 0L) ? header.date : now;
         if (needsOfficialNumber(header.invoiceNumber, InvoiceType.SALES.name())) {
-            header.invoiceNumber = nextDocumentNumberSync(InvoiceType.SALES.name(), invDate);
+            header.invoiceNumber = nextDocumentNumberSync(InvoiceType.SALES.name(), invDate, header.userId);
         }
 
         double subTotal = 0.0;
@@ -2446,7 +2480,7 @@ public class AccountingEngine {
                         + (legs.size() > 1 ? " " + appContext.getString(R.string.voucher_leg_suffix_fmt, i + 1, legs.size()) : "");
                 Voucher v = buildInvoiceVoucher("RECEIPT", header, nl.boxId, nl.localEquivalent,
                         nl.foreignAmount, nl.exchangeRate, nl.currencySymbol, desc, invDate);
-                v.voucherNumber = nextDocumentNumberSync("RECEIPT", invDate);
+                v.voucherNumber = nextDocumentNumberSync("RECEIPT", invDate, v.userId);
                 voucherDao.insert(v);
             }
             if (changeLocal > 0.009 && changeBoxId != null) {
@@ -2455,7 +2489,7 @@ public class AccountingEngine {
                 String changeBoxSymbol = resolveCurrencySymbol(changeBoxCur, baseSymbol);
                 Voucher cv = buildInvoiceVoucher("PAYMENT", header, changeBoxId, changeLocal,
                         changeBoxAmount, changeBoxRate, changeBoxSymbol, changeDesc, invDate);
-                cv.voucherNumber = nextDocumentNumberSync("PAYMENT", invDate);
+                cv.voucherNumber = nextDocumentNumberSync("PAYMENT", invDate, v.userId);
                 voucherDao.insert(cv);
             }
         }
@@ -2496,7 +2530,7 @@ public class AccountingEngine {
         long now = System.currentTimeMillis();
         long invDate = (header.date != null && header.date > 0L) ? header.date : now;
         if (needsOfficialNumber(header.invoiceNumber, InvoiceType.PURCHASE.name())) {
-            header.invoiceNumber = nextDocumentNumberSync(InvoiceType.PURCHASE.name(), invDate);
+            header.invoiceNumber = nextDocumentNumberSync(InvoiceType.PURCHASE.name(), invDate, header.userId);
         }
 
         double subTotal = 0.0;
@@ -2687,7 +2721,7 @@ public class AccountingEngine {
                         + (legs.size() > 1 ? " " + appContext.getString(R.string.voucher_leg_suffix_fmt, i + 1, legs.size()) : "");
                 Voucher v = buildInvoiceVoucher("PAYMENT", header, nl.boxId, nl.localEquivalent,
                         nl.foreignAmount, nl.exchangeRate, nl.currencySymbol, desc, invDate);
-                v.voucherNumber = nextDocumentNumberSync("PAYMENT", invDate);
+                v.voucherNumber = nextDocumentNumberSync("PAYMENT", invDate, v.userId);
                 voucherDao.insert(v);
             }
             if (changeLocal > 0.009 && changeBoxId != null) {
@@ -2696,7 +2730,7 @@ public class AccountingEngine {
                 String changeBoxSymbol = resolveCurrencySymbol(changeBoxCur, baseSymbol);
                 Voucher cv = buildInvoiceVoucher("RECEIPT", header, changeBoxId, changeLocal,
                         changeBoxAmount, changeBoxRate, changeBoxSymbol, changeDesc, invDate);
-                cv.voucherNumber = nextDocumentNumberSync("RECEIPT", invDate);
+                cv.voucherNumber = nextDocumentNumberSync("RECEIPT", invDate, v.userId);
                 voucherDao.insert(cv);
             }
         }

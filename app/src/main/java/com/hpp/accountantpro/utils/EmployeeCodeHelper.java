@@ -7,9 +7,11 @@ import java.util.regex.Pattern;
 
 public final class EmployeeCodeHelper {
 
-    public static final String DEFAULT_OWNER_CODE = "ADM";
-    public static final int MAX_LENGTH = 6;
-    private static final Pattern CODE_PATTERN = Pattern.compile("^[A-Z0-9]{2,6}$");
+    public static final String DEFAULT_OWNER_CODE = "MAN";
+    public static final String DEFAULT_GUEST_CODE = "GUS";
+    public static final String DEFAULT_EMPLOYEE_CODE = "EMP";
+    public static final int EXACT_LENGTH = 3;
+    private static final Pattern CODE_PATTERN = Pattern.compile("^[A-Z]{3}$");
 
     private EmployeeCodeHelper() {}
 
@@ -20,8 +22,7 @@ public final class EmployeeCodeHelper {
     }
 
     public static boolean isValid(@Nullable String raw) {
-        String norm = normalize(raw);
-        return CODE_PATTERN.matcher(norm).matches();
+        return CODE_PATTERN.matcher(normalize(raw)).matches();
     }
 
     @NonNull
@@ -30,10 +31,14 @@ public final class EmployeeCodeHelper {
         if (CODE_PATTERN.matcher(norm).matches()) {
             return norm;
         }
-        String cleaned = norm.replaceAll("[^A-Z0-9]", "");
-        if (cleaned.length() >= 2) {
-            return cleaned.substring(0, Math.min(cleaned.length(), MAX_LENGTH));
+        String letters = norm.replaceAll("[^A-Z]", "");
+        if (letters.length() >= EXACT_LENGTH) {
+            return letters.substring(0, EXACT_LENGTH);
         }
-        return normalize(fallback);
+        String fb = normalize(fallback).replaceAll("[^A-Z]", "");
+        if (fb.length() >= EXACT_LENGTH) {
+            return fb.substring(0, EXACT_LENGTH);
+        }
+        return DEFAULT_EMPLOYEE_CODE;
     }
 }

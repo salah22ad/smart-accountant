@@ -165,6 +165,7 @@ public class CloudEmployeeRepository {
                 batch.delete(db.collection(COL_EMP_INDEX).document(oldPhoneKey));
             }
 
+            batch.set(codeRef, java.util.Collections.singletonMap("uid", employee.id), SetOptions.merge());
             batch.commit()
                     .addOnSuccessListener(unused -> callback.onResult(SAVE_OK, null))
                     .addOnFailureListener(e -> {
