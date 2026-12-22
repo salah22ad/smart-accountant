@@ -85,3 +85,7 @@
 -keep class com.google.android.gms.internal.firebase-auth-api.** { *; }
 -keep class com.google.firebase.auth.** { *; }
 -dontwarn com.google.android.gms.internal.firebase-auth-api.**
+
+# QR generation via reflection in PdfReportDesign (release)
+-keep class com.google.zxing.** { *; }
+-dontwarn com.google.zxing.**

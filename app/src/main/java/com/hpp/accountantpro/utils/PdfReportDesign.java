@@ -26,6 +26,7 @@ import com.hpp.accountantpro.data.dao.ReportsDao;
 import com.hpp.accountantpro.data.entities.JournalEntry;
 import com.hpp.accountantpro.data.entities.JournalEntryLine;
 import com.hpp.accountantpro.data.entities.StockMovement;
+import com.hpp.accountantpro.ui.reports.executive.ExecutiveReportModels;
 import com.hpp.accountantpro.ui.reports.executive.ExecutiveDateRangeHelper;
 import com.hpp.accountantpro.ui.reports.executive.ExecutiveReportModels.ChartSeries;
 import com.hpp.accountantpro.ui.reports.executive.ExecutiveReportModels.FinancialReportPayload;
