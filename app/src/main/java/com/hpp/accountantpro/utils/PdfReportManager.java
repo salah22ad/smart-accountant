@@ -1445,7 +1445,7 @@ public class PdfReportManager {
 
 
     public static boolean isNewDesignEnabled(Context c){
-        return PrefsManager.getInstance(c).getBoolean(PrefsManager.KEY_PDF_NEW_DESIGN, true);
+        return true; // التصميم الجديد إلزامي للتقارير التنفيذية (أُلغي التبديل الانتقالي)
     }
 
     public File createExecutiveFinancialPdf(com.hpp.accountantpro.ui.reports.executive.ExecutiveReportModels.FinancialReportPayload p,

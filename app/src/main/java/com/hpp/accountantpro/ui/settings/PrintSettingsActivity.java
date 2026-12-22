@@ -108,7 +108,9 @@ public class PrintSettingsActivity extends BasicActivity {
         int idx = parent.indexOfChild(child);
         parent.addView(section, idx >= 0 ? idx + 1 : parent.getChildCount());
         SwitchMaterial sw = section.findViewById(R.id.swPdfNewDesign);
-        sw.setChecked(prefs.getBoolean(PrefsManager.KEY_PDF_NEW_DESIGN, true));
+        sw.setVisibility(View.GONE);
+        section.findViewById(R.id.tvPdfNewDesignSub).setVisibility(View.GONE);
+        sw.setChecked(true);
         sw.setOnCheckedChangeListener((b, checked) -> prefs.saveBoolean(PrefsManager.KEY_PDF_NEW_DESIGN, checked));
         final String[] hex = {"#006C50","#006B4F","#0F766E","#1D4ED8","#B45309","#111827"};
         final int[] names = {R.string.pdf2_color_emerald,R.string.pdf2_color_app,R.string.pdf2_color_teal,R.string.pdf2_color_blue,R.string.pdf2_color_amber,R.string.pdf2_color_charcoal};
