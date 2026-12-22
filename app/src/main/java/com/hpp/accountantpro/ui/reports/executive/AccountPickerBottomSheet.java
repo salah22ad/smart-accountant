@@ -8,11 +8,13 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageButton;
+import android.widget.ImageView;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.FragmentActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -29,8 +31,8 @@ import java.util.Locale;
 
 /**
  * شيت اختيار الحساب لكشف الحساب التفصيلي (Sheet-First — M3 Expressive).
- * يعرض حسابات دليل الحسابات من الرتبة الثالثة فما فوق (level >= 3)،
- * بحث فوري بالاسم أو الكود، وعند الاختيار يُمرَّر الحساب لشاشة التقرير ويُغلق الشيت.
+ * بطاقات أنيقة مطابقة لشاشة دليل الحسابات: شارة الكود + الاسم + الرصيد + السهم.
+ * يعرض الحسابات من الرتبة الثالثة فما فوق (level >= 3) مع بحث فوري بالاسم أو الكود.
  */
 public class AccountPickerBottomSheet extends ExpressiveBottomSheetDialogFragment {
 
@@ -43,6 +45,7 @@ public class AccountPickerBottomSheet extends ExpressiveBottomSheetDialogFragmen
     private TextView tvEmpty;
     private ProgressBar progressBar;
     private RecyclerView rv;
+    private String currencySymbol = "";
 
     public static AccountPickerBottomSheet newInstance() {
         return new AccountPickerBottomSheet();
@@ -94,10 +97,12 @@ public class AccountPickerBottomSheet extends ExpressiveBottomSheetDialogFragmen
         if (act == null) return;
 
         AppExecutors.get().io().execute(() -> {
+            final String cur = ExecutiveReportsLiveBinder.resolveCurrencySymbol(appCtx);
             final List<PickerItem> items =
                     ExecutiveReportsLiveBinder.loadPickerAccountsSync(appCtx);
             act.runOnUiThread(() -> {
                 if (!isAdded()) return;
+                currencySymbol = cur;
                 progressBar.setVisibility(View.GONE);
                 adapter.setItems(items);
                 updateEmptyState();
@@ -162,6 +167,14 @@ public class AccountPickerBottomSheet extends ExpressiveBottomSheetDialogFragmen
                     : getString(R.string.exec_rep_account_group);
             h.tvMeta.setText(getString(R.string.exec_rep_account_picker_meta, item.level, kind, nature));
 
+            double bal = Math.abs(item.balance);
+            h.tvBalance.setText(ExecutiveReportModels.formatCurrency(bal, currencySymbol));
+            int colorRes;
+            if (bal < 0.005) colorRes = R.color.secondary_text_color;
+            else if ("CREDIT".equalsIgnoreCase(item.nature)) colorRes = R.color.credit_color;
+            else colorRes = R.color.debit_color;
+            h.tvBalance.setTextColor(ContextCompat.getColor(requireContext(), colorRes));
+
             h.itemView.setOnClickListener(v -> {
                 if (listener != null && item.accountId != null) {
                     listener.onAccountPicked(item.accountId);
@@ -174,12 +187,15 @@ public class AccountPickerBottomSheet extends ExpressiveBottomSheetDialogFragmen
         public int getItemCount() { return shown.size(); }
 
         class VH extends RecyclerView.ViewHolder {
-            final TextView tvCode, tvName, tvMeta;
+            final TextView tvCode, tvName, tvMeta, tvBalance;
+            final ImageView ivChevron;
             VH(View v) {
                 super(v);
                 tvCode = v.findViewById(R.id.tvAccountRowCode);
                 tvName = v.findViewById(R.id.tvAccountRowName);
                 tvMeta = v.findViewById(R.id.tvAccountRowMeta);
+                tvBalance = v.findViewById(R.id.tvAccountRowBalance);
+                ivChevron = v.findViewById(R.id.ivAccountRowChevron);
             }
         }
     }

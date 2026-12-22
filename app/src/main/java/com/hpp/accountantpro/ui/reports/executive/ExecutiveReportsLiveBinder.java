@@ -69,6 +69,7 @@ public final class ExecutiveReportsLiveBinder {
         public int level = 0;
         public boolean isLeaf = false;
         public String nature = "";
+        public double balance = 0.0;
 
         public PickerItem(@Nullable String partnerId, @Nullable String accountId,
                           String displayName, String code, String phone) {
@@ -187,6 +188,7 @@ public final class ExecutiveReportsLiveBinder {
                     pi.level = a.level;
                     pi.isLeaf = a.isLeaf;
                     pi.nature = a.nature != null ? a.nature : "";
+                    pi.balance = a.currentBalance;
                     out.add(pi);
                 }
             }
