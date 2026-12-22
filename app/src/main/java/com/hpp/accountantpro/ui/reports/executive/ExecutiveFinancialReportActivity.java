@@ -222,9 +222,11 @@ public class ExecutiveFinancialReportActivity extends AppCompatActivity {
         String cur = !p.currencySymbol.isEmpty() ? p.currencySymbol : currencySymbol;
         binding.tvReportTitle.setText(p.title);
         if (p.isAsOfDateReport) {
+            String asOfFormatted = new java.text.SimpleDateFormat("dd/MM/yyyy", java.util.Locale.US)
+                    .format(new java.util.Date(endMs));
             binding.tvReportSubtitle.setText(getString(
                     R.string.exec_rep_subtitle_as_of,
-                    ExecutiveDateRangeHelper.formatDate(endMs), cur));
+                    asOfFormatted, cur));
         } else if (startMs <= 0L) {
             binding.tvReportSubtitle.setText(getString(
                     R.string.exec_rep_subtitle_all_period,

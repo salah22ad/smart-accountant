@@ -119,7 +119,7 @@ public final class ExecutiveChartHelper {
         leftAxis.setTextSize(9f);
         leftAxis.setLabelCount(4, true);
         leftAxis.setAxisMinimum(0f);
-        leftAxis.setAxisMaximum(maxVal > 0f ? maxVal * 1.18f : 100f);
+        leftAxis.setAxisMaximum(computeNiceAxisMax(maxVal, 3));
         leftAxis.setGridColor(gridColor);
         leftAxis.enableGridDashedLine(8f, 6f, 0f);
         leftAxis.setValueFormatter(new ValueFormatter() {
@@ -133,6 +133,22 @@ public final class ExecutiveChartHelper {
         chart.setData(new LineData(dataSets));
         chart.animateX(320);
         chart.invalidate();
+    }
+
+    private static float computeNiceAxisMax(float maxVal, int intervals) {
+        if (maxVal <= 0f) return 100f;
+        float rawStep = (maxVal * 1.06f) / intervals;
+        float mag = (float) Math.pow(10, Math.floor(Math.log10(rawStep)));
+        float norm = rawStep / mag;
+        float factor;
+        if (norm <= 1f) factor = 1f;
+        else if (norm <= 2f) factor = 2f;
+        else if (norm <= 3f) factor = 3f;
+        else if (norm <= 4f) factor = 4f;
+        else if (norm <= 5f) factor = 5f;
+        else factor = 10f;
+        float step = Math.max(1f, factor * mag);
+        return step * intervals;
     }
 
     private static class ExecutiveMarkerView extends MarkerView {

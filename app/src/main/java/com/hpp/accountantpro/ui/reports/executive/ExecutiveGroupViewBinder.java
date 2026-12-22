@@ -33,9 +33,15 @@ public final class ExecutiveGroupViewBinder {
         int textNegative = ContextCompat.getColor(context, R.color.exec_rep_negative);
         int accent = ContextCompat.getColor(context, R.color.exec_rep_accent);
 
+        int visibleNum = 0;
         for (ExecutiveReportModels.ReportGroup group : groups) {
             ItemExecReportGroupBinding gb = ItemExecReportGroupBinding.inflate(inflater, container, false);
-            gb.tvGroupTitle.setText(group.title);
+            String groupTitle = group.title != null ? group.title.trim() : "";
+            if (groupTitle.matches("^\\d+\\.\\s+.*")) {
+                visibleNum++;
+                groupTitle = visibleNum + ". " + groupTitle.replaceFirst("^\\d+\\.\\s+", "");
+            }
+            gb.tvGroupTitle.setText(groupTitle);
             gb.tvGroupTotalLabel.setText(group.totalLabel);
             gb.tvGroupTotalAmount.setText(ExecutiveReportModels.formatCurrency(group.totalAmount, currencySymbol));
 

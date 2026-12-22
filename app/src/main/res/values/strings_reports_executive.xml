@@ -40,7 +40,7 @@
     <string name="exec_rep_kpi_total_exp">Total Expenses</string>
     <string name="exec_rep_kpi_zakat_tax">Zakat &amp; Taxes</string>
     <string name="exec_rep_gross_profit">Gross Profit</string>
-    <string name="exec_rep_net_before_tax">Net Profit Before Zakat &amp; Tax</string>
+    <string name="exec_rep_net_before_tax">Net Profit (Before Zakat &amp; Tax)</string>
     <string name="exec_rep_net_after_tax">Net Profit (Before Zakat &amp; Tax)</string>
     <string name="exec_rep_grp_rev">1. Operating Revenues</string>
     <string name="exec_rep_grp_cogs">2. Cost of Sales</string>

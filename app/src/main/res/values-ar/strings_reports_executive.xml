@@ -40,7 +40,7 @@
     <string name="exec_rep_kpi_total_exp">إجمالي المصروفات</string>
     <string name="exec_rep_kpi_zakat_tax">الزكاة والضرائب</string>
     <string name="exec_rep_gross_profit">مجمل الربح</string>
-    <string name="exec_rep_net_before_tax">صافي الربح قبل الزكاة والضريبة</string>
+    <string name="exec_rep_net_before_tax">صافي الربح (قبل الزكاة والضريبة)</string>
     <string name="exec_rep_net_after_tax">صافي الربح (قبل الزكاة والضريبة)</string>
     <string name="exec_rep_grp_rev">1. الإيرادات التشغيلية</string>
     <string name="exec_rep_grp_cogs">2. تكلفة المبيعات</string>

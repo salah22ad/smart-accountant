@@ -445,12 +445,22 @@ public class ExecutiveStatementActivity extends AppCompatActivity {
         binding.tvDemoBadge.setVisibility(p.isPreviewData ? View.VISIBLE : View.GONE);
 
         binding.tvCurrentBalance.setText(ExecutiveReportModels.formatCurrency(p.currentBalance, currencySymbol));
-        binding.tvBalanceBadge.setText(p.isDebitBalance
-                ? R.string.exec_rep_stmt_debit_badge : R.string.exec_rep_stmt_credit_badge);
-        binding.tvBalanceBadge.setBackgroundResource(p.isDebitBalance
-                ? R.drawable.bg_exec_badge_positive : R.drawable.bg_exec_badge_negative);
-        binding.tvBalanceBadge.setTextColor(ContextCompat.getColor(this,
-                p.isDebitBalance ? R.color.exec_rep_positive : R.color.exec_rep_negative));
+        if (!hasSelectedTarget()) {
+            binding.tvBalanceBadge.setVisibility(View.GONE);
+        } else if (Math.abs(p.currentBalance) < 0.005) {
+            binding.tvBalanceBadge.setVisibility(View.VISIBLE);
+            binding.tvBalanceBadge.setText(R.string.exec_rep_badge_balanced);
+            binding.tvBalanceBadge.setBackgroundResource(R.drawable.bg_exec_badge_info);
+            binding.tvBalanceBadge.setTextColor(ContextCompat.getColor(this, R.color.exec_rep_info));
+        } else {
+            binding.tvBalanceBadge.setVisibility(View.VISIBLE);
+            binding.tvBalanceBadge.setText(p.isDebitBalance
+                    ? R.string.exec_rep_stmt_debit_badge : R.string.exec_rep_stmt_credit_badge);
+            binding.tvBalanceBadge.setBackgroundResource(p.isDebitBalance
+                    ? R.drawable.bg_exec_badge_positive : R.drawable.bg_exec_badge_negative);
+            binding.tvBalanceBadge.setTextColor(ContextCompat.getColor(this,
+                    p.isDebitBalance ? R.color.exec_rep_positive : R.color.exec_rep_negative));
+        }
 
         binding.tvTotalDebit.setText(ExecutiveReportModels.formatCurrency(p.totalDebit, currencySymbol));
         binding.tvTotalCredit.setText(ExecutiveReportModels.formatCurrency(p.totalCredit, currencySymbol));

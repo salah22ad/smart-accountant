@@ -261,8 +261,7 @@ public final class ExecutiveReportsLiveBinder {
                                            boolean isRtl, boolean isProfitMode) {
         p.title = ctx.getString(isProfitMode ? R.string.exec_rep_title_profit_zakat_tax
                 : R.string.exec_rep_title_income_statement);
-        p.chartTitle = ctx.getString(isProfitMode ? R.string.exec_rep_chart_title_zakat_tax
-                : R.string.exec_rep_chart_title_income);
+        p.chartTitle = ctx.getString(R.string.exec_rep_chart_title_income);
         p.exportHeaders = new String[]{
                 ctx.getString(R.string.exec_rep_col_item_account),
                 ctx.getString(R.string.exec_rep_col_qty_count),
@@ -481,11 +480,20 @@ public final class ExecutiveReportsLiveBinder {
         if (rows != null) {
             for (int i = 0; i < rows.size(); i++) {
                 FinancialReports.SheetRow sr = rows.get(i);
-                items.add(new ReportLineItem(sr.label, null, sr.amount, sr.amount < 0));
                 p.exportRows.add(makeExportRow(sr.label, 0, sr.amount));
                 if (i == 0) firstRow = sr.amount;
                 if (i == 1) secondRow = sr.amount;
+                if (sr.total) {
+                    lastTotal = sr.amount;
+                    continue;
+                }
+                items.add(new ReportLineItem(sr.label, null, sr.amount, sr.amount < 0));
                 lastTotal = sr.amount;
+            }
+            if (items.isEmpty() && !rows.isEmpty()) {
+                for (FinancialReports.SheetRow sr : rows) {
+                    items.add(new ReportLineItem(sr.label, null, sr.amount, sr.amount < 0));
+                }
             }
         }
 
@@ -1466,7 +1474,8 @@ public final class ExecutiveReportsLiveBinder {
             StringBuilder sb = new StringBuilder();
             sb.append(p.title).append("\n");
             sb.append(p.isAsOfDateReport
-                    ? ctx.getString(R.string.exec_rep_subtitle_as_of, ExecutiveDateRangeHelper.formatDate(endMs), p.currencySymbol)
+                    ? ctx.getString(R.string.exec_rep_subtitle_as_of,
+                            new SimpleDateFormat("dd/MM/yyyy", Locale.US).format(new Date(endMs)), p.currencySymbol)
                     : ExecutiveDateRangeHelper.formatRange(startMs, endMs)).append("\n");
             sb.append("--------------------------------\n");
             for (ReportGroup g : p.groups) {
