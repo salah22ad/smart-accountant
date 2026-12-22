@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:background="@color/exec_rep_surface">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingStart="14dp"
+        android:paddingEnd="14dp"
+        android:paddingTop="10dp"
+        android:paddingBottom="10dp">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:paddingEnd="8dp">
+
+            <TextView
+                android:id="@+id/tvLineLabel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="@color/exec_rep_text_primary"
+                android:textSize="13sp"
+        android:fontFamily="@font/cairo"/>
+
+            <TextView
+                android:id="@+id/tvLineSubtitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:textColor="@color/exec_rep_text_hint"
+                android:textSize="11sp"
+                android:visibility="gone"
+        android:fontFamily="@font/cairo"/>
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvLineAmount"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="@color/exec_rep_text_primary"
+            android:textSize="13sp"
+            android:textStyle="bold"
+        android:fontFamily="@font/cairo"/>
+    </LinearLayout>
+
+    <View
+        android:id="@+id/viewLineDivider"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginStart="14dp"
+        android:layout_marginEnd="14dp"
+        android:background="@color/exec_rep_divider"/>
+</LinearLayout>

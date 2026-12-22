@@ -1,0 +1,768 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:layoutDirection="locale"
+    android:background="@color/exec_rep_bg">
+
+    <LinearLayout
+        android:id="@+id/headerContainer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="14dp"
+        android:background="@drawable/bg_exec_header">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <ImageButton
+                android:id="@+id/btnBack"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:src="@drawable/ic_exec_back"
+                android:contentDescription="@string/exec_rep_back"/>
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1"/>
+
+            <ImageButton
+                android:id="@+id/btnTopPrint"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:src="@drawable/ic_exec_print"
+                android:contentDescription="@string/exec_rep_print"/>
+
+            <ImageButton
+                android:id="@+id/btnTopPdf"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:src="@drawable/ic_exec_pdf"
+                android:contentDescription="@string/exec_rep_export_pdf"/>
+
+            <ImageButton
+                android:id="@+id/btnTopExcel"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:src="@drawable/ic_exec_excel"
+                android:contentDescription="@string/exec_rep_export_excel"/>
+
+            <ImageButton
+                android:id="@+id/btnTopShare"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:src="@drawable/ic_exec_share"
+                android:contentDescription="@string/exec_rep_share"/>
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvStmtTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp"
+            android:text="@string/exec_rep_title_statement"
+            android:textColor="@color/exec_rep_on_primary"
+            android:textSize="18sp"
+            android:textStyle="bold"
+        android:fontFamily="@font/cairo"/>
+
+        <LinearLayout
+            android:id="@+id/llAccountSelector"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp"
+            android:paddingTop="4dp"
+            android:paddingBottom="4dp"
+            android:background="?attr/selectableItemBackground">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tvAccountName"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/exec_rep_pick_account_hint"
+                    android:textColor="@color/exec_rep_on_primary"
+                    android:textSize="13.5sp"
+                    android:textStyle="bold"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+        android:fontFamily="@font/cairo"/>
+
+                <TextView
+                    android:id="@+id/tvAccountMeta"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:textColor="@color/exec_rep_header_sub"
+                    android:textSize="11.5sp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+        android:fontFamily="@font/cairo"/>
+            </LinearLayout>
+
+            <ImageView
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:src="@drawable/ic_exec_chevron_down"
+                app:tint="#FFFFFF"
+                android:contentDescription="@string/exec_rep_pick_account"/>
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:paddingTop="10dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="end|center_vertical"
+            android:layout_marginBottom="8dp">
+
+            <TextView
+                android:id="@+id/tvDemoBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:paddingTop="3dp"
+                android:paddingBottom="3dp"
+                android:text="@string/exec_rep_demo_badge"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                android:textColor="@color/exec_rep_warning"
+                android:background="@drawable/bg_exec_badge_warning"
+                android:visibility="gone"
+        android:fontFamily="@font/cairo"/>
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1"/>
+
+            <LinearLayout
+                android:id="@+id/btnDateRange"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:background="@drawable/bg_exec_date_pill">
+
+                <TextView
+                    android:id="@+id/tvDateRange"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:textSize="11.5sp"
+                    android:textColor="@color/exec_rep_text_primary"
+        android:fontFamily="@font/cairo"/>
+
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:src="@drawable/ic_exec_calendar"
+                    android:contentDescription="@null"/>
+            </LinearLayout>
+        </LinearLayout>
+
+        <ProgressBar
+            android:id="@+id/progressBar"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="4dp"
+            android:layout_marginBottom="6dp"
+            android:indeterminate="true"
+            android:indeterminateTint="@color/exec_rep_accent"
+            android:visibility="gone"/>
+
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:scrollbars="none"
+            android:layout_marginBottom="8dp">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/chipAll"
+                    android:layout_width="wrap_content"
+                    android:layout_height="32dp"
+                    android:gravity="center"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:layout_marginEnd="6dp"
+                    android:text="@string/exec_rep_filter_all"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:background="@drawable/bg_exec_chip_active"
+                    android:textColor="@color/exec_rep_on_primary"
+        android:fontFamily="@font/cairo"/>
+
+                <TextView
+                    android:id="@+id/chipInvoices"
+                    android:layout_width="wrap_content"
+                    android:layout_height="32dp"
+                    android:gravity="center"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:layout_marginEnd="6dp"
+                    android:text="@string/exec_rep_filter_invoices"
+                    android:textSize="12sp"
+                    android:background="@drawable/bg_exec_chip_inactive"
+                    android:textColor="@color/exec_rep_text_primary"
+        android:fontFamily="@font/cairo"/>
+
+                <TextView
+                    android:id="@+id/chipReceipts"
+                    android:layout_width="wrap_content"
+                    android:layout_height="32dp"
+                    android:gravity="center"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:layout_marginEnd="6dp"
+                    android:text="@string/exec_rep_filter_receipts"
+                    android:textSize="12sp"
+                    android:background="@drawable/bg_exec_chip_inactive"
+                    android:textColor="@color/exec_rep_text_primary"
+        android:fontFamily="@font/cairo"/>
+
+                <TextView
+                    android:id="@+id/chipPayments"
+                    android:layout_width="wrap_content"
+                    android:layout_height="32dp"
+                    android:gravity="center"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:layout_marginEnd="6dp"
+                    android:text="@string/exec_rep_filter_payments"
+                    android:textSize="12sp"
+                    android:background="@drawable/bg_exec_chip_inactive"
+                    android:textColor="@color/exec_rep_text_primary"
+        android:fontFamily="@font/cairo"/>
+
+                <TextView
+                    android:id="@+id/chipJournals"
+                    android:layout_width="wrap_content"
+                    android:layout_height="32dp"
+                    android:gravity="center"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:text="@string/exec_rep_filter_journals"
+                    android:textSize="12sp"
+                    android:background="@drawable/bg_exec_chip_inactive"
+                    android:textColor="@color/exec_rep_text_primary"
+        android:fontFamily="@font/cairo"/>
+            </LinearLayout>
+        </HorizontalScrollView>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:layout_marginBottom="10dp"
+            android:background="@drawable/bg_exec_search">
+
+            <ImageView
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:layout_marginEnd="8dp"
+                android:src="@drawable/ic_exec_search"
+                android:contentDescription="@null"/>
+
+            <EditText
+                android:id="@+id/etSearch"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@null"
+                android:hint="@string/exec_rep_search_hint"
+                android:textColor="@color/exec_rep_text_primary"
+                android:textColorHint="@color/exec_rep_text_hint"
+                android:textSize="12.5sp"
+                android:inputType="text"
+                android:maxLines="1"
+                android:imeOptions="actionSearch"
+        android:fontFamily="@font/cairo"/>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="12dp"
+            android:layout_marginBottom="10dp"
+            android:background="@drawable/bg_exec_card">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/exec_rep_stmt_current_balance"
+                        android:textSize="11.5sp"
+                        android:textColor="@color/exec_rep_text_secondary"
+        android:fontFamily="@font/cairo"/>
+
+                    <TextView
+                        android:id="@+id/tvCurrentBalance"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textSize="22sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/exec_rep_accent"
+        android:fontFamily="@font/cairo"/>
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvBalanceBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp"
+                    android:paddingTop="4dp"
+                    android:paddingBottom="4dp"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/exec_rep_positive"
+                    android:background="@drawable/bg_exec_badge_positive"
+        android:fontFamily="@font/cairo"/>
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="10dp"
+                android:layout_marginBottom="10dp"
+                android:background="@color/exec_rep_divider"/>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/exec_rep_stmt_total_debit"
+                        android:textSize="10.5sp"
+                        android:textColor="@color/exec_rep_text_secondary"
+        android:fontFamily="@font/cairo"/>
+
+                    <TextView
+                        android:id="@+id/tvTotalDebit"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:textSize="13.5sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/exec_rep_text_primary"
+        android:fontFamily="@font/cairo"/>
+                </LinearLayout>
+
+                <View
+                    android:layout_width="1dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginStart="8dp"
+                    android:layout_marginEnd="8dp"
+                    android:background="@color/exec_rep_divider"/>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/exec_rep_stmt_opening_bal"
+                        android:textSize="10.5sp"
+                        android:textColor="@color/exec_rep_text_secondary"
+        android:fontFamily="@font/cairo"/>
+
+                    <TextView
+                        android:id="@+id/tvOpeningBalance"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:textSize="13.5sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/exec_rep_text_primary"
+        android:fontFamily="@font/cairo"/>
+                </LinearLayout>
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="8dp"
+                android:background="@color/exec_rep_divider"/>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/exec_rep_stmt_tx_count"
+                        android:textSize="10.5sp"
+                        android:textColor="@color/exec_rep_text_secondary"
+        android:fontFamily="@font/cairo"/>
+
+                    <TextView
+                        android:id="@+id/tvTxCount"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:textSize="13.5sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/exec_rep_text_primary"
+        android:fontFamily="@font/cairo"/>
+                </LinearLayout>
+
+                <View
+                    android:layout_width="1dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginStart="8dp"
+                    android:layout_marginEnd="8dp"
+                    android:background="@color/exec_rep_divider"/>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/exec_rep_stmt_total_credit"
+                        android:textSize="10.5sp"
+                        android:textColor="@color/exec_rep_text_secondary"
+        android:fontFamily="@font/cairo"/>
+
+                    <TextView
+                        android:id="@+id/tvTotalCredit"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:textSize="13.5sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/exec_rep_text_primary"
+        android:fontFamily="@font/cairo"/>
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:layout_marginBottom="10dp"
+            android:orientation="vertical"
+            android:background="@drawable/bg_exec_card">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:paddingTop="10dp"
+                android:paddingBottom="10dp"
+                android:background="@drawable/bg_exec_group_header">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1.35"
+                    android:text="@string/exec_rep_col_date_doc"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/exec_rep_text_primary"
+        android:fontFamily="@font/cairo"/>
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1.95"
+                    android:text="@string/exec_rep_col_desc"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/exec_rep_text_primary"
+        android:fontFamily="@font/cairo"/>
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="0.9"
+                    android:gravity="end"
+                    android:text="@string/exec_rep_col_debit"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/exec_rep_text_primary"
+        android:fontFamily="@font/cairo"/>
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="0.9"
+                    android:gravity="end"
+                    android:text="@string/exec_rep_col_credit"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/exec_rep_text_primary"
+        android:fontFamily="@font/cairo"/>
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1.0"
+                    android:gravity="end"
+                    android:text="@string/exec_rep_col_balance"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/exec_rep_text_primary"
+        android:fontFamily="@font/cairo"/>
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/exec_rep_border"/>
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvStatement"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:clipToPadding="false"/>
+
+            <TextView
+                android:id="@+id/tvEmptyState"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:text="@string/exec_rep_empty_data"
+                android:textColor="@color/exec_rep_text_hint"
+                android:textSize="13sp"
+                android:visibility="gone"
+        android:fontFamily="@font/cairo"/>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:paddingTop="9dp"
+                android:paddingBottom="9dp"
+                android:background="@drawable/bg_exec_subtotal_row">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:text="@string/exec_rep_stmt_footer_label"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/exec_rep_text_primary"
+        android:fontFamily="@font/cairo"/>
+
+                <TextView
+                    android:id="@+id/tvTableFooterSummary"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="end"
+                    android:textSize="10.5sp"
+                    android:textStyle="bold"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:textColor="@color/exec_rep_text_primary"
+        android:fontFamily="@font/cairo"/>
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/bottomActionBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingTop="8dp"
+        android:paddingBottom="8dp"
+        android:background="@drawable/bg_exec_sticky_bottom">
+
+        <LinearLayout
+            android:id="@+id/btnBottomShare"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:background="?attr/selectableItemBackground">
+
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:src="@drawable/ic_exec_share"
+                app:tint="@color/exec_rep_text_primary"
+                android:contentDescription="@null"/>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="@string/exec_rep_share"
+                android:textSize="10.5sp"
+                android:textColor="@color/exec_rep_text_primary"
+        android:fontFamily="@font/cairo"/>
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/btnBottomPrint"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:background="?attr/selectableItemBackground">
+
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:src="@drawable/ic_exec_print"
+                app:tint="@color/exec_rep_text_primary"
+                android:contentDescription="@null"/>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="@string/exec_rep_print_80mm"
+                android:textSize="10.5sp"
+                android:textColor="@color/exec_rep_text_primary"
+        android:fontFamily="@font/cairo"/>
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/btnBottomExcel"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:background="?attr/selectableItemBackground">
+
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:src="@drawable/ic_exec_excel"
+                app:tint="@color/exec_rep_text_primary"
+                android:contentDescription="@null"/>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="@string/exec_rep_export_excel"
+                android:textSize="10.5sp"
+                android:textColor="@color/exec_rep_text_primary"
+        android:fontFamily="@font/cairo"/>
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/btnBottomPdf"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:background="?attr/selectableItemBackground">
+
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:src="@drawable/ic_exec_pdf"
+                app:tint="@color/exec_rep_text_primary"
+                android:contentDescription="@null"/>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="@string/exec_rep_export_pdf"
+                android:textSize="10.5sp"
+                android:textColor="@color/exec_rep_text_primary"
+        android:fontFamily="@font/cairo"/>
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

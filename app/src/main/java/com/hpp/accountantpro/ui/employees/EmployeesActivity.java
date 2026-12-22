@@ -64,10 +64,7 @@ public class EmployeesActivity extends BasicActivity {
         adapter = new EmployeesAdapter(
                 emp -> {
                     if (emp.accountId != null && !emp.accountId.trim().isEmpty()) {
-                        Intent intent = new Intent(this, AccountStatementActivity.class);
-                        intent.putExtra(AccountStatementActivity.EXTRA_ACCOUNT_ID, emp.accountId);
-                        intent.putExtra(AccountStatementActivity.EXTRA_TITLE, emp.fullName);
-                        startActivity(intent);
+                        com.hpp.accountantpro.ui.reports.executive.ExecutiveReportsLiveBinder.openStatement(this, null, emp.accountId, emp.fullName);
                     } else {
                         Toast.makeText(this, R.string.no_employees_found, Toast.LENGTH_SHORT).show();
                     }

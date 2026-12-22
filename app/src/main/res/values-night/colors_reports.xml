@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="exec_rep_header_bg">#0D4E3B</color>
+    <color name="exec_rep_primary">#0F7657</color>
+    <color name="exec_rep_accent">#10B981</color>
+    <color name="exec_rep_primary_soft">#153228</color>
+    <color name="exec_rep_primary_border">#235242</color>
+    <color name="exec_rep_bg">#0B100E</color>
+    <color name="exec_rep_surface">#141C19</color>
+    <color name="exec_rep_surface_alt">#1A2420</color>
+    <color name="exec_rep_border">#22302B</color>
+    <color name="exec_rep_divider">#1D2924</color>
+    <color name="exec_rep_text_primary">#E8F1ED</color>
+    <color name="exec_rep_text_secondary">#97ACA4</color>
+    <color name="exec_rep_text_hint">#6D827A</color>
+    <color name="exec_rep_on_primary">#FFFFFF</color>
+    <color name="exec_rep_header_sub">#BFE6D7</color>
+    <color name="exec_rep_positive">#34D399</color>
+    <color name="exec_rep_positive_bg">#133126</color>
+    <color name="exec_rep_negative">#FF8A80</color>
+    <color name="exec_rep_negative_bg">#33EF5350</color>
+    <color name="exec_rep_warning">#FBBF24</color>
+    <color name="exec_rep_warning_bg">#33F59E0B</color>
+    <color name="exec_rep_info">#60A5FA</color>
+    <color name="exec_rep_info_bg">#1A2D4A</color>
+    <color name="exec_rep_chart_rev">#10B981</color>
+    <color name="exec_rep_chart_exp">#FBBF24</color>
+    <color name="exec_rep_chart_tax">#60A5FA</color>
+    <color name="exec_rep_chart_grid">#22302B</color>
+</resources>

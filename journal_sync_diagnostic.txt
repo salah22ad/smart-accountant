@@ -1,0 +1,147 @@
+=== تشخيص مزامنة قيود اليومية (Journal Entries Sync) ===
+
+🔹 أولاً: البحث عن معالجة journal_entries في المزامنة
+✅ تم العثور على 13 مقطع يتعامل مع journal_entries:
+
+--- المقطع 1 ---
+527:                 touchedProducts = true;
+528:             }
+529:         }
+530: 
+531:         // 10. قيود اليومية (Append-Only: journal_entries مع سطورها المضمّنة)
+532:         List<JournalEntry> unsyncedJes = roomDb.journalDao().getUnsyncedEntriesSync();
+533:         if (unsyncedJes != null && !unsyncedJes.isEmpty()) {
+534:             List<PendingWrite> writes = new ArrayList<>();
+
+--- المقطع 2 ---
+528:             }
+529:         }
+530: 
+531:         // 10. قيود اليومية (Append-Only: journal_entries مع سطورها المضمّنة)
+532:         List<JournalEntry> unsyncedJes = roomDb.journalDao().getUnsyncedEntriesSync();
+533:         if (unsyncedJes != null && !unsyncedJes.isEmpty()) {
+534:             List<PendingWrite> writes = new ArrayList<>();
+535:             for (JournalEntry je : unsyncedJes) {
+
+--- المقطع 3 ---
+547:                 m.put("reversedByEntryId", je.reversedByEntryId);
+548:                 m.put("userId", effUserId);
+549:                 m.put("fiscalYear", je.fiscalYear);
+550: 
+551:                 List<JournalEntryLine> jeLines = roomDb.journalDao().getLinesByEntryIdSync(je.id);
+552:                 List lineMaps = new ArrayList<>();
+553:                 if (jeLines != null) {
+554:                     for (JournalEntryLine l : jeLines) {
+
+--- المقطع 4 ---
+568:                         lineMaps.add(lm);
+569:                     }
+570:                 }
+571:                 m.put("lines", lineMaps);
+572:                 writes.add(new PendingWrite(compRef.collection("journal_entries").document(je.id), m, false));
+573:             }
+574:             if (commitAppendOnlyWritesSafe(fs, writes, "journal_entries")) {
+575:                 for (JournalEntry je : unsyncedJes) roomDb.journalDao().markEntrySyncedSync(je.id);
+
+--- المقطع 5 ---
+570:                 }
+571:                 m.put("lines", lineMaps);
+572:                 writes.add(new PendingWrite(compRef.collection("journal_entries").document(je.id), m, false));
+573:             }
+574:             if (commitAppendOnlyWritesSafe(fs, writes, "journal_entries")) {
+575:                 for (JournalEntry je : unsyncedJes) roomDb.journalDao().markEntrySyncedSync(je.id);
+576:                 totalPushed += unsyncedJes.size();
+577:                 touchedJournal = true;
+
+
+🔹 ثانياً: البحث عن معالجة حالة REVERSED
+✅ تم العثور على 2 مقطع يتعامل مع REVERSED أو status:
+
+--- المقطع 1 ---
+1602:         String remoteStatus = safeStr(doc.getString("status")).isEmpty() ? "POSTED" : safeStr(doc.getString("status"));
+1603:         JournalEntry existing = roomDb.journalDao().getEntryByIdSync(remoteId);
+1604:         if (existing != null) {
+1605:             if ("REVERSED".equals(remoteStatus) && !"REVERSED".equals(existing.status)) {
+1606:                 existing.status = "REVERSED";
+1607:                 existing.reversedByEntryId = doc.getString("reversedByEntryId");
+
+--- المقطع 2 ---
+1603:         JournalEntry existing = roomDb.journalDao().getEntryByIdSync(remoteId);
+1604:         if (existing != null) {
+1605:             if ("REVERSED".equals(remoteStatus) && !"REVERSED".equals(existing.status)) {
+1606:                 existing.status = "REVERSED";
+1607:                 existing.reversedByEntryId = doc.getString("reversedByEntryId");
+1608:                 existing.isSynced = true;
+
+
+🔹 ثالثاً: فحص دالة commitAppendOnlyWrites
+✅ تم العثور على تعريف commitAppendOnlyWrites:
+1707:     private static boolean commitAppendOnlyWritesSafe(FirebaseFirestore fs, List<PendingWrite> writes, String label) {
+1708:         try {
+1709:             commitAppendOnlyWrites(fs, writes);
+1710:             return true;
+1711:         } catch (Throwable t) {
+1712:             Log.w(TAG, "Append-only push failed for [" + label + "]: " + t.getMessage());
+1713:             throw new IllegalStateException("Append-only push failed for [" + label + "]", t);
+1714:         }
+1715:     }
+1716: 
+1717:     private static void commitBatchedWrites(FirebaseFirestore fs, List<PendingWrite> writes) throws Exception {
+1718:         for (int i = 0; i < writes.size(); i += MAX_BATCH_OPS) {
+1719:             int end = Math.min(writes.size(), i + MAX_BATCH_OPS);
+1720:             WriteBatch batch = fs.batch();
+1721:             for (int j = i; j < end; j++) {
+1722:                 PendingWrite pw = writes.get(j);
+1723:                 if (pw.merge) batch.set(pw.ref, pw.data, SetOptions.merge());
+1724:                 else batch.set(pw.ref, pw.data);
+1725:             }
+1726:             Tasks.await(batch.commit(), IO_TIMEOUT_SEC, TimeUnit.SECONDS);
+1727:         }
+1728:     }
+1729: 
+1730:     private static void commitAppendOnlyWrites(FirebaseFirestore fs, List<PendingWrite> writes) throws Exception {
+1731:         try {
+
+
+🔹 رابعاً: البحث عن markSyncedSync في سياق القيود
+✅ تم العثور على 11 موضع يتم فيه تعليم السجلات كمزامنة:
+
+--- المقطع 1 ---
+196:                 writes.add(new PendingWrite(compRef.collection("currencies").document(c.id), m, true));
+197:             }
+198:             if (commitBatchedWritesSafe(fs, writes, "currencies")) {
+199:                 for (Currency c : unsyncedCurs) roomDb.currencyDao().markSyncedSync(c.id);
+200:                 totalPushed += unsyncedCurs.size();
+201:                 touchedMaster = true;
+
+--- المقطع 2 ---
+226:                 writes.add(new PendingWrite(compRef.collection("accounts").document(a.id), m, true));
+227:             }
+228:             if (commitBatchedWritesSafe(fs, writes, "accounts")) {
+229:                 for (Account a : unsyncedAccs) roomDb.accountDao().markSyncedSync(a.id);
+230:                 totalPushed += unsyncedAccs.size();
+231:                 touchedMaster = true;
+
+--- المقطع 3 ---
+245:                     writes.add(new PendingWrite(compRef.collection("warehouses").document(s.id), m, true));
+246:                 }
+247:                 if (commitBatchedWritesSafe(fs, writes, "warehouses")) {
+248:                     for (Store s : unsyncedStores) roomDb.storeDao().markSyncedSync(s.id);
+249:                     totalPushed += unsyncedStores.size();
+250:                     touchedMaster = true;
+
+--- المقطع 4 ---
+268:                 writes.add(new PendingWrite(compRef.collection("boxes").document(b.id), m, true));
+269:             }
+270:             if (commitBatchedWritesSafe(fs, writes, "boxes")) {
+271:                 for (Box b : unsyncedBoxes) roomDb.boxDao().markSyncedSync(b.id);
+272:                 totalPushed += unsyncedBoxes.size();
+273:                 touchedMaster = true;
+
+--- المقطع 5 ---
+296:                 writes.add(new PendingWrite(compRef.collection("contacts").document(p.id), m, true));
+297:             }
+298:             if (commitBatchedWritesSafe(fs, writes, "contacts")) {
+299:                 for (Partner p : unsyncedPartners) roomDb.partnerDao().markSyncedSync(p.id);
+300:                 totalPushed += unsyncedPartners.size();
+301:                 touchedMaster = true;

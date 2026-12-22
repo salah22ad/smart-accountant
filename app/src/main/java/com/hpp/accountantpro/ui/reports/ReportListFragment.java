@@ -172,7 +172,7 @@ public class ReportListFragment extends Fragment {
     private void openReportDetails(ReportItem item) {
         if (item == null || item.reportType == null) return;
         if ("OPEN_STATEMENT".equals(item.reportType)) {
-            startActivity(new Intent(requireContext(), AccountStatementActivity.class));
+            com.hpp.accountantpro.ui.reports.executive.ExecutiveReportsLiveBinder.openStatement(requireContext(), null, null, getString(R.string.account_statement), fromDate, toDate);
             return;
         }
         if ("OPEN_JOURNALS".equals(item.reportType)) {
@@ -202,11 +202,7 @@ public class ReportListFragment extends Fragment {
 
         Integer idx = frIndex.get(item.reportType);
         if (idx != null) {
-            Intent frIntent = new Intent(requireContext(), FinancialReportsActivity.class);
-            frIntent.putExtra(FinancialReportsActivity.EXTRA_REPORT_INDEX, idx);
-            frIntent.putExtra(FinancialReportsActivity.EXTRA_FROM_DATE, fromDate);
-            frIntent.putExtra(FinancialReportsActivity.EXTRA_TO_DATE, toDate);
-            startActivity(frIntent);
+            com.hpp.accountantpro.ui.reports.executive.ExecutiveReportsLiveBinder.openFinancialReport(requireContext(), idx, fromDate, toDate);
         }
     }
 

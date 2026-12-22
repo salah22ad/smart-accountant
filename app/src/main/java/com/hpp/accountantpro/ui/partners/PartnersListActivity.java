@@ -61,11 +61,7 @@ public class PartnersListActivity extends BasicActivity {
     private void setupRecyclerView() {
         adapter = new PartnersAdapter(
                 partner -> {
-                    Intent intent = new Intent(this, AccountStatementActivity.class);
-                    intent.putExtra(AccountStatementActivity.EXTRA_PARTNER_ID, partner.id);
-                    intent.putExtra(AccountStatementActivity.EXTRA_ACCOUNT_ID, partner.accountId);
-                    intent.putExtra(AccountStatementActivity.EXTRA_TITLE, partner.name);
-                    startActivity(intent);
+                    com.hpp.accountantpro.ui.reports.executive.ExecutiveReportsLiveBinder.openStatement(this, partner.id, partner.accountId, partner.name);
                 },
                 partner -> {
                     Intent intent = new Intent(this, AddPartnerActivity.class);

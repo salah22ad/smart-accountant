@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/llStmtRowRoot"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:background="@color/exec_rep_surface">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingStart="10dp"
+        android:paddingEnd="10dp"
+        android:paddingTop="9dp"
+        android:paddingBottom="9dp">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1.35"
+            android:orientation="vertical"
+            android:paddingEnd="4dp">
+
+            <TextView
+                android:id="@+id/tvRowDate"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="@color/exec_rep_text_primary"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:maxLines="1"
+        android:fontFamily="@font/cairo"/>
+
+            <TextView
+                android:id="@+id/tvRowDocNo"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="1dp"
+                android:textColor="@color/exec_rep_text_hint"
+                android:textSize="9.5sp"
+                android:maxLines="1"
+                android:ellipsize="end"
+        android:fontFamily="@font/cairo"/>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1.95"
+            android:orientation="vertical"
+            android:paddingEnd="4dp">
+
+            <TextView
+                android:id="@+id/tvRowDesc"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="@color/exec_rep_text_primary"
+                android:textSize="11.5sp"
+                android:maxLines="2"
+                android:ellipsize="end"
+        android:fontFamily="@font/cairo"/>
+
+            <TextView
+                android:id="@+id/tvRowTag"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:paddingStart="6dp"
+                android:paddingEnd="6dp"
+                android:paddingTop="1dp"
+                android:paddingBottom="1dp"
+                android:textSize="9.5sp"
+                android:textStyle="bold"
+                android:background="@drawable/bg_exec_badge_positive"
+                android:textColor="@color/exec_rep_positive"
+        android:fontFamily="@font/cairo"/>
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvRowDebit"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="0.9"
+            android:gravity="end"
+            android:textColor="@color/exec_rep_text_primary"
+            android:textSize="11sp"
+            android:maxLines="1"
+        android:fontFamily="@font/cairo"/>
+
+        <TextView
+            android:id="@+id/tvRowCredit"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="0.9"
+            android:gravity="end"
+            android:textColor="@color/exec_rep_text_primary"
+            android:textSize="11sp"
+            android:maxLines="1"
+        android:fontFamily="@font/cairo"/>
+
+        <TextView
+            android:id="@+id/tvRowBalance"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1.0"
+            android:gravity="end"
+            android:textColor="@color/exec_rep_text_primary"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:maxLines="1"
+        android:fontFamily="@font/cairo"/>
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/exec_rep_divider"/>
+</LinearLayout>

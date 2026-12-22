@@ -83,10 +83,7 @@ public class AccountsActivity extends BasicActivity {
         adapter = new AccountsTreeAdapter(this);
         adapter.setOnAccountClickListener(account -> {
             if (account != null && account.isLeaf) {
-                Intent intent = new Intent(this, AccountStatementActivity.class);
-                intent.putExtra(AccountStatementActivity.EXTRA_ACCOUNT_ID, account.id);
-                intent.putExtra(AccountStatementActivity.EXTRA_TITLE, account.code + " - " + account.name);
-                startActivity(intent);
+                com.hpp.accountantpro.ui.reports.executive.ExecutiveReportsLiveBinder.openStatement(AccountsActivity.this, null, account.id, account.code + " - " + account.name);
             }
         });
         adapter.setOnAccountLongClickListener(this::showAccountManageDialog);
@@ -117,10 +114,7 @@ public class AccountsActivity extends BasicActivity {
                 .setItems(labels.toArray(new String[0]), (d, which) -> {
                     int act = actions.get(which);
                     if (act == 0) {
-                        Intent intent = new Intent(this, AccountStatementActivity.class);
-                        intent.putExtra(AccountStatementActivity.EXTRA_ACCOUNT_ID, account.id);
-                        intent.putExtra(AccountStatementActivity.EXTRA_TITLE, account.code + " - " + account.name);
-                        startActivity(intent);
+                        com.hpp.accountantpro.ui.reports.executive.ExecutiveReportsLiveBinder.openStatement(AccountsActivity.this, null, account.id, account.code + " - " + account.name);
                     } else if (act == 1) {
                         showRenameAccountDialog(account);
                     } else if (act == 2) {

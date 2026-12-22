@@ -132,6 +132,9 @@
         <activity
             android:name=".ui.reports.StockCardActivity"
             android:exported="false" />
+    
+        <activity android:name=".ui.reports.executive.ExecutiveFinancialReportActivity" android:exported="false" />
+        <activity android:name=".ui.reports.executive.ExecutiveStatementActivity" android:exported="false" />
     </application>
 
 </manifest>
