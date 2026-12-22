@@ -260,6 +260,21 @@ public final class PdfReportDesign {
         return build(c,size,title,period,"",kpis,dr,null,cols,rows,null,null,qr);
     }
 
+    private static String journalTypeLabel(Context c, String t){
+        if (t==null) t="";
+        if ("SALES".equals(t)) return c.getString(R.string.exec_jrn_tag_sales);
+        if ("PURCHASE".equals(t)) return c.getString(R.string.exec_jrn_tag_purchase);
+        if ("SALES_RETURN".equals(t)) return c.getString(R.string.exec_jrn_tag_sales_return);
+        if ("PURCHASE_RETURN".equals(t)) return c.getString(R.string.exec_jrn_tag_purchase_return);
+        if ("COGS".equals(t)||"COGS_RETURN".equals(t)) return c.getString(R.string.exec_jrn_tag_cogs);
+        if ("RECEIPT".equals(t)) return c.getString(R.string.exec_jrn_tag_receipt);
+        if ("PAYMENT".equals(t)||"EXPENSE".equals(t)) return c.getString(R.string.exec_jrn_tag_payment);
+        if ("OPENING".equals(t)||"OPENING_STOCK".equals(t)) return c.getString(R.string.exec_jrn_tag_opening);
+        if ("REVERSAL".equals(t)) return c.getString(R.string.exec_jrn_tag_reversal);
+        if ("TRANSFER".equals(t)||"BOX_TRANSFER".equals(t)) return c.getString(R.string.exec_jrn_tag_transfer);
+        if ("ADJUSTMENT".equals(t)||"STOCK_AUDIT".equals(t)) return c.getString(R.string.exec_jrn_tag_adjustment);
+        return c.getString(R.string.exec_jrn_tag_manual);
+    }
     private static String moveLabel(Context c, String t){
         if (t==null) t="";
         if ("OPENING".equals(t)) return c.getString(R.string.stock_move_opening);
