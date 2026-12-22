@@ -66,4 +66,20 @@ public interface StockMovementDao {
         public double netQty;
         public long lastDate;
     }
+
+    // ---- Stock Card (executive rebuild) ----
+    @Query("SELECT * FROM stock_movements WHERE product_id = :productId AND movement_date >= :from AND movement_date <= :to AND is_deleted = 0 ORDER BY movement_date ASC, created_at ASC")
+    List<StockMovement> getMovementsByProductInRangeAscSync(String productId, long from, long to);
+
+    @Query("SELECT * FROM stock_movements WHERE product_id = :productId AND store_id = :storeId AND movement_date >= :from AND movement_date <= :to AND is_deleted = 0 ORDER BY movement_date ASC, created_at ASC")
+    List<StockMovement> getMovementsByProductStoreInRangeSync(String productId, String storeId, long from, long to);
+
+    @Query("SELECT COALESCE(SUM(quantity_in - quantity_out), 0) FROM stock_movements WHERE product_id = :productId AND store_id = :storeId AND movement_date < :before AND is_deleted = 0")
+    double getNetQtyBeforeByStoreSync(String productId, String storeId, long before);
+
+    @Query("SELECT product_id AS productId, store_id AS storeId, SUM(quantity_in - quantity_out) AS netQty FROM stock_movements WHERE is_deleted = 0 AND movement_date <= :to GROUP BY product_id, store_id")
+    List<com.hpp.accountantpro.data.models.ProductStoreNetQty> getNetQtyByProductStoreSync(long to);
+
+    @Query("SELECT product_id AS productId, store_id AS storeId, SUM(quantity_in) AS totalIn, SUM(quantity_out) AS totalOut FROM stock_movements WHERE is_deleted = 0 AND movement_date >= :from AND movement_date <= :to GROUP BY product_id, store_id")
+    List<com.hpp.accountantpro.data.models.ProductStoreFlow> getFlowByProductStoreSync(long from, long to);
 }

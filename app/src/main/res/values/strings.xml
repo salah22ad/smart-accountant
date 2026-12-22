@@ -1670,4 +1670,22 @@ Invoice</string>
     <string name="pref_pdf_paper_size_title">Default PDF Paper Size</string>
     <string name="pref_pdf_paper_size_desc">Used automatically when exporting invoices and reports</string>
     <string name="print_pdf_paper_size_label">Report paper size (PDF)</string>
+
+    <string name="sc_filter_all_stores">All stores</string>
+    <string name="sc_search_hint">Search product name or barcode...</string>
+    <string name="sc_empty_products">No matching products.</string>
+    <string name="sc_loading_more">Loading remaining products...</string>
+    <string name="sc_col_in">In</string>
+    <string name="sc_col_out">Out</string>
+    <string name="sc_col_balance">Balance</string>
+    <string name="sc_opening_bf">Opening balance (before period)</string>
+    <string name="sc_product_total_fmt">In: %1$s | Out: %2$s | Bal: %3$s</string>
+    <string name="sc_pdf_button">PDF report</string>
+    <string name="sc_kpi_items">Items</string>
+    <string name="sc_kpi_in">Total In</string>
+    <string name="sc_kpi_out">Total Out</string>
+    <string name="sc_kpi_net">Net Balance</string>
+    <string name="sc_current_qty_fmt">Qty: %1$s %2$s</string>
+    <string name="sc_pdf_col_desc">Date / Description</string>
+    <string name="sc_subtitle_fmt">%1$s | %2$d items | Store: %3$s</string>
 </resources>

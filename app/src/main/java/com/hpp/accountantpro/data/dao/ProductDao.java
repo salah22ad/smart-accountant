@@ -105,4 +105,7 @@ public interface ProductDao {
 
     @Query("SELECT COUNT(*) FROM products WHERE default_store_id = :storeId")
     int countProductsByStoreSync(String storeId);
+
+    @Query("SELECT * FROM products WHERE is_deleted = 0 ORDER BY name ASC LIMIT :limit OFFSET :offset")
+    List<Product> getProductsPageSync(int limit, int offset);
 }

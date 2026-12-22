@@ -1668,4 +1668,22 @@
     <string name="pref_pdf_paper_size_title">مقاس ورق PDF الافتراضي</string>
     <string name="pref_pdf_paper_size_desc">يُستخدم تلقائياً عند تصدير الفواتير والسندات والتقارير</string>
     <string name="print_pdf_paper_size_label">مقاس ورق التقارير (PDF)</string>
+
+    <string name="sc_filter_all_stores">كل المخازن</string>
+    <string name="sc_search_hint">بحث باسم الصنف أو الباركود...</string>
+    <string name="sc_empty_products">لا توجد أصناف مطابقة.</string>
+    <string name="sc_loading_more">جارٍ تحميل باقي الأصناف...</string>
+    <string name="sc_col_in">وارد</string>
+    <string name="sc_col_out">منصرف</string>
+    <string name="sc_col_balance">الرصيد</string>
+    <string name="sc_opening_bf">رصيد ما قبل الفترة</string>
+    <string name="sc_product_total_fmt">وارد: %1$s | منصرف: %2$s | الرصيد: %3$s</string>
+    <string name="sc_pdf_button">تقرير PDF</string>
+    <string name="sc_kpi_items">الأصناف</string>
+    <string name="sc_kpi_in">إجمالي الوارد</string>
+    <string name="sc_kpi_out">إجمالي المنصرف</string>
+    <string name="sc_kpi_net">صافي الرصيد</string>
+    <string name="sc_current_qty_fmt">الرصيد: %1$s %2$s</string>
+    <string name="sc_pdf_col_desc">التاريخ / البيان</string>
+    <string name="sc_subtitle_fmt">%1$s | %2$d صنف | المخزن: %3$s</string>
 </resources>
