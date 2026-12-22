@@ -162,8 +162,28 @@ public final class ExecutiveReportsLiveBinder {
         }
     }
 
+    private static Context loc(Context c){
+        try {
+            androidx.core.os.LocaleListCompat app = androidx.appcompat.app.AppCompatDelegate.getApplicationLocales();
+            java.util.Locale locale = (!app.isEmpty() && app.get(0) != null) ? app.get(0) : null;
+            if (locale == null) {
+                String saved = com.hpp.accountantpro.ui.base.BasicActivity.getSavedLanguage(c);
+                if (saved != null && !saved.trim().isEmpty()
+                        && !com.hpp.accountantpro.ui.base.BasicActivity.LANG_SYSTEM.equals(saved)) {
+                    locale = new java.util.Locale(saved);
+                }
+            }
+            if (locale == null) return c;
+            android.content.res.Configuration cfg = new android.content.res.Configuration(c.getResources().getConfiguration());
+            cfg.setLocale(locale);
+            cfg.setLayoutDirection(locale);
+            return c.createConfigurationContext(cfg);
+        } catch (Throwable t) { return c; }
+    }
+
     @NonNull
     public static String resolveCurrencySymbol(@NonNull Context context) {
+        context = loc(context);
                 try {
             com.hpp.accountantpro.data.entities.Currency c = AppDatabase.getDatabase(context).currencyDao().getBaseCurrencySync();
             if (c != null) {
@@ -204,6 +224,7 @@ public final class ExecutiveReportsLiveBinder {
                                                               long startMs,
                                                               long endMs,
                                                               @NonNull DatePreset preset) {
+        context = loc(context);
         AppDatabase db = AppDatabase.getDatabase(context.getApplicationContext());
         JournalDao journalDao = db.journalDao();
         ReportsDao reportsDao = db.reportsDao();
@@ -1061,6 +1082,7 @@ public final class ExecutiveReportsLiveBinder {
                                                   @Nullable String accountId,
                                                   long fromDate,
                                                   long toDate) {
+        context = loc(context);
         AppDatabase db = AppDatabase.getDatabase(context.getApplicationContext());
         StatementPayload res = new StatementPayload();
         res.partnerId = partnerId;
