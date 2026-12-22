@@ -2,9 +2,9 @@ package com.hpp.accountantpro.ui.reports.executive;
 
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.os.Bundle;
-import android.text.TextUtils;
 import android.view.View;
 import android.widget.TextView;
 
@@ -18,6 +18,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
+import androidx.core.widget.ImageViewCompat;
 
 import com.google.android.material.datepicker.MaterialDatePicker;
 import com.hpp.accountantpro.R;
@@ -31,7 +32,6 @@ import com.hpp.accountantpro.ui.reports.executive.ExecutiveReportModels.ReportTy
 import com.hpp.accountantpro.utils.AppExecutors;
 import com.hpp.accountantpro.utils.Tafqeet;
 
-import java.util.Locale;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public class ExecutiveFinancialReportActivity extends AppCompatActivity {
@@ -221,7 +221,11 @@ public class ExecutiveFinancialReportActivity extends AppCompatActivity {
     private void renderPayload(@NonNull FinancialReportPayload p) {
         String cur = !p.currencySymbol.isEmpty() ? p.currencySymbol : currencySymbol;
         binding.tvReportTitle.setText(p.title);
-        if (startMs <= 0L) {
+        if (p.isAsOfDateReport) {
+            binding.tvReportSubtitle.setText(getString(
+                    R.string.exec_rep_subtitle_as_of,
+                    ExecutiveDateRangeHelper.formatDate(endMs), cur));
+        } else if (startMs <= 0L) {
             binding.tvReportSubtitle.setText(getString(
                     R.string.exec_rep_subtitle_all_period,
                     ExecutiveDateRangeHelper.formatRange(startMs, endMs), cur));
@@ -236,21 +240,34 @@ public class ExecutiveFinancialReportActivity extends AppCompatActivity {
         if (p.kpi1 != null && p.kpi1.badgeText != null && !p.kpi1.badgeText.isEmpty()) {
             binding.llKpi1Badge.setVisibility(View.VISIBLE);
             binding.tvKpi1Badge.setText(p.kpi1.badgeText);
+            boolean pos = p.kpi1.badgePositive;
+            int color = ContextCompat.getColor(this, pos ? R.color.exec_rep_positive : R.color.exec_rep_negative);
+            binding.llKpi1Badge.setBackgroundResource(pos ? R.drawable.bg_exec_badge_positive : R.drawable.bg_exec_badge_negative);
+            binding.tvKpi1Badge.setTextColor(color);
+            binding.ivKpi1Trend.setVisibility(p.kpi1.showBadgeArrow ? View.VISIBLE : View.GONE);
+            binding.ivKpi1Trend.setScaleY(pos ? 1f : -1f);
+            ImageViewCompat.setImageTintList(binding.ivKpi1Trend, ColorStateList.valueOf(color));
         } else {
             binding.llKpi1Badge.setVisibility(View.GONE);
         }
+        binding.tvKpi1Value.setTextColor(ContextCompat.getColor(this,
+                (p.kpi1 != null && !p.kpi1.badgePositive) ? R.color.exec_rep_negative : R.color.exec_rep_accent));
+
         bindKpi(binding.tvKpi2Label, binding.tvKpi2Value, p.kpi2);
         bindKpi(binding.tvKpi3Label, binding.tvKpi3Value, p.kpi3);
         bindKpi(binding.tvKpi4Label, binding.tvKpi4Value, p.kpi4);
+        binding.ivKpi4Trend.setVisibility((p.kpi4 != null && p.kpi4.showKpi4Trend) ? View.VISIBLE : View.GONE);
 
-        boolean showChart = reportType.showComparisonChart && !p.chartSeries.isEmpty();
+        boolean showChart = reportType.showComparisonChart
+                && !p.chartSeries.isEmpty()
+                && ExecutiveChartHelper.hasNonZeroData(p.chartSeries);
         binding.cardChart.setVisibility(showChart ? View.VISIBLE : View.GONE);
         if (showChart) {
             binding.tvChartTitle.setText(p.chartTitle);
             bindLegend(binding.pillLegend1, binding.tvLegend1, p.chartSeries.size() > 0 ? p.chartSeries.get(0) : null);
             bindLegend(binding.pillLegend2, binding.tvLegend2, p.chartSeries.size() > 1 ? p.chartSeries.get(1) : null);
             bindLegend(binding.pillLegend3, binding.tvLegend3, p.chartSeries.size() > 2 ? p.chartSeries.get(2) : null);
-            ExecutiveChartHelper.renderAreaChart(this, binding.lineChartReport, p.chartLabels, p.chartSeries);
+            ExecutiveChartHelper.renderAreaChart(this, binding.lineChartReport, p.chartLabels, p.chartSeries, cur);
         }
 
         boolean isEmpty = p.groups.isEmpty();
@@ -273,7 +290,9 @@ public class ExecutiveFinancialReportActivity extends AppCompatActivity {
             try {
                 String words = Tafqeet.toWords(this, Math.abs(p.amountInWordsValue));
                 if (words != null && !words.trim().isEmpty()) {
-                    binding.tvAmountWords.setText(getString(R.string.exec_rep_amount_words, words.trim()));
+                    int fmtRes = p.finalTotalAmount < -0.005
+                            ? R.string.exec_rep_amount_words_loss : R.string.exec_rep_amount_words;
+                    binding.tvAmountWords.setText(getString(fmtRes, words.trim()));
                     binding.tvAmountWords.setVisibility(View.VISIBLE);
                 } else {
                     binding.tvAmountWords.setVisibility(View.GONE);

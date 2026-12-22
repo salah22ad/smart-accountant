@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/llStmtRowRoot"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -28,7 +29,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:textColor="@color/exec_rep_text_primary"
-                android:textSize="11sp"
+                android:textSize="10.5sp"
                 android:textStyle="bold"
                 android:maxLines="1"
         android:fontFamily="@font/cairo"/>
@@ -78,38 +79,50 @@
         android:fontFamily="@font/cairo"/>
         </LinearLayout>
 
-        <TextView
+        <androidx.appcompat.widget.AppCompatTextView
             android:id="@+id/tvRowDebit"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="0.9"
             android:gravity="end"
             android:textColor="@color/exec_rep_text_primary"
-            android:textSize="11sp"
+            android:textSize="10.5sp"
             android:maxLines="1"
+            app:autoSizeTextType="uniform"
+            app:autoSizeMinTextSize="7.5sp"
+            app:autoSizeMaxTextSize="10.5sp"
+            app:autoSizeStepGranularity="0.5sp"
         android:fontFamily="@font/cairo"/>
 
-        <TextView
+        <androidx.appcompat.widget.AppCompatTextView
             android:id="@+id/tvRowCredit"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="0.9"
             android:gravity="end"
             android:textColor="@color/exec_rep_text_primary"
-            android:textSize="11sp"
+            android:textSize="10.5sp"
             android:maxLines="1"
+            app:autoSizeTextType="uniform"
+            app:autoSizeMinTextSize="7.5sp"
+            app:autoSizeMaxTextSize="10.5sp"
+            app:autoSizeStepGranularity="0.5sp"
         android:fontFamily="@font/cairo"/>
 
-        <TextView
+        <androidx.appcompat.widget.AppCompatTextView
             android:id="@+id/tvRowBalance"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1.0"
             android:gravity="end"
             android:textColor="@color/exec_rep_text_primary"
-            android:textSize="11sp"
+            android:textSize="10.5sp"
             android:textStyle="bold"
             android:maxLines="1"
+            app:autoSizeTextType="uniform"
+            app:autoSizeMinTextSize="7.5sp"
+            app:autoSizeMaxTextSize="10.5sp"
+            app:autoSizeStepGranularity="0.5sp"
         android:fontFamily="@font/cairo"/>
     </LinearLayout>
 

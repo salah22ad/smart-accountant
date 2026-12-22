@@ -52,7 +52,6 @@ import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.Date;
@@ -95,8 +94,6 @@ public final class ExecutiveReportsLiveBinder {
             INSTALLED = true;
         }
     }
-
-    // ======================== Unified Navigation Routers ========================
 
     public static void openFinancialReport(@NonNull Context context, int frIndex, long fromDate, long toDate) {
         ensureInstalled(context);
@@ -179,8 +176,6 @@ public final class ExecutiveReportsLiveBinder {
         }
     }
 
-    // ======================== Financial Reports Live Loader ========================
-
     @NonNull
     private static FinancialReportPayload loadFinancialReport(@NonNull Context context,
                                                               @NonNull ReportType type,
@@ -210,13 +205,14 @@ public final class ExecutiveReportsLiveBinder {
                 break;
             case TAX_REPORT:
             case ZAKAT_REPORT:
-                fillTaxReport(context, p, journalDao, fr, startMs, endMs, preset, isRtl);
+                fillTaxReport(context, p, fr, startMs, endMs, preset, isRtl);
                 break;
             case EXPENSES_SUMMARY:
                 fillExpenses(context, p, journalDao, fr, startMs, endMs, preset, isRtl);
                 break;
             case BALANCE_SHEET:
-                fillBalanceSheet(context, p, journalDao, fr, startMs, endMs);
+                // Point-in-time cumulative equation up to endMs
+                fillBalanceSheet(context, p, journalDao, fr, endMs);
                 break;
             case TRIAL_BALANCE:
                 fillTrialBalance(context, p, journalDao, startMs, endMs);
@@ -277,9 +273,7 @@ public final class ExecutiveReportsLiveBinder {
         List<ReportLineItem> revLines = new ArrayList<>();
         List<ReportLineItem> cogsLines = new ArrayList<>();
         List<ReportLineItem> opexLines = new ArrayList<>();
-        double totalRev = 0.0;
-        double totalCogs = 0.0;
-        double totalOpex = 0.0;
+        double totalRev = 0.0, totalCogs = 0.0, totalOpex = 0.0;
 
         if (tb != null) {
             for (TrialBalanceRow r : tb) {
@@ -313,13 +307,15 @@ public final class ExecutiveReportsLiveBinder {
                 : null;
 
         p.kpi1 = new KpiItem(ctx.getString(R.string.exec_rep_kpi_net_profit),
-                ExecutiveReportModels.formatCurrency(netProfit, p.currencySymbol), marginBadge);
+                ExecutiveReportModels.formatCurrency(netProfit, p.currencySymbol),
+                marginBadge, netProfit >= 0, true, false);
         p.kpi2 = new KpiItem(ctx.getString(R.string.exec_rep_kpi_total_exp),
                 ExecutiveReportModels.formatCurrency(totalOpex, p.currencySymbol), null);
         p.kpi3 = new KpiItem(ctx.getString(R.string.exec_rep_kpi_cogs),
-                ExecutiveReportModels.formatAmount(totalCogs), null);
+                ExecutiveReportModels.formatCurrency(totalCogs, p.currencySymbol), null);
         p.kpi4 = new KpiItem(ctx.getString(R.string.exec_rep_kpi_total_rev),
-                ExecutiveReportModels.formatCurrency(totalRev, p.currencySymbol), null);
+                ExecutiveReportModels.formatCurrency(totalRev, p.currencySymbol),
+                null, true, false, totalRev > 0.005);
 
         if (!revLines.isEmpty()) {
             p.groups.add(new ReportGroup(ctx.getString(R.string.exec_rep_grp_rev),
@@ -350,23 +346,25 @@ public final class ExecutiveReportsLiveBinder {
                         ctx.getString(R.string.exec_rep_net_vat), vTotal,
                         vLines, false, null, null));
             }
-            List<FinancialReports.SheetRow> profRows = fr.profits(startMs, endMs);
-            if (profRows != null && !profRows.isEmpty() && p.groups.isEmpty()) {
-                List<ReportLineItem> pfLines = new ArrayList<>();
-                double pfTotal = 0.0;
-                for (FinancialReports.SheetRow sr : profRows) {
-                    pfLines.add(new ReportLineItem(sr.label, null, sr.amount, sr.amount < 0));
-                    p.exportRows.add(makeExportRow(sr.label, 0, sr.amount));
-                    pfTotal = sr.amount;
+            if (p.groups.isEmpty()) {
+                List<FinancialReports.SheetRow> profRows = fr.profits(startMs, endMs);
+                if (profRows != null && !profRows.isEmpty()) {
+                    List<ReportLineItem> pfLines = new ArrayList<>();
+                    double pfTotal = 0.0;
+                    for (FinancialReports.SheetRow sr : profRows) {
+                        pfLines.add(new ReportLineItem(sr.label, null, sr.amount, sr.amount < 0));
+                        p.exportRows.add(makeExportRow(sr.label, 0, sr.amount));
+                        pfTotal = sr.amount;
+                    }
+                    netProfit = pfTotal;
+                    p.groups.add(new ReportGroup(ctx.getString(R.string.exec_rep_grp_profit_sheet),
+                            ctx.getString(R.string.exec_rep_total_profit), pfTotal,
+                            pfLines, true, null, null));
                 }
-                netProfit = pfTotal;
-                p.groups.add(new ReportGroup(ctx.getString(R.string.exec_rep_grp_profit_sheet),
-                        ctx.getString(R.string.exec_rep_total_profit), pfTotal,
-                        pfLines, true, null, null));
             }
         }
 
-        if (!p.exportRows.isEmpty() && !isProfitMode) {
+        if (!p.exportRows.isEmpty()) {
             p.exportRows.add(makeExportRow(ctx.getString(R.string.exec_rep_total_rev), 0, totalRev));
             p.exportRows.add(makeExportRow(ctx.getString(R.string.exec_rep_total_opex), 0, totalExp));
             p.exportRows.add(makeExportRow(ctx.getString(R.string.exec_rep_kpi_net_profit), 0, netProfit));
@@ -378,7 +376,6 @@ public final class ExecutiveReportsLiveBinder {
         p.amountInWordsValue = Math.abs(netProfit);
         p.showAmountInWords = !p.groups.isEmpty();
 
-        // Real bucketed chart from JournalDao
         List<Bucket> buckets = ExecutiveDateRangeHelper.buildBuckets(startMs, endMs, preset, isRtl);
         List<Float> revPts = new ArrayList<>();
         List<Float> expPts = new ArrayList<>();
@@ -409,23 +406,31 @@ public final class ExecutiveReportsLiveBinder {
         double lastTotal = 0.0;
         if (rows != null) {
             for (FinancialReports.SheetRow sr : rows) {
-                items.add(new ReportLineItem(sr.label, null, sr.amount, sr.amount < 0));
                 p.exportRows.add(makeExportRow(sr.label, 0, sr.amount));
-                if (sr.total) lastTotal = sr.amount;
-                else if (lastTotal == 0.0) lastTotal = sr.amount;
+                if (sr.total) {
+                    lastTotal = sr.amount;
+                    continue; // Avoid duplicating total row right above group subtotal + final bar
+                }
+                items.add(new ReportLineItem(sr.label, null, sr.amount, sr.amount < 0));
+            }
+            if (items.isEmpty() && !rows.isEmpty()) {
+                for (FinancialReports.SheetRow sr : rows) {
+                    items.add(new ReportLineItem(sr.label, null, sr.amount, sr.amount < 0));
+                }
+            }
+            if (lastTotal == 0.0 && !rows.isEmpty()) {
+                lastTotal = rows.get(rows.size() - 1).amount;
             }
         }
 
         double[] io = sumCashInOut(journalDao, startMs, endMs);
-        double net = io[0] - io[1];
-        if (rows != null && !rows.isEmpty()) {
-            lastTotal = rows.get(rows.size() - 1).amount;
-        } else {
-            lastTotal = net;
+        if (rows == null || rows.isEmpty()) {
+            lastTotal = io[0] - io[1];
         }
 
         p.kpi1 = new KpiItem(ctx.getString(R.string.exec_rep_kpi_balance),
-                ExecutiveReportModels.formatCurrency(lastTotal, p.currencySymbol), null);
+                ExecutiveReportModels.formatCurrency(lastTotal, p.currencySymbol),
+                null, lastTotal >= 0, false, false);
         p.kpi2 = new KpiItem(ctx.getString(R.string.exec_rep_kpi_inflows),
                 ExecutiveReportModels.formatCurrency(io[0], p.currencySymbol), null);
         p.kpi3 = new KpiItem(ctx.getString(R.string.exec_rep_kpi_outflows),
@@ -459,7 +464,7 @@ public final class ExecutiveReportsLiveBinder {
     }
 
     private static void fillTaxReport(@NonNull Context ctx, @NonNull FinancialReportPayload p,
-                                      @NonNull JournalDao journalDao, @NonNull FinancialReports fr,
+                                      @NonNull FinancialReports fr,
                                       long startMs, long endMs, @NonNull DatePreset preset, boolean isRtl) {
         p.title = ctx.getString(R.string.exec_rep_title_tax);
         p.chartTitle = ctx.getString(R.string.exec_rep_chart_title_tax);
@@ -471,25 +476,32 @@ public final class ExecutiveReportsLiveBinder {
         List<FinancialReports.SheetRow> rows = fr.vatReport(startMs, endMs);
         List<ReportLineItem> items = new ArrayList<>();
         double lastTotal = 0.0;
+        double firstRow = 0.0;
+        double secondRow = 0.0;
         if (rows != null) {
-            for (FinancialReports.SheetRow sr : rows) {
+            for (int i = 0; i < rows.size(); i++) {
+                FinancialReports.SheetRow sr = rows.get(i);
                 items.add(new ReportLineItem(sr.label, null, sr.amount, sr.amount < 0));
                 p.exportRows.add(makeExportRow(sr.label, 0, sr.amount));
+                if (i == 0) firstRow = sr.amount;
+                if (i == 1) secondRow = sr.amount;
                 lastTotal = sr.amount;
             }
         }
-        double[] re = sumRevenueExpense(journalDao, startMs, endMs);
+
         p.kpi1 = new KpiItem(ctx.getString(R.string.exec_rep_kpi_vat_net),
-                ExecutiveReportModels.formatCurrency(lastTotal, p.currencySymbol), null);
-        p.kpi2 = new KpiItem(ctx.getString(R.string.exec_rep_kpi_total_rev),
-                ExecutiveReportModels.formatAmount(re[0]), null);
-        p.kpi3 = new KpiItem(ctx.getString(R.string.exec_rep_kpi_total_exp),
-                ExecutiveReportModels.formatAmount(re[1]), null);
+                ExecutiveReportModels.formatCurrency(lastTotal, p.currencySymbol),
+                null, lastTotal >= 0, false, false);
+        p.kpi2 = new KpiItem(rows != null && rows.size() > 0 ? rows.get(0).label : "-",
+                ExecutiveReportModels.formatCurrency(firstRow, p.currencySymbol), null);
+        p.kpi3 = new KpiItem(rows != null && rows.size() > 1 ? rows.get(1).label : "-",
+                ExecutiveReportModels.formatCurrency(secondRow, p.currencySymbol), null);
         p.kpi4 = new KpiItem(ctx.getString(R.string.exec_rep_kpi_records_count),
                 String.valueOf(items.size()), null);
 
         if (!items.isEmpty()) {
-            p.groups.add(new ReportGroup(ctx.getString(R.string.exec_rep_grp_vat_details),
+            // Standalone Tax report -> clean title without "4." prefix
+            p.groups.add(new ReportGroup(ctx.getString(R.string.exec_rep_grp_vat_standalone),
                     ctx.getString(R.string.exec_rep_net_vat), lastTotal,
                     items, true, null, null));
         }
@@ -498,14 +510,16 @@ public final class ExecutiveReportsLiveBinder {
         p.amountInWordsValue = Math.abs(lastTotal);
         p.showAmountInWords = !items.isEmpty();
 
+        // Honest Net VAT series per bucket (auto-hidden by Activity if all zero!)
         List<Bucket> buckets = ExecutiveDateRangeHelper.buildBuckets(startMs, endMs, preset, isRtl);
-        List<Float> revPts = new ArrayList<>();
+        List<Float> vatPts = new ArrayList<>();
         for (Bucket b : buckets) {
-            double[] bre = sumRevenueExpense(journalDao, b.startMs, b.endMs);
+            List<FinancialReports.SheetRow> bRows = fr.vatReport(b.startMs, b.endMs);
+            double bNet = (bRows != null && !bRows.isEmpty()) ? bRows.get(bRows.size() - 1).amount : 0.0;
             p.chartLabels.add(b.label);
-            revPts.add((float) Math.max(0.0, bre[0]));
+            vatPts.add((float) Math.max(0.0, bNet));
         }
-        p.chartSeries.add(new ChartSeries(ctx.getString(R.string.exec_rep_legend_revenues), revPts,
+        p.chartSeries.add(new ChartSeries(ctx.getString(R.string.exec_rep_legend_net_vat), vatPts,
                 R.color.exec_rep_chart_tax, R.drawable.bg_exec_chart_fill_tax));
     }
 
@@ -521,50 +535,73 @@ public final class ExecutiveReportsLiveBinder {
         };
 
         List<TrialBalanceRow> tb = journalDao.getTrialBalanceSync(startMs, endMs);
-        List<ReportLineItem> items = new ArrayList<>();
-        double total = 0.0;
-        double top = 0.0;
+        List<ReportLineItem> cogsItems = new ArrayList<>();
+        List<ReportLineItem> opexItems = new ArrayList<>();
+        double totalCogs = 0.0, totalOpex = 0.0, top = 0.0;
+
         if (tb != null) {
             for (TrialBalanceRow r : tb) {
                 if (r == null || !"EXPENSE".equals(r.accountType)) continue;
                 double amt = r.getNetBalance();
                 if (Math.abs(amt) < 0.005) continue;
                 String lbl = formatAccountLabel(r.accountCode, r.accountName);
-                items.add(new ReportLineItem(lbl, null, amt, false));
+                boolean isCogs = r.accountCode != null && r.accountCode.startsWith("51");
+                if (isCogs) {
+                    cogsItems.add(new ReportLineItem(lbl, null, amt, false));
+                    totalCogs += amt;
+                } else {
+                    opexItems.add(new ReportLineItem(lbl, null, amt, false));
+                    totalOpex += amt;
+                }
                 p.exportRows.add(makeExportRow(lbl, 1, amt));
-                total += amt;
                 if (amt > top) top = amt;
             }
         }
-        if (items.isEmpty()) {
+        if (cogsItems.isEmpty() && opexItems.isEmpty()) {
             List<FinancialReports.SheetRow> sRows = fr.expensesByAccount(startMs, endMs);
             if (sRows != null) {
                 for (FinancialReports.SheetRow sr : sRows) {
                     if (sr.total) continue;
-                    items.add(new ReportLineItem(sr.label, null, sr.amount, false));
+                    opexItems.add(new ReportLineItem(sr.label, null, sr.amount, false));
                     p.exportRows.add(makeExportRow(sr.label, 1, sr.amount));
-                    total += sr.amount;
+                    totalOpex += sr.amount;
                     if (sr.amount > top) top = sr.amount;
                 }
             }
         }
 
-        double avg = items.isEmpty() ? 0.0 : (total / items.size());
+        double total = totalCogs + totalOpex;
+        int count = cogsItems.size() + opexItems.size();
+        double avg = count == 0 ? 0.0 : (total / count);
+
         p.kpi1 = new KpiItem(ctx.getString(R.string.exec_rep_kpi_total_exp),
                 ExecutiveReportModels.formatCurrency(total, p.currencySymbol), null);
-        p.kpi2 = new KpiItem(ctx.getString(R.string.exec_rep_kpi_records_count), String.valueOf(items.size()), null);
-        p.kpi3 = new KpiItem(ctx.getString(R.string.exec_rep_kpi_avg_value), ExecutiveReportModels.formatAmount(avg), null);
-        p.kpi4 = new KpiItem(ctx.getString(R.string.exec_rep_kpi_top_item), ExecutiveReportModels.formatAmount(top), null);
+        p.kpi2 = new KpiItem(ctx.getString(R.string.exec_rep_kpi_records_count), String.valueOf(count), null);
+        p.kpi3 = new KpiItem(ctx.getString(R.string.exec_rep_kpi_avg_value),
+                ExecutiveReportModels.formatCurrency(avg, p.currencySymbol), null);
+        p.kpi4 = new KpiItem(ctx.getString(R.string.exec_rep_kpi_top_item),
+                ExecutiveReportModels.formatCurrency(top, p.currencySymbol), null);
 
-        if (!items.isEmpty()) {
-            p.groups.add(new ReportGroup(ctx.getString(R.string.exec_rep_grp_opex_alt),
-                    ctx.getString(R.string.exec_rep_total_opex), total, items, true, null, null));
+        if (!cogsItems.isEmpty() && !opexItems.isEmpty()) {
+            p.groups.add(new ReportGroup(ctx.getString(R.string.exec_rep_grp_cogs_solo),
+                    ctx.getString(R.string.exec_rep_total_cogs), totalCogs, cogsItems, true, null, null));
+            p.groups.add(new ReportGroup(ctx.getString(R.string.exec_rep_grp_opex_solo),
+                    ctx.getString(R.string.exec_rep_total_opex), totalOpex, opexItems, true, null, null));
+        } else {
+            List<ReportLineItem> all = !cogsItems.isEmpty() ? cogsItems : opexItems;
+            if (!all.isEmpty()) {
+                p.groups.add(new ReportGroup(ctx.getString(R.string.exec_rep_grp_expenses_detail),
+                        ctx.getString(R.string.exec_rep_total_opex), total, all, true, null, null));
+            }
+        }
+        if (count > 0) {
             p.exportRows.add(makeExportRow(ctx.getString(R.string.exec_rep_total_opex), 0, total));
         }
+
         p.finalTotalLabel = ctx.getString(R.string.exec_rep_total_opex);
         p.finalTotalAmount = total;
         p.amountInWordsValue = Math.abs(total);
-        p.showAmountInWords = !items.isEmpty();
+        p.showAmountInWords = count > 0;
 
         List<Bucket> buckets = ExecutiveDateRangeHelper.buildBuckets(startMs, endMs, preset, isRtl);
         List<Float> expPts = new ArrayList<>();
@@ -579,18 +616,20 @@ public final class ExecutiveReportsLiveBinder {
 
     private static void fillBalanceSheet(@NonNull Context ctx, @NonNull FinancialReportPayload p,
                                          @NonNull JournalDao journalDao, @NonNull FinancialReports fr,
-                                         long startMs, long endMs) {
+                                         long endMs) {
         p.title = ctx.getString(R.string.exec_rep_title_balance_sheet);
+        p.isAsOfDateReport = true;
         p.exportHeaders = new String[]{
                 ctx.getString(R.string.exec_rep_col_item_account), "",
                 ctx.getString(R.string.exec_rep_col_amount)
         };
 
-        List<TrialBalanceRow> tb = journalDao.getTrialBalanceSync(startMs, endMs);
+        // Cumulative trial balance from epoch 0 up to endMs
+        List<TrialBalanceRow> tb = journalDao.getTrialBalanceSync(0L, endMs);
         List<ReportLineItem> assets = new ArrayList<>();
         List<ReportLineItem> liabs = new ArrayList<>();
         List<ReportLineItem> equity = new ArrayList<>();
-        double tAssets = 0.0, tLiab = 0.0, tEq = 0.0;
+        double tAssets = 0.0, tLiab = 0.0, tEq = 0.0, tRev = 0.0, tExp = 0.0;
 
         if (tb != null) {
             for (TrialBalanceRow r : tb) {
@@ -601,35 +640,35 @@ public final class ExecutiveReportsLiveBinder {
                 if ("ASSET".equals(r.accountType)) {
                     tAssets += net;
                     assets.add(new ReportLineItem(lbl, null, net, net < 0));
+                    p.exportRows.add(makeExportRow(lbl, 0, net));
                 } else if ("LIABILITY".equals(r.accountType)) {
                     tLiab += net;
                     liabs.add(new ReportLineItem(lbl, null, net, false));
+                    p.exportRows.add(makeExportRow(lbl, 0, net));
                 } else if ("EQUITY".equals(r.accountType)) {
                     tEq += net;
                     equity.add(new ReportLineItem(lbl, null, net, false));
+                    p.exportRows.add(makeExportRow(lbl, 0, net));
+                } else if ("REVENUE".equals(r.accountType)) {
+                    tRev += net;
+                } else if ("EXPENSE".equals(r.accountType)) {
+                    tExp += net;
                 }
             }
         }
 
-        List<FinancialReports.SheetRow> bsRows = fr.balanceSheet(startMs, endMs);
-        List<ReportLineItem> bsItems = new ArrayList<>();
-        if (bsRows != null) {
-            for (FinancialReports.SheetRow sr : bsRows) {
-                bsItems.add(new ReportLineItem(sr.label, null, sr.amount, sr.amount < 0));
-                p.exportRows.add(makeExportRow(sr.label, 0, sr.amount));
-            }
+        // Accounting equation closure: Equity includes current period Net Profit / (Loss)
+        double currentPeriodNet = tRev - tExp;
+        if (Math.abs(currentPeriodNet) > 0.005) {
+            String profitLbl = ctx.getString(currentPeriodNet >= 0
+                    ? R.string.exec_rep_bs_current_profit : R.string.exec_rep_bs_current_loss);
+            equity.add(new ReportLineItem(profitLbl, null, currentPeriodNet, currentPeriodNet < 0));
+            p.exportRows.add(makeExportRow(profitLbl, 0, currentPeriodNet));
+            tEq += currentPeriodNet;
         }
 
         double diff = tAssets - (tLiab + tEq);
-        p.kpi1 = new KpiItem(ctx.getString(R.string.exec_rep_kpi_total_assets),
-                ExecutiveReportModels.formatCurrency(tAssets, p.currencySymbol),
-                Math.abs(diff) < 0.05 ? ctx.getString(R.string.exec_rep_trial_balanced) : null);
-        p.kpi2 = new KpiItem(ctx.getString(R.string.exec_rep_kpi_total_liab),
-                ExecutiveReportModels.formatAmount(tLiab), null);
-        p.kpi3 = new KpiItem(ctx.getString(R.string.exec_rep_kpi_total_equity),
-                ExecutiveReportModels.formatAmount(tEq), null);
-        p.kpi4 = new KpiItem(ctx.getString(R.string.exec_rep_kpi_diff),
-                ExecutiveReportModels.formatAmount(Math.abs(diff)), null);
+        boolean balanced = Math.abs(diff) < 0.05;
 
         if (!assets.isEmpty()) {
             p.groups.add(new ReportGroup(ctx.getString(R.string.exec_rep_grp_assets),
@@ -643,17 +682,39 @@ public final class ExecutiveReportsLiveBinder {
             p.groups.add(new ReportGroup(ctx.getString(R.string.exec_rep_grp_equity),
                     ctx.getString(R.string.exec_rep_total_equity), tEq, equity, true, null, null));
         }
-        if (!bsItems.isEmpty()) {
-            p.groups.add(new ReportGroup(ctx.getString(R.string.exec_rep_grp_summary),
-                    ctx.getString(R.string.exec_rep_total_assets),
-                    bsItems.get(bsItems.size() - 1).amount, bsItems,
-                    assets.isEmpty() && liabs.isEmpty(), null, null));
+        if (p.groups.isEmpty()) {
+            List<FinancialReports.SheetRow> bsRows = fr.balanceSheet(0L, endMs);
+            List<ReportLineItem> bsItems = new ArrayList<>();
+            if (bsRows != null) {
+                for (FinancialReports.SheetRow sr : bsRows) {
+                    bsItems.add(new ReportLineItem(sr.label, null, sr.amount, sr.amount < 0));
+                    p.exportRows.add(makeExportRow(sr.label, 0, sr.amount));
+                }
+            }
+            if (!bsItems.isEmpty()) {
+                double fb = bsItems.get(bsItems.size() - 1).amount;
+                tAssets = fb;
+                p.groups.add(new ReportGroup(ctx.getString(R.string.exec_rep_grp_summary),
+                        ctx.getString(R.string.exec_rep_total_assets), fb, bsItems, true, null, null));
+                diff = 0.0;
+                balanced = true;
+            }
         }
 
-        double headline = tAssets > 0.005 ? tAssets : (bsItems.isEmpty() ? 0.0 : bsItems.get(bsItems.size() - 1).amount);
+        p.kpi1 = new KpiItem(ctx.getString(R.string.exec_rep_kpi_total_assets),
+                ExecutiveReportModels.formatCurrency(tAssets, p.currencySymbol),
+                balanced ? ctx.getString(R.string.exec_rep_trial_balanced) : null,
+                true, false, false);
+        p.kpi2 = new KpiItem(ctx.getString(R.string.exec_rep_kpi_total_liab),
+                ExecutiveReportModels.formatCurrency(tLiab, p.currencySymbol), null);
+        p.kpi3 = new KpiItem(ctx.getString(R.string.exec_rep_kpi_total_equity),
+                ExecutiveReportModels.formatCurrency(tEq, p.currencySymbol), null);
+        p.kpi4 = new KpiItem(ctx.getString(R.string.exec_rep_kpi_diff),
+                ExecutiveReportModels.formatCurrency(Math.abs(diff), p.currencySymbol), null);
+
         p.finalTotalLabel = ctx.getString(R.string.exec_rep_total_assets);
-        p.finalTotalAmount = headline;
-        p.amountInWordsValue = Math.abs(headline);
+        p.finalTotalAmount = tAssets;
+        p.amountInWordsValue = Math.abs(tAssets);
         p.showAmountInWords = !p.groups.isEmpty();
     }
 
@@ -674,27 +735,43 @@ public final class ExecutiveReportsLiveBinder {
                 if (r == null) continue;
                 if (Math.abs(r.totalDebit) < 0.005 && Math.abs(r.totalCredit) < 0.005) continue;
                 String lbl = formatAccountLabel(r.accountCode, r.accountName);
-                String sub = ctx.getString(R.string.exec_rep_col_debit) + ": "
-                        + ExecutiveReportModels.formatAmount(r.totalDebit) + "  |  "
-                        + ctx.getString(R.string.exec_rep_col_credit) + ": "
-                        + ExecutiveReportModels.formatAmount(r.totalCredit);
-                items.add(new ReportLineItem(lbl, sub, r.getNetBalance(), r.getNetBalance() < 0));
+                String sub = ctx.getString(R.string.exec_rep_tb_col_totals,
+                        ExecutiveReportModels.formatAmount(r.totalDebit),
+                        ExecutiveReportModels.formatAmount(r.totalCredit));
+
+                double signedDr = r.totalDebit - r.totalCredit;
+                String tag;
+                int tone;
+                if (Math.abs(signedDr) < 0.005) {
+                    tag = ctx.getString(R.string.exec_rep_badge_balanced);
+                    tone = ReportLineItem.TONE_BALANCED;
+                } else if (signedDr > 0) {
+                    tag = ctx.getString(R.string.exec_rep_badge_debit);
+                    tone = ReportLineItem.TONE_DEBIT;
+                } else {
+                    tag = ctx.getString(R.string.exec_rep_badge_credit);
+                    tone = ReportLineItem.TONE_CREDIT;
+                }
+
+                items.add(new ReportLineItem(lbl, sub, Math.abs(signedDr), false, tag, tone));
                 p.exportRows.add(makeExportRow(lbl, r.totalDebit, r.totalCredit));
                 sumDr += r.totalDebit;
                 sumCr += r.totalCredit;
             }
         }
         double diff = Math.abs(sumDr - sumCr);
-        String badge = diff < 0.01
+        boolean balanced = diff < 0.01;
+        String badge = balanced
                 ? ctx.getString(R.string.exec_rep_trial_balanced)
                 : ctx.getString(R.string.exec_rep_trial_unbalanced, ExecutiveReportModels.formatAmount(diff));
 
         p.kpi1 = new KpiItem(ctx.getString(R.string.exec_rep_kpi_total_debit),
-                ExecutiveReportModels.formatCurrency(sumDr, p.currencySymbol), badge);
+                ExecutiveReportModels.formatCurrency(sumDr, p.currencySymbol),
+                badge, balanced, false, false);
         p.kpi2 = new KpiItem(ctx.getString(R.string.exec_rep_kpi_total_credit),
-                ExecutiveReportModels.formatAmount(sumCr), null);
+                ExecutiveReportModels.formatCurrency(sumCr, p.currencySymbol), null);
         p.kpi3 = new KpiItem(ctx.getString(R.string.exec_rep_kpi_diff),
-                ExecutiveReportModels.formatAmount(diff), null);
+                ExecutiveReportModels.formatCurrency(diff, p.currencySymbol), null);
         p.kpi4 = new KpiItem(ctx.getString(R.string.exec_rep_kpi_records_count),
                 String.valueOf(items.size()), null);
 
@@ -745,9 +822,9 @@ public final class ExecutiveReportsLiveBinder {
         p.kpi2 = new KpiItem(ctx.getString(isQty ? R.string.exec_rep_kpi_total_qty : R.string.exec_rep_kpi_records_count),
                 ExecutiveReportModels.formatQty(totalCount), null);
         p.kpi3 = new KpiItem(ctx.getString(R.string.exec_rep_kpi_avg_value),
-                ExecutiveReportModels.formatAmount(avg), null);
+                ExecutiveReportModels.formatCurrency(avg, p.currencySymbol), null);
         p.kpi4 = new KpiItem(ctx.getString(R.string.exec_rep_kpi_top_item),
-                ExecutiveReportModels.formatAmount(top), null);
+                ExecutiveReportModels.formatCurrency(top, p.currencySymbol), null);
 
         if (!items.isEmpty()) {
             p.groups.add(new ReportGroup(ctx.getString(R.string.exec_rep_grp_details),
@@ -810,13 +887,14 @@ public final class ExecutiveReportsLiveBinder {
             }
         }
         p.kpi1 = new KpiItem(ctx.getString(R.string.exec_rep_total_profit),
-                ExecutiveReportModels.formatCurrency(total, p.currencySymbol), null);
+                ExecutiveReportModels.formatCurrency(total, p.currencySymbol),
+                null, total >= 0, false, false);
         p.kpi2 = new KpiItem(ctx.getString(R.string.exec_rep_kpi_total_qty),
                 ExecutiveReportModels.formatQty(qty), null);
         p.kpi3 = new KpiItem(ctx.getString(R.string.exec_rep_kpi_records_count),
                 String.valueOf(items.size()), null);
         p.kpi4 = new KpiItem(ctx.getString(R.string.exec_rep_kpi_top_item),
-                ExecutiveReportModels.formatAmount(top), null);
+                ExecutiveReportModels.formatCurrency(top, p.currencySymbol), null);
 
         if (!items.isEmpty()) {
             p.groups.add(new ReportGroup(ctx.getString(R.string.exec_rep_grp_details),
@@ -869,7 +947,7 @@ public final class ExecutiveReportsLiveBinder {
         p.kpi3 = new KpiItem(ctx.getString(R.string.exec_rep_kpi_records_count),
                 String.valueOf(items.size()), null);
         p.kpi4 = new KpiItem(ctx.getString(R.string.exec_rep_kpi_top_item),
-                ExecutiveReportModels.formatAmount(top), null);
+                ExecutiveReportModels.formatCurrency(top, p.currencySymbol), null);
 
         if (!items.isEmpty()) {
             p.groups.add(new ReportGroup(ctx.getString(R.string.exec_rep_grp_details),
@@ -947,8 +1025,6 @@ public final class ExecutiveReportsLiveBinder {
         return new double[]{inflow, outflow};
     }
 
-    // ======================== Detailed Account Statement Live Loader ========================
-
     @NonNull
     private static StatementPayload loadStatement(@NonNull Context context,
                                                   @Nullable String partnerId,
@@ -986,12 +1062,11 @@ public final class ExecutiveReportsLiveBinder {
         res.accountPhone = partner != null && partner.phone != null ? partner.phone : "-";
 
         SimpleDateFormat df = new SimpleDateFormat("dd-MM-yyyy", Locale.US);
-        double totalDebit = 0.0;
-        double totalCredit = 0.0;
-        double runningBalance = 0.0;
+        double totalDebit = 0.0, totalCredit = 0.0, runningBalance = 0.0;
 
         if (account != null) {
-            double openNetDebit = db.journalDao().getOpeningNetDebitBeforeSync(account.id, fromDate);
+            double openNetDebit = fromDate > 0L
+                    ? db.journalDao().getOpeningNetDebitBeforeSync(account.id, fromDate) : 0.0;
             double openingBal = isCreditNature ? -openNetDebit : openNetDebit;
             res.openingBalance = openingBal;
 
@@ -1028,7 +1103,6 @@ public final class ExecutiveReportsLiveBinder {
             }
         }
 
-        // Legacy fallback matching ReportsViewModel.loadStatement
         if (res.entries.isEmpty() && partner != null) {
             List<InvoiceHeader> invs = db.reportsDao().getPartnerInvoices(partner.id, fromDate, toDate);
             List<Voucher> vouchers = db.reportsDao().getPartnerVouchers(partner.id, fromDate, toDate);
@@ -1110,8 +1184,6 @@ public final class ExecutiveReportsLiveBinder {
         return StatementFilter.JOURNAL;
     }
 
-    // ======================== Helpers ========================
-
     private static String formatAccountLabel(@Nullable String code, @Nullable String name) {
         String c = code != null ? code.trim() : "";
         String n = name != null ? name.trim() : "";
@@ -1131,8 +1203,6 @@ public final class ExecutiveReportsLiveBinder {
     private static boolean isRtl(@NonNull Context context) {
         return context.getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
     }
-
-    // ======================== Real Export / Print / Share Handler ========================
 
     private static class LiveExportHandler implements ExecutiveReportBridge.ExportHandler {
 
@@ -1395,13 +1465,16 @@ public final class ExecutiveReportsLiveBinder {
         private String buildFinancialSummaryText(@NonNull Context ctx, @NonNull FinancialReportPayload p, long startMs, long endMs) {
             StringBuilder sb = new StringBuilder();
             sb.append(p.title).append("\n");
-            sb.append(ExecutiveDateRangeHelper.formatRange(startMs, endMs)).append("\n");
+            sb.append(p.isAsOfDateReport
+                    ? ctx.getString(R.string.exec_rep_subtitle_as_of, ExecutiveDateRangeHelper.formatDate(endMs), p.currencySymbol)
+                    : ExecutiveDateRangeHelper.formatRange(startMs, endMs)).append("\n");
             sb.append("--------------------------------\n");
             for (ReportGroup g : p.groups) {
                 sb.append(g.title).append("\n");
                 for (ReportLineItem li : g.items) {
-                    sb.append("  - ").append(li.label).append(": ")
-                            .append(ExecutiveReportModels.formatCurrency(li.amount, p.currencySymbol)).append("\n");
+                    sb.append("  - ").append(li.label);
+                    if (li.badgeText != null && !li.badgeText.isEmpty()) sb.append(" [").append(li.badgeText).append("]");
+                    sb.append(": ").append(ExecutiveReportModels.formatCurrency(li.amount, p.currencySymbol)).append("\n");
                 }
                 sb.append("  = ").append(g.totalLabel).append(": ")
                         .append(ExecutiveReportModels.formatCurrency(g.totalAmount, p.currencySymbol)).append("\n");

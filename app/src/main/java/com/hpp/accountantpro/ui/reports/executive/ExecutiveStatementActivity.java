@@ -7,11 +7,17 @@ import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ArrayAdapter;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ListView;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
@@ -38,6 +44,7 @@ import com.hpp.accountantpro.utils.AppExecutors;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public class ExecutiveStatementActivity extends AppCompatActivity {
@@ -59,6 +66,7 @@ public class ExecutiveStatementActivity extends AppCompatActivity {
     private final AtomicInteger loadGen = new AtomicInteger(0);
 
     private StatementFilter currentFilter = StatementFilter.ALL;
+    private boolean isAllTimeRange = false;
     private long startMs = 0L;
     private long endMs = 0L;
     @Nullable private String partnerId;
@@ -117,6 +125,7 @@ public class ExecutiveStatementActivity extends AppCompatActivity {
         startMs = getIntent().getLongExtra(EXTRA_FROM_DATE, defRange[0]);
         endMs = getIntent().getLongExtra(EXTRA_TO_DATE, defRange[1]);
         if (endMs <= 0L) endMs = defRange[1];
+        isAllTimeRange = (startMs <= 0L);
 
         String initialTitle = getIntent().getStringExtra(EXTRA_ACCOUNT_NAME);
         if (initialTitle != null && !initialTitle.trim().isEmpty()) {
@@ -124,8 +133,12 @@ public class ExecutiveStatementActivity extends AppCompatActivity {
         }
 
         adapter = new ExecutiveStatementAdapter(this, (count, sumDr, sumCr, lastBal) -> {
-            binding.tvEmptyState.setVisibility(count == 0 ? View.VISIBLE : View.GONE);
+            boolean hasTarget = hasSelectedTarget();
+            binding.llEmptyState.setVisibility(count == 0 ? View.VISIBLE : View.GONE);
             binding.rvStatement.setVisibility(count == 0 ? View.GONE : View.VISIBLE);
+            binding.tvEmptyState.setText(hasTarget
+                    ? R.string.exec_rep_empty_data : R.string.exec_rep_empty_pick_hint);
+            binding.btnEmptyPickAccount.setVisibility(!hasTarget ? View.VISIBLE : View.GONE);
             binding.tvTableFooterSummary.setText(getString(
                     R.string.exec_rep_stmt_footer_summary,
                     ExecutiveReportModels.formatAmount(sumDr),
@@ -158,14 +171,17 @@ public class ExecutiveStatementActivity extends AppCompatActivity {
         });
 
         bindClicks();
-        binding.tvDateRange.setText(ExecutiveDateRangeHelper.formatRange(startMs, endMs));
+        updateRangeChipsUI();
         reloadStatement();
     }
 
+    private boolean hasSelectedTarget() {
+        return (partnerId != null && !partnerId.trim().isEmpty())
+                || (accountId != null && !accountId.trim().isEmpty());
+    }
+
     private boolean shouldAutoOpenPicker() {
-        return !autoPickerShown
-                && (partnerId == null || partnerId.trim().isEmpty())
-                && (accountId == null || accountId.trim().isEmpty())
+        return !autoPickerShown && !hasSelectedTarget()
                 && (!cachedPartners.isEmpty() || !cachedAccounts.isEmpty());
     }
 
@@ -197,7 +213,25 @@ public class ExecutiveStatementActivity extends AppCompatActivity {
     private void bindClicks() {
         binding.btnBack.setOnClickListener(v -> finish());
         binding.llAccountSelector.setOnClickListener(v -> openAccountOrPartnerPicker());
+        binding.btnEmptyPickAccount.setOnClickListener(v -> openAccountOrPartnerPicker());
         binding.btnDateRange.setOnClickListener(v -> openCustomDatePicker());
+
+        binding.chipRangeAll.setOnClickListener(v -> {
+            long[] r = ExecutiveDateRangeHelper.computeRange(DatePreset.ALL_TIME);
+            startMs = r[0];
+            endMs = r[1];
+            isAllTimeRange = true;
+            updateRangeChipsUI();
+            reloadStatement();
+        });
+        binding.chipRangeMonth.setOnClickListener(v -> {
+            long[] r = ExecutiveDateRangeHelper.computeRange(DatePreset.THIS_MONTH);
+            startMs = r[0];
+            endMs = r[1];
+            isAllTimeRange = false;
+            updateRangeChipsUI();
+            reloadStatement();
+        });
 
         binding.chipAll.setOnClickListener(v -> selectFilter(StatementFilter.ALL));
         binding.chipInvoices.setOnClickListener(v -> selectFilter(StatementFilter.INVOICE));
@@ -228,6 +262,12 @@ public class ExecutiveStatementActivity extends AppCompatActivity {
         binding.btnBottomShare.setOnClickListener(shareClick);
     }
 
+    private void updateRangeChipsUI() {
+        styleChip(binding.chipRangeAll, isAllTimeRange);
+        styleChip(binding.chipRangeMonth, !isAllTimeRange && startMs > 0L);
+        binding.tvDateRange.setText(ExecutiveDateRangeHelper.formatRange(startMs, endMs));
+    }
+
     private void openAccountOrPartnerPicker() {
         if (isFinishing() || isDestroyed()) return;
         boolean hasPartners = !cachedPartners.isEmpty();
@@ -241,46 +281,95 @@ public class ExecutiveStatementActivity extends AppCompatActivity {
             new MaterialAlertDialogBuilder(this)
                     .setTitle(R.string.exec_rep_pick_account)
                     .setItems(tabs, (d, which) -> {
-                        if (which == 0) showPartnersDialog();
-                        else showAccountsDialog();
+                        if (which == 0) showSearchablePartnersDialog();
+                        else showSearchableAccountsDialog();
                     }).show();
         } else if (hasPartners) {
-            showPartnersDialog();
+            showSearchablePartnersDialog();
         } else {
-            showAccountsDialog();
+            showSearchableAccountsDialog();
         }
     }
 
-    private void showPartnersDialog() {
-        String[] labels = new String[cachedPartners.size()];
-        for (int i = 0; i < cachedPartners.size(); i++) {
-            Partner pt = cachedPartners.get(i);
-            labels[i] = (pt.name != null ? pt.name : "-")
+    private void showSearchablePartnersDialog() {
+        List<PickerItem> list = new ArrayList<>();
+        for (Partner pt : cachedPartners) {
+            String label = (pt.name != null ? pt.name : "-")
                     + ((pt.phone != null && !pt.phone.trim().isEmpty()) ? (" (" + pt.phone.trim() + ")") : "");
+            list.add(new PickerItem(pt.id, pt.accountId, label, "", pt.phone != null ? pt.phone : ""));
         }
-        new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.exec_rep_tab_partners)
-                .setItems(labels, (d, which) -> {
-                    Partner chosen = cachedPartners.get(which);
-                    partnerId = chosen.id;
-                    accountId = chosen.accountId;
-                    reloadStatement();
-                }).show();
+        showSearchablePicker(getString(R.string.exec_rep_tab_partners), list);
     }
 
-    private void showAccountsDialog() {
-        String[] labels = new String[cachedAccounts.size()];
-        for (int i = 0; i < cachedAccounts.size(); i++) {
-            labels[i] = cachedAccounts.get(i).displayName;
-        }
-        new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.exec_rep_tab_accounts)
-                .setItems(labels, (d, which) -> {
-                    PickerItem chosen = cachedAccounts.get(which);
-                    partnerId = null;
-                    accountId = chosen.accountId;
-                    reloadStatement();
-                }).show();
+    private void showSearchableAccountsDialog() {
+        showSearchablePicker(getString(R.string.exec_rep_tab_accounts), new ArrayList<>(cachedAccounts));
+    }
+
+    private void showSearchablePicker(@NonNull String title, @NonNull List<PickerItem> source) {
+        float dp = getResources().getDisplayMetrics().density;
+        LinearLayout container = new LinearLayout(this);
+        container.setOrientation(LinearLayout.VERTICAL);
+        int pad = Math.round(14 * dp);
+        container.setPadding(pad, Math.round(8 * dp), pad, 0);
+
+        EditText search = new EditText(this);
+        search.setHint(R.string.exec_rep_search_picker_hint);
+        search.setSingleLine(true);
+        search.setTextSize(13.5f);
+        search.setBackgroundResource(R.drawable.bg_exec_search);
+        search.setPadding(Math.round(12 * dp), Math.round(9 * dp), Math.round(12 * dp), Math.round(9 * dp));
+        container.addView(search, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        List<PickerItem> filtered = new ArrayList<>(source);
+        List<String> labels = new ArrayList<>();
+        for (PickerItem pi : filtered) labels.add(pi.displayName);
+
+        ArrayAdapter<String> arrAdapter = new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, labels);
+        ListView lv = new ListView(this);
+        lv.setAdapter(arrAdapter);
+        LinearLayout.LayoutParams lvLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Math.round(320 * dp));
+        lvLp.topMargin = Math.round(8 * dp);
+        container.addView(lv, lvLp);
+
+        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+                .setTitle(title)
+                .setView(container)
+                .setNegativeButton(android.R.string.cancel, null)
+                .create();
+
+        search.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int st, int c, int a) {}
+            @Override public void onTextChanged(CharSequence s, int st, int b, int c) {
+                String q = s != null ? s.toString().trim().toLowerCase(Locale.ROOT) : "";
+                filtered.clear();
+                labels.clear();
+                for (PickerItem pi : source) {
+                    if (q.isEmpty()
+                            || pi.displayName.toLowerCase(Locale.ROOT).contains(q)
+                            || pi.code.toLowerCase(Locale.ROOT).contains(q)
+                            || pi.phone.toLowerCase(Locale.ROOT).contains(q)) {
+                        filtered.add(pi);
+                        labels.add(pi.displayName);
+                    }
+                }
+                arrAdapter.notifyDataSetChanged();
+            }
+            @Override public void afterTextChanged(Editable s) {}
+        });
+
+        lv.setOnItemClickListener((parent, view, position, id) -> {
+            if (position >= 0 && position < filtered.size()) {
+                PickerItem chosen = filtered.get(position);
+                partnerId = chosen.partnerId;
+                accountId = chosen.accountId;
+                dialog.dismiss();
+                reloadStatement();
+            }
+        });
+
+        dialog.show();
     }
 
     private void selectFilter(@NonNull StatementFilter filter) {
@@ -300,8 +389,10 @@ public class ExecutiveStatementActivity extends AppCompatActivity {
     }
 
     private void openCustomDatePicker() {
-        long initStart = ExecutiveDateRangeHelper.localMillisToUtcPickerDay(startMs);
-        long initEnd = ExecutiveDateRangeHelper.localMillisToUtcPickerDay(endMs);
+        long initStart = ExecutiveDateRangeHelper.localMillisToUtcPickerDay(
+                startMs > 0L ? startMs : System.currentTimeMillis());
+        long initEnd = ExecutiveDateRangeHelper.localMillisToUtcPickerDay(
+                endMs > 0L ? endMs : System.currentTimeMillis());
         MaterialDatePicker<Pair<Long, Long>> picker = MaterialDatePicker.Builder.dateRangePicker()
                 .setTitleText(R.string.exec_rep_select_range)
                 .setSelection(new Pair<>(initStart, initEnd))
@@ -310,7 +401,8 @@ public class ExecutiveStatementActivity extends AppCompatActivity {
             if (sel != null && sel.first != null && sel.second != null) {
                 startMs = ExecutiveDateRangeHelper.utcPickerDayToLocalMillis(sel.first, false);
                 endMs = ExecutiveDateRangeHelper.utcPickerDayToLocalMillis(sel.second, true);
-                binding.tvDateRange.setText(ExecutiveDateRangeHelper.formatRange(startMs, endMs));
+                isAllTimeRange = false;
+                updateRangeChipsUI();
                 reloadStatement();
             }
         });

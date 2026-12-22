@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:gravity="center"
+    android:paddingStart="9dp"
+    android:paddingEnd="9dp"
+    android:paddingTop="5dp"
+    android:paddingBottom="5dp"
+    android:background="@drawable/bg_exec_marker">
+
+    <TextView
+        android:id="@+id/tvMarkerLabel"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textColor="@color/exec_rep_header_sub"
+        android:textSize="9.5sp"
+        android:fontFamily="@font/cairo"/>
+
+    <TextView
+        android:id="@+id/tvMarkerValue"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textColor="@color/exec_rep_on_primary"
+        android:textSize="11sp"
+        android:textStyle="bold"
+        android:fontFamily="@font/cairo"/>
+</LinearLayout>

@@ -143,17 +143,48 @@
         android:paddingEnd="12dp"
         android:paddingTop="10dp">
 
+        <!-- Date controls row: quick All / Month toggles + range picker -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
-            android:gravity="end|center_vertical"
+            android:gravity="center_vertical"
             android:layout_marginBottom="8dp">
+
+            <TextView
+                android:id="@+id/chipRangeAll"
+                android:layout_width="wrap_content"
+                android:layout_height="32dp"
+                android:gravity="center"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:layout_marginEnd="6dp"
+                android:text="@string/exec_rep_range_all"
+                android:textSize="11.5sp"
+                android:textStyle="bold"
+                android:background="@drawable/bg_exec_chip_inactive"
+                android:textColor="@color/exec_rep_text_primary"
+        android:fontFamily="@font/cairo"/>
+
+            <TextView
+                android:id="@+id/chipRangeMonth"
+                android:layout_width="wrap_content"
+                android:layout_height="32dp"
+                android:gravity="center"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:text="@string/exec_rep_range_this_month_short"
+                android:textSize="11.5sp"
+                android:textStyle="bold"
+                android:background="@drawable/bg_exec_chip_active"
+                android:textColor="@color/exec_rep_on_primary"
+        android:fontFamily="@font/cairo"/>
 
             <TextView
                 android:id="@+id/tvDemoBadge"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
                 android:paddingStart="8dp"
                 android:paddingEnd="8dp"
                 android:paddingTop="3dp"
@@ -177,8 +208,8 @@
                 android:layout_height="34dp"
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
                 android:background="@drawable/bg_exec_date_pill">
 
                 <TextView
@@ -186,13 +217,13 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="6dp"
-                    android:textSize="11.5sp"
+                    android:textSize="11sp"
                     android:textColor="@color/exec_rep_text_primary"
         android:fontFamily="@font/cairo"/>
 
                 <ImageView
-                    android:layout_width="16dp"
-                    android:layout_height="16dp"
+                    android:layout_width="15dp"
+                    android:layout_height="15dp"
                     android:src="@drawable/ic_exec_calendar"
                     android:contentDescription="@null"/>
             </LinearLayout>
@@ -603,17 +634,42 @@
                 android:layout_weight="1"
                 android:clipToPadding="false"/>
 
-            <TextView
-                android:id="@+id/tvEmptyState"
+            <LinearLayout
+                android:id="@+id/llEmptyState"
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
                 android:layout_weight="1"
+                android:orientation="vertical"
                 android:gravity="center"
-                android:text="@string/exec_rep_empty_data"
-                android:textColor="@color/exec_rep_text_hint"
-                android:textSize="13sp"
-                android:visibility="gone"
+                android:padding="20dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/tvEmptyState"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:text="@string/exec_rep_empty_data"
+                    android:textColor="@color/exec_rep_text_hint"
+                    android:textSize="13sp"
         android:fontFamily="@font/cairo"/>
+
+                <TextView
+                    android:id="@+id/btnEmptyPickAccount"
+                    android:layout_width="wrap_content"
+                    android:layout_height="38dp"
+                    android:layout_marginTop="12dp"
+                    android:gravity="center"
+                    android:paddingStart="18dp"
+                    android:paddingEnd="18dp"
+                    android:text="@string/exec_rep_btn_pick_account"
+                    android:textSize="12.5sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/exec_rep_on_primary"
+                    android:background="@drawable/bg_exec_chip_active"
+                    android:visibility="gone"
+        android:fontFamily="@font/cairo"/>
+            </LinearLayout>
 
             <LinearLayout
                 android:layout_width="match_parent"

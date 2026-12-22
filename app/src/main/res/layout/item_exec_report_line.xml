@@ -41,14 +41,35 @@
         android:fontFamily="@font/cairo"/>
         </LinearLayout>
 
-        <TextView
-            android:id="@+id/tvLineAmount"
+        <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="@color/exec_rep_text_primary"
-            android:textSize="13sp"
-            android:textStyle="bold"
+            android:orientation="vertical"
+            android:gravity="end">
+
+            <TextView
+                android:id="@+id/tvLineAmount"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/exec_rep_text_primary"
+                android:textSize="13sp"
+                android:textStyle="bold"
         android:fontFamily="@font/cairo"/>
+
+            <TextView
+                android:id="@+id/tvLineBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:paddingStart="7dp"
+                android:paddingEnd="7dp"
+                android:paddingTop="1dp"
+                android:paddingBottom="1dp"
+                android:textSize="9.5sp"
+                android:textStyle="bold"
+                android:visibility="gone"
+        android:fontFamily="@font/cairo"/>
+        </LinearLayout>
     </LinearLayout>
 
     <View

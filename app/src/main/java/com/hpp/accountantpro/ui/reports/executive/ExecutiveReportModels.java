@@ -56,11 +56,22 @@ public final class ExecutiveReportModels {
         public final String label;
         public final String valueText;
         @Nullable public final String badgeText;
+        public final boolean badgePositive;
+        public final boolean showBadgeArrow;
+        public final boolean showKpi4Trend;
 
         public KpiItem(String label, String valueText, @Nullable String badgeText) {
+            this(label, valueText, badgeText, true, true, false);
+        }
+
+        public KpiItem(String label, String valueText, @Nullable String badgeText,
+                       boolean badgePositive, boolean showBadgeArrow, boolean showKpi4Trend) {
             this.label = label;
             this.valueText = valueText;
             this.badgeText = badgeText;
+            this.badgePositive = badgePositive;
+            this.showBadgeArrow = showBadgeArrow;
+            this.showKpi4Trend = showKpi4Trend;
         }
     }
 
@@ -79,16 +90,30 @@ public final class ExecutiveReportModels {
     }
 
     public static class ReportLineItem {
+        public static final int TONE_NONE = 0;
+        public static final int TONE_DEBIT = 1;
+        public static final int TONE_CREDIT = 2;
+        public static final int TONE_BALANCED = 3;
+
         public final String label;
         @Nullable public final String subtitle;
         public final double amount;
         public final boolean isDeduction;
+        @Nullable public final String badgeText;
+        public final int badgeTone;
 
         public ReportLineItem(String label, @Nullable String subtitle, double amount, boolean isDeduction) {
+            this(label, subtitle, amount, isDeduction, null, TONE_NONE);
+        }
+
+        public ReportLineItem(String label, @Nullable String subtitle, double amount, boolean isDeduction,
+                              @Nullable String badgeText, int badgeTone) {
             this.label = label;
             this.subtitle = subtitle;
             this.amount = amount;
             this.isDeduction = isDeduction;
+            this.badgeText = badgeText;
+            this.badgeTone = badgeTone;
         }
     }
 
@@ -134,6 +159,7 @@ public final class ExecutiveReportModels {
         public String[] exportHeaders = new String[]{"", "", ""};
         public List<ReportsDao.ReportRow> exportRows = new ArrayList<>();
         public boolean isPreviewData = false;
+        public boolean isAsOfDateReport = false;
     }
 
     public static class StatementEntry {
@@ -186,6 +212,19 @@ public final class ExecutiveReportModels {
         boolean isWhole = Math.abs(amount - Math.rint(amount)) < 0.005;
         DecimalFormat df = new DecimalFormat(isWhole ? "#,##0" : "#,##0.00", sym);
         return df.format(Math.abs(amount) < 0.005 ? 0.0 : amount);
+    }
+
+    @NonNull
+    public static String formatCompact(float v) {
+        float abs = Math.abs(v);
+        if (abs >= 1_000_000f) return String.format(Locale.US, "%.1fM", v / 1_000_000f);
+        if (abs >= 1_000f) {
+            float k = v / 1_000f;
+            return Math.abs(k - Math.rint(k)) < 0.05f
+                    ? String.format(Locale.US, "%.0fK", k)
+                    : String.format(Locale.US, "%.1fK", k);
+        }
+        return String.format(Locale.US, "%.0f", v);
     }
 
     @NonNull

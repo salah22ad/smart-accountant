@@ -15,6 +15,7 @@ import androidx.core.content.ContextCompat;
 import com.hpp.accountantpro.R;
 import com.hpp.accountantpro.databinding.ItemExecReportGroupBinding;
 import com.hpp.accountantpro.databinding.ItemExecReportLineBinding;
+import com.hpp.accountantpro.ui.reports.executive.ExecutiveReportModels.ReportLineItem;
 
 import java.util.List;
 
@@ -39,7 +40,7 @@ public final class ExecutiveGroupViewBinder {
             gb.tvGroupTotalAmount.setText(ExecutiveReportModels.formatCurrency(group.totalAmount, currencySymbol));
 
             for (int i = 0; i < group.items.size(); i++) {
-                ExecutiveReportModels.ReportLineItem line = group.items.get(i);
+                ReportLineItem line = group.items.get(i);
                 ItemExecReportLineBinding lb = ItemExecReportLineBinding.inflate(inflater, gb.llGroupItems, false);
                 lb.tvLineLabel.setText(line.label);
                 if (line.subtitle != null && !line.subtitle.trim().isEmpty()) {
@@ -50,17 +51,39 @@ public final class ExecutiveGroupViewBinder {
                 }
                 lb.tvLineAmount.setText(ExecutiveReportModels.formatCurrency(line.amount, currencySymbol));
                 lb.tvLineAmount.setTextColor((line.isDeduction || line.amount < 0) ? textNegative : textPrimary);
+
+                if (line.badgeText != null && !line.badgeText.isEmpty() && line.badgeTone != ReportLineItem.TONE_NONE) {
+                    lb.tvLineBadge.setText(line.badgeText);
+                    if (line.badgeTone == ReportLineItem.TONE_DEBIT) {
+                        lb.tvLineBadge.setBackgroundResource(R.drawable.bg_exec_badge_info);
+                        lb.tvLineBadge.setTextColor(ContextCompat.getColor(context, R.color.exec_rep_info));
+                    } else if (line.badgeTone == ReportLineItem.TONE_CREDIT) {
+                        lb.tvLineBadge.setBackgroundResource(R.drawable.bg_exec_badge_warning);
+                        lb.tvLineBadge.setTextColor(ContextCompat.getColor(context, R.color.exec_rep_warning));
+                    } else {
+                        lb.tvLineBadge.setBackgroundResource(R.drawable.bg_exec_badge_positive);
+                        lb.tvLineBadge.setTextColor(ContextCompat.getColor(context, R.color.exec_rep_positive));
+                    }
+                    lb.tvLineBadge.setVisibility(View.VISIBLE);
+                } else {
+                    lb.tvLineBadge.setVisibility(View.GONE);
+                }
+
                 lb.viewLineDivider.setVisibility(i == group.items.size() - 1 ? View.GONE : View.VISIBLE);
                 gb.llGroupItems.addView(lb.getRoot());
             }
 
             boolean expanded = group.expandedByDefault;
             gb.llGroupBody.setVisibility(expanded ? View.VISIBLE : View.GONE);
+            gb.llGroupHeader.setBackgroundResource(expanded
+                    ? R.drawable.bg_exec_group_header : R.drawable.bg_exec_group_header_closed);
             gb.ivGroupChevron.setRotation(expanded ? 0f : -180f);
 
             gb.llGroupHeader.setOnClickListener(v -> {
                 boolean willExpand = gb.llGroupBody.getVisibility() != View.VISIBLE;
                 gb.llGroupBody.setVisibility(willExpand ? View.VISIBLE : View.GONE);
+                gb.llGroupHeader.setBackgroundResource(willExpand
+                        ? R.drawable.bg_exec_group_header : R.drawable.bg_exec_group_header_closed);
                 gb.ivGroupChevron.animate().rotation(willExpand ? 0f : -180f).setDuration(180).start();
             });
 
@@ -118,6 +141,11 @@ public final class ExecutiveGroupViewBinder {
         tvAmount.setTextSize(14f);
         tvAmount.getPaint().setFakeBoldText(true);
         row.addView(tvAmount);
+
+        try {
+            android.graphics.Typeface tf = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.cairo);
+            if (tf != null) { tvLabel.setTypeface(tf, android.graphics.Typeface.BOLD); tvAmount.setTypeface(tf, android.graphics.Typeface.BOLD); }
+        } catch (Exception ignored) {}
 
         return row;
     }

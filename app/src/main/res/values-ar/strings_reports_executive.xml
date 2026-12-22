@@ -13,7 +13,7 @@
     <string name="exec_rep_chart_title_income">مقارنة الإيرادات والمصروفات</string>
     <string name="exec_rep_chart_title_zakat_tax">مقارنة الأداء والزكاة والضرائب</string>
     <string name="exec_rep_chart_title_cashflow">مقارنة الدخل والخرج (التدفقات)</string>
-    <string name="exec_rep_chart_title_tax">اتجاه الضريبة المستحقة والمدخلات</string>
+    <string name="exec_rep_chart_title_tax">تطور صافي الضريبة عبر الفترة</string>
     <string name="exec_rep_chart_title_zakat">الوعاء الزكوي والمخصص المقدر</string>
     <string name="exec_rep_chart_title_default">مقارنة الأداء المالي</string>
     <string name="exec_rep_legend_revenues">الإيرادات</string>
@@ -41,7 +41,7 @@
     <string name="exec_rep_kpi_zakat_tax">الزكاة والضرائب</string>
     <string name="exec_rep_gross_profit">مجمل الربح</string>
     <string name="exec_rep_net_before_tax">صافي الربح قبل الزكاة والضريبة</string>
-    <string name="exec_rep_net_after_tax">صافي الأرباح بعد الزكاة والضريبة</string>
+    <string name="exec_rep_net_after_tax">صافي الربح (قبل الزكاة والضريبة)</string>
     <string name="exec_rep_grp_rev">1. الإيرادات التشغيلية</string>
     <string name="exec_rep_grp_cogs">2. تكلفة المبيعات</string>
     <string name="exec_rep_grp_opex">3. المصروفات التشغيلية والإدارية</string>
@@ -163,8 +163,25 @@
     <string name="exec_rep_total_line">الإجمالي</string>
     <string name="exec_rep_grp_cogs_alt">2. تكلفة المبيعات</string>
     <string name="exec_rep_grp_opex_alt">3. المصروفات التشغيلية والإدارية</string>
-    <string name="exec_rep_grp_vat_details">4. ملخص الضريبة</string>
+    <string name="exec_rep_grp_vat_details">4. ملخص ضريبة القيمة المضافة (للعلم)</string>
     <string name="exec_rep_grp_profit_sheet">ملخص الأرباح</string>
     <string name="exec_rep_tag_sale">فاتورة</string>
     <string name="exec_rep_net_label">صافي النتيجة</string>
+    <string name="exec_rep_legend_net_vat">صافي الضريبة</string>
+    <string name="exec_rep_grp_vat_standalone">ملخص الضريبة</string>
+    <string name="exec_rep_grp_expenses_detail">تفاصيل المصروفات</string>
+    <string name="exec_rep_grp_cogs_solo">1. تكلفة المبيعات</string>
+    <string name="exec_rep_grp_opex_solo">2. المصروفات التشغيلية والإدارية</string>
+    <string name="exec_rep_subtitle_as_of">كما في: %1$s | العملة: %2$s</string>
+    <string name="exec_rep_amount_words_loss">المبلغ كتابةً (خسارة / سالب): %1$s</string>
+    <string name="exec_rep_bs_current_profit">صافي ربح الفترة الحالية</string>
+    <string name="exec_rep_bs_current_loss">صافي خسارة الفترة الحالية</string>
+    <string name="exec_rep_badge_debit">مدين</string>
+    <string name="exec_rep_badge_credit">دائن</string>
+    <string name="exec_rep_badge_balanced">متوازن</string>
+    <string name="exec_rep_btn_pick_account">اختيار عميل / مورد / حساب</string>
+    <string name="exec_rep_search_picker_hint">بحث بالاسم أو الكود أو الهاتف...</string>
+    <string name="exec_rep_range_this_month_short">الشهر</string>
+    <string name="exec_rep_empty_pick_hint">اختر عميلاً أو مورداً أو حساباً لعرض كشف الحساب التفصيلي.</string>
+    <string name="exec_rep_tb_col_totals">مدين: %1$s  |  دائن: %2$s</string>
 </resources>

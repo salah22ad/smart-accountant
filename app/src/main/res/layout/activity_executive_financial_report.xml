@@ -130,8 +130,8 @@
                         android:text="@string/exec_rep_range_all"
                         android:textSize="12sp"
                         android:textStyle="bold"
-                        android:background="@drawable/bg_exec_chip_inactive"
-                        android:textColor="@color/exec_rep_text_primary"
+                        android:background="@drawable/bg_exec_chip_active"
+                        android:textColor="@color/exec_rep_on_primary"
         android:fontFamily="@font/cairo"/>
 
                     <TextView
@@ -190,8 +190,8 @@
                         android:text="@string/exec_rep_range_year"
                         android:textSize="12sp"
                         android:textStyle="bold"
-                        android:background="@drawable/bg_exec_chip_active"
-                        android:textColor="@color/exec_rep_on_primary"
+                        android:background="@drawable/bg_exec_chip_inactive"
+                        android:textColor="@color/exec_rep_text_primary"
         android:fontFamily="@font/cairo"/>
 
                     <LinearLayout
@@ -249,192 +249,248 @@
                 android:indeterminateTint="@color/exec_rep_accent"
                 android:visibility="gone"/>
 
-            <!-- 4 KPI Cards -->
+            <!-- Spacious Equal-Height 2x2 Executive KPI Grid -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
-                android:layout_marginBottom="12dp">
+                android:baselineAligned="false"
+                android:layout_marginBottom="8dp">
 
+                <!-- KPI 1 (Primary Headline) -->
                 <LinearLayout
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="match_parent"
                     android:layout_weight="1"
                     android:layout_marginEnd="4dp"
                     android:orientation="vertical"
-                    android:gravity="center_horizontal"
-                    android:padding="8dp"
-                    android:minHeight="76dp"
+                    android:gravity="center_vertical"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:paddingTop="10dp"
+                    android:paddingBottom="10dp"
+                    android:minHeight="72dp"
                     android:background="@drawable/bg_exec_card">
 
-                    <TextView
-                        android:id="@+id/tvKpi1Label"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:textSize="10sp"
-                        android:maxLines="1"
-                        android:ellipsize="end"
-                        android:textColor="@color/exec_rep_text_secondary"
-        android:fontFamily="@font/cairo"/>
-
-                    <TextView
-                        android:id="@+id/tvKpi1Value"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:textSize="12sp"
-                        android:textStyle="bold"
-                        android:maxLines="1"
-                        android:ellipsize="end"
-                        android:textColor="@color/exec_rep_text_primary"
-        android:fontFamily="@font/cairo"/>
-
                     <LinearLayout
-                        android:id="@+id/llKpi1Badge"
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
                         android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:paddingStart="6dp"
-                        android:paddingEnd="6dp"
-                        android:paddingTop="1dp"
-                        android:paddingBottom="1dp"
-                        android:background="@drawable/bg_exec_badge_positive"
-                        android:visibility="gone">
-
-                        <ImageView
-                            android:layout_width="11dp"
-                            android:layout_height="11dp"
-                            android:layout_marginEnd="2dp"
-                            android:src="@drawable/ic_exec_trend_up"
-                            android:contentDescription="@null"/>
+                        android:gravity="center_vertical">
 
                         <TextView
-                            android:id="@+id/tvKpi1Badge"
+                            android:id="@+id/tvKpi1Label"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:textSize="11sp"
+                            android:maxLines="1"
+                            android:ellipsize="end"
+                            android:textColor="@color/exec_rep_text_secondary"
+        android:fontFamily="@font/cairo"/>
+
+                        <LinearLayout
+                            android:id="@+id/llKpi1Badge"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:textSize="9.5sp"
-                            android:textStyle="bold"
-                            android:maxLines="1"
-                            android:textColor="@color/exec_rep_positive"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical"
+                            android:paddingStart="6dp"
+                            android:paddingEnd="6dp"
+                            android:paddingTop="2dp"
+                            android:paddingBottom="2dp"
+                            android:background="@drawable/bg_exec_badge_positive"
+                            android:visibility="gone">
+
+                            <ImageView
+                                android:id="@+id/ivKpi1Trend"
+                                android:layout_width="11dp"
+                                android:layout_height="11dp"
+                                android:layout_marginEnd="2dp"
+                                android:src="@drawable/ic_exec_trend_up"
+                                android:contentDescription="@null"/>
+
+                            <TextView
+                                android:id="@+id/tvKpi1Badge"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:textSize="9.5sp"
+                                android:textStyle="bold"
+                                android:maxLines="1"
+                                android:textColor="@color/exec_rep_positive"
         android:fontFamily="@font/cairo"/>
+                        </LinearLayout>
                     </LinearLayout>
+
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:id="@+id/tvKpi1Value"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:textSize="16sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:gravity="start"
+                        app:autoSizeTextType="uniform"
+                        app:autoSizeMinTextSize="10sp"
+                        app:autoSizeMaxTextSize="16sp"
+                        app:autoSizeStepGranularity="0.5sp"
+                        android:textColor="@color/exec_rep_accent"
+        android:fontFamily="@font/cairo"/>
                 </LinearLayout>
 
+                <!-- KPI 2 -->
                 <LinearLayout
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="match_parent"
                     android:layout_weight="1"
-                    android:layout_marginStart="2dp"
-                    android:layout_marginEnd="2dp"
+                    android:layout_marginStart="4dp"
                     android:orientation="vertical"
-                    android:gravity="center_horizontal"
-                    android:padding="8dp"
-                    android:minHeight="76dp"
+                    android:gravity="center_vertical"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:paddingTop="10dp"
+                    android:paddingBottom="10dp"
+                    android:minHeight="72dp"
                     android:background="@drawable/bg_exec_card">
 
                     <TextView
                         android:id="@+id/tvKpi2Label"
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:textSize="10sp"
+                        android:textSize="11sp"
                         android:maxLines="1"
                         android:ellipsize="end"
                         android:textColor="@color/exec_rep_text_secondary"
         android:fontFamily="@font/cairo"/>
 
-                    <TextView
+                    <androidx.appcompat.widget.AppCompatTextView
                         android:id="@+id/tvKpi2Value"
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:textSize="12sp"
+                        android:layout_marginTop="4dp"
+                        android:textSize="15sp"
                         android:textStyle="bold"
                         android:maxLines="1"
-                        android:ellipsize="end"
+                        android:gravity="start"
+                        app:autoSizeTextType="uniform"
+                        app:autoSizeMinTextSize="10sp"
+                        app:autoSizeMaxTextSize="15sp"
+                        app:autoSizeStepGranularity="0.5sp"
                         android:textColor="@color/exec_rep_text_primary"
         android:fontFamily="@font/cairo"/>
                 </LinearLayout>
+            </LinearLayout>
 
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:baselineAligned="false"
+                android:layout_marginBottom="12dp">
+
+                <!-- KPI 3 -->
                 <LinearLayout
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="match_parent"
                     android:layout_weight="1"
-                    android:layout_marginStart="2dp"
-                    android:layout_marginEnd="2dp"
+                    android:layout_marginEnd="4dp"
                     android:orientation="vertical"
-                    android:gravity="center_horizontal"
-                    android:padding="8dp"
-                    android:minHeight="76dp"
+                    android:gravity="center_vertical"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:paddingTop="10dp"
+                    android:paddingBottom="10dp"
+                    android:minHeight="70dp"
                     android:background="@drawable/bg_exec_card">
 
                     <TextView
                         android:id="@+id/tvKpi3Label"
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:textSize="10sp"
+                        android:textSize="11sp"
                         android:maxLines="1"
                         android:ellipsize="end"
                         android:textColor="@color/exec_rep_text_secondary"
         android:fontFamily="@font/cairo"/>
 
-                    <TextView
+                    <androidx.appcompat.widget.AppCompatTextView
                         android:id="@+id/tvKpi3Value"
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:textSize="12sp"
+                        android:layout_marginTop="4dp"
+                        android:textSize="15sp"
                         android:textStyle="bold"
                         android:maxLines="1"
-                        android:ellipsize="end"
+                        android:gravity="start"
+                        app:autoSizeTextType="uniform"
+                        app:autoSizeMinTextSize="10sp"
+                        app:autoSizeMaxTextSize="15sp"
+                        app:autoSizeStepGranularity="0.5sp"
                         android:textColor="@color/exec_rep_text_primary"
         android:fontFamily="@font/cairo"/>
                 </LinearLayout>
 
+                <!-- KPI 4 -->
                 <LinearLayout
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="match_parent"
                     android:layout_weight="1"
                     android:layout_marginStart="4dp"
                     android:orientation="vertical"
-                    android:gravity="center_horizontal"
-                    android:padding="8dp"
-                    android:minHeight="76dp"
+                    android:gravity="center_vertical"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:paddingTop="10dp"
+                    android:paddingBottom="10dp"
+                    android:minHeight="70dp"
                     android:background="@drawable/bg_exec_card">
 
-                    <TextView
-                        android:id="@+id/tvKpi4Label"
-                        android:layout_width="wrap_content"
+                    <LinearLayout
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:textSize="10sp"
-                        android:maxLines="1"
-                        android:ellipsize="end"
-                        android:textColor="@color/exec_rep_text_secondary"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical">
+
+                        <TextView
+                            android:id="@+id/tvKpi4Label"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:textSize="11sp"
+                            android:maxLines="1"
+                            android:ellipsize="end"
+                            android:textColor="@color/exec_rep_text_secondary"
         android:fontFamily="@font/cairo"/>
 
-                    <TextView
+                        <ImageView
+                            android:id="@+id/ivKpi4Trend"
+                            android:layout_width="14dp"
+                            android:layout_height="14dp"
+                            android:src="@drawable/ic_exec_trend_up"
+                            android:visibility="gone"
+                            android:contentDescription="@null"/>
+                    </LinearLayout>
+
+                    <androidx.appcompat.widget.AppCompatTextView
                         android:id="@+id/tvKpi4Value"
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:textSize="12sp"
+                        android:layout_marginTop="4dp"
+                        android:textSize="15sp"
                         android:textStyle="bold"
                         android:maxLines="1"
-                        android:ellipsize="end"
+                        android:gravity="start"
+                        app:autoSizeTextType="uniform"
+                        app:autoSizeMinTextSize="10sp"
+                        app:autoSizeMaxTextSize="15sp"
+                        app:autoSizeStepGranularity="0.5sp"
                         android:textColor="@color/exec_rep_text_primary"
         android:fontFamily="@font/cairo"/>
-
-                    <ImageView
-                        android:layout_width="16dp"
-                        android:layout_height="16dp"
-                        android:layout_marginTop="2dp"
-                        android:src="@drawable/ic_exec_trend_up"
-                        android:contentDescription="@null"/>
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- Smooth Area LineChart Card -->
+            <!-- Smooth Horizontal-Bezier Area LineChart Card (Stacked Title + Legend) -->
             <LinearLayout
                 android:id="@+id/cardChart"
                 android:layout_width="match_parent"
@@ -444,122 +500,117 @@
                 android:padding="12dp"
                 android:background="@drawable/bg_exec_card">
 
-                <LinearLayout
+                <TextView
+                    android:id="@+id/tvChartTitle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:layout_marginBottom="8dp">
-
-                    <TextView
-                        android:id="@+id/tvChartTitle"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:textSize="13sp"
-                        android:textStyle="bold"
-                        android:textColor="@color/exec_rep_text_primary"
+                    android:textSize="13.5sp"
+                    android:textStyle="bold"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:textColor="@color/exec_rep_text_primary"
         android:fontFamily="@font/cairo"/>
 
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:layout_marginBottom="8dp"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+
                     <LinearLayout
+                        android:id="@+id/pillLegend1"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:orientation="horizontal"
-                        android:gravity="center_vertical">
+                        android:gravity="center_vertical"
+                        android:paddingStart="8dp"
+                        android:paddingEnd="8dp"
+                        android:paddingTop="3dp"
+                        android:paddingBottom="3dp"
+                        android:layout_marginEnd="6dp"
+                        android:background="@drawable/bg_exec_badge_positive">
 
-                        <LinearLayout
-                            android:id="@+id/pillLegend1"
+                        <View
+                            android:layout_width="7dp"
+                            android:layout_height="7dp"
+                            android:layout_marginEnd="5dp"
+                            android:background="@drawable/bg_exec_dot_rev"/>
+
+                        <TextView
+                            android:id="@+id/tvLegend1"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:orientation="horizontal"
-                            android:gravity="center_vertical"
-                            android:paddingStart="7dp"
-                            android:paddingEnd="7dp"
-                            android:paddingTop="3dp"
-                            android:paddingBottom="3dp"
-                            android:layout_marginEnd="4dp"
-                            android:background="@drawable/bg_exec_badge_positive">
-
-                            <View
-                                android:layout_width="7dp"
-                                android:layout_height="7dp"
-                                android:layout_marginEnd="4dp"
-                                android:background="@drawable/bg_exec_dot_rev"/>
-
-                            <TextView
-                                android:id="@+id/tvLegend1"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:textSize="10sp"
-                                android:textStyle="bold"
-                                android:textColor="@color/exec_rep_positive"
+                            android:textSize="10.5sp"
+                            android:textStyle="bold"
+                            android:textColor="@color/exec_rep_positive"
         android:fontFamily="@font/cairo"/>
-                        </LinearLayout>
+                    </LinearLayout>
 
-                        <LinearLayout
-                            android:id="@+id/pillLegend2"
+                    <LinearLayout
+                        android:id="@+id/pillLegend2"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:paddingStart="8dp"
+                        android:paddingEnd="8dp"
+                        android:paddingTop="3dp"
+                        android:paddingBottom="3dp"
+                        android:layout_marginEnd="6dp"
+                        android:background="@drawable/bg_exec_badge_warning">
+
+                        <View
+                            android:layout_width="7dp"
+                            android:layout_height="7dp"
+                            android:layout_marginEnd="5dp"
+                            android:background="@drawable/bg_exec_dot_exp"/>
+
+                        <TextView
+                            android:id="@+id/tvLegend2"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:orientation="horizontal"
-                            android:gravity="center_vertical"
-                            android:paddingStart="7dp"
-                            android:paddingEnd="7dp"
-                            android:paddingTop="3dp"
-                            android:paddingBottom="3dp"
-                            android:layout_marginEnd="4dp"
-                            android:background="@drawable/bg_exec_badge_warning">
-
-                            <View
-                                android:layout_width="7dp"
-                                android:layout_height="7dp"
-                                android:layout_marginEnd="4dp"
-                                android:background="@drawable/bg_exec_dot_exp"/>
-
-                            <TextView
-                                android:id="@+id/tvLegend2"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:textSize="10sp"
-                                android:textStyle="bold"
-                                android:textColor="@color/exec_rep_warning"
+                            android:textSize="10.5sp"
+                            android:textStyle="bold"
+                            android:textColor="@color/exec_rep_warning"
         android:fontFamily="@font/cairo"/>
-                        </LinearLayout>
+                    </LinearLayout>
 
-                        <LinearLayout
-                            android:id="@+id/pillLegend3"
+                    <LinearLayout
+                        android:id="@+id/pillLegend3"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:paddingStart="8dp"
+                        android:paddingEnd="8dp"
+                        android:paddingTop="3dp"
+                        android:paddingBottom="3dp"
+                        android:visibility="gone"
+                        android:background="@drawable/bg_exec_badge_info">
+
+                        <View
+                            android:layout_width="7dp"
+                            android:layout_height="7dp"
+                            android:layout_marginEnd="5dp"
+                            android:background="@drawable/bg_exec_dot_tax"/>
+
+                        <TextView
+                            android:id="@+id/tvLegend3"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:orientation="horizontal"
-                            android:gravity="center_vertical"
-                            android:paddingStart="7dp"
-                            android:paddingEnd="7dp"
-                            android:paddingTop="3dp"
-                            android:paddingBottom="3dp"
-                            android:visibility="gone"
-                            android:background="@drawable/bg_exec_badge_info">
-
-                            <View
-                                android:layout_width="7dp"
-                                android:layout_height="7dp"
-                                android:layout_marginEnd="4dp"
-                                android:background="@drawable/bg_exec_dot_tax"/>
-
-                            <TextView
-                                android:id="@+id/tvLegend3"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:textSize="10sp"
-                                android:textStyle="bold"
-                                android:textColor="@color/exec_rep_info"
+                            android:textSize="10.5sp"
+                            android:textStyle="bold"
+                            android:textColor="@color/exec_rep_info"
         android:fontFamily="@font/cairo"/>
-                        </LinearLayout>
                     </LinearLayout>
                 </LinearLayout>
 
                 <com.github.mikephil.charting.charts.LineChart
                     android:id="@+id/lineChartReport"
                     android:layout_width="match_parent"
-                    android:layout_height="190dp"/>
+                    android:layout_height="205dp"/>
             </LinearLayout>
 
             <TextView
@@ -610,7 +661,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:textColor="@color/exec_rep_on_primary"
-                    android:textSize="13.5sp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
         android:fontFamily="@font/cairo"/>
 

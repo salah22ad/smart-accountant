@@ -13,7 +13,7 @@
     <string name="exec_rep_chart_title_income">Monthly Revenue vs Expenses</string>
     <string name="exec_rep_chart_title_zakat_tax">Performance, Zakat &amp; Tax Trend</string>
     <string name="exec_rep_chart_title_cashflow">Cash Inflows vs Outflows</string>
-    <string name="exec_rep_chart_title_tax">Output vs Input Tax Trend</string>
+    <string name="exec_rep_chart_title_tax">Net VAT Trend Across Period</string>
     <string name="exec_rep_chart_title_zakat">Zakat Base &amp; Provision Trend</string>
     <string name="exec_rep_chart_title_default">Financial Performance Trend</string>
     <string name="exec_rep_legend_revenues">Revenues</string>
@@ -41,7 +41,7 @@
     <string name="exec_rep_kpi_zakat_tax">Zakat &amp; Taxes</string>
     <string name="exec_rep_gross_profit">Gross Profit</string>
     <string name="exec_rep_net_before_tax">Net Profit Before Zakat &amp; Tax</string>
-    <string name="exec_rep_net_after_tax">Net Profit After Zakat &amp; Tax</string>
+    <string name="exec_rep_net_after_tax">Net Profit (Before Zakat &amp; Tax)</string>
     <string name="exec_rep_grp_rev">1. Operating Revenues</string>
     <string name="exec_rep_grp_cogs">2. Cost of Sales</string>
     <string name="exec_rep_grp_opex">3. Operating &amp; Admin Expenses</string>
@@ -163,8 +163,25 @@
     <string name="exec_rep_total_line">Total</string>
     <string name="exec_rep_grp_cogs_alt">2. Cost of Sales (COGS)</string>
     <string name="exec_rep_grp_opex_alt">3. Operating &amp; Admin Expenses</string>
-    <string name="exec_rep_grp_vat_details">4. VAT &amp; Tax Summary</string>
+    <string name="exec_rep_grp_vat_details">4. VAT Summary (Info Only)</string>
     <string name="exec_rep_grp_profit_sheet">Profit Summary Sheet</string>
     <string name="exec_rep_tag_sale">Invoice</string>
     <string name="exec_rep_net_label">Net Result</string>
+    <string name="exec_rep_legend_net_vat">Net VAT</string>
+    <string name="exec_rep_grp_vat_standalone">VAT Summary</string>
+    <string name="exec_rep_grp_expenses_detail">Expenses Breakdown</string>
+    <string name="exec_rep_grp_cogs_solo">1. Cost of Sales (COGS)</string>
+    <string name="exec_rep_grp_opex_solo">2. Operating &amp; Admin Expenses</string>
+    <string name="exec_rep_subtitle_as_of">As of: %1$s | Currency: %2$s</string>
+    <string name="exec_rep_amount_words_loss">Amount in words (Loss / Negative): %1$s</string>
+    <string name="exec_rep_bs_current_profit">Current Period Net Profit</string>
+    <string name="exec_rep_bs_current_loss">Current Period Net Loss</string>
+    <string name="exec_rep_badge_debit">Debit</string>
+    <string name="exec_rep_badge_credit">Credit</string>
+    <string name="exec_rep_badge_balanced">Zero</string>
+    <string name="exec_rep_btn_pick_account">Choose Partner / Account</string>
+    <string name="exec_rep_search_picker_hint">Search by name, code or phone...</string>
+    <string name="exec_rep_range_this_month_short">Month</string>
+    <string name="exec_rep_empty_pick_hint">Select a partner or account to view its full ledger statement.</string>
+    <string name="exec_rep_tb_col_totals">Dr: %1$s  |  Cr: %2$s</string>
 </resources>
