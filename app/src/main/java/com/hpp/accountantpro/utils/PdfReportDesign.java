@@ -91,6 +91,7 @@ public final class PdfReportDesign {
 
     // ============================ PUBLIC RENDERERS ============================
     public static File renderFinancial(Context c, FinancialReportPayload p, long from, long to, PdfReportManager.PaperSize size){
+        c = com.hpp.accountantpro.ui.base.BasicActivity.wrapContextWithLanguage(c);
         List<Col> cols = new ArrayList<>(); List<Row> rows = new ArrayList<>();
         List<KpiItem> kpis = new ArrayList<>(); KpiItem highlight = null;
         boolean showPercent = p.reportType == ExecutiveReportModels.ReportType.INCOME_STATEMENT;
@@ -163,6 +164,7 @@ public final class PdfReportDesign {
     }
 
     public static File renderStatement(Context c, StatementPayload p, long from, long to, PdfReportManager.PaperSize size){
+        c = com.hpp.accountantpro.ui.base.BasicActivity.wrapContextWithLanguage(c);
         String cur = p.currencySymbol;
         List<Col> cols = new ArrayList<>();
         cols.add(new Col(c.getString(R.string.exec_rep_col_date_doc), .18f, 1));
@@ -199,11 +201,13 @@ public final class PdfReportDesign {
 
     public static File renderStockCard(Context c, String name, String unit, List<StockMovement> moves,
                                        double opening, long from, long to, PdfReportManager.PaperSize size){
+        c = com.hpp.accountantpro.ui.base.BasicActivity.wrapContextWithLanguage(c);
         List<Col> cols=new ArrayList<>(); List<Row> rows=new ArrayList<>();
-        cols.add(new Col(c.getString(R.string.description), .40f, 0));
-        cols.add(new Col(c.getString(R.string.sc_col_in), .20f, 1));
-        cols.add(new Col(c.getString(R.string.sc_col_out), .20f, 1));
-        cols.add(new Col(c.getString(R.string.sc_col_balance), .20f, 1));
+        cols.add(new Col(c.getString(R.string.exec_rep_col_date_doc), .18f, 1));
+        cols.add(new Col(c.getString(R.string.description), .34f, 0));
+        cols.add(new Col(c.getString(R.string.sc_col_in), .16f, 1));
+        cols.add(new Col(c.getString(R.string.sc_col_out), .16f, 1));
+        cols.add(new Col(c.getString(R.string.sc_col_balance), .16f, 1));
         double running=opening, tIn=0, tOut=0;
         if (Math.abs(opening)>0.0005) rows.add(new Row(NORMAL, new String[]{c.getString(R.string.sc_opening_bf),"-","-",f(opening)}, null));
         if (moves!=null) for (StockMovement mv: moves){
@@ -229,8 +233,9 @@ public final class PdfReportDesign {
 
     public static File renderJournal(Context c, List<JournalEntry> entries, Map<String,List<JournalEntryLine>> lines,
                                      Map<String,String> accLabels, long from, long to, PdfReportManager.PaperSize size){
+        c = com.hpp.accountantpro.ui.base.BasicActivity.wrapContextWithLanguage(c);
         List<Col> cols=new ArrayList<>(); List<Row> rows=new ArrayList<>();
-        cols.add(new Col(c.getString(R.string.exec_rep_col_date_doc), .28f, 0));
+        cols.add(new Col(c.getString(R.string.exec_rep_col_date_doc), .28f, 1));
         cols.add(new Col(c.getString(R.string.exec_rep_col_desc), .42f, 0));
         cols.add(new Col(c.getString(R.string.exec_rep_col_debit), .15f, 1));
         cols.add(new Col(c.getString(R.string.exec_rep_col_credit), .15f, 1));
@@ -240,7 +245,7 @@ public final class PdfReportDesign {
             if ("REVERSED".equals(e.status)) rev++;
             String desc=(e.description!=null&&!e.description.trim().isEmpty())? e.description.trim() : (e.referenceType!=null? e.referenceType:"-");
             rows.add(new Row(NORMAL, new String[]{e.entryNumber!=null?e.entryNumber:"-", desc, f(e.totalDebit), f(e.totalCredit)},
-                    new String[]{dmy(e.entryDate), e.referenceType, null, null}));
+                    new String[]{dmy(e.entryDate), journalTypeLabel(c, e.referenceType), null, null}));
         }
         rows.add(new Row(GRAND, new String[]{c.getString(R.string.exec_rep_total_line), "", f(sDr), f(sCr)}, null));
         List<KpiItem> kpis=new ArrayList<>();
@@ -414,7 +419,7 @@ public final class PdfReportDesign {
             float px = rtl? (x+cw-7*S):(x+7*S);
             TextPaint lp=tp(c,false,8.4f*S,Color.parseColor("#6B7280"));
             StaticLayout ll=sl(k.label,lp,(int)(cw-14*S), rtl? Layout.Alignment.ALIGN_OPPOSITE:Layout.Alignment.ALIGN_NORMAL);
-            cv.save(); cv.translate(px, y+6*S); ll.draw(cv); cv.restore();
+            cv.save(); cv.translate(x+7*S, y+6*S); ll.draw(cv); cv.restore();
             TextPaint vp=tp(c,true,15*S, hl? id : Color.parseColor("#111827")); vp.setTextAlign(rtl? Paint.Align.RIGHT:Paint.Align.LEFT);
             cv.drawText(k.valueText, px, y+30*S, vp);
             float by=y+38*S;

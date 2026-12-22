@@ -99,13 +99,13 @@ public class ExecutiveFinancialReportActivity extends BasicActivity {
             try {
                 currentPreset = DatePreset.valueOf(savedInstanceState.getString(STATE_PRESET, DatePreset.TODAY.name()));
             } catch (IllegalArgumentException ignored) {
-                currentPreset = reportType.showComparisonChart ? DatePreset.TODAY : DatePreset.ALL_TIME;
+                currentPreset = reportType.showComparisonChart ? DatePreset.THIS_MONTH : DatePreset.ALL_TIME;
             }
             startMs = savedInstanceState.getLong(STATE_START_MS, 0L);
             endMs = savedInstanceState.getLong(STATE_END_MS, System.currentTimeMillis());
         } else if (reportType.showComparisonChart && !respectCallerRange) {
             // افتراضي موحّد: كل تقرير ذي رسم بياني يبدأ بتقرير اليوم
-            currentPreset = DatePreset.TODAY;
+            currentPreset = DatePreset.THIS_MONTH;
             long[] r = ExecutiveDateRangeHelper.computeRange(currentPreset);
             startMs = r[0];
             endMs = r[1];
@@ -115,7 +115,7 @@ public class ExecutiveFinancialReportActivity extends BasicActivity {
             if (endMs <= 0L) endMs = System.currentTimeMillis();
             currentPreset = detectPresetOrCustom(startMs, endMs);
         } else {
-            currentPreset = reportType.showComparisonChart ? DatePreset.TODAY : DatePreset.ALL_TIME;
+            currentPreset = reportType.showComparisonChart ? DatePreset.THIS_MONTH : DatePreset.ALL_TIME;
             long[] r = ExecutiveDateRangeHelper.computeRange(currentPreset);
             startMs = r[0];
             endMs = r[1];

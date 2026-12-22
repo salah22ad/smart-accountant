@@ -100,7 +100,7 @@ public final class ExecutiveReportsLiveBinder {
     }
 
     public static void openFinancialReport(@NonNull Context context, int frIndex, long fromDate, long toDate) {
-        openFinancialReport(context, frIndex, fromDate, toDate, false);
+        openFinancialReport(context, frIndex, fromDate, toDate, true);
     }
 
     public static void openFinancialReport(@NonNull Context context, int frIndex,
