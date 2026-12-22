@@ -1,86 +1,292 @@
 <?xml version="1.0" encoding="utf-8"?>
-<com.google.android.material.card.MaterialCardView
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginVertical="5dp"
-    android:clickable="true"
-    android:focusable="true"
-    app:cardBackgroundColor="?attr/colorSurface"
-    app:cardCornerRadius="14dp"
-    app:cardElevation="2dp"
-    app:strokeColor="@color/card_stroke_color"
-    app:strokeWidth="1dp">
+    android:layout_marginBottom="10dp"
+    android:orientation="vertical"
+    android:background="@drawable/bg_exec_card">
 
+    <!-- Collapsible Executive Header -->
     <LinearLayout
+        android:id="@+id/llEntryHeader"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="14dp">
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:paddingTop="10dp"
+        android:paddingBottom="10dp"
+        android:background="@drawable/bg_exec_group_header_closed"
+        android:clickable="true"
+        android:focusable="true">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
 
             <TextView
                 android:id="@+id/tvEntryNumber"
-                android:layout_width="0dp"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="JE-2026-0001"
-                android:textColor="@color/primary_color"
-                android:textSize="14sp"
-                android:textStyle="bold" />
+                android:textColor="@color/exec_rep_accent"
+                android:textSize="12.5sp"
+                android:textStyle="bold"
+                android:maxLines="1"
+                android:fontFamily="@font/cairo"/>
+
+            <TextView
+                android:id="@+id/tvEntryTypeTag"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:paddingStart="7dp"
+                android:paddingEnd="7dp"
+                android:paddingTop="1.5dp"
+                android:paddingBottom="1.5dp"
+                android:textSize="9.5sp"
+                android:textStyle="bold"
+                android:background="@drawable/bg_exec_badge_info"
+                android:textColor="@color/exec_rep_info"
+                android:fontFamily="@font/cairo"/>
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1"/>
 
             <TextView
                 android:id="@+id/tvEntryStatus"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/status_posted"
-                android:textColor="@color/credit_color"
-                android:textSize="12sp"
-                android:textStyle="bold" />
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:paddingTop="2dp"
+                android:paddingBottom="2dp"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                android:background="@drawable/bg_exec_badge_positive"
+                android:textColor="@color/exec_rep_positive"
+                android:fontFamily="@font/cairo"/>
+
+            <ImageView
+                android:id="@+id/ivChevron"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:layout_marginStart="4dp"
+                android:src="@drawable/ic_exec_chevron_down"
+                android:rotation="-180"
+                android:contentDescription="@null"/>
         </LinearLayout>
 
         <TextView
             android:id="@+id/tvEntryDescription"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="5dp"
             android:ellipsize="end"
             android:maxLines="2"
-            android:text="-"
-            android:textColor="?attr/colorOnSurface"
-            android:textSize="14sp" />
+            android:textColor="@color/exec_rep_text_primary"
+            android:textSize="12.5sp"
+            android:fontFamily="@font/cairo"/>
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:layout_marginTop="6dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
 
             <TextView
                 android:id="@+id/tvEntryDate"
-                android:layout_width="0dp"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="2026-12-14"
-                android:textColor="@color/secondary_text_color"
-                android:textSize="12sp" />
+                android:textColor="@color/exec_rep_text_hint"
+                android:textSize="10.5sp"
+                android:fontFamily="@font/cairo"/>
+
+            <TextView
+                android:id="@+id/tvEntryLinesCount"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:textColor="@color/exec_rep_text_secondary"
+                android:textSize="10.5sp"
+                android:fontFamily="@font/cairo"/>
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1"/>
 
             <TextView
                 android:id="@+id/tvEntryAmount"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="0.00"
-                android:textColor="?attr/colorOnSurface"
-                android:textSize="15sp"
-                android:textStyle="bold" />
+                android:textColor="@color/exec_rep_text_primary"
+                android:textSize="13.5sp"
+                android:textStyle="bold"
+                android:fontFamily="@font/cairo"/>
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Expandable Ledger Lines Body -->
+    <LinearLayout
+        android:id="@+id/llEntryBody"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/exec_rep_border"/>
+
+        <!-- Lines Mini Table Header -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:paddingTop="7dp"
+            android:paddingBottom="7dp"
+            android:background="@color/exec_rep_surface_alt">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="2.2"
+                android:text="@string/exec_jrn_col_account"
+                android:textColor="@color/exec_rep_text_secondary"
+                android:textSize="10.5sp"
+                android:textStyle="bold"
+                android:fontFamily="@font/cairo"/>
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="end"
+                android:text="@string/exec_rep_col_debit"
+                android:textColor="@color/exec_rep_text_secondary"
+                android:textSize="10.5sp"
+                android:textStyle="bold"
+                android:fontFamily="@font/cairo"/>
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="end"
+                android:text="@string/exec_rep_col_credit"
+                android:textColor="@color/exec_rep_text_secondary"
+                android:textSize="10.5sp"
+                android:textStyle="bold"
+                android:fontFamily="@font/cairo"/>
         </LinearLayout>
 
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/exec_rep_divider"/>
+
+        <LinearLayout
+            android:id="@+id/llLinesContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"/>
+
+        <!-- Subtotal Footer -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp"
+            android:background="@color/exec_rep_surface_alt">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="2.2"
+                android:text="@string/exec_rep_total_line"
+                android:textColor="@color/exec_rep_text_primary"
+                android:textSize="11.5sp"
+                android:textStyle="bold"
+                android:fontFamily="@font/cairo"/>
+
+            <TextView
+                android:id="@+id/tvSubtotalDebit"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="end"
+                android:textColor="@color/exec_rep_info"
+                android:textSize="11.5sp"
+                android:textStyle="bold"
+                android:fontFamily="@font/cairo"/>
+
+            <TextView
+                android:id="@+id/tvSubtotalCredit"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="end"
+                android:textColor="@color/exec_rep_warning"
+                android:textSize="11.5sp"
+                android:textStyle="bold"
+                android:fontFamily="@font/cairo"/>
+        </LinearLayout>
+
+        <!-- Actions Bar -->
+        <LinearLayout
+            android:id="@+id/llEntryActions"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="end|center_vertical"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:paddingTop="6dp"
+            android:paddingBottom="6dp"
+            android:background="@drawable/bg_exec_subtotal_row">
+
+            <TextView
+                android:id="@+id/btnShareEntry"
+                android:layout_width="wrap_content"
+                android:layout_height="32dp"
+                android:gravity="center"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:background="@drawable/bg_exec_chip_inactive"
+                android:text="@string/exec_jrn_share_entry"
+                android:textColor="@color/exec_rep_text_primary"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:fontFamily="@font/cairo"/>
+
+            <TextView
+                android:id="@+id/btnReverseEntry"
+                android:layout_width="wrap_content"
+                android:layout_height="32dp"
+                android:layout_marginStart="8dp"
+                android:gravity="center"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:background="@drawable/bg_exec_badge_negative"
+                android:text="@string/action_reverse_entry"
+                android:textColor="@color/exec_rep_negative"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:visibility="gone"
+                android:fontFamily="@font/cairo"/>
+        </LinearLayout>
     </LinearLayout>
-</com.google.android.material.card.MaterialCardView>
+</LinearLayout>

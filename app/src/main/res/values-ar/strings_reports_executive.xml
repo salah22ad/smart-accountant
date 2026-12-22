@@ -184,4 +184,36 @@
     <string name="exec_rep_range_this_month_short">الشهر</string>
     <string name="exec_rep_empty_pick_hint">اختر عميلاً أو مورداً أو حساباً لعرض كشف الحساب التفصيلي.</string>
     <string name="exec_rep_tb_col_totals">مدين: %1$s  |  دائن: %2$s</string>
+
+    <!-- Executive Journal Entries -->
+    <string name="exec_jrn_search_hint">بحث برقم القيد أو البيان أو الحساب...</string>
+    <string name="exec_jrn_kpi_entries">عدد القيود</string>
+    <string name="exec_jrn_kpi_reversed">قيود معكوسة</string>
+    <string name="exec_jrn_filter_posted">مرحّل</string>
+    <string name="exec_jrn_filter_reversed">معكوس</string>
+    <string name="exec_jrn_filter_sales">مبيعات</string>
+    <string name="exec_jrn_filter_purchases">مشتريات</string>
+    <string name="exec_jrn_filter_vouchers">سندات</string>
+    <string name="exec_jrn_filter_manual">يدوي/تسوية</string>
+    <string name="exec_jrn_tag_sales">مبيعات</string>
+    <string name="exec_jrn_tag_purchase">مشتريات</string>
+    <string name="exec_jrn_tag_sales_return">مرتجع بيع</string>
+    <string name="exec_jrn_tag_purchase_return">مرتجع شراء</string>
+    <string name="exec_jrn_tag_cogs">تكلفة مبيعات</string>
+    <string name="exec_jrn_tag_receipt">سند قبض</string>
+    <string name="exec_jrn_tag_payment">سند صرف</string>
+    <string name="exec_jrn_tag_opening">افتتاحي</string>
+    <string name="exec_jrn_tag_adjustment">تسوية/جرد</string>
+    <string name="exec_jrn_tag_reversal">قيد عكسي</string>
+    <string name="exec_jrn_tag_closing">إقفال سنوي</string>
+    <string name="exec_jrn_tag_transfer">تحويل نقدي</string>
+    <string name="exec_jrn_tag_manual">قيد يدوي</string>
+    <string name="exec_jrn_col_account">الحساب</string>
+    <string name="exec_jrn_share_entry">مشاركة القيد</string>
+    <string name="exec_jrn_lines_count">%1$d سطور</string>
+    <string name="exec_jrn_empty_filtered">لا توجد قيود مطابقة للفترة أو الفلتر الحالي.</string>
+    <string name="exec_jrn_col_entry_desc">القيد / البيان</string>
+    <string name="exec_jrn_no_lines">لا توجد سطور مسجلة لهذا القيد.</string>
+    <string name="exec_jrn_subtitle_count">الفترة: %1$s | %2$d قيد | العملة: %3$s</string>
+    <string name="exec_jrn_subtitle_all_count">الكل حتى %1$s | %2$d قيد | العملة: %3$s</string>
 </resources>

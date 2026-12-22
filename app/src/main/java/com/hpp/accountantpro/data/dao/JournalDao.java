@@ -36,6 +36,9 @@ public interface JournalDao {
     @Query("SELECT * FROM journal_entry_lines WHERE journal_entry_id = :entryId ORDER BY line_order ASC")
     List<JournalEntryLine> getLinesByEntryIdSync(String entryId);
 
+    @Query("SELECT * FROM journal_entry_lines WHERE is_deleted = 0 ORDER BY line_order ASC")
+    List<JournalEntryLine> getAllLinesSync();
+
     @Query("SELECT * FROM journal_entry_lines WHERE journal_entry_id = :entryId ORDER BY line_order ASC")
     LiveData<List<JournalEntryLine>> getLinesByEntryId(String entryId);
 

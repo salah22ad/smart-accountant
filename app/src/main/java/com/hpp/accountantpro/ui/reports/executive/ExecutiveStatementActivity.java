@@ -18,7 +18,7 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.app.AppCompatActivity;
+import com.hpp.accountantpro.ui.base.BasicActivity;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.util.Pair;
@@ -47,7 +47,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicInteger;
 
-public class ExecutiveStatementActivity extends AppCompatActivity {
+public class ExecutiveStatementActivity extends BasicActivity {
 
     public static final String EXTRA_PARTNER_ID = "extra_partner_id";
     public static final String EXTRA_ACCOUNT_ID = "extra_account_id";
@@ -186,28 +186,30 @@ public class ExecutiveStatementActivity extends AppCompatActivity {
     }
 
     private void setupSystemBarsAndInsets() {
+        boolean isNight = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                == Configuration.UI_MODE_NIGHT_YES;
         WindowInsetsControllerCompat ctrl = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
         if (ctrl != null) {
-            ctrl.setAppearanceLightStatusBars(false);
-            boolean isNight = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
-                    == Configuration.UI_MODE_NIGHT_YES;
+            ctrl.setAppearanceLightStatusBars(!isNight);
             ctrl.setAppearanceLightNavigationBars(!isNight);
         }
-        final int hs = binding.headerContainer.getPaddingStart();
-        final int ht = binding.headerContainer.getPaddingTop();
-        final int he = binding.headerContainer.getPaddingEnd();
-        final int hb = binding.headerContainer.getPaddingBottom();
+        final int rl = binding.getRoot().getPaddingLeft();
+        final int rt = binding.getRoot().getPaddingTop();
+        final int rr = binding.getRoot().getPaddingRight();
+        final int rb = binding.getRoot().getPaddingBottom();
         final int bs = binding.bottomActionBar.getPaddingStart();
         final int bt = binding.bottomActionBar.getPaddingTop();
         final int be = binding.bottomActionBar.getPaddingEnd();
         final int bb = binding.bottomActionBar.getPaddingBottom();
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, insets) -> {
-            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            binding.headerContainer.setPaddingRelative(hs, ht + bars.top, he, hb);
+            Insets bars = insets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            v.setPadding(rl + bars.left, rt + bars.top, rr + bars.right, rb);
             binding.bottomActionBar.setPaddingRelative(bs, bt, be, bb + bars.bottom);
             return insets;
         });
+        ViewCompat.requestApplyInsets(binding.getRoot());
     }
 
     private void bindClicks() {

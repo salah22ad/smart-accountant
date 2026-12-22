@@ -184,4 +184,36 @@
     <string name="exec_rep_range_this_month_short">Month</string>
     <string name="exec_rep_empty_pick_hint">Select a partner or account to view its full ledger statement.</string>
     <string name="exec_rep_tb_col_totals">Dr: %1$s  |  Cr: %2$s</string>
+
+    <!-- Executive Journal Entries -->
+    <string name="exec_jrn_search_hint">Search entry no., description or account...</string>
+    <string name="exec_jrn_kpi_entries">Entries</string>
+    <string name="exec_jrn_kpi_reversed">Reversed</string>
+    <string name="exec_jrn_filter_posted">Posted</string>
+    <string name="exec_jrn_filter_reversed">Reversed</string>
+    <string name="exec_jrn_filter_sales">Sales</string>
+    <string name="exec_jrn_filter_purchases">Purchases</string>
+    <string name="exec_jrn_filter_vouchers">Vouchers</string>
+    <string name="exec_jrn_filter_manual">Manual / Adj.</string>
+    <string name="exec_jrn_tag_sales">Sales</string>
+    <string name="exec_jrn_tag_purchase">Purchase</string>
+    <string name="exec_jrn_tag_sales_return">Sales Return</string>
+    <string name="exec_jrn_tag_purchase_return">Purchase Return</string>
+    <string name="exec_jrn_tag_cogs">COGS</string>
+    <string name="exec_jrn_tag_receipt">Receipt</string>
+    <string name="exec_jrn_tag_payment">Payment</string>
+    <string name="exec_jrn_tag_opening">Opening</string>
+    <string name="exec_jrn_tag_adjustment">Adjustment</string>
+    <string name="exec_jrn_tag_reversal">Reversal</string>
+    <string name="exec_jrn_tag_closing">Year Close</string>
+    <string name="exec_jrn_tag_transfer">Transfer</string>
+    <string name="exec_jrn_tag_manual">Manual</string>
+    <string name="exec_jrn_col_account">Account</string>
+    <string name="exec_jrn_share_entry">Share Entry</string>
+    <string name="exec_jrn_lines_count">%1$d lines</string>
+    <string name="exec_jrn_empty_filtered">No journal entries match the current filters.</string>
+    <string name="exec_jrn_col_entry_desc">Entry / Description</string>
+    <string name="exec_jrn_no_lines">No line items recorded for this entry.</string>
+    <string name="exec_jrn_subtitle_count">Period: %1$s | %2$d entries | Currency: %3$s</string>
+    <string name="exec_jrn_subtitle_all_count">All up to %1$s | %2$d entries | Currency: %3$s</string>
 </resources>

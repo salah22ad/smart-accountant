@@ -100,7 +100,12 @@ public final class ExecutiveDateRangeHelper {
         if (startMs <= 0L) {
             return sdf.format(new Date(endMs));
         }
-        return sdf.format(new Date(startMs)) + " - " + sdf.format(new Date(endMs));
+        String sStr = sdf.format(new Date(startMs));
+        String eStr = sdf.format(new Date(endMs));
+        if (sStr.equals(eStr)) {
+            return sStr;
+        }
+        return sStr + " - " + eStr;
     }
 
     @NonNull

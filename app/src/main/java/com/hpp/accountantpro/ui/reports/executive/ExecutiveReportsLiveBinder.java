@@ -96,13 +96,25 @@ public final class ExecutiveReportsLiveBinder {
     }
 
     public static void openFinancialReport(@NonNull Context context, int frIndex, long fromDate, long toDate) {
+        openFinancialReport(context, frIndex, fromDate, toDate, false);
+    }
+
+    public static void openFinancialReport(@NonNull Context context, int frIndex,
+                                           long fromDate, long toDate, boolean respectCallerRange) {
         ensureInstalled(context);
         ReportType type = mapFromLegacyIndex(frIndex);
-        ExecutiveFinancialReportActivity.start(context, type, resolveCurrencySymbol(context), fromDate, toDate);
+        if (type.showComparisonChart && !respectCallerRange) {
+            ExecutiveFinancialReportActivity.start(context, type, resolveCurrencySymbol(context));
+        } else {
+            ExecutiveFinancialReportActivity.start(context, type, resolveCurrencySymbol(context),
+                    fromDate, toDate, respectCallerRange);
+        }
     }
 
     public static void openFinancialReport(@NonNull Context context, int frIndex) {
-        openFinancialReport(context, frIndex, 0L, System.currentTimeMillis());
+        ensureInstalled(context);
+        ReportType type = mapFromLegacyIndex(frIndex);
+        ExecutiveFinancialReportActivity.start(context, type, resolveCurrencySymbol(context));
     }
 
     public static void openStatement(@NonNull Context context,

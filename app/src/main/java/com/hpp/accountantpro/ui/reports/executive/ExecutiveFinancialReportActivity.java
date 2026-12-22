@@ -10,7 +10,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AppCompatActivity;
+import com.hpp.accountantpro.ui.base.BasicActivity;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.util.Pair;
@@ -34,16 +34,21 @@ import com.hpp.accountantpro.utils.Tafqeet;
 
 import java.util.concurrent.atomic.AtomicInteger;
 
-public class ExecutiveFinancialReportActivity extends AppCompatActivity {
+public class ExecutiveFinancialReportActivity extends BasicActivity {
 
     public static final String EXTRA_REPORT_TYPE = "extra_report_type";
     public static final String EXTRA_CURRENCY = "extra_currency";
     public static final String EXTRA_FROM_DATE = "extra_from_date";
     public static final String EXTRA_TO_DATE = "extra_to_date";
+    public static final String EXTRA_RESPECT_CALLER_RANGE = "extra_respect_caller_range";
+
+    private static final String STATE_PRESET = "state_preset";
+    private static final String STATE_START_MS = "state_start_ms";
+    private static final String STATE_END_MS = "state_end_ms";
 
     private ActivityExecutiveFinancialReportBinding binding;
     private ReportType reportType = ReportType.INCOME_STATEMENT;
-    private DatePreset currentPreset = DatePreset.ALL_TIME;
+    private DatePreset currentPreset = DatePreset.TODAY;
     private long startMs = 0L;
     private long endMs = 0L;
     private String currencySymbol = "";
@@ -51,16 +56,23 @@ public class ExecutiveFinancialReportActivity extends AppCompatActivity {
     private final AtomicInteger loadGen = new AtomicInteger(0);
 
     public static void start(@NonNull Context context, @NonNull ReportType type, @Nullable String currency) {
-        start(context, type, currency, -1L, -1L);
+        start(context, type, currency, -1L, -1L, false);
     }
 
     public static void start(@NonNull Context context, @NonNull ReportType type,
                              @Nullable String currency, long fromDate, long toDate) {
+        start(context, type, currency, fromDate, toDate, false);
+    }
+
+    public static void start(@NonNull Context context, @NonNull ReportType type,
+                             @Nullable String currency, long fromDate, long toDate,
+                             boolean respectCallerRange) {
         Intent i = new Intent(context, ExecutiveFinancialReportActivity.class);
         i.putExtra(EXTRA_REPORT_TYPE, type.name());
         if (currency != null) i.putExtra(EXTRA_CURRENCY, currency);
         if (fromDate >= 0L) i.putExtra(EXTRA_FROM_DATE, fromDate);
         if (toDate > 0L) i.putExtra(EXTRA_TO_DATE, toDate);
+        i.putExtra(EXTRA_RESPECT_CALLER_RANGE, respectCallerRange);
         context.startActivity(i);
     }
 
@@ -82,13 +94,28 @@ public class ExecutiveFinancialReportActivity extends AppCompatActivity {
         currencySymbol = (extraCur != null && !extraCur.trim().isEmpty())
                 ? extraCur.trim() : ExecutiveReportsLiveBinder.resolveCurrencySymbol(this);
 
-        if (getIntent().hasExtra(EXTRA_FROM_DATE) || getIntent().hasExtra(EXTRA_TO_DATE)) {
+        boolean respectCallerRange = getIntent().getBooleanExtra(EXTRA_RESPECT_CALLER_RANGE, false);
+        if (savedInstanceState != null && savedInstanceState.containsKey(STATE_PRESET)) {
+            try {
+                currentPreset = DatePreset.valueOf(savedInstanceState.getString(STATE_PRESET, DatePreset.TODAY.name()));
+            } catch (IllegalArgumentException ignored) {
+                currentPreset = reportType.showComparisonChart ? DatePreset.TODAY : DatePreset.ALL_TIME;
+            }
+            startMs = savedInstanceState.getLong(STATE_START_MS, 0L);
+            endMs = savedInstanceState.getLong(STATE_END_MS, System.currentTimeMillis());
+        } else if (reportType.showComparisonChart && !respectCallerRange) {
+            // افتراضي موحّد: كل تقرير ذي رسم بياني يبدأ بتقرير اليوم
+            currentPreset = DatePreset.TODAY;
+            long[] r = ExecutiveDateRangeHelper.computeRange(currentPreset);
+            startMs = r[0];
+            endMs = r[1];
+        } else if (getIntent().hasExtra(EXTRA_FROM_DATE) || getIntent().hasExtra(EXTRA_TO_DATE)) {
             startMs = Math.max(0L, getIntent().getLongExtra(EXTRA_FROM_DATE, 0L));
             endMs = getIntent().getLongExtra(EXTRA_TO_DATE, System.currentTimeMillis());
             if (endMs <= 0L) endMs = System.currentTimeMillis();
-            currentPreset = (startMs <= 0L) ? DatePreset.ALL_TIME : DatePreset.CUSTOM;
+            currentPreset = detectPresetOrCustom(startMs, endMs);
         } else {
-            currentPreset = DatePreset.ALL_TIME;
+            currentPreset = reportType.showComparisonChart ? DatePreset.TODAY : DatePreset.ALL_TIME;
             long[] r = ExecutiveDateRangeHelper.computeRange(currentPreset);
             startMs = r[0];
             endMs = r[1];
@@ -99,29 +126,51 @@ public class ExecutiveFinancialReportActivity extends AppCompatActivity {
         reloadReport();
     }
 
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putString(STATE_PRESET, currentPreset.name());
+        outState.putLong(STATE_START_MS, startMs);
+        outState.putLong(STATE_END_MS, endMs);
+    }
+
+    private DatePreset detectPresetOrCustom(long sMs, long eMs) {
+        if (sMs <= 0L) return DatePreset.ALL_TIME;
+        DatePreset[] candidates = {DatePreset.TODAY, DatePreset.THIS_WEEK, DatePreset.THIS_MONTH, DatePreset.THIS_YEAR};
+        for (DatePreset p : candidates) {
+            long[] r = ExecutiveDateRangeHelper.computeRange(p);
+            if (Math.abs(sMs - r[0]) < 2000L && Math.abs(eMs - r[1]) < 2000L) {
+                return p;
+            }
+        }
+        return DatePreset.CUSTOM;
+    }
+
     private void setupSystemBarsAndInsets() {
+        boolean isNight = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                == Configuration.UI_MODE_NIGHT_YES;
         WindowInsetsControllerCompat ctrl = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
         if (ctrl != null) {
-            ctrl.setAppearanceLightStatusBars(false);
-            boolean isNight = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
-                    == Configuration.UI_MODE_NIGHT_YES;
+            ctrl.setAppearanceLightStatusBars(!isNight);
             ctrl.setAppearanceLightNavigationBars(!isNight);
         }
-        final int hs = binding.headerContainer.getPaddingStart();
-        final int ht = binding.headerContainer.getPaddingTop();
-        final int he = binding.headerContainer.getPaddingEnd();
-        final int hb = binding.headerContainer.getPaddingBottom();
+        final int rl = binding.getRoot().getPaddingLeft();
+        final int rt = binding.getRoot().getPaddingTop();
+        final int rr = binding.getRoot().getPaddingRight();
+        final int rb = binding.getRoot().getPaddingBottom();
         final int bs = binding.bottomActionBar.getPaddingStart();
         final int bt = binding.bottomActionBar.getPaddingTop();
         final int be = binding.bottomActionBar.getPaddingEnd();
         final int bb = binding.bottomActionBar.getPaddingBottom();
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, insets) -> {
-            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            binding.headerContainer.setPaddingRelative(hs, ht + bars.top, he, hb);
+            Insets bars = insets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            v.setPadding(rl + bars.left, rt + bars.top, rr + bars.right, rb);
             binding.bottomActionBar.setPaddingRelative(bs, bt, be, bb + bars.bottom);
             return insets;
         });
+        ViewCompat.requestApplyInsets(binding.getRoot());
     }
 
     private void bindClicks() {
