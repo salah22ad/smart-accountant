@@ -7,18 +7,10 @@ import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.View;
-import android.view.ViewGroup;
-import android.widget.ArrayAdapter;
-import android.widget.EditText;
-import android.widget.LinearLayout;
-import android.widget.ListView;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
-import com.hpp.accountantpro.ui.base.BasicActivity;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.util.Pair;
@@ -26,25 +18,18 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
-import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.google.android.material.datepicker.MaterialDatePicker;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.hpp.accountantpro.R;
-import com.hpp.accountantpro.data.entities.Partner;
 import com.hpp.accountantpro.databinding.ActivityExecutiveStatementBinding;
-import com.hpp.accountantpro.ui.reports.ReportsViewModel;
+import com.hpp.accountantpro.ui.base.BasicActivity;
 import com.hpp.accountantpro.ui.reports.executive.ExecutiveReportModels.DatePreset;
 import com.hpp.accountantpro.ui.reports.executive.ExecutiveReportModels.ExportAction;
 import com.hpp.accountantpro.ui.reports.executive.ExecutiveReportModels.StatementFilter;
 import com.hpp.accountantpro.ui.reports.executive.ExecutiveReportModels.StatementPayload;
-import com.hpp.accountantpro.ui.reports.executive.ExecutiveReportsLiveBinder.PickerItem;
 import com.hpp.accountantpro.utils.AppExecutors;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public class ExecutiveStatementActivity extends BasicActivity {
@@ -58,11 +43,10 @@ public class ExecutiveStatementActivity extends BasicActivity {
     public static final String EXTRA_FROM_DATE = "extra_from_date";
     public static final String EXTRA_TO_DATE = "extra_to_date";
 
+    private static final String TAG_ACCOUNT_PICKER = "stmt_account_picker";
+
     private ActivityExecutiveStatementBinding binding;
     private ExecutiveStatementAdapter adapter;
-    private ReportsViewModel reportsViewModel;
-    private final List<Partner> cachedPartners = new ArrayList<>();
-    private final List<PickerItem> cachedAccounts = new ArrayList<>();
     private final AtomicInteger loadGen = new AtomicInteger(0);
 
     private StatementFilter currentFilter = StatementFilter.ALL;
@@ -73,7 +57,6 @@ public class ExecutiveStatementActivity extends BasicActivity {
     @Nullable private String accountId;
     private String currencySymbol = "";
     private StatementPayload currentPayload;
-    private boolean autoPickerShown = false;
 
     public static void start(@NonNull Context context,
                              @Nullable String accountId,
@@ -148,41 +131,19 @@ public class ExecutiveStatementActivity extends BasicActivity {
         binding.rvStatement.setLayoutManager(new LinearLayoutManager(this));
         binding.rvStatement.setAdapter(adapter);
 
-        reportsViewModel = new ViewModelProvider(this).get(ReportsViewModel.class);
-        reportsViewModel.getAllPartners().observe(this, list -> {
-            cachedPartners.clear();
-            if (list != null) cachedPartners.addAll(list);
-            if (shouldAutoOpenPicker()) {
-                autoPickerShown = true;
-                binding.getRoot().post(this::openAccountOrPartnerPicker);
-            }
-        });
-        AppExecutors.get().io().execute(() -> {
-            List<PickerItem> accs = ExecutiveReportsLiveBinder.loadPickerAccountsSync(getApplicationContext());
-            runOnUiThread(() -> {
-                if (isFinishing() || isDestroyed()) return;
-                cachedAccounts.clear();
-                cachedAccounts.addAll(accs);
-                if (shouldAutoOpenPicker()) {
-                    autoPickerShown = true;
-                    binding.getRoot().post(this::openAccountOrPartnerPicker);
-                }
-            });
-        });
-
         bindClicks();
         updateRangeChipsUI();
         reloadStatement();
+
+        // القدوم من شاشة التقارير بدون حساب محدد: افتح شيت اختيار الحساب مباشرة
+        if (!hasSelectedTarget()) {
+            binding.getRoot().post(this::openAccountOrPartnerPicker);
+        }
     }
 
     private boolean hasSelectedTarget() {
         return (partnerId != null && !partnerId.trim().isEmpty())
                 || (accountId != null && !accountId.trim().isEmpty());
-    }
-
-    private boolean shouldAutoOpenPicker() {
-        return !autoPickerShown && !hasSelectedTarget()
-                && (!cachedPartners.isEmpty() || !cachedAccounts.isEmpty());
     }
 
     private void setupSystemBarsAndInsets() {
@@ -272,106 +233,14 @@ public class ExecutiveStatementActivity extends BasicActivity {
 
     private void openAccountOrPartnerPicker() {
         if (isFinishing() || isDestroyed()) return;
-        boolean hasPartners = !cachedPartners.isEmpty();
-        boolean hasAccounts = !cachedAccounts.isEmpty();
-        if (!hasPartners && !hasAccounts) {
-            Toast.makeText(this, R.string.exec_rep_no_accounts, Toast.LENGTH_SHORT).show();
-            return;
-        }
-        if (hasPartners && hasAccounts) {
-            String[] tabs = {getString(R.string.exec_rep_tab_partners), getString(R.string.exec_rep_tab_accounts)};
-            new MaterialAlertDialogBuilder(this)
-                    .setTitle(R.string.exec_rep_pick_account)
-                    .setItems(tabs, (d, which) -> {
-                        if (which == 0) showSearchablePartnersDialog();
-                        else showSearchableAccountsDialog();
-                    }).show();
-        } else if (hasPartners) {
-            showSearchablePartnersDialog();
-        } else {
-            showSearchableAccountsDialog();
-        }
-    }
-
-    private void showSearchablePartnersDialog() {
-        List<PickerItem> list = new ArrayList<>();
-        for (Partner pt : cachedPartners) {
-            String label = (pt.name != null ? pt.name : "-")
-                    + ((pt.phone != null && !pt.phone.trim().isEmpty()) ? (" (" + pt.phone.trim() + ")") : "");
-            list.add(new PickerItem(pt.id, pt.accountId, label, "", pt.phone != null ? pt.phone : ""));
-        }
-        showSearchablePicker(getString(R.string.exec_rep_tab_partners), list);
-    }
-
-    private void showSearchableAccountsDialog() {
-        showSearchablePicker(getString(R.string.exec_rep_tab_accounts), new ArrayList<>(cachedAccounts));
-    }
-
-    private void showSearchablePicker(@NonNull String title, @NonNull List<PickerItem> source) {
-        float dp = getResources().getDisplayMetrics().density;
-        LinearLayout container = new LinearLayout(this);
-        container.setOrientation(LinearLayout.VERTICAL);
-        int pad = Math.round(14 * dp);
-        container.setPadding(pad, Math.round(8 * dp), pad, 0);
-
-        EditText search = new EditText(this);
-        search.setHint(R.string.exec_rep_search_picker_hint);
-        search.setSingleLine(true);
-        search.setTextSize(13.5f);
-        search.setBackgroundResource(R.drawable.bg_exec_search);
-        search.setPadding(Math.round(12 * dp), Math.round(9 * dp), Math.round(12 * dp), Math.round(9 * dp));
-        container.addView(search, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        List<PickerItem> filtered = new ArrayList<>(source);
-        List<String> labels = new ArrayList<>();
-        for (PickerItem pi : filtered) labels.add(pi.displayName);
-
-        ArrayAdapter<String> arrAdapter = new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, labels);
-        ListView lv = new ListView(this);
-        lv.setAdapter(arrAdapter);
-        LinearLayout.LayoutParams lvLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Math.round(320 * dp));
-        lvLp.topMargin = Math.round(8 * dp);
-        container.addView(lv, lvLp);
-
-        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
-                .setTitle(title)
-                .setView(container)
-                .setNegativeButton(android.R.string.cancel, null)
-                .create();
-
-        search.addTextChangedListener(new TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int st, int c, int a) {}
-            @Override public void onTextChanged(CharSequence s, int st, int b, int c) {
-                String q = s != null ? s.toString().trim().toLowerCase(Locale.ROOT) : "";
-                filtered.clear();
-                labels.clear();
-                for (PickerItem pi : source) {
-                    if (q.isEmpty()
-                            || pi.displayName.toLowerCase(Locale.ROOT).contains(q)
-                            || pi.code.toLowerCase(Locale.ROOT).contains(q)
-                            || pi.phone.toLowerCase(Locale.ROOT).contains(q)) {
-                        filtered.add(pi);
-                        labels.add(pi.displayName);
-                    }
-                }
-                arrAdapter.notifyDataSetChanged();
-            }
-            @Override public void afterTextChanged(Editable s) {}
+        if (getSupportFragmentManager().findFragmentByTag(TAG_ACCOUNT_PICKER) != null) return;
+        AccountPickerBottomSheet sheet = AccountPickerBottomSheet.newInstance();
+        sheet.setOnAccountPickListener(pickedId -> {
+            partnerId = null;
+            accountId = pickedId;
+            reloadStatement();
         });
-
-        lv.setOnItemClickListener((parent, view, position, id) -> {
-            if (position >= 0 && position < filtered.size()) {
-                PickerItem chosen = filtered.get(position);
-                partnerId = chosen.partnerId;
-                accountId = chosen.accountId;
-                dialog.dismiss();
-                reloadStatement();
-            }
-        });
-
-        dialog.show();
+        sheet.show(getSupportFragmentManager(), TAG_ACCOUNT_PICKER);
     }
 
     private void selectFilter(@NonNull StatementFilter filter) {

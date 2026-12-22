@@ -216,4 +216,12 @@
     <string name="exec_jrn_no_lines">لا توجد سطور مسجلة لهذا القيد.</string>
     <string name="exec_jrn_subtitle_count">الفترة: %1$s | %2$d قيد | العملة: %3$s</string>
     <string name="exec_jrn_subtitle_all_count">الكل حتى %1$s | %2$d قيد | العملة: %3$s</string>
+
+    <!-- Account Picker Sheet (Detailed Statement) -->
+    <string name="exec_rep_account_picker_subtitle">اختر حساباً لعرض كشف الحساب التفصيلي</string>
+    <string name="exec_rep_account_picker_search_hint">بحث باسم الحساب أو الكود...</string>
+    <string name="exec_rep_account_picker_empty">لا توجد حسابات مطابقة للبحث.</string>
+    <string name="exec_rep_account_picker_meta">المستوى %1$d • %2$s • %3$s</string>
+    <string name="exec_rep_account_leaf">فرعي</string>
+    <string name="exec_rep_account_group">رئيسي</string>
 </resources>

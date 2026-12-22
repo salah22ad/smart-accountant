@@ -216,4 +216,12 @@
     <string name="exec_jrn_no_lines">No line items recorded for this entry.</string>
     <string name="exec_jrn_subtitle_count">Period: %1$s | %2$d entries | Currency: %3$s</string>
     <string name="exec_jrn_subtitle_all_count">All up to %1$s | %2$d entries | Currency: %3$s</string>
+
+    <!-- Account Picker Sheet (Detailed Statement) -->
+    <string name="exec_rep_account_picker_subtitle">Pick an account to view its detailed statement</string>
+    <string name="exec_rep_account_picker_search_hint">Search by account name or code...</string>
+    <string name="exec_rep_account_picker_empty">No matching accounts found.</string>
+    <string name="exec_rep_account_picker_meta">Level %1$d • %2$s • %3$s</string>
+    <string name="exec_rep_account_leaf">Leaf</string>
+    <string name="exec_rep_account_group">Group</string>
 </resources>

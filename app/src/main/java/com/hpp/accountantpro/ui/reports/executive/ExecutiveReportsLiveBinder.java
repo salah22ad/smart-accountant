@@ -66,6 +66,9 @@ public final class ExecutiveReportsLiveBinder {
         public final String displayName;
         public final String code;
         public final String phone;
+        public int level = 0;
+        public boolean isLeaf = false;
+        public String nature = "";
 
         public PickerItem(@Nullable String partnerId, @Nullable String accountId,
                           String displayName, String code, String phone) {
@@ -174,15 +177,20 @@ public final class ExecutiveReportsLiveBinder {
     public static List<PickerItem> loadPickerAccountsSync(@NonNull Context context) {
         List<PickerItem> out = new ArrayList<>();
         try {
-                    List<Account> accs = AppDatabase.getDatabase(context).accountDao().getAllAccountsSync();
-        if (accs != null) {
-            for (Account a : accs) {
-                if (a == null || a.id == null) continue;
-                String label = (a.code != null ? a.code + " - " : "") + (a.name != null ? a.name : "");
-                out.add(new PickerItem(null, a.id, label, a.code != null ? a.code : "", ""));
+            List<Account> accs = AppDatabase.getDatabase(context).accountDao().getAccountsByMinLevelSync(3);
+            if (accs != null) {
+                for (Account a : accs) {
+                    if (a == null || a.id == null) continue;
+                    PickerItem pi = new PickerItem(null, a.id,
+                            a.name != null ? a.name : "",
+                            a.code != null ? a.code : "", "");
+                    pi.level = a.level;
+                    pi.isLeaf = a.isLeaf;
+                    pi.nature = a.nature != null ? a.nature : "";
+                    out.add(pi);
+                }
             }
-        }
-        return out;
+            return out;
         } catch (Exception ignored) {
             return out;
         }

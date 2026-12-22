@@ -39,6 +39,10 @@ public interface AccountDao {
     @Query("SELECT * FROM accounts WHERE is_deleted = 0 ORDER BY code ASC")
     List<Account> getAllAccountsFullSync();
 
+    // حسابات كشف الحساب: من الرتبة الثالثة فما فوق، نشطة وغير محذوفة، مرتبة بالكود
+    @Query("SELECT * FROM accounts WHERE is_deleted = 0 AND is_active = 1 AND level >= :minLevel ORDER BY code ASC")
+    List<Account> getAccountsByMinLevelSync(int minLevel);
+
     @Query("SELECT * FROM accounts WHERE is_synced = 0 ORDER BY level ASC, code ASC")
     List<Account> getUnsyncedAccountsSync();
 
