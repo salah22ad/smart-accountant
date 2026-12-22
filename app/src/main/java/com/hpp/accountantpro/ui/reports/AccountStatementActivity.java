@@ -257,7 +257,7 @@ public class AccountStatementActivity extends BasicActivity {
                         com.hpp.accountantpro.ui.reports.executive.ExecutiveReportModels.StatementFilter.JOURNAL,
                         r.debit, r.credit, r.balance));
             }
-            file = pdfManager.createExecutiveStatementPdf(sp, fromDate, toDate, PdfReportManager.PaperSize.A4);
+            file = pdfManager.createExecutiveStatementPdf(sp, fromDate, toDate, "A5".equalsIgnoreCase(com.hpp.accountantpro.utils.PrefsManager.getInstance(this).getPdfPaperSize()) ? PdfReportManager.PaperSize.A5 : PdfReportManager.PaperSize.A4);
         } else {
             file = pdfManager.createStatementPdf(
                     currentData.title, currentData.code, period,

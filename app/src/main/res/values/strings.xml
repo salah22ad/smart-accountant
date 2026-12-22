@@ -1692,7 +1692,8 @@ Invoice</string>
     <string name="pdf2_system_subtitle">Safi Pro Advanced Accounting System</string>
     <string name="pdf2_system_name">Safi Pro Accounting System</string>
     <string name="pdf2_footer_page">Page %1$d of %2$d</string>
-    <string name="pdf2_footer_exported">Exported via system</string>
+    <string name="pdf2_footer_exported">Exported from system</string>
+    <string name="pdf2_footer_user">User: %1$s</string>
     <string name="pdf2_meta_tax">Tax No: %1$s</string>
     <string name="pdf2_meta_cr">CR No: %1$s</string>
     <string name="pdf2_meta_printed">Printed: %1$s</string>

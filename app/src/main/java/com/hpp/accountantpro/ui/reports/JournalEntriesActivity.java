@@ -665,13 +665,9 @@ public class JournalEntriesActivity extends BasicActivity {
         totalRow.total = sumCr;
         rows.add(totalRow);
 
-        String[] paperOpts = {getString(R.string.paper_size_a4), getString(R.string.paper_size_a5)};
-        new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.title_select_paper_size)
-                .setItems(paperOpts, (d, which) -> {
-                    PdfReportManager.PaperSize size = (which == 1)
-                            ? PdfReportManager.PaperSize.A5 : PdfReportManager.PaperSize.A4;
-                    AppExecutors.get().io().execute(() -> {
+        PdfReportManager.PaperSize size = "A5".equalsIgnoreCase(com.hpp.accountantpro.utils.PrefsManager.getInstance(this).getPdfPaperSize())
+                ? PdfReportManager.PaperSize.A5 : PdfReportManager.PaperSize.A4;
+        AppExecutors.get().io().execute(() -> {
                         File pdf = PdfReportManager.isNewDesignEnabled(getApplicationContext())
                                 ? PdfReportDesign.renderJournal(getApplicationContext(), visibleEntries, linesByEntryId, accountLabels, startMs, endMs, size)
                                 : new PdfReportManager(getApplicationContext()).createReportPdfFile(title, headers, rows, size);
@@ -684,7 +680,6 @@ public class JournalEntriesActivity extends BasicActivity {
                             openOrShareFile(pdf, "application/pdf", Intent.ACTION_VIEW);
                         });
                     });
-                }).show();
     }
 
     private void exportCsv() {

@@ -1690,7 +1690,8 @@
     <string name="pdf2_system_subtitle">نظام صافي برو المحاسبي المتقدم</string>
     <string name="pdf2_system_name">نظام صافي برو المحاسبي</string>
     <string name="pdf2_footer_page">صفحة %1$d من %2$d</string>
-    <string name="pdf2_footer_exported">تم التصدير عبر النظام</string>
+    <string name="pdf2_footer_exported">تم التصدير من النظام</string>
+    <string name="pdf2_footer_user">المستخدم: %1$s</string>
     <string name="pdf2_meta_tax">الرقم الضريبي: %1$s</string>
     <string name="pdf2_meta_cr">السجل التجاري: %1$s</string>
     <string name="pdf2_meta_printed">تاريخ الطباعة: %1$s</string>

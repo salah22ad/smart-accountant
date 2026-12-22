@@ -445,6 +445,7 @@ public class StockCardActivity extends BasicActivity {
 
     private void exportPdf(Product pr, List<StockMovement> moves, double opening) {
         AppExecutors.get().io().execute(() -> {
+            PdfReportManager.PaperSize ps = "A5".equalsIgnoreCase(com.hpp.accountantpro.utils.PrefsManager.getInstance(getApplicationContext()).getPdfPaperSize()) ? PdfReportManager.PaperSize.A5 : PdfReportManager.PaperSize.A4;
             List<ReportsDao.ReportRow> rows = new ArrayList<>();
             double running = opening, tIn = 0, tOut = 0;
             if (Math.abs(opening) > 0.0005) {
@@ -465,8 +466,8 @@ public class StockCardActivity extends BasicActivity {
             String[] headers = { getString(R.string.sc_pdf_col_desc), getString(R.string.sc_col_in), getString(R.string.sc_col_out) };
             String title = (pr.name != null ? pr.name : "") + " - " + getString(R.string.fr_report_sc_title);
             File pdf = PdfReportManager.isNewDesignEnabled(getApplicationContext())
-                    ? PdfReportDesign.renderStockCard(getApplicationContext(), pr.name, pr.unitName, moves, opening, fromDate, toDate, PdfReportManager.PaperSize.A4)
-                    : new PdfReportManager(getApplicationContext()).createReportPdfFile(title, headers, rows, PdfReportManager.PaperSize.A4);
+                    ? PdfReportDesign.renderStockCard(getApplicationContext(), pr.name, pr.unitName, moves, opening, fromDate, toDate, ps)
+                    : new PdfReportManager(getApplicationContext()).createReportPdfFile(title, headers, rows, ps);
             runOnUiThread(() -> {
                 if (pdf == null || !pdf.exists()) { Toast.makeText(this, R.string.exec_rep_export_failed, Toast.LENGTH_SHORT).show(); return; }
                 try {

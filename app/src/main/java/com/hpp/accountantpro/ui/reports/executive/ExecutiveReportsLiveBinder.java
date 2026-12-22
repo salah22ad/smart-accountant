@@ -1344,22 +1344,13 @@ public final class ExecutiveReportsLiveBinder {
         }
         private interface PaperPick { File pick(PdfReportManager.PaperSize s); }
         private void pickPaperThen(Context c, PaperPick cb){
-            String[] opts = { c.getString(R.string.paper_size_a4), c.getString(R.string.paper_size_a5) };
-            new MaterialAlertDialogBuilder(c).setTitle(R.string.title_select_paper_size)
-                .setItems(opts, (d, w) -> {
-                    File f = null;
-                    try {
-                        f = cb.pick(w == 1 ? PdfReportManager.PaperSize.A5 : PdfReportManager.PaperSize.A4);
-                    } catch (Throwable t) {
-                        Toast.makeText(c, c.getString(R.string.exec_rep_export_failed, String.valueOf(t.getMessage())), Toast.LENGTH_LONG).show();
-                        return;
-                    }
-                    if (f == null || !f.exists()) {
-                        Toast.makeText(c, c.getString(R.string.exec_rep_export_failed, "PDF"), Toast.LENGTH_LONG).show();
-                        return;
-                    }
-                    openOrShareFile(c, f, "application/pdf", Intent.ACTION_VIEW);
-                }).show();
+            PdfReportManager.PaperSize s = "A5".equalsIgnoreCase(com.hpp.accountantpro.utils.PrefsManager.getInstance(c).getPdfPaperSize())
+                    ? PdfReportManager.PaperSize.A5 : PdfReportManager.PaperSize.A4;
+            File f = null;
+            try { f = cb.pick(s); }
+            catch (Throwable t) { Toast.makeText(c, c.getString(R.string.exec_rep_export_failed, String.valueOf(t.getMessage())), Toast.LENGTH_LONG).show(); return; }
+            if (f == null || !f.exists()) { Toast.makeText(c, c.getString(R.string.exec_rep_export_failed, "PDF"), Toast.LENGTH_LONG).show(); return; }
+            openOrShareFile(c, f, "application/pdf", Intent.ACTION_VIEW);
         }
         private void exportPdfWithPaperPicker(@NonNull Context context, @NonNull String title,
                                               @NonNull String[] headers, @NonNull List<ReportsDao.ReportRow> rows) {

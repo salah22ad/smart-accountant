@@ -101,10 +101,12 @@ public class PrintSettingsActivity extends BasicActivity {
 
     private void setupPdfDesignSection(){
         View section = getLayoutInflater().inflate(R.layout.include_pdf_design_settings, null, false);
-        ViewGroup qrRow = (ViewGroup) binding.swPrintQr.getParent();
-        ViewGroup list = (qrRow != null && qrRow.getParent() instanceof ViewGroup) ? (ViewGroup) qrRow.getParent() : (ViewGroup) binding.getRoot();
-        int idx = (qrRow != null && list.indexOfChild(qrRow) >= 0) ? list.indexOfChild(qrRow) + 1 : list.getChildCount();
-        list.addView(section, idx);
+        android.view.View child = binding.swPrintQr;
+        android.view.ViewGroup parent = (android.view.ViewGroup) child.getParent();
+        while (parent != null && !(parent instanceof android.widget.LinearLayout)) { child = parent; parent = (android.view.ViewGroup) parent.getParent(); }
+        if (parent == null) { parent = (android.view.ViewGroup) binding.getRoot(); }
+        int idx = parent.indexOfChild(child);
+        parent.addView(section, idx >= 0 ? idx + 1 : parent.getChildCount());
         SwitchMaterial sw = section.findViewById(R.id.swPdfNewDesign);
         sw.setChecked(prefs.getBoolean(PrefsManager.KEY_PDF_NEW_DESIGN, true));
         sw.setOnCheckedChangeListener((b, checked) -> prefs.saveBoolean(PrefsManager.KEY_PDF_NEW_DESIGN, checked));
