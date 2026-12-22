@@ -253,9 +253,7 @@ public class StockCardActivity extends BasicActivity {
                 else { cur[0] += f.totalIn; cur[1] += f.totalOut; }
             }
             pb.setVisibility(View.GONE);
-            updateKpis();
-            adapter.notifyDataSetChanged();
-            updateSubtitle();
+            applyFilter();
         });
     }
 
@@ -281,17 +279,23 @@ public class StockCardActivity extends BasicActivity {
             selectedStoreId = id;
             expandedIds.clear();
             buildStoreChips();
-            updateKpis();
-            adapter.notifyDataSetChanged();
-            updateSubtitle();
+            applyFilter();
         });
         llStoreChips.addView(tv);
+    }
+
+    private boolean belongsToStore(Product pr) {
+        if (selectedStoreId == null) return true;
+        String key = pr.id + "|" + selectedStoreId;
+        if (netPS.containsKey(key) || flowPS.containsKey(key)) return true;
+        return selectedStoreId.equals(pr.defaultStoreId);
     }
 
     private void applyFilter() {
         shown.clear();
         for (Product pr : allProducts) {
             if (pr == null) continue;
+            if (!belongsToStore(pr)) continue;
             if (!searchQuery.isEmpty()) {
                 String nm = pr.name != null ? pr.name.toLowerCase(Locale.ROOT) : "";
                 String bc = pr.barcode != null ? pr.barcode.toLowerCase(Locale.ROOT) : "";
@@ -405,15 +409,16 @@ public class StockCardActivity extends BasicActivity {
                 double running = opening, tIn = 0, tOut = 0;
                 boolean any = false;
                 if (Math.abs(opening) > 0.0005) {
-                    h.rows.addView(movementRow(fmtDate(from), getString(R.string.sc_opening_bf), 0, 0, running));
+                    h.rows.addView(movementRow(getString(R.string.sc_opening_bf), "", 0, 0, running));
                     any = true;
                 }
                 if (moves != null) for (StockMovement mv : moves) {
                     tIn += mv.quantityIn; tOut += mv.quantityOut;
                     running += mv.quantityIn - mv.quantityOut;
                     String lbl = movementLabel(mv.movementType);
-                    if (mv.notes != null && !mv.notes.trim().isEmpty()) lbl += " - " + mv.notes.trim();
-                    h.rows.addView(movementRow(fmtDate(mv.movementDate), lbl, mv.quantityIn, mv.quantityOut, running));
+                    String sub = "";
+                    if (mv.notes != null && !mv.notes.trim().isEmpty() && !mv.notes.trim().equals(lbl)) sub = mv.notes.trim();
+                    h.rows.addView(movementRow(lbl, sub, mv.quantityIn, mv.quantityOut, running));
                     any = true;
                 }
                 h.bodyEmpty.setVisibility(any ? View.GONE : View.VISIBLE);
@@ -425,10 +430,12 @@ public class StockCardActivity extends BasicActivity {
         });
     }
 
-    private View movementRow(String date, String label, double in, double out, double bal) {
+    private View movementRow(String label, String sub, double in, double out, double bal) {
         View v = LayoutInflater.from(this).inflate(R.layout.item_stock_card_movement, null, false);
-        ((TextView) v.findViewById(R.id.tvScMvDate)).setText(date);
         ((TextView) v.findViewById(R.id.tvScMvLabel)).setText(label);
+        TextView subTv = v.findViewById(R.id.tvScMvSub);
+        if (sub != null && !sub.trim().isEmpty()) { subTv.setText(sub.trim()); subTv.setVisibility(View.VISIBLE); }
+        else subTv.setVisibility(View.GONE);
         ((TextView) v.findViewById(R.id.tvScMvIn)).setText(in > 0.0005 ? UnitConversionHelper.formatQty(in) : "-");
         ((TextView) v.findViewById(R.id.tvScMvOut)).setText(out > 0.0005 ? UnitConversionHelper.formatQty(out) : "-");
         ((TextView) v.findViewById(R.id.tvScMvBal)).setText(UnitConversionHelper.formatQty(bal));
