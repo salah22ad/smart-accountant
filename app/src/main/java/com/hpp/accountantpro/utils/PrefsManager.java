@@ -170,4 +170,8 @@ public class PrefsManager {
         editor.apply();
     }
 
+
+    // --- تصميم التقارير PDF الجديد ---
+    public static final String KEY_PDF_NEW_DESIGN = "pdf_new_design";
+    public static final String KEY_PDF_IDENTITY_COLOR = "pdf_identity_color";
 }

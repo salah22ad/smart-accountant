@@ -242,9 +242,27 @@ public class AccountStatementActivity extends BasicActivity {
         }
         String period = getString(R.string.statement_period_label, sdf.format(new Date(fromDate)), sdf.format(new Date(toDate)));
         PdfReportManager pdfManager = new PdfReportManager(this);
-        File file = pdfManager.createStatementPdf(
-                currentData.title, currentData.code, period,
-                currentData.rows, currentData.totalDebit, currentData.totalCredit, currentData.netBalance);
+        File file;
+        if (PdfReportManager.isNewDesignEnabled(this)) {
+            com.hpp.accountantpro.ui.reports.executive.ExecutiveReportModels.StatementPayload sp =
+                    new com.hpp.accountantpro.ui.reports.executive.ExecutiveReportModels.StatementPayload();
+            sp.accountName = currentData.title; sp.accountCode = currentData.code;
+            sp.accountPhone = currentData.phone != null ? currentData.phone : "";
+            sp.currencySymbol = com.hpp.accountantpro.ui.reports.executive.ExecutiveReportsLiveBinder.resolveCurrencySymbol(this);
+            sp.totalDebit = currentData.totalDebit; sp.totalCredit = currentData.totalCredit;
+            sp.currentBalance = Math.abs(currentData.netBalance); sp.isDebitBalance = currentData.netBalance >= 0;
+            for (TransactionRow r : currentData.rows) {
+                sp.entries.add(new com.hpp.accountantpro.ui.reports.executive.ExecutiveReportModels.StatementEntry(
+                        r.date, sdf.format(new Date(r.date)), r.refNumber, r.description,
+                        com.hpp.accountantpro.ui.reports.executive.ExecutiveReportModels.StatementFilter.JOURNAL,
+                        r.debit, r.credit, r.balance));
+            }
+            file = pdfManager.createExecutiveStatementPdf(sp, fromDate, toDate, PdfReportManager.PaperSize.A4);
+        } else {
+            file = pdfManager.createStatementPdf(
+                    currentData.title, currentData.code, period,
+                    currentData.rows, currentData.totalDebit, currentData.totalCredit, currentData.netBalance);
+        }
         if (file != null) {
             shareFile(file, "application/pdf");
         }

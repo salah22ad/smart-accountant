@@ -1251,7 +1251,7 @@ public final class ExecutiveReportsLiveBinder {
             }
             switch (action) {
                 case PDF:
-                    exportPdfWithPaperPicker(context, p.title, p.exportHeaders, p.exportRows);
+                    pickPaperThen(context, size -> new PdfReportManager(context).createExecutiveFinancialPdf(p, startMs, endMs, size));
                     break;
                 case EXCEL:
                     exportFinancialCsv(context, p, startMs, endMs);
@@ -1262,7 +1262,7 @@ public final class ExecutiveReportsLiveBinder {
                 case SHARE:
                     showShareChooser(context,
                             () -> shareText(context, p.title, buildFinancialSummaryText(context, p, startMs, endMs)),
-                            () -> exportPdfWithPaperPicker(context, p.title, p.exportHeaders, p.exportRows),
+                            () -> pickPaperThen(context, size -> new PdfReportManager(context).createExecutiveFinancialPdf(p, startMs, endMs, size)),
                             () -> exportFinancialCsv(context, p, startMs, endMs));
                     break;
             }
@@ -1282,17 +1282,7 @@ public final class ExecutiveReportsLiveBinder {
             }
             switch (action) {
                 case PDF:
-                    String[] headers = new String[]{
-                            context.getString(R.string.exec_rep_col_date_doc) + " / " + context.getString(R.string.exec_rep_col_desc),
-                            context.getString(R.string.exec_rep_col_debit),
-                            context.getString(R.string.exec_rep_col_credit)
-                    };
-                    List<ReportsDao.ReportRow> rows = new ArrayList<>();
-                    for (StatementEntry e : p.entries) {
-                        rows.add(makeExportRow(e.dateText + " | " + e.docNumber + " | " + e.description, e.debit, e.credit));
-                    }
-                    rows.add(makeExportRow(context.getString(R.string.exec_rep_total_line), p.totalDebit, p.totalCredit));
-                    exportPdfWithPaperPicker(context, title, headers, rows);
+                    pickPaperThen(context, size -> new PdfReportManager(context).createExecutiveStatementPdf(p, startMs, endMs, size));
                     break;
                 case EXCEL:
                     exportStatementCsv(context, p);
@@ -1324,6 +1314,13 @@ public final class ExecutiveReportsLiveBinder {
                     }).show();
         }
 
+
+        private interface PaperPick { void pick(PdfReportManager.PaperSize s); }
+        private void pickPaperThen(Context c, PaperPick cb){
+            String[] opts = { c.getString(R.string.paper_size_a4), c.getString(R.string.paper_size_a5) };
+            new MaterialAlertDialogBuilder(c).setTitle(R.string.title_select_paper_size)
+                .setItems(opts, (d, w) -> cb.pick(w == 1 ? PdfReportManager.PaperSize.A5 : PdfReportManager.PaperSize.A4)).show();
+        }
         private void exportPdfWithPaperPicker(@NonNull Context context, @NonNull String title,
                                               @NonNull String[] headers, @NonNull List<ReportsDao.ReportRow> rows) {
             String[] paperOpts = {

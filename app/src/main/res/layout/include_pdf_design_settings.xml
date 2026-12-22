@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:padding="12dp">
+    <com.google.android.material.switchmaterial.SwitchMaterial
+        android:id="@+id/swPdfNewDesign"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="@string/pdf2_new_design" android:textSize="14sp" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="@string/pdf2_new_design_sub" android:textSize="11sp"
+        android:textColor="@color/secondary_text_color" android:layout_marginTop="2dp" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="10dp">
+        <View android:id="@+id/viewPdfColorDot" android:layout_width="18dp" android:layout_height="18dp" />
+        <TextView android:id="@+id/tvPdfIdentityColor" android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:layout_marginStart="8dp"
+            android:text="@string/pdf2_color_label" android:textSize="13sp" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnPdfIdentityColor" style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="wrap_content" android:layout_height="38dp"
+            android:insetTop="0dp" android:insetBottom="0dp"
+            android:text="@string/pdf2_color_title" android:textSize="12sp" app:cornerRadius="12dp" />
+    </LinearLayout>
+</LinearLayout>

@@ -1443,4 +1443,29 @@ public class PdfReportManager {
         }
     }
 
+
+    public static boolean isNewDesignEnabled(Context c){
+        return PrefsManager.getInstance(c).getBoolean(PrefsManager.KEY_PDF_NEW_DESIGN, true);
+    }
+
+    public File createExecutiveFinancialPdf(com.hpp.accountantpro.ui.reports.executive.ExecutiveReportModels.FinancialReportPayload p,
+                                            long from, long to, PaperSize size){
+        if (isNewDesignEnabled(context)) return PdfReportDesign.renderFinancial(context, p, from, to, size);
+        return createReportPdfFile(p.title, p.exportHeaders, p.exportRows, size);
+    }
+
+    public File createExecutiveStatementPdf(com.hpp.accountantpro.ui.reports.executive.ExecutiveReportModels.StatementPayload p,
+                                            long from, long to, PaperSize size){
+        if (isNewDesignEnabled(context)) return PdfReportDesign.renderStatement(context, p, from, to, size);
+        java.util.List<TransactionRow> rows = new java.util.ArrayList<>();
+        for (com.hpp.accountantpro.ui.reports.executive.ExecutiveReportModels.StatementEntry e : p.entries){
+            TransactionRow r = new TransactionRow();
+            r.date = e.timestampMs; r.refNumber = e.docNumber; r.description = e.description;
+            r.debit = e.debit; r.credit = e.credit; r.balance = e.runningBalance; r.type = e.type.name();
+            rows.add(r);
+        }
+        String period = com.hpp.accountantpro.ui.reports.executive.ExecutiveDateRangeHelper.formatRange(from, to);
+        return createStatementPdf(p.accountName, p.accountCode, period, rows, p.totalDebit, p.totalCredit,
+                p.isDebitBalance ? p.currentBalance : -p.currentBalance);
+    }
 }

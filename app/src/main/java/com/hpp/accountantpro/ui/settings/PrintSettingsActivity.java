@@ -7,6 +7,11 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import com.hpp.accountantpro.databinding.ActivityPrintSettingsBinding;
 import com.hpp.accountantpro.utils.PrefsManager;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
+import com.google.android.material.switchmaterial.SwitchMaterial;
+import com.hpp.accountantpro.ui.common.ListPickerBottomSheet;
 
 public class PrintSettingsActivity extends BasicActivity {
 
@@ -25,6 +30,7 @@ public class PrintSettingsActivity extends BasicActivity {
                 getString(R.string.print_settings), R.drawable.ic_back_arrow, null);
 
         loadSettings();
+        setupPdfDesignSection();
 
         binding.btnSavePrintSettings.setOnClickListener(v -> saveSettings());
     }
@@ -92,4 +98,32 @@ public class PrintSettingsActivity extends BasicActivity {
         finish();
     }
 
+
+    private void setupPdfDesignSection(){
+        View section = getLayoutInflater().inflate(R.layout.include_pdf_design_settings, null, false);
+        ViewGroup qrRow = (ViewGroup) binding.swPrintQr.getParent();
+        ViewGroup list = (qrRow != null && qrRow.getParent() instanceof ViewGroup) ? (ViewGroup) qrRow.getParent() : (ViewGroup) binding.getRoot();
+        int idx = (qrRow != null && list.indexOfChild(qrRow) >= 0) ? list.indexOfChild(qrRow) + 1 : list.getChildCount();
+        list.addView(section, idx);
+        SwitchMaterial sw = section.findViewById(R.id.swPdfNewDesign);
+        sw.setChecked(prefs.getBoolean(PrefsManager.KEY_PDF_NEW_DESIGN, true));
+        sw.setOnCheckedChangeListener((b, checked) -> prefs.saveBoolean(PrefsManager.KEY_PDF_NEW_DESIGN, checked));
+        final String[] hex = {"#006C50","#006B4F","#0F766E","#1D4ED8","#B45309","#111827"};
+        final int[] names = {R.string.pdf2_color_emerald,R.string.pdf2_color_app,R.string.pdf2_color_teal,R.string.pdf2_color_blue,R.string.pdf2_color_amber,R.string.pdf2_color_charcoal};
+        View dot = section.findViewById(R.id.viewPdfColorDot);
+        TextView tv = section.findViewById(R.id.tvPdfIdentityColor);
+        Runnable refresh = () -> {
+            String cur = prefs.getString(PrefsManager.KEY_PDF_IDENTITY_COLOR, "#006C50");
+            try { dot.setBackgroundColor(android.graphics.Color.parseColor(cur)); } catch (Exception e){ dot.setBackgroundColor(android.graphics.Color.parseColor("#006C50")); }
+            tv.setText(getString(R.string.pdf2_color_label) + " " + cur);
+        };
+        refresh.run();
+        section.findViewById(R.id.btnPdfIdentityColor).setOnClickListener(v -> {
+            String[] labels = new String[names.length];
+            for (int i=0;i<names.length;i++) labels[i]=getString(names[i]);
+            ListPickerBottomSheet.newInstance(getString(R.string.pdf2_color_title), labels)
+                .setOnPickListener((i, label) -> { prefs.saveString(PrefsManager.KEY_PDF_IDENTITY_COLOR, hex[i]); refresh.run(); })
+                .show(getSupportFragmentManager(), "pdf_identity_color");
+        });
+    }
 }

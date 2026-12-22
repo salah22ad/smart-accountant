@@ -59,6 +59,7 @@ public final class ExecutiveReportModels {
         public final boolean badgePositive;
         public final boolean showBadgeArrow;
         public final boolean showKpi4Trend;
+        @Nullable public String subLine;
 
         public KpiItem(String label, String valueText, @Nullable String badgeText) {
             this(label, valueText, badgeText, true, true, false);
@@ -73,6 +74,9 @@ public final class ExecutiveReportModels {
             this.showBadgeArrow = showBadgeArrow;
             this.showKpi4Trend = showKpi4Trend;
         }
+
+        @Nullable public String subText(){ return subLine; }
+        public KpiItem withSub(@Nullable String s){ this.subLine = s; return this; }
     }
 
     public static class ChartSeries {
