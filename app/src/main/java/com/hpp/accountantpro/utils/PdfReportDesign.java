@@ -23,6 +23,7 @@ import androidx.core.content.ContextCompat;
 
 import com.hpp.accountantpro.R;
 import com.hpp.accountantpro.data.dao.ReportsDao;
+import com.hpp.accountantpro.ui.reports.executive.ExecutiveReportModels;
 import com.hpp.accountantpro.ui.reports.executive.ExecutiveReportModels.ChartSeries;
 import com.hpp.accountantpro.ui.reports.executive.ExecutiveReportModels.FinancialReportPayload;
 import com.hpp.accountantpro.ui.reports.executive.ExecutiveReportModels.KpiItem;
@@ -479,7 +480,7 @@ public final class PdfReportDesign {
             Class<?> writer=Class.forName("com.google.zxing.qrcode.QRCodeWriter");
             Class<?> fmt=Class.forName("com.google.zxing.BarcodeFormat");
             Object qrFmt=Enum.valueOf((Class<Enum>)fmt,"QR_CODE");
-            Object matrix=writer.getMethod("encode",String.class,fmt,int,int).invoke(writer.newInstance(),text,qrFmt,84,84);
+            Object matrix=writer.getMethod("encode",String.class,fmt,int.class,int.class).invoke(writer.newInstance(),text,qrFmt,84,84);
             int mw=(Integer)matrix.getClass().getMethod("getWidth").invoke(matrix);
             int mh=(Integer)matrix.getClass().getMethod("getHeight").invoke(matrix);
             java.lang.reflect.Method get=matrix.getClass().getMethod("get",int.class,int.class);
