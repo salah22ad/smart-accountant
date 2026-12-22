@@ -48,6 +48,7 @@ import com.hpp.accountantpro.ui.reports.executive.ExecutiveReportsLiveBinder;
 import com.hpp.accountantpro.ui.settings.PrintSettingsActivity;
 import com.hpp.accountantpro.utils.AppExecutors;
 import com.hpp.accountantpro.utils.PdfReportManager;
+import com.hpp.accountantpro.utils.PdfReportDesign;
 import com.hpp.accountantpro.utils.SessionManager;
 import com.hpp.accountantpro.utils.ThermalPrinterManager;
 
@@ -671,8 +672,9 @@ public class JournalEntriesActivity extends BasicActivity {
                     PdfReportManager.PaperSize size = (which == 1)
                             ? PdfReportManager.PaperSize.A5 : PdfReportManager.PaperSize.A4;
                     AppExecutors.get().io().execute(() -> {
-                        File pdf = new PdfReportManager(getApplicationContext())
-                                .createReportPdfFile(title, headers, rows, size);
+                        File pdf = PdfReportManager.isNewDesignEnabled(getApplicationContext())
+                                ? PdfReportDesign.renderJournal(getApplicationContext(), visibleEntries, linesByEntryId, accountLabels, startMs, endMs, size)
+                                : new PdfReportManager(getApplicationContext()).createReportPdfFile(title, headers, rows, size);
                         runOnUiThread(() -> {
                             if (isFinishing() || isDestroyed()) return;
                             if (pdf == null || !pdf.exists()) {

@@ -23,7 +23,10 @@ import androidx.core.content.ContextCompat;
 
 import com.hpp.accountantpro.R;
 import com.hpp.accountantpro.data.dao.ReportsDao;
-import com.hpp.accountantpro.ui.reports.executive.ExecutiveReportModels;
+import com.hpp.accountantpro.data.entities.JournalEntry;
+import com.hpp.accountantpro.data.entities.JournalEntryLine;
+import com.hpp.accountantpro.data.entities.StockMovement;
+import com.hpp.accountantpro.ui.reports.executive.ExecutiveDateRangeHelper;
 import com.hpp.accountantpro.ui.reports.executive.ExecutiveReportModels.ChartSeries;
 import com.hpp.accountantpro.ui.reports.executive.ExecutiveReportModels.FinancialReportPayload;
 import com.hpp.accountantpro.ui.reports.executive.ExecutiveReportModels.KpiItem;
@@ -32,7 +35,6 @@ import com.hpp.accountantpro.ui.reports.executive.ExecutiveReportModels.ReportLi
 import com.hpp.accountantpro.ui.reports.executive.ExecutiveReportModels.StatementEntry;
 import com.hpp.accountantpro.ui.reports.executive.ExecutiveReportModels.StatementFilter;
 import com.hpp.accountantpro.ui.reports.executive.ExecutiveReportModels.StatementPayload;
-import com.hpp.accountantpro.ui.reports.executive.ExecutiveDateRangeHelper;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -41,6 +43,7 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * الكلاس المشترك لتصميم تقارير PDF التنفيذية (هيدر + فوتر + بطاقات + جداول + QR + ختم + تفقيط + رسم بياني).
@@ -72,9 +75,18 @@ public final class PdfReportDesign {
     }
     private static Layout.Alignment alignFor(int a, boolean rtl){
         if (a == 1) return Layout.Alignment.ALIGN_CENTER;
-        if (a == 2) return rtl ? Layout.Alignment.ALIGN_NORMAL : Layout.Alignment.ALIGN_OPPOSITE;
-        return rtl ? Layout.Alignment.ALIGN_OPPOSITE : Layout.Alignment.ALIGN_NORMAL;
+        if (a == 2) return Layout.Alignment.ALIGN_OPPOSITE;
+        return Layout.Alignment.ALIGN_NORMAL;
     }
+    private static int mix(int color, float alpha){ return Color.argb((int)(255*alpha), Color.red(color), Color.green(color), Color.blue(color)); }
+    private static int blend(int color, float alpha){
+        int r=(int)(255+(Color.red(color)-255)*alpha), g=(int)(255+(Color.green(color)-255)*alpha), b=(int)(255+(Color.blue(color)-255)*alpha);
+        return Color.rgb(r,g,b);
+    }
+    private static String f(double v){ return ExecutiveReportModels.formatAmount(v); }
+    private static String fc(double v, String cur){ return ExecutiveReportModels.formatCurrency(v, cur); }
+    private static String pct(double v, double base){ return base > 0.005 ? String.format(Locale.US, "%.1f%%", Math.abs(v)/base*100.0) : "0%"; }
+    private static String dmy(long ts){ return new SimpleDateFormat("dd-MM-yyyy", Locale.US).format(new Date(ts)); }
 
     // ============================ PUBLIC RENDERERS ============================
     public static File renderFinancial(Context c, FinancialReportPayload p, long from, long to, PdfReportManager.PaperSize size){
@@ -101,7 +113,7 @@ public final class PdfReportDesign {
             kpis.add(p.kpi1); kpis.add(p.kpi2); kpis.add(p.kpi3); kpis.add(p.kpi4); highlight=p.kpi1;
         } else if (p.reportType == ExecutiveReportModels.ReportType.BALANCE_SHEET){
             cols.add(new Col(c.getString(R.string.pdf2_col_account), .72f, 0));
-            cols.add(new Col(c.getString(R.string.pdf2_col_amount_cur, cur), .28f, 2));
+            cols.add(new Col(c.getString(R.string.pdf2_col_amount_cur, cur), .28f, 1));
             double assets=0, liabEq=0;
             for (int g=0; g<p.groups.size(); g++){
                 ReportGroup gr=p.groups.get(g);
@@ -117,17 +129,17 @@ public final class PdfReportDesign {
             if (showPercent){
                 cols.add(new Col(c.getString(R.string.pdf2_col_desc), .60f, 0));
                 cols.add(new Col(c.getString(R.string.pdf2_col_percent), .16f, 1));
-                cols.add(new Col(c.getString(R.string.pdf2_col_amount_cur, cur), .24f, 2));
+                cols.add(new Col(c.getString(R.string.pdf2_col_amount_cur, cur), .24f, 1));
             } else {
                 cols.add(new Col(c.getString(R.string.pdf2_col_desc), .70f, 0));
-                cols.add(new Col(c.getString(R.string.pdf2_col_amount_cur, cur), .30f, 2));
+                cols.add(new Col(c.getString(R.string.pdf2_col_amount_cur, cur), .30f, 1));
             }
             double base = (!p.groups.isEmpty()) ? Math.abs(p.groups.get(0).totalAmount) : 0;
             for (ReportGroup gr : p.groups){
                 rows.add(new Row(GROUP, new String[]{gr.title, showPercent?"":"", showPercent?"":""}, null));
                 for (ReportLineItem it : gr.items){
-                    String pct = showPercent ? pct(it.amount, base) : "";
-                    rows.add(new Row(NORMAL, showPercent? new String[]{it.label,pct,f(it.amount)} : new String[]{it.label, f(it.amount)}, null));
+                    String pc = showPercent ? pct(it.amount, base) : "";
+                    rows.add(new Row(NORMAL, showPercent? new String[]{it.label,pc,f(it.amount)} : new String[]{it.label, f(it.amount)}, null));
                 }
                 rows.add(new Row(SUBTOTAL, showPercent? new String[]{gr.totalLabel, pct(gr.totalAmount,base), fc(gr.totalAmount,cur)} : new String[]{gr.totalLabel, fc(gr.totalAmount,cur)}, null));
                 if (gr.highlightBannerLabel != null && gr.highlightBannerAmount != null){
@@ -156,7 +168,7 @@ public final class PdfReportDesign {
         cols.add(new Col(c.getString(R.string.exec_rep_col_desc), .44f, 0));
         cols.add(new Col(c.getString(R.string.exec_rep_col_debit), .12f, 1));
         cols.add(new Col(c.getString(R.string.exec_rep_col_credit), .12f, 1));
-        cols.add(new Col(c.getString(R.string.exec_rep_col_balance), .14f, 2));
+        cols.add(new Col(c.getString(R.string.exec_rep_col_balance), .14f, 1));
         List<Row> rows = new ArrayList<>();
         for (StatementEntry e : p.entries){
             boolean open = e.type == StatementFilter.OPENING;
@@ -184,6 +196,77 @@ public final class PdfReportDesign {
         return build(c, size, c.getString(R.string.exec_rep_title_statement), period, cur, kpis, curKpi, info, cols, rows, null, words, qr);
     }
 
+    public static File renderStockCard(Context c, String name, String unit, List<StockMovement> moves,
+                                       double opening, long from, long to, PdfReportManager.PaperSize size){
+        List<Col> cols=new ArrayList<>(); List<Row> rows=new ArrayList<>();
+        cols.add(new Col(c.getString(R.string.description), .40f, 0));
+        cols.add(new Col(c.getString(R.string.sc_col_in), .20f, 1));
+        cols.add(new Col(c.getString(R.string.sc_col_out), .20f, 1));
+        cols.add(new Col(c.getString(R.string.sc_col_balance), .20f, 1));
+        double running=opening, tIn=0, tOut=0;
+        if (Math.abs(opening)>0.0005) rows.add(new Row(NORMAL, new String[]{c.getString(R.string.sc_opening_bf),"-","-",f(opening)}, null));
+        if (moves!=null) for (StockMovement mv: moves){
+            tIn+=mv.quantityIn; tOut+=mv.quantityOut; running+=mv.quantityIn-mv.quantityOut;
+            String lbl=moveLabel(c,mv.movementType);
+            String sub=(mv.notes!=null && !mv.notes.trim().isEmpty() && !mv.notes.trim().equals(lbl))? mv.notes.trim():null;
+            rows.add(new Row(NORMAL, new String[]{dmy(mv.movementDate), lbl,
+                    mv.quantityIn>0.0005? f(mv.quantityIn):"-", mv.quantityOut>0.0005? f(mv.quantityOut):"-", f(running)},
+                    new String[]{null, sub, null, null}));
+        }
+        rows.add(new Row(GRAND, new String[]{c.getString(R.string.pdf2_total_movements), f(tIn), f(tOut), f(running)}, null));
+        List<KpiItem> kpis=new ArrayList<>();
+        KpiItem cur=new KpiItem(c.getString(R.string.sc_col_balance), f(running)+(unit!=null&&!unit.isEmpty()? " "+unit:""), null);
+        kpis.add(cur);
+        kpis.add(new KpiItem(c.getString(R.string.sc_kpi_in), f(tIn), null));
+        kpis.add(new KpiItem(c.getString(R.string.sc_kpi_out), f(tOut), null));
+        kpis.add(new KpiItem(c.getString(R.string.sc_kpi_items), String.valueOf(moves!=null?moves.size():0), null));
+        String title=(name!=null?name:"")+" - "+c.getString(R.string.fr_report_sc_title);
+        String period=ExecutiveDateRangeHelper.formatRange(from,to);
+        String qr=c.getString(R.string.pdf2_system_name)+"\n"+title+"\n"+period+"\n"+c.getString(R.string.sc_col_balance)+": "+f(running);
+        return build(c,size,title,period,"",kpis,cur,null,cols,rows,null,null,qr);
+    }
+
+    public static File renderJournal(Context c, List<JournalEntry> entries, Map<String,List<JournalEntryLine>> lines,
+                                     Map<String,String> accLabels, long from, long to, PdfReportManager.PaperSize size){
+        List<Col> cols=new ArrayList<>(); List<Row> rows=new ArrayList<>();
+        cols.add(new Col(c.getString(R.string.exec_rep_col_date_doc), .28f, 0));
+        cols.add(new Col(c.getString(R.string.exec_rep_col_desc), .42f, 0));
+        cols.add(new Col(c.getString(R.string.exec_rep_col_debit), .15f, 1));
+        cols.add(new Col(c.getString(R.string.exec_rep_col_credit), .15f, 1));
+        double sDr=0,sCr=0; int rev=0;
+        if (entries!=null) for (JournalEntry e: entries){
+            sDr+=e.totalDebit; sCr+=e.totalCredit;
+            if ("REVERSED".equals(e.status)) rev++;
+            String desc=(e.description!=null&&!e.description.trim().isEmpty())? e.description.trim() : (e.referenceType!=null? e.referenceType:"-");
+            rows.add(new Row(NORMAL, new String[]{e.entryNumber!=null?e.entryNumber:"-", desc, f(e.totalDebit), f(e.totalCredit)},
+                    new String[]{dmy(e.entryDate), e.referenceType, null, null}));
+        }
+        rows.add(new Row(GRAND, new String[]{c.getString(R.string.exec_rep_total_line), "", f(sDr), f(sCr)}, null));
+        List<KpiItem> kpis=new ArrayList<>();
+        KpiItem dr=new KpiItem(c.getString(R.string.exec_rep_kpi_total_debit), f(sDr), null);
+        kpis.add(dr);
+        kpis.add(new KpiItem(c.getString(R.string.exec_rep_kpi_total_credit), f(sCr), null));
+        kpis.add(new KpiItem(c.getString(R.string.exec_rep_kpi_records_count), String.valueOf(entries!=null?entries.size():0), null));
+        kpis.add(new KpiItem(c.getString(R.string.exec_jrn_kpi_reversed), String.valueOf(rev), null));
+        String title=c.getString(R.string.report_journal_entries_title);
+        String period=ExecutiveDateRangeHelper.formatRange(from,to);
+        String qr=c.getString(R.string.pdf2_system_name)+"\n"+title+"\n"+period+"\n"+c.getString(R.string.exec_rep_kpi_total_debit)+": "+f(sDr);
+        return build(c,size,title,period,"",kpis,dr,null,cols,rows,null,null,qr);
+    }
+
+    private static String moveLabel(Context c, String t){
+        if (t==null) t="";
+        if ("OPENING".equals(t)) return c.getString(R.string.stock_move_opening);
+        if ("SALE".equals(t)) return c.getString(R.string.sc_move_sale);
+        if ("PURCHASE".equals(t)) return c.getString(R.string.sc_move_purchase);
+        if ("SALES_RETURN".equals(t)) return c.getString(R.string.sc_move_sales_return);
+        if ("PURCHASE_RETURN".equals(t)) return c.getString(R.string.sc_move_purchase_return);
+        if ("ADJUSTMENT_IN".equals(t)) return c.getString(R.string.sc_move_adjust_in);
+        if ("ADJUSTMENT_OUT".equals(t)) return c.getString(R.string.sc_move_adjust_out);
+        if ("TRANSFER_IN".equals(t)) return c.getString(R.string.sc_move_transfer_in);
+        if ("TRANSFER_OUT".equals(t)) return c.getString(R.string.sc_move_transfer_out);
+        return c.getString(R.string.sc_move_other);
+    }
     private static String tagLabel(Context c, StatementFilter t){
         switch (t){
             case INVOICE: return c.getString(R.string.exec_rep_tag_invoice);
@@ -193,9 +276,6 @@ public final class PdfReportDesign {
             default: return c.getString(R.string.exec_rep_tag_journal);
         }
     }
-    private static String f(double v){ return ExecutiveReportModels.formatAmount(v); }
-    private static String fc(double v, String cur){ return ExecutiveReportModels.formatCurrency(v, cur); }
-    private static String pct(double v, double base){ return base > 0.005 ? String.format(Locale.US, "%.1f%%", Math.abs(v)/base*100.0) : "0%"; }
 
     // ============================ SHARED BUILD ============================
     private static File build(Context c, PdfReportManager.PaperSize size, String title, String period, String cur,
@@ -213,7 +293,6 @@ public final class PdfReportDesign {
         float avail = H - 2*M - footerH;
 
         TextPaint cellP = tp(c, false, 9.2f*S, Color.parseColor("#111827"));
-        TextPaint cellB = tp(c, true, 9.2f*S, Color.parseColor("#111827"));
         float[] colW = new float[cols.size()]; float[] colX = new float[cols.size()];
         float cursor = rtl ? (W-M) : M;
         for (int i=0;i<cols.size();i++){ colW[i]=usable*cols.get(i).w; if (rtl){ colX[i]=cursor-colW[i]; cursor-=colW[i]; } else { colX[i]=cursor; cursor+=colW[i]; } }
@@ -226,24 +305,19 @@ public final class PdfReportDesign {
             if (row.type==SUBTOTAL){ rh[r]=22*S; continue; }
             float max=0;
             for (int i=0;i<cols.size();i++){
-                String txt = cellText(row,i);
-                StaticLayout l = sl(txt, cellP, (int)(colW[i]-8*S), alignFor(cols.get(i).align,rtl));
+                StaticLayout l = sl(cellText(row,i), cellP, (int)(colW[i]-8*S), alignFor(cols.get(i).align,rtl));
                 max=Math.max(max,l.getHeight());
             }
             rh[r]=max+2*padV;
         }
-        // pack pages (reserve tail on last page)
         List<Integer> breaks = new ArrayList<>(); breaks.add(0);
         float y = firstExtra + hdrH; int pageIdx=0;
-        float limitFirst = M + avail; float limitRest = M + avail;
         for (int r=0;r<rows.size();r++){
             float need = rh[r];
             boolean lastRow = (r==rows.size()-1);
             float reserve = lastRow ? tailH : 0;
-            float limit = (pageIdx==0? limitFirst : limitRest) - reserve;
-            if (y + need > limit && r>breaks.get(breaks.size()-1)){
-                breaks.add(r); pageIdx++; y = M + hdrH;
-            }
+            float limit = (pageIdx==0? (M+avail) : (M+avail)) - reserve;
+            if (y + need > limit && r>breaks.get(breaks.size()-1)){ breaks.add(r); pageIdx++; y = M + hdrH; }
             y += need;
         }
         int pageCount = breaks.size();
@@ -261,12 +335,10 @@ public final class PdfReportDesign {
                 if (infoBar!=null) yy = drawInfoBar(c,cv,W,M,S,infoBar,yy);
                 if (chartPayload!=null) yy = drawChart(c,cv,W,M,S,id,chartPayload,yy);
                 yy += 6*S;
-            } else { yy = M; }
+            }
             yy = drawTableHeader(c,cv,paint,W,M,S,id,rtl,cols,colX,colW,hdrH,yy);
             int start=breaks.get(pg), end=(pg+1<pageCount? breaks.get(pg+1): rows.size());
-            for (int r=start;r<end;r++){
-                yy = drawRow(c,cv,paint,W,M,S,id,rtl,cols,colX,colW,rows.get(r),rh[r],padV,r,yy,cellP,cellB);
-            }
+            for (int r=start;r<end;r++) yy = drawRow(c,cv,paint,W,M,S,id,rtl,cols,colX,colW,rows.get(r),rh[r],padV,r,yy,cellP);
             if (pg==pageCount-1){
                 yy += 8*S;
                 if (words!=null) yy = drawWords(c,cv,W,M,S,words,yy);
@@ -302,7 +374,6 @@ public final class PdfReportDesign {
         p.setTypeface(AppFontHelper.getAppTypeface(c,false)); p.setColor(Color.parseColor("#6B7280")); p.setTextSize(9*S);
         cv.drawText(c.getString(R.string.pdf2_system_subtitle), tx, y+29*S, p);
         y += 40*S;
-        // meta grid
         p.setTextSize(8.6f*S); p.setColor(Color.parseColor("#374151"));
         String tax=prefs.getString(PrefsManager.KEY_TAX_NUMBER,""), cr=prefs.getString(PrefsManager.KEY_CR_NUMBER,"");
         String printed=new SimpleDateFormat("dd/MM/yyyy HH:mm",Locale.US).format(new Date());
@@ -330,15 +401,17 @@ public final class PdfReportDesign {
     private static float drawKpis(Context c, Canvas cv, int W, int M, float S, int id, boolean rtl, List<KpiItem> kpis, KpiItem highlight, float y){
         int n=Math.min(4,kpis.size()); if (n==0) return y;
         float usable=W-2*M, gap=8*S, cw=(usable-gap*(n-1))/n, ch=58*S;
+        Paint q=new Paint(Paint.ANTI_ALIAS_FLAG);
         for (int i=0;i<n;i++){
             KpiItem k=kpis.get(i); if (k==null) continue;
             float x = rtl? (W-M-(i+1)*cw-i*gap) : (M+i*(cw+gap));
             boolean hl = (k==highlight);
             RectF r=new RectF(x,y,x+cw,y+ch);
-            p(cv).setColor(hl? mix(id,0.10f) : Color.parseColor("#F4F8F6")); cv.drawRoundRect(r,6*S,6*S,p(cv));
-            p(cv).setStyle(Paint.Style.STROKE); p(cv).setStrokeWidth(hl?1.4f*S:0.8f*S); p(cv).setColor(hl? id : Color.parseColor("#D8E5E0")); cv.drawRoundRect(r,6*S,6*S,p(cv)); p(cv).setStyle(Paint.Style.FILL);
-            TextPaint lp=tp(c,false,8.4f*S,Color.parseColor("#6B7280")); lp.setTextAlign(rtl? Paint.Align.RIGHT:Paint.Align.LEFT);
+            q.setStyle(Paint.Style.FILL); q.setColor(hl? blend(id,0.10f) : Color.parseColor("#F4F8F6")); cv.drawRoundRect(r,6*S,6*S,q);
+            q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(hl?1.4f*S:0.8f*S); q.setColor(hl? id : Color.parseColor("#D8E5E0")); cv.drawRoundRect(r,6*S,6*S,q);
+            q.setStyle(Paint.Style.FILL);
             float px = rtl? (x+cw-7*S):(x+7*S);
+            TextPaint lp=tp(c,false,8.4f*S,Color.parseColor("#6B7280"));
             StaticLayout ll=sl(k.label,lp,(int)(cw-14*S), rtl? Layout.Alignment.ALIGN_OPPOSITE:Layout.Alignment.ALIGN_NORMAL);
             cv.save(); cv.translate(px, y+6*S); ll.draw(cv); cv.restore();
             TextPaint vp=tp(c,true,15*S, hl? id : Color.parseColor("#111827")); vp.setTextAlign(rtl? Paint.Align.RIGHT:Paint.Align.LEFT);
@@ -348,12 +421,10 @@ public final class PdfReportDesign {
                 TextPaint bp=tp(c,true,7.4f*S, id); float bw=bp.measureText(k.badgeText)+10*S;
                 float bx = rtl? (x+cw-7*S-bw):(x+7*S);
                 RectF br=new RectF(bx,by,bx+bw,by+12*S);
-                p(cv).setColor(mix(id,0.16f)); cv.drawRoundRect(br,6*S,6*S,p(cv));
+                q.setColor(blend(id,0.16f)); cv.drawRoundRect(br,6*S,6*S,q);
                 bp.setTextAlign(Paint.Align.CENTER); cv.drawText(k.badgeText, bx+bw/2, by+8.6f*S, bp);
                 by+=14*S;
             }
-            if (k.showKpi4Trend==false && k.badgeText==null){ /* sub via badgeText slot used for count */ }
-            // sub line (e.g., transaction count) passed as badgeText when no badge? we use third ctor badge=null; sub handled below
             if (k.subText()!=null){ TextPaint sp2=tp(c,false,7.6f*S,Color.parseColor("#6B7280")); sp2.setTextAlign(rtl? Paint.Align.RIGHT:Paint.Align.LEFT); cv.drawText(k.subText(), px, by+8*S, sp2); }
         }
         return y+ch+8*S;
@@ -361,8 +432,10 @@ public final class PdfReportDesign {
 
     private static float drawInfoBar(Context c, Canvas cv, int W, int M, float S, String info, float y){
         float h=22*S; RectF r=new RectF(M,y,W-M,y+h);
-        p(cv).setColor(Color.parseColor("#F4F8F6")); cv.drawRoundRect(r,6*S,6*S,p(cv));
-        p(cv).setStyle(Paint.Style.STROKE); p(cv).setStrokeWidth(0.8f*S); p(cv).setColor(Color.parseColor("#D8E5E0")); cv.drawRoundRect(r,6*S,6*S,p(cv)); p(cv).setStyle(Paint.Style.FILL);
+        Paint q=new Paint(Paint.ANTI_ALIAS_FLAG);
+        q.setColor(Color.parseColor("#F4F8F6")); cv.drawRoundRect(r,6*S,6*S,q);
+        q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(0.8f*S); q.setColor(Color.parseColor("#D8E5E0")); cv.drawRoundRect(r,6*S,6*S,q);
+        q.setStyle(Paint.Style.FILL);
         TextPaint t=tp(c,true,9*S,Color.parseColor("#111827")); t.setTextAlign(Paint.Align.CENTER);
         cv.drawText(info, W/2f, y+14*S, t);
         return y+h+8*S;
@@ -370,13 +443,16 @@ public final class PdfReportDesign {
 
     private static float drawChart(Context c, Canvas cv, int W, int M, float S, int id, FinancialReportPayload p, float y){
         float h=120*S; RectF box=new RectF(M,y,W-M,y+h);
-        p(cv).setStyle(Paint.Style.STROKE); p(cv).setStrokeWidth(0.8f*S); p(cv).setColor(Color.parseColor("#D8E5E0")); cv.drawRoundRect(box,6*S,6*S,p(cv)); p(cv).setStyle(Paint.Style.FILL);
+        Paint q=new Paint(Paint.ANTI_ALIAS_FLAG);
+        q.setColor(Color.WHITE); cv.drawRoundRect(box,6*S,6*S,q);
+        q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(0.8f*S); q.setColor(Color.parseColor("#D8E5E0")); cv.drawRoundRect(box,6*S,6*S,q);
+        q.setStyle(Paint.Style.FILL);
         TextPaint tt=tp(c,true,9.5f*S,Color.parseColor("#111827")); tt.setTextAlign(Paint.Align.CENTER);
         cv.drawText(p.chartTitle!=null? p.chartTitle:"", W/2f, y+13*S, tt);
         float left=M+14*S, right=W-M-14*S, top=y+24*S, bottom=y+h-20*S;
         float max=1; for (ChartSeries s: p.chartSeries) for (Float v: s.values) max=Math.max(max,v);
-        p(cv).setStrokeWidth(0.5f*S); p(cv).setColor(Color.parseColor("#E3EBE7"));
-        for (int g=0;g<=3;g++){ float gy=bottom-(bottom-top)*g/3f; cv.drawLine(left,gy,right,gy,p(cv)); }
+        q.setStrokeWidth(0.5f*S); q.setColor(Color.parseColor("#E3EBE7"));
+        for (int g=0;g<=3;g++){ float gy=bottom-(bottom-top)*g/3f; cv.drawLine(left,gy,right,gy,q); }
         int n=Math.max(1,p.chartLabels.size());
         for (ChartSeries s: p.chartSeries){
             int color=ContextCompat.getColor(c,s.colorRes);
@@ -401,25 +477,31 @@ public final class PdfReportDesign {
 
     private static float drawTableHeader(Context c, Canvas cv, Paint p, int W, int M, float S, int id, boolean rtl, List<Col> cols, float[] colX, float[] colW, float hdrH, float y){
         p.setColor(id); cv.drawRect(M,y,W-M,y+hdrH,p);
-        TextPaint hp=tp(c,true,9*S,Color.WHITE); hp.setTextAlign(Paint.Align.CENTER);
-        for (int i=0;i<cols.size();i++) cv.drawText(cols.get(i).title, colX[i]+colW[i]/2, y+hdrH*0.68f, hp);
+        TextPaint hp=tp(c,true,9*S,Color.WHITE);
+        for (int i=0;i<cols.size();i++){
+            int a=cols.get(i).align; float tx;
+            if (a==1){ hp.setTextAlign(Paint.Align.CENTER); tx=colX[i]+colW[i]/2; }
+            else if (a==2){ hp.setTextAlign(rtl? Paint.Align.LEFT:Paint.Align.RIGHT); tx=rtl? (colX[i]+6*S):(colX[i]+colW[i]-6*S); }
+            else { hp.setTextAlign(rtl? Paint.Align.RIGHT:Paint.Align.LEFT); tx=rtl? (colX[i]+colW[i]-6*S):(colX[i]+6*S); }
+            cv.drawText(cols.get(i).title, tx, y+hdrH*0.68f, hp);
+        }
         return y+hdrH;
     }
 
-    private static float drawRow(Context c, Canvas cv, Paint p, int W, int M, float S, int id, boolean rtl, List<Col> cols, float[] colX, float[] colW, Row row, float rh, float padV, int idx, float y, TextPaint cellP, TextPaint cellB){
+    private static float drawRow(Context c, Canvas cv, Paint p, int W, int M, float S, int id, boolean rtl, List<Col> cols, float[] colX, float[] colW, Row row, float rh, float padV, int idx, float y, TextPaint cellP){
         if (row.type==GROUP){
-            p.setColor(mix(id,0.10f)); cv.drawRect(M,y,W-M,y+rh,p);
+            p.setColor(blend(id,0.10f)); cv.drawRect(M,y,W-M,y+rh,p);
             TextPaint g=tp(c,true,9.6f*S,Color.parseColor("#111827")); g.setTextAlign(rtl? Paint.Align.RIGHT:Paint.Align.LEFT);
             cv.drawText(row.v[0], rtl? (W-M-6*S):(M+6*S), y+rh*0.7f, g);
             return y+rh;
         }
         if (row.type==GRAND || row.type==MID){
-            int bg = row.type==GRAND? id : mix(id,0.65f);
+            int bg = row.type==GRAND? id : blend(id,0.65f);
             p.setColor(bg); cv.drawRect(M,y,W-M,y+rh,p);
             TextPaint g=tp(c,true,9.6f*S,Color.WHITE);
             for (int i=0;i<cols.size();i++){
                 String v=i<row.v.length? row.v[i]:"";
-                if (i==0 || (cols.get(i).align==0)){ g.setTextAlign(rtl? Paint.Align.RIGHT:Paint.Align.LEFT); cv.drawText(v, rtl? (colX[i]+colW[i]-6*S):(colX[i]+6*S), y+rh*0.7f, g); }
+                if (cols.get(i).align==0){ g.setTextAlign(rtl? Paint.Align.RIGHT:Paint.Align.LEFT); cv.drawText(v, rtl? (colX[i]+colW[i]-6*S):(colX[i]+6*S), y+rh*0.7f, g); }
                 else { g.setTextAlign(Paint.Align.CENTER); cv.drawText(v, colX[i]+colW[i]/2, y+rh*0.7f, g);
                     if (row.type==GRAND && i>0 && !v.isEmpty()){ p.setColor(Color.WHITE); p.setStrokeWidth(0.9f*S); float uw=Math.min(colW[i]-10*S, g.measureText(v)); float cx=colX[i]+colW[i]/2; cv.drawLine(cx-uw/2,y+rh*0.82f,cx+uw/2,y+rh*0.82f,p); cv.drawLine(cx-uw/2,y+rh*0.82f+2*S,cx+uw/2,y+rh*0.82f+2*S,p); p.setStrokeWidth(1); }
                 }
@@ -440,10 +522,8 @@ public final class PdfReportDesign {
         for (int i=0;i<cols.size();i++) cv.drawLine(colX[i],y,colX[i],y+rh,p);
         cv.drawLine(W-M,y,W-M,y+rh,p); p.setStrokeWidth(1);
         for (int i=0;i<cols.size();i++){
-            String txt=cellText(row,i);
-            StaticLayout l=sl(txt, cellP, (int)(colW[i]-8*S), alignFor(cols.get(i).align,rtl));
-            float tx = colX[i]+4*S;
-            cv.save(); cv.translate(tx, y+padV); l.draw(cv); cv.restore();
+            StaticLayout l=sl(cellText(row,i), cellP, (int)(colW[i]-8*S), alignFor(cols.get(i).align,rtl));
+            cv.save(); cv.translate(colX[i]+4*S, y+padV); l.draw(cv); cv.restore();
         }
         p.setColor(Color.parseColor("#E1E9E6")); p.setStrokeWidth(0.5f*S); cv.drawLine(M,y+rh,W-M,y+rh,p); p.setStrokeWidth(1);
         return y+rh;
@@ -451,8 +531,10 @@ public final class PdfReportDesign {
 
     private static float drawWords(Context c, Canvas cv, int W, int M, float S, String words, float y){
         float h=22*S; RectF r=new RectF(M,y,W-M,y+h);
-        p(cv).setColor(Color.parseColor("#F4F8F6")); cv.drawRoundRect(r,6*S,6*S,p(cv));
-        p(cv).setStyle(Paint.Style.STROKE); p(cv).setStrokeWidth(0.7f*S); p(cv).setColor(Color.parseColor("#D8E5E0")); cv.drawRoundRect(r,6*S,6*S,p(cv)); p(cv).setStyle(Paint.Style.FILL);
+        Paint q=new Paint(Paint.ANTI_ALIAS_FLAG);
+        q.setColor(Color.parseColor("#F4F8F6")); cv.drawRoundRect(r,6*S,6*S,q);
+        q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(0.7f*S); q.setColor(Color.parseColor("#D8E5E0")); cv.drawRoundRect(r,6*S,6*S,q);
+        q.setStyle(Paint.Style.FILL);
         TextPaint t=tp(c,false,8.6f*S,Color.parseColor("#374151")); t.setTextAlign(rtl(c)? Paint.Align.RIGHT:Paint.Align.LEFT);
         String txt=words; float maxW=W-2*M-16*S;
         if (t.measureText(txt)>maxW){ int n=t.breakText(txt,true,maxW-t.measureText(".."),null); txt=txt.substring(0,Math.max(0,n))+".."; }
@@ -487,7 +569,7 @@ public final class PdfReportDesign {
             float cell= (60*S)/mw; float qx= rtl(c)? M : (W-M-60*S); float qy= y-70*S;
             Paint qp=new Paint(); qp.setColor(Color.parseColor("#111827"));
             for (int a=0;a<mw;a++) for (int b=0;b<mh;b++) if ((Boolean)get.invoke(matrix,a,b)) cv.drawRect(qx+a*cell,qy+b*cell,qx+(a+1)*cell,qy+(b+1)*cell,qp);
-        } catch (Throwable ignored){ /* ZXing unavailable: skip QR gracefully */ }
+        } catch (Throwable ignored){ }
     }
 
     private static void drawFooter(Context c, Canvas cv, int W, int H, int M, float S, int id, boolean rtl, int page, int total){
@@ -497,9 +579,6 @@ public final class PdfReportDesign {
         String txt=c.getString(R.string.pdf2_system_name)+" • "+c.getString(R.string.pdf2_footer_page,page,total)+" • "+c.getString(R.string.pdf2_footer_exported);
         cv.drawText(txt, W/2f, y, t);
     }
-
-    private static Paint p(Canvas cv){ Paint q=new Paint(Paint.ANTI_ALIAS_FLAG); return q; }
-    private static int mix(int color, float alpha){ return Color.argb((int)(255*alpha), Color.red(color), Color.green(color), Color.blue(color)); }
 
     private static File save(Context c, PdfDocument doc, String title){
         try {

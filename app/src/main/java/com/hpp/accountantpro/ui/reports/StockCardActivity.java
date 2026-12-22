@@ -41,6 +41,7 @@ import com.hpp.accountantpro.data.models.ProductStoreNetQty;
 import com.hpp.accountantpro.ui.base.BasicActivity;
 import com.hpp.accountantpro.utils.AppExecutors;
 import com.hpp.accountantpro.utils.PdfReportManager;
+import com.hpp.accountantpro.utils.PdfReportDesign;
 import com.hpp.accountantpro.utils.UnitConversionHelper;
 
 import java.io.File;
@@ -463,7 +464,9 @@ public class StockCardActivity extends BasicActivity {
             tot.name = getString(R.string.exec_rep_total_line); tot.count = tIn; tot.total = tOut; rows.add(tot);
             String[] headers = { getString(R.string.sc_pdf_col_desc), getString(R.string.sc_col_in), getString(R.string.sc_col_out) };
             String title = (pr.name != null ? pr.name : "") + " - " + getString(R.string.fr_report_sc_title);
-            File pdf = new PdfReportManager(getApplicationContext()).createReportPdfFile(title, headers, rows, PdfReportManager.PaperSize.A4);
+            File pdf = PdfReportManager.isNewDesignEnabled(getApplicationContext())
+                    ? PdfReportDesign.renderStockCard(getApplicationContext(), pr.name, pr.unitName, moves, opening, fromDate, toDate, PdfReportManager.PaperSize.A4)
+                    : new PdfReportManager(getApplicationContext()).createReportPdfFile(title, headers, rows, PdfReportManager.PaperSize.A4);
             runOnUiThread(() -> {
                 if (pdf == null || !pdf.exists()) { Toast.makeText(this, R.string.exec_rep_export_failed, Toast.LENGTH_SHORT).show(); return; }
                 try {

@@ -1251,7 +1251,7 @@ public final class ExecutiveReportsLiveBinder {
             }
             switch (action) {
                 case PDF:
-                    pickPaperThen(context, size -> new PdfReportManager(context).createExecutiveFinancialPdf(p, startMs, endMs, size));
+                    pickPaperThen(context, size -> execFinancialPdfLocalized(context, p, startMs, endMs, size));
                     break;
                 case EXCEL:
                     exportFinancialCsv(context, p, startMs, endMs);
@@ -1262,7 +1262,7 @@ public final class ExecutiveReportsLiveBinder {
                 case SHARE:
                     showShareChooser(context,
                             () -> shareText(context, p.title, buildFinancialSummaryText(context, p, startMs, endMs)),
-                            () -> pickPaperThen(context, size -> new PdfReportManager(context).createExecutiveFinancialPdf(p, startMs, endMs, size)),
+                            () -> pickPaperThen(context, size -> execFinancialPdfLocalized(context, p, startMs, endMs, size)),
                             () -> exportFinancialCsv(context, p, startMs, endMs));
                     break;
             }
@@ -1315,6 +1315,11 @@ public final class ExecutiveReportsLiveBinder {
         }
 
 
+        private File execFinancialPdfLocalized(Context c, FinancialReportPayload p, long from, long to, PdfReportManager.PaperSize size){
+            FinancialReportPayload lp = null;
+            try { lp = ExecutiveReportBridge.getFinancialDataProvider().load(c, p.reportType, from, to, DatePreset.CUSTOM); } catch (Throwable ignored) {}
+            return new PdfReportManager(c).createExecutiveFinancialPdf(lp != null ? lp : p, from, to, size);
+        }
         private interface PaperPick { File pick(PdfReportManager.PaperSize s); }
         private void pickPaperThen(Context c, PaperPick cb){
             String[] opts = { c.getString(R.string.paper_size_a4), c.getString(R.string.paper_size_a5) };
