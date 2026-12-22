@@ -22,7 +22,6 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
-            android:visibility="gone"
             android:gravity="center_vertical">
 
             <ImageButton
@@ -33,10 +32,18 @@
                 android:src="@drawable/ic_exec_back"
                 android:contentDescription="@string/exec_rep_back"/>
 
-            <View
-                android:layout_width="0dp"
-                android:layout_height="1dp"
-                android:layout_weight="1"/>
+                 <TextView
+            android:id="@+id/tvStmtTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp"
+            android:text="@string/exec_rep_title_statement"
+            android:textColor="@color/exec_rep_on_primary"
+            android:textSize="18sp"
+            android:textStyle="bold"
+        android:fontFamily="@font/cairo"/>
 
             <ImageButton
                 android:id="@+id/btnTopPrint"
@@ -75,18 +82,6 @@
                 android:contentDescription="@string/exec_rep_share"/>
         </LinearLayout>
 
-        <TextView
-            android:id="@+id/tvStmtTitle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:paddingStart="6dp"
-            android:paddingEnd="6dp"
-            android:text="@string/exec_rep_title_statement"
-            android:textColor="@color/exec_rep_on_primary"
-            android:textSize="18sp"
-            android:textStyle="bold"
-        android:fontFamily="@font/cairo"/>
 
         <LinearLayout
             android:id="@+id/llAccountSelector"
