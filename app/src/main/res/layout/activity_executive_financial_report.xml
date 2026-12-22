@@ -61,6 +61,7 @@
 
         <ImageButton
             android:id="@+id/btnTopPrint"
+            android:visibility="gone"
             android:layout_width="36dp"
             android:layout_height="36dp"
             android:background="?attr/selectableItemBackgroundBorderless"
@@ -69,6 +70,7 @@
 
         <ImageButton
             android:id="@+id/btnTopPdf"
+            android:visibility="gone"
             android:layout_width="36dp"
             android:layout_height="36dp"
             android:background="?attr/selectableItemBackgroundBorderless"
@@ -77,6 +79,7 @@
 
         <ImageButton
             android:id="@+id/btnTopExcel"
+            android:visibility="gone"
             android:layout_width="36dp"
             android:layout_height="36dp"
             android:background="?attr/selectableItemBackgroundBorderless"
@@ -85,6 +88,7 @@
 
         <ImageButton
             android:id="@+id/btnTopShare"
+            android:visibility="gone"
             android:layout_width="36dp"
             android:layout_height="36dp"
             android:background="?attr/selectableItemBackgroundBorderless"
