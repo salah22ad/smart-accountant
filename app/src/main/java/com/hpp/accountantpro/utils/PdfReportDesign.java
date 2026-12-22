@@ -68,7 +68,7 @@ public final class PdfReportDesign {
     private static StaticLayout sl(CharSequence txt, TextPaint p, int width, Layout.Alignment align){
         return StaticLayout.Builder.obtain(txt, 0, txt.length(), p, Math.max(10, width))
                 .setAlignment(align).setMaxLines(4).setEllipsize(TextUtils.TruncateAt.END)
-                .setTextDirection(TextDirectionHeuristics.FIRST_STRONG).build();
+                .setTextDirection(TextDirectionHeuristics.FIRSTSTRONG_LTR).build();
     }
     private static Layout.Alignment alignFor(int a, boolean rtl){
         if (a == 1) return Layout.Alignment.ALIGN_CENTER;
@@ -234,15 +234,15 @@ public final class PdfReportDesign {
         }
         // pack pages (reserve tail on last page)
         List<Integer> breaks = new ArrayList<>(); breaks.add(0);
-        float y = firstExtra + hdrH; int page=0;
+        float y = firstExtra + hdrH; int pageIdx=0;
         float limitFirst = M + avail; float limitRest = M + avail;
         for (int r=0;r<rows.size();r++){
             float need = rh[r];
             boolean lastRow = (r==rows.size()-1);
             float reserve = lastRow ? tailH : 0;
-            float limit = (page==0? limitFirst : limitRest) - reserve;
+            float limit = (pageIdx==0? limitFirst : limitRest) - reserve;
             if (y + need > limit && r>breaks.get(breaks.size()-1)){
-                breaks.add(r); page++; y = M + hdrH;
+                breaks.add(r); pageIdx++; y = M + hdrH;
             }
             y += need;
         }
