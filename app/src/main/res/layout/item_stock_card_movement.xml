@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="horizontal" android:paddingVertical="6dp">
+    <TextView android:id="@+id/tvScMvDate"
+        android:layout_width="84dp" android:layout_height="wrap_content"
+        android:textColor="@color/exec_rep_text_secondary" android:textSize="11sp" />
+    <TextView android:id="@+id/tvScMvLabel"
+        android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+        android:layout_marginStart="6dp"
+        android:textColor="@color/exec_rep_text_primary" android:textSize="12sp" />
+    <TextView android:id="@+id/tvScMvIn"
+        android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:textColor="@color/exec_rep_positive" android:textSize="12sp" />
+    <TextView android:id="@+id/tvScMvOut"
+        android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="10dp"
+        android:textColor="@color/exec_rep_negative" android:textSize="12sp" />
+    <TextView android:id="@+id/tvScMvBal"
+        android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="10dp"
+        android:textColor="@color/exec_rep_text_primary" android:textSize="12sp" android:textStyle="bold" />
+</LinearLayout>
