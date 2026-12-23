@@ -169,7 +169,7 @@ public class LoginActivity extends BasicActivity {
                 if (coarse || fine) {
                     detectCurrencyFromLocationAndProceed();
                 } else {
-                    applyLocalCurrencyAndProceed();
+                    detectCurrencyFromLocationAndProceed();
                 }
             });
 
@@ -1015,8 +1015,9 @@ public class LoginActivity extends BasicActivity {
         setLoading(true, getString(R.string.detecting_location_currency));
         Toast.makeText(this, getString(R.string.detecting_location_currency), Toast.LENGTH_SHORT).show();
 
-        CountryCurrencyResolver.detectCountryCurrencyAsync(this, spec -> executor.execute(() -> {
-            CountryCurrencyResolver.applyBaseCurrencySync(this, spec);
+        final Context appCtx = getApplicationContext();
+        CountryCurrencyResolver.detectCountryCurrencyAsync(appCtx, spec -> executor.execute(() -> {
+            CountryCurrencyResolver.applyBaseCurrencySync(appCtx, spec);
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 setLoading(false, null);
