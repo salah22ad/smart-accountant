@@ -108,6 +108,29 @@ public class ProductPickerBottomSheet extends ExpressiveBottomSheetDialogFragmen
         ImageButton btnClose = view.findViewById(R.id.btnClosePicker);
 
         btnClose.setOnClickListener(v -> dismiss());
+        android.widget.ImageButton btnScan = view.findViewById(R.id.btnPickerScan);
+        btnScan.setOnClickListener(v -> {
+            com.hpp.accountantpro.ui.common.BarcodeScannerDialogFragment dlg = new com.hpp.accountantpro.ui.common.BarcodeScannerDialogFragment();
+            dlg.setOnScanListener(code -> com.hpp.accountantpro.utils.AppExecutors.get().io().execute(() -> {
+                com.hpp.accountantpro.data.entities.Product pr =
+                        com.hpp.accountantpro.data.AppDatabase.getDatabase(requireContext().getApplicationContext()).productDao().getProductByBarcodeSync(code);
+                requireActivity().runOnUiThread(() -> {
+                    if (!isAdded()) return;
+                    if (pr != null) {
+                        viewModel.addProductToInvoice(pr, 1.0);
+                    } else {
+                        new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+                            .setTitle(R.string.msg_product_not_found_title)
+                            .setMessage(getString(R.string.msg_product_not_found, code))
+                            .setPositiveButton(R.string.action_add_new_product, (d,w) ->
+                                startActivity(new android.content.Intent(requireContext(), com.hpp.accountantpro.ui.inventory.AddProductActivity.class)))
+                            .setNegativeButton(R.string.cancel, null)
+                            .show();
+                    }
+                });
+            }));
+            dlg.show(getChildFragmentManager(), "picker_scanner");
+        });
 
         if (isPurchase) {
             tilPickerPrice.setHint(getString(R.string.purchase_unit_cost));

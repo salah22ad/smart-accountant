@@ -39,6 +39,15 @@
                 android:textSize="11sp" />
         </LinearLayout>
 
+        <ImageButton
+            android:id="@+id/btnPickerScan"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:layout_marginEnd="4dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/scan_barcode"
+            android:src="@drawable/ic_qr_code_scanner"
+            app:tint="@color/primary_color" />
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnTogglePickerLayout"
             style="@style/Widget.Material3.Button.TonalButton"
