@@ -872,6 +872,11 @@ public class AddProductActivity extends BasicActivity {
         }
     }
 
+    private void openCenteredScanner(com.hpp.accountantpro.ui.common.BarcodeScannerDialogFragment.OnScan cb){
+        com.hpp.accountantpro.ui.common.BarcodeScannerDialogFragment dlg = new com.hpp.accountantpro.ui.common.BarcodeScannerDialogFragment();
+        dlg.setOnScanListener(cb);
+        dlg.show(getSupportFragmentManager(), "centered_scanner");
+    }
     private void generateUniqueBarcodeForField(TextInputEditText targetField) {
         if (targetField == null) return;
         AppExecutors.get().io().execute(() -> {
