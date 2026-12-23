@@ -1728,4 +1728,9 @@
     <string name="pdf2_color_amber">عنبري</string>
     <string name="pdf2_color_charcoal">فحمي</string>
     <string name="pdf2_stamp_toggle">طباعة الختم على التقارير</string>
+    <string name="scanner_hint_center">وجّه الكاميرا نحو الباركود</string>
+    <string name="msg_product_not_found_title">الصنف غير موجود</string>
+    <string name="msg_product_not_found">لا يوجد صنف بالباركود %1$s. هل تريد إضافته كصنف جديد؟</string>
+    <string name="action_add_new_product">إضافة صنف جديد</string>
+    <string name="title_invoice_date">تاريخ الفاتورة</string>
 </resources>

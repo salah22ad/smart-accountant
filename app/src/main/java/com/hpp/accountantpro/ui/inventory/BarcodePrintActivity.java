@@ -484,4 +484,33 @@ public class BarcodePrintActivity extends BasicActivity {
             }
         }
     }
+    @Override
+    public boolean onCreateOptionsMenu(android.view.Menu menu) {
+        menu.add(android.view.Menu.NONE, R.id.action_scan_barcode, 0, R.string.scan_barcode)
+            .setIcon(R.drawable.ic_qr_code_scanner)
+            .setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_ALWAYS);
+        return true;
+    }
+    @Override
+    public boolean onOptionsItemSelected(@NonNull android.view.MenuItem item) {
+        if (item.getItemId() == R.id.action_scan_barcode) {
+            com.hpp.accountantpro.ui.common.BarcodeScannerDialogFragment dlg = new com.hpp.accountantpro.ui.common.BarcodeScannerDialogFragment();
+            dlg.setOnScanListener(code -> com.hpp.accountantpro.utils.AppExecutors.get().io().execute(() -> {
+                com.hpp.accountantpro.data.entities.Product pr =
+                        com.hpp.accountantpro.data.AppDatabase.getDatabase(getApplicationContext()).productDao().getProductByBarcodeSync(code);
+                runOnUiThread(() -> {
+                    if (pr != null) {
+                        android.content.Intent i = new android.content.Intent(this, BarcodePrintActivity.class);
+                        i.putExtra(BarcodePrintActivity.EXTRA_PRODUCT_ID, pr.id);
+                        startActivity(i);
+                    } else {
+                        android.widget.Toast.makeText(this, getString(R.string.msg_product_not_found, code), android.widget.Toast.LENGTH_LONG).show();
+                    }
+                });
+            }));
+            dlg.show(getSupportFragmentManager(), "centered_scanner");
+            return true;
+        }
+        return super.onOptionsItemSelected(item);
+    }
 }

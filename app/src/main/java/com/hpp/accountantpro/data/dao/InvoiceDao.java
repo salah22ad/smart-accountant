@@ -131,7 +131,10 @@ public interface InvoiceDao {
     default void getInvoiceDetails(String invoiceId, OnInvoiceDetailsCallback callback) {
         List<InvoiceDetailItem> details = getInvoiceDetailsSync(invoiceId);
         callback.onDetailsLoaded(details);
-    }
+    
+    @Query("UPDATE invoice_headers SET date = :ms WHERE id = :id")
+    void updateDateSync(String id, long ms);
+}
 
     // واجهة callback للـ details
     public interface OnInvoiceDetailsCallback {

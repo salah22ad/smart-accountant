@@ -32,4 +32,5 @@
         android:icon="@drawable/ic_table_chart"
         app:showAsAction="never" />
 
+    <item android:id="@+id/action_scan_barcode" android:title="@string/scan_barcode" android:icon="@drawable/ic_qr_code_scanner" app:showAsAction="always" />
 </menu>

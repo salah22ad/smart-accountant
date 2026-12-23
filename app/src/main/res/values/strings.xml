@@ -1730,4 +1730,9 @@ Invoice</string>
     <string name="pdf2_color_amber">Amber</string>
     <string name="pdf2_color_charcoal">Charcoal</string>
     <string name="pdf2_stamp_toggle">Print stamp on reports</string>
+    <string name="scanner_hint_center">Point the camera at the barcode</string>
+    <string name="msg_product_not_found_title">Product not found</string>
+    <string name="msg_product_not_found">No product with barcode %1$s. Add it as a new product?</string>
+    <string name="action_add_new_product">Add new product</string>
+    <string name="title_invoice_date">Invoice date</string>
 </resources>

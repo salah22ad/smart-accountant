@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:background="@drawable/bg_expressive_sheet" android:padding="12dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:gravity="center_vertical" android:orientation="horizontal">
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:text="@string/scan_barcode" android:textColor="?attr/colorOnSurface"
+            android:textSize="15sp" android:textStyle="bold" />
+        <ImageButton android:id="@+id/btnCloseScanner" android:layout_width="32dp" android:layout_height="32dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/close" android:src="@drawable/ic_close"
+            app:tint="@color/secondary_text_color" xmlns:app="http://schemas.android.com/apk/res-auto" />
+    </LinearLayout>
+    <com.journeyapps.barcodescanner.DecoratedBarcodeView
+        android:id="@+id/scannerView"
+        android:layout_width="match_parent" android:layout_height="260dp"
+        android:layout_marginTop="8dp" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="6dp" android:gravity="center"
+        android:text="@string/scanner_hint_center" android:textColor="@color/secondary_text_color" android:textSize="11sp" />
+</LinearLayout>

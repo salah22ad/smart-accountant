@@ -196,6 +196,7 @@ public class InvoiceFragment extends Fragment {
         binding.tvInvoiceNumber.setText(header.invoiceNumber != null ? header.invoiceNumber : "#");
         long dateVal = (header.date != null) ? header.date : System.currentTimeMillis();
         binding.tvInvoiceDate.setText(dateFormat.format(new Date(dateVal)));
+        binding.tvInvoiceDate.setOnClickListener(v -> openInvoiceDatePicker(header));
 
         isPosted = "POSTED".equals(header.status);
         isPurchaseInvoice = InvoiceType.PURCHASE.name().equals(header.type);
@@ -506,4 +507,14 @@ public class InvoiceFragment extends Fragment {
         sheet.show(getParentFragmentManager(), "MULTI_PAYMENT_" + invoiceId);
     }
 
+    private void openInvoiceDatePicker(com.hpp.accountantpro.data.entities.InvoiceHeader header){
+        long cur = (header.date != null) ? header.date : System.currentTimeMillis();
+        com.google.android.material.datepicker.MaterialDatePicker<Long> picker =
+                com.google.android.material.datepicker.MaterialDatePicker.Builder.datePicker()
+                        .setTitleText(R.string.title_invoice_date)
+                        .setSelection(cur)
+                        .build();
+        picker.addOnPositiveButtonClickListener(sel -> { if (sel != null) viewModel.setInvoiceDate(header.id, sel); });
+        picker.show(getParentFragmentManager(), "invoice_date");
+    }
 }

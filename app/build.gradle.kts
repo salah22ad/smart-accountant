@@ -106,6 +106,7 @@ dependencies {
     // Utilities
     implementation("com.google.code.gson:gson:2.10.1")
     implementation("com.google.zxing:core:3.5.3")
+    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
     implementation("androidx.work:work-runtime:2.11.0")
     // Batch 6-v7: ListenableFuture for WorkManager (كانت متعدية عبر firebase-database المحذوف)
     implementation("androidx.concurrent:concurrent-futures:1.2.0")

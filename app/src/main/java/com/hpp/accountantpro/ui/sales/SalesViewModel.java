@@ -231,6 +231,10 @@ public class SalesViewModel extends AndroidViewModel {
         return mainStore.id;
     }
 
+    public void setInvoiceDate(String headerId, long ms){
+        com.hpp.accountantpro.utils.AppExecutors.get().io().execute(() -> db.invoiceDao().updateDateSync(headerId, ms));
+    }
+
     public void addProductToInvoice(Product product, double quantity) {
         addProductToInvoiceInternal(product, quantity, null, -1.0, true);
     }

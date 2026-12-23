@@ -276,7 +276,7 @@ public class AddProductActivity extends BasicActivity {
     }
 
     private void setupListeners() {
-        binding.tilBarcode.setEndIconOnClickListener(v -> startScan(binding.etBarcode));
+        binding.tilBarcode.setEndIconOnClickListener(v -> openCenteredScanner(code -> binding.etBarcode.setText(code)));
         binding.btnGenerateBarcode.setOnClickListener(v -> generateUniqueBarcodeForField(binding.etBarcode));
         binding.btnPrintProductBarcode.setVisibility(isEditMode ? View.VISIBLE : View.GONE);
         binding.btnPrintProductBarcode.setOnClickListener(v -> {
@@ -480,7 +480,7 @@ public class AddProductActivity extends BasicActivity {
             }
         }
 
-        row.tilBarcode.setEndIconOnClickListener(v -> startScan(row.etBarcode));
+        row.tilBarcode.setEndIconOnClickListener(v -> openCenteredScanner(code -> row.etBarcode.setText(code)));
         View btnGenUnitBc = rowView.findViewById(R.id.btnGenerateUnitBarcode);
         if (btnGenUnitBc != null) {
             btnGenUnitBc.setOnClickListener(v -> generateUniqueBarcodeForField(row.etBarcode));
