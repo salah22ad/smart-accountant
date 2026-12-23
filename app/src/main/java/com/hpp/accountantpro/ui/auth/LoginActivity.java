@@ -530,27 +530,46 @@ public class LoginActivity extends BasicActivity {
         prefs.saveBoolean(PrefsManager.KEY_PENDING_NEW_USER, false);
     }
 
-    private void showEmailVerificationSheet(@NonNull String email, @NonNull String ownerName, boolean isNewAccount) {
-        if (getSupportFragmentManager().findFragmentByTag("sheet_email_verification") != null) {
-            return;
-        }
-        EmailVerificationBottomSheet sheet = EmailVerificationBottomSheet.newInstance(email);
-        sheet.setVerificationListener(new EmailVerificationBottomSheet.VerificationListener() {
+    private EmailVerificationBottomSheet.VerificationListener createEmailVerificationListener(
+            @NonNull String email, @NonNull String ownerName, boolean isNewAccount) {
+        return new EmailVerificationBottomSheet.VerificationListener() {
             @Override
             public void onEmailVerified(@NonNull FirebaseUser verifiedUser) {
+                pendingShowEmailVerifySheet = false;
+                pendingVerifyEmail = null;
+                pendingVerifyName = null;
                 setLoading(true, getString(R.string.login_syncing_cloud));
                 syncRegisteredUserAndFinish(verifiedUser, ownerName, email, "EMAIL", isNewAccount);
             }
 
             @Override
             public void onVerificationCancelled() {
+                pendingShowEmailVerifySheet = false;
+                pendingVerifyEmail = null;
+                pendingVerifyName = null;
                 clearPendingNewUser();
                 if (firebaseAuth != null) {
                     firebaseAuth.signOut();
                 }
                 setLoading(false, null);
             }
-        });
+        };
+    }
+
+    private void showEmailVerificationSheet(@NonNull String email, @NonNull String ownerName, boolean isNewAccount) {
+        if (isFinishing() || isDestroyed()) return;
+        if (getSupportFragmentManager().findFragmentByTag("sheet_email_verification") != null) {
+            return;
+        }
+        if (!canShowFragmentSafely()) {
+            pendingVerifyEmail = email;
+            pendingVerifyName = ownerName;
+            pendingVerifyIsNew = isNewAccount;
+            pendingShowEmailVerifySheet = true;
+            return;
+        }
+        EmailVerificationBottomSheet sheet = EmailVerificationBottomSheet.newInstance(email);
+        sheet.setVerificationListener(createEmailVerificationListener(email, ownerName, isNewAccount));
         sheet.show(getSupportFragmentManager(), "sheet_email_verification");
     }
 
@@ -953,9 +972,8 @@ public class LoginActivity extends BasicActivity {
         u.roleCode = RoleManager.ROLE_ADMIN;
     }
 
-    private void handleFirstTimeCurrencyDetection() {
-        LocationCurrencyBottomSheet sheet = LocationCurrencyBottomSheet.newInstance();
-        sheet.setOnCurrencyChoiceListener(new LocationCurrencyBottomSheet.OnCurrencyChoiceListener() {
+    private LocationCurrencyBottomSheet.OnCurrencyChoiceListener createLocationCurrencyListener() {
+        return new LocationCurrencyBottomSheet.OnCurrencyChoiceListener() {
             @Override
             public void onEnableLocation() {
                 requestLocationForCurrency();
@@ -965,7 +983,18 @@ public class LoginActivity extends BasicActivity {
             public void onUseLocalCurrency() {
                 applyLocalCurrencyAndProceed();
             }
-        });
+        };
+    }
+
+    private void handleFirstTimeCurrencyDetection() {
+        if (isFinishing() || isDestroyed()) return;
+        if (getSupportFragmentManager().findFragmentByTag("sheet_location_currency") != null) return;
+        if (!canShowFragmentSafely()) {
+            pendingShowLocationCurrencySheet = true;
+            return;
+        }
+        LocationCurrencyBottomSheet sheet = LocationCurrencyBottomSheet.newInstance();
+        sheet.setOnCurrencyChoiceListener(createLocationCurrencyListener());
         sheet.show(getSupportFragmentManager(), "sheet_location_currency");
     }
 
@@ -989,6 +1018,7 @@ public class LoginActivity extends BasicActivity {
         CountryCurrencyResolver.detectCountryCurrencyAsync(this, spec -> executor.execute(() -> {
             CountryCurrencyResolver.applyBaseCurrencySync(this, spec);
             runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
                 setLoading(false, null);
                 Toast.makeText(this, getString(R.string.msg_currency_detected, spec.getDisplayName(this), spec.symbol), Toast.LENGTH_LONG).show();
                 proceedAfterCurrencySetup();
