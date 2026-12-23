@@ -222,6 +222,20 @@ public class MainActivity extends BasicActivity {
 
     private List<NavMenuItem> buildMenuBasedOnPermissions() {
         List<NavMenuItem> list = new ArrayList<>();
+        
+        // زر تسجيل الدخول للضيوف فقط (أعلى القائمة)
+        boolean isGuest = "GUEST".equalsIgnoreCase(prefsManager.getString(PrefsManager.KEY_AUTH_TYPE, "GUEST"));
+        if (isGuest) {
+            NavMenuItem guestLogin = new NavMenuItem(
+                    getString(R.string.guest_login_to_upgrade),
+                    R.drawable.ic_account_circle,
+                    R.color.primary_color,
+                    R.color.pastel_emerald_bg,
+                    "ACT_GUEST_LOGIN"
+            );
+            list.add(guestLogin);
+        }
+
 
         NavMenuItem accounts = new NavMenuItem(getString(R.string.menu_accounts), R.drawable.ic_account_tree, R.color.icon_accounts, R.color.pastel_indigo_bg);
         if (com.hpp.accountantpro.utils.RoleManager.canAccessChartOfAccounts(currentUser)) {
@@ -303,6 +317,13 @@ public class MainActivity extends BasicActivity {
     private void handleNavigation(String actionId) {
         Intent intent = null;
         switch (actionId) {
+            case "ACT_GUEST_LOGIN":
+                Intent loginIntent = new Intent(this, LoginActivity.class);
+                loginIntent.putExtra(LoginActivity.EXTRA_UPGRADE_FROM_GUEST, true);
+                loginIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                startActivity(loginIntent);
+                finish();
+                return;
             case "ACT_POS":
             case "ACT_SALES_LIST":
                 intent = new Intent(this, SalesActivity.class);

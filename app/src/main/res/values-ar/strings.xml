@@ -1740,4 +1740,5 @@
     <string name="err_free_company_limit_reached">لقد وصلت منشأتك إلى الحد الأقصى للنسخة المجانية (2,000 عملية). يرجى الترقية إلى النسخة الكاملة للمتابعة.</string>
     <string name="action_sign_in_now">سجل الدخول الآن</string>
     <string name="action_upgrade_to_pro">الترقية إلى النسخة الكاملة</string>
+    <string name="guest_login_to_upgrade">سجل الدخول لتوثيق حسابك</string>
 </resources>

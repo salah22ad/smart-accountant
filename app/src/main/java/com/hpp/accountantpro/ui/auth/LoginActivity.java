@@ -69,6 +69,9 @@ import com.hpp.accountantpro.utils.EmployeeCodeHelper;
  */
 public class LoginActivity extends BasicActivity {
 
+    public static final String EXTRA_UPGRADE_FROM_GUEST = "extra_upgrade_from_guest";
+
+
     private ActivityLoginBinding binding;
     private AuthViewModel viewModel;
     private PrefsManager prefs;

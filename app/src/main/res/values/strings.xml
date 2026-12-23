@@ -1742,4 +1742,5 @@ Invoice</string>
     <string name="err_free_company_limit_reached">Your company has reached the maximum limit for the free plan (2,000 operations). Please upgrade to the full version to continue.</string>
     <string name="action_sign_in_now">Sign in now</string>
     <string name="action_upgrade_to_pro">Upgrade to full version</string>
+    <string name="guest_login_to_upgrade">Sign in to verify your account</string>
 </resources>
