@@ -1752,4 +1752,5 @@
     <string name="msg_migrating_guest_data">جارٍ ترحيل بيانات الضيف إلى حسابك...</string>
     <string name="msg_guest_data_migrated">تم ترحيل بيانات الضيف بنجاح إلى حسابك</string>
     <string name="msg_guest_data_cleared">تم مسح بيانات الضيف. جارٍ تحميل بيانات حسابك...</string>
+    <string name="usage_limit_title">تم بلوغ حد الاستخدام</string>
 </resources>

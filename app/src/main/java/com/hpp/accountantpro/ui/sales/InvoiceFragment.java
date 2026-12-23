@@ -97,8 +97,8 @@ public class InvoiceFragment extends Fragment {
                         }
                         String note = bundle.getString("note", "");
                         boolean returnChangeInCash = bundle.getBoolean("return_change_in_cash", true);
-                        viewModel.setActiveInvoice(invoiceId);
-                        viewModel.confirmPostingMulti(invoiceId, legs, note, returnChangeInCash);
+                        try { com.hpp.accountantpro.utils.UsageLimitGuard.checkOperationLimit(requireContext()); viewModel.setActiveInvoice(invoiceId); viewModel.confirmPostingMulti(invoiceId, legs, note, returnChangeInCash); }
+                        catch (com.hpp.accountantpro.utils.UsageLimitExceededException __e) { com.hpp.accountantpro.utils.UsageLimitGuard.showLimitDialog(requireActivity(), __e); }
                     }
             );
         }
@@ -360,8 +360,8 @@ public class InvoiceFragment extends Fragment {
                     String p = binding.etPaidAmount.getText() != null ? binding.etPaidAmount.getText().toString().trim() : "0";
                     double paid = 0.0;
                     try { paid = com.hpp.accountantpro.utils.NumericInputHelper.parseDouble(p, 0.0); } catch (Exception ignored) {}
-                    viewModel.setActiveInvoice(invoiceId);
-                    viewModel.postCurrentInvoice(paid);
+                    try { com.hpp.accountantpro.utils.UsageLimitGuard.checkOperationLimit(requireContext()); viewModel.setActiveInvoice(invoiceId); viewModel.postCurrentInvoice(paid); }
+                    catch (com.hpp.accountantpro.utils.UsageLimitExceededException __e) { com.hpp.accountantpro.utils.UsageLimitGuard.showLimitDialog(requireActivity(), __e); }
                 });
                 confirm.show(getParentFragmentManager(), "sheet_confirm_post_invoice");
             }

@@ -34,6 +34,8 @@ import com.hpp.accountantpro.data.entities.Box;
  * ملاحظة: جميع دوال *Sync مخصصة للتشغيل داخل db.runInTransaction() على خيط خلفي.
  */
 public class AccountingEngine {
+    private static final ThreadLocal<Boolean> INTERNAL_VOUCHER = ThreadLocal.withInitial(() -> false);
+
 
     private static final double BALANCE_TOLERANCE = 0.005;
 
@@ -172,6 +174,7 @@ public class AccountingEngine {
 
     public JournalEntry postJournalEntrySync(@NonNull JournalEntry entry,
                                              @NonNull List<JournalEntryLine> lines) {
+        UsageLimitGuard.checkOperationLimit(appContext);
         if (lines.size() < 2) {
             throw new IllegalStateException(appContext.getString(R.string.err_empty_journal_lines));
         }
@@ -346,6 +349,7 @@ public class AccountingEngine {
                                               @Nullable String currencySymbol,
                                               @Nullable String note,
                                               @Nullable String userName) {
+        UsageLimitGuard.checkOperationLimit(appContext);
         if (InvoiceStatus.POSTED.name().equals(header.status)) {
             throw new IllegalStateException(appContext.getString(R.string.err_invoice_already_posted));
         }
@@ -520,6 +524,8 @@ public class AccountingEngine {
             voucherDao.insert(v);
         }
 
+        INTERNAL_VOUCHER.set(false);
+        UsageLimitGuard.recordOperationSuccess(appContext);
         logAuditSync(header.userId, userName, "POST_SALES", header.invoiceNumber + " (" + netAmount + ")");
         return header;
     }
@@ -537,6 +543,7 @@ public class AccountingEngine {
                                                  @Nullable String currencySymbol,
                                                  @Nullable String note,
                                                  @Nullable String userName) {
+        UsageLimitGuard.checkOperationLimit(appContext);
         if (InvoiceStatus.POSTED.name().equals(header.status)) {
             throw new IllegalStateException(appContext.getString(R.string.err_invoice_already_posted));
         }
@@ -723,6 +730,8 @@ public class AccountingEngine {
             voucherDao.insert(v);
         }
 
+        INTERNAL_VOUCHER.set(false);
+        UsageLimitGuard.recordOperationSuccess(appContext);
         logAuditSync(header.userId, userName, "POST_PURCHASE", header.invoiceNumber + " (" + netAmount + ")");
         return header;
     }
@@ -854,6 +863,8 @@ public class AccountingEngine {
             postJournalEntrySync(cogsEntry, cogsRev);
         }
 
+        INTERNAL_VOUCHER.set(false);
+        UsageLimitGuard.recordOperationSuccess(appContext);
         logAuditSync(header.userId, userName, "POST_SALES_RETURN", header.invoiceNumber + " (" + grandNet + ")");
         return header;
     }
@@ -992,6 +1003,8 @@ public class AccountingEngine {
         retEntry.userId = header.userId;
         postJournalEntrySync(retEntry, lines);
 
+        INTERNAL_VOUCHER.set(false);
+        UsageLimitGuard.recordOperationSuccess(appContext);
         logAuditSync(header.userId, userName, "POST_PURCHASE_RETURN", header.invoiceNumber + " (" + grandNet + ")");
         return header;
     }
@@ -1001,6 +1014,7 @@ public class AccountingEngine {
     // =========================================================================
 
     public Voucher postVoucherSync(@NonNull Voucher voucher, @Nullable String userName) {
+        if (!Boolean.TRUE.equals(INTERNAL_VOUCHER.get())) UsageLimitGuard.checkOperationLimit(appContext);
         long now = System.currentTimeMillis();
         long vDate = voucher.date != null ? voucher.date : now;
         String type = "PAYMENT".equals(voucher.type) ? "PAYMENT" : "RECEIPT";
@@ -2277,6 +2291,7 @@ public class AccountingEngine {
                                                    @Nullable List<PaymentLeg> rawLegs,
                                                    @Nullable String note,
                                                    @Nullable String userName) {
+        UsageLimitGuard.checkOperationLimit(appContext);
         return postSalesInvoiceMultiSync(header, items, rawLegs, note, userName, true);
     }
 
@@ -2449,6 +2464,7 @@ public class AccountingEngine {
             postJournalEntrySync(cogsEntry, cogsLines);
         }
 
+        INTERNAL_VOUCHER.set(true);
         // 4. تحديث رصيد العميل وإصدار سندات القبض (وسند صرف الفكة عند إرجاعها نقداً)
         String cleanNote = (note != null) ? note.trim() : "";
         String baseVoucherDesc = appContext.getString(R.string.voucher_desc_sales_payment, header.invoiceNumber);
@@ -2491,6 +2507,8 @@ public class AccountingEngine {
             }
         }
 
+        INTERNAL_VOUCHER.set(false);
+        UsageLimitGuard.recordOperationSuccess(appContext);
         logAuditSync(header.userId, userName, "POST_SALES",
                 header.invoiceNumber + " (" + netAmount + ", legs=" + legs.size()
                         + (changeLocal > 0.009 ? ", change=" + changeLocal : "") + ")");
@@ -2503,6 +2521,7 @@ public class AccountingEngine {
                                                       @Nullable List<PaymentLeg> rawLegs,
                                                       @Nullable String note,
                                                       @Nullable String userName) {
+        UsageLimitGuard.checkOperationLimit(appContext);
         return postPurchaseInvoiceMultiSync(header, items, rawLegs, note, userName, true);
     }
 
@@ -2690,6 +2709,7 @@ public class AccountingEngine {
             postJournalEntrySync(purEntry, purLines);
         }
 
+        INTERNAL_VOUCHER.set(true);
         // 3. تحديث رصيد المورد وإصدار سندات الصرف (وسند قبض الباقي المسترد نقداً)
         String cleanNote = (note != null) ? note.trim() : "";
         String baseVoucherDesc = appContext.getString(R.string.voucher_desc_purchase_payment, header.invoiceNumber);
@@ -2732,6 +2752,8 @@ public class AccountingEngine {
             }
         }
 
+        INTERNAL_VOUCHER.set(false);
+        UsageLimitGuard.recordOperationSuccess(appContext);
         logAuditSync(header.userId, userName, "POST_PURCHASE",
                 header.invoiceNumber + " (" + netAmount + ", legs=" + legs.size()
                         + (changeLocal > 0.009 ? ", change=" + changeLocal : "") + ")");

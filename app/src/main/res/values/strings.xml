@@ -1754,4 +1754,5 @@ Invoice</string>
     <string name="msg_migrating_guest_data">Migrating guest data to your account...</string>
     <string name="msg_guest_data_migrated">Guest data successfully migrated to your account</string>
     <string name="msg_guest_data_cleared">Guest data cleared. Loading your account data...</string>
+    <string name="usage_limit_title">Usage limit reached</string>
 </resources>

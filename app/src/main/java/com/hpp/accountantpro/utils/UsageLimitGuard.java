@@ -109,4 +109,57 @@ public final class UsageLimitGuard {
         int journals = db.journalDao().countManualJournalsForGuestCheckSync();
         return (invoices + vouchers + journals) > 0;
     }
+
+    /** يعرض حوار الحد الأقصى: الضيف → تسجيل الدخول، المجاني → شاشة الاشتراك */
+    public static void showLimitDialog(@NonNull android.app.Activity activity, @NonNull UsageLimitExceededException e){
+        boolean guest = e.getReason() == UsageLimitExceededException.Reason.GUEST_LIMIT_REACHED;
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(activity)
+            .setTitle(activity.getString(com.hpp.accountantpro.R.string.usage_limit_title))
+            .setMessage(activity.getString(guest
+                ? com.hpp.accountantpro.R.string.err_guest_limit_reached
+                : com.hpp.accountantpro.R.string.err_free_company_limit_reached))
+            .setCancelable(false)
+            .setPositiveButton(guest
+                ? com.hpp.accountantpro.R.string.action_sign_in_now
+                : com.hpp.accountantpro.R.string.action_upgrade_to_pro, (d,w) -> {
+                    if (guest) {
+                        activity.startActivity(new android.content.Intent(activity, com.hpp.accountantpro.ui.auth.LoginActivity.class));
+                    } else {
+                        openSubscription(activity);
+                    }
+                })
+            .setNegativeButton(com.hpp.accountantpro.R.string.cancel, null)
+            .show();
+    }
+
+    private static void openSubscription(android.content.Context c){
+        String[] candidates = {
+            "com.hpp.accountantpro.ui.subscription.SubscriptionActivity",
+            "com.hpp.accountantpro.ui.settings.SubscriptionActivity",
+            "com.hpp.accountantpro.ui.auth.SubscriptionActivity"
+        };
+        for (String cn : candidates){
+            try {
+                Class<?> cl = Class.forName(cn);
+                c.startActivity(new android.content.Intent(c, cl).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+                return;
+            } catch (Throwable ignored) {}
+        }
+        android.widget.Toast.makeText(c, com.hpp.accountantpro.R.string.action_upgrade_to_pro, android.widget.Toast.LENGTH_LONG).show();
+    }
+
+    /** بعد نجاح عملية محتسبة: زيادة محلية + زيادة ذرية في Firestore companies/{companyId}.operationsCount */
+    public static void recordOperationSuccess(@NonNull Context context){
+        PrefsManager prefs = PrefsManager.getInstance(context);
+        prefs.saveInt(PrefsManager.KEY_COMPANY_OPS_COUNT, prefs.getInt(PrefsManager.KEY_COMPANY_OPS_COUNT, 0) + 1);
+        prefs.saveLong(PrefsManager.KEY_COMPANY_OPS_SYNCED_AT, System.currentTimeMillis());
+        String companyId = prefs.getString(PrefsManager.KEY_ACTIVE_COMPANY_ID, "");
+        if (!companyId.isEmpty()){
+            try {
+                com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                    .collection("companies").document(companyId)
+                    .update("operationsCount", com.google.firebase.firestore.FieldValue.increment(1));
+            } catch (Throwable ignored) {}
+        }
+    }
 }
