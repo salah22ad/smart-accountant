@@ -1733,4 +1733,5 @@
     <string name="msg_product_not_found">لا يوجد صنف بالباركود %1$s. هل تريد إضافته كصنف جديد؟</string>
     <string name="action_add_new_product">إضافة صنف جديد</string>
     <string name="title_invoice_date">تاريخ الفاتورة</string>
+    <string name="scanner_camera_permission_needed">إذن الكاميرا مطلوب لمسح الباركود</string>
 </resources>
