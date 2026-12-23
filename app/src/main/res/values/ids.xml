@@ -2,4 +2,5 @@
 <resources>
     <item name="tag_input_enhanced" type="id" />
     <item name="tag_hint_enhanced" type="id" />
+    <item type="id" name="action_scan_barcode" />
 </resources>

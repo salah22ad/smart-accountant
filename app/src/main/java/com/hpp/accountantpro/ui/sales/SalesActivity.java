@@ -178,21 +178,23 @@ public class SalesActivity extends BasicActivity {
         });
     }
 
-    public void startBarcodeScan() {
-        if (scanner == null) {
-            Toast.makeText(this, getString(R.string.msg_barcode_scanner_under_dev), Toast.LENGTH_SHORT).show();
-            return;
-        }
-        scanner.startScan()
-                .addOnSuccessListener(barcode -> {
-                    String raw = barcode.getRawValue();
-                    if (raw != null && !raw.trim().isEmpty()) {
-                        viewModel.addProductByBarcode(raw.trim());
-                    }
-                })
-                .addOnFailureListener(e ->
-                        Toast.makeText(this, getString(R.string.err_scan_failed, e.getMessage()), Toast.LENGTH_SHORT).show());
+        public void startBarcodeScan() {
+        com.hpp.accountantpro.ui.common.BarcodeScannerDialogFragment dlg = new com.hpp.accountantpro.ui.common.BarcodeScannerDialogFragment();
+        dlg.setOnScanListener(code -> com.hpp.accountantpro.utils.AppExecutors.get().io().execute(() -> {
+            com.hpp.accountantpro.data.entities.Product pr =
+                    com.hpp.accountantpro.data.AppDatabase.getDatabase(getApplicationContext()).productDao().getProductByBarcodeSync(code);
+            runOnUiThread(() -> {
+                if (isFinishing()) return;
+                if (pr != null) {
+                    viewModel.addProductToInvoice(pr, 1.0);
+                } else {
+                    Toast.makeText(this, getString(R.string.msg_product_not_found, code), Toast.LENGTH_LONG).show();
+                }
+            });
+        }));
+        dlg.show(getSupportFragmentManager(), "centered_scanner");
     }
+
 
     public void showProductSearchDialog() {
         showProductSearchDialog(false);
@@ -282,32 +284,8 @@ public class SalesActivity extends BasicActivity {
             exportExcel();
             return true;
         }
-        if (id == R.id.action_scan_barcode) { openCenteredScanner(); return true; }
-        return super.onOptionsItemSelected(item);
+            return super.onOptionsItemSelected(item);
     }
-    private void openCenteredScanner(){
-        com.hpp.accountantpro.ui.common.BarcodeScannerDialogFragment dlg = new com.hpp.accountantpro.ui.common.BarcodeScannerDialogFragment();
-        dlg.setOnScanListener(this::handleScannedBarcode);
-        dlg.show(getSupportFragmentManager(), "centered_scanner");
-    }
-    private void handleScannedBarcode(String code){
-        com.hpp.accountantpro.utils.AppExecutors.get().io().execute(() -> {
-            com.hpp.accountantpro.data.entities.Product pr =
-                    com.hpp.accountantpro.data.AppDatabase.getDatabase(getApplicationContext()).productDao().getProductByBarcodeSync(code);
-            runOnUiThread(() -> {
-                if (isFinishing()) return;
-                if (pr != null) {
-                    viewModel.addProductToInvoice(pr, 1.0);
-                } else {
-                    new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                        .setTitle(R.string.msg_product_not_found_title)
-                        .setMessage(getString(R.string.msg_product_not_found, code))
-                        .setPositiveButton(R.string.action_add_new_product, (d,w) ->
-                            startActivity(new android.content.Intent(this, com.hpp.accountantpro.ui.inventory.AddProductActivity.class)))
-                        .setNegativeButton(R.string.cancel, null)
-                        .show();
-                }
-            });
-        });
-    }
+    
+    
 }
