@@ -37,6 +37,8 @@ public class EmailVerificationBottomSheet extends ExpressiveBottomSheetDialogFra
     private CountDownTimer resendTimer;
     private MaterialButton btnResend;
     private boolean isDispatched = false;
+    private boolean firstResumeDone = false;
+    @Nullable private FirebaseUser pendingVerifiedUser = null;
 
     private final Runnable pollRunnable = this::checkVerificationSilently;
 
@@ -87,10 +89,49 @@ public class EmailVerificationBottomSheet extends ExpressiveBottomSheetDialogFra
         });
 
         startResendCountdown();
-        pollHandler.postDelayed(pollRunnable, POLL_INTERVAL_MS);
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (isDispatched) return;
+        if (pendingVerifiedUser != null) {
+            deliverVerifiedUser(pendingVerifiedUser);
+            return;
+        }
+        pollHandler.removeCallbacks(pollRunnable);
+        if (!firstResumeDone) {
+            firstResumeDone = true;
+            pollHandler.postDelayed(pollRunnable, POLL_INTERVAL_MS);
+        } else {
+            checkVerificationSilently();
+        }
+    }
+
+    @Override
+    public void onStop() {
+        pollHandler.removeCallbacks(pollRunnable);
+        super.onStop();
     }
 
     private void checkVerificationSilently() {
+        if (!isAdded() || isDispatched || isStateSaved() || !isResumed()) return;
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        if (user == null) return;
+
+        user.reload().addOnCompleteListener(task -> {
+            if (!isAdded() || isDispatched) return;
+            FirebaseUser refreshed = FirebaseAuth.getInstance().getCurrentUser();
+            if (refreshed != null && refreshed.isEmailVerified()) {
+                dispatchSuccess(refreshed);
+            } else if (isResumed() && !isStateSaved()) {
+                pollHandler.removeCallbacks(pollRunnable);
+                pollHandler.postDelayed(pollRunnable, POLL_INTERVAL_MS);
+            }
+        });
+    }
+
+    private void checkVerificationExplicitly() {
         if (!isAdded() || isDispatched) return;
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
         if (user == null) return;
@@ -101,41 +142,31 @@ public class EmailVerificationBottomSheet extends ExpressiveBottomSheetDialogFra
             if (refreshed != null && refreshed.isEmailVerified()) {
                 dispatchSuccess(refreshed);
             } else {
-                pollHandler.postDelayed(pollRunnable, POLL_INTERVAL_MS);
-            }
-        });
-    }
-
-    private void checkVerificationExplicitly() {
-        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
-        if (user == null) return;
-
-        user.reload().addOnCompleteListener(task -> {
-            if (!isAdded() || isDispatched) return;
-            FirebaseUser refreshed = FirebaseAuth.getInstance().getCurrentUser();
-            if (refreshed != null && refreshed.isEmailVerified()) {
-                dispatchSuccess(refreshed);
-            } else {
-                Toast.makeText(requireContext(), R.string.msg_email_not_verified_yet, Toast.LENGTH_LONG).show();
+                android.content.Context ctx = getContext();
+                if (ctx != null) {
+                    Toast.makeText(ctx, R.string.msg_email_not_verified_yet, Toast.LENGTH_LONG).show();
+                }
             }
         });
     }
 
     private void resendLink() {
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
-        if (user == null) return;
+        if (user == null || btnResend == null) return;
         btnResend.setEnabled(false);
         user.sendEmailVerification()
                 .addOnSuccessListener(unused -> {
-                    if (isAdded()) {
-                        Toast.makeText(requireContext(), R.string.msg_verification_resent, Toast.LENGTH_SHORT).show();
+                    android.content.Context ctx = getContext();
+                    if (isAdded() && ctx != null) {
+                        Toast.makeText(ctx, R.string.msg_verification_resent, Toast.LENGTH_SHORT).show();
                         startResendCountdown();
                     }
                 })
                 .addOnFailureListener(e -> {
-                    if (isAdded()) {
+                    android.content.Context ctx = getContext();
+                    if (isAdded() && ctx != null && btnResend != null) {
                         btnResend.setEnabled(true);
-                        Toast.makeText(requireContext(), getString(R.string.err_generic, e.getMessage()), Toast.LENGTH_SHORT).show();
+                        Toast.makeText(ctx, ctx.getString(R.string.err_generic, e.getMessage()), Toast.LENGTH_SHORT).show();
                     }
                 });
     }
@@ -164,9 +195,23 @@ public class EmailVerificationBottomSheet extends ExpressiveBottomSheetDialogFra
 
     private void dispatchSuccess(@NonNull FirebaseUser user) {
         if (isDispatched) return;
+        if (!isAdded() || isStateSaved() || !isResumed()) {
+            pendingVerifiedUser = user;
+            pollHandler.removeCallbacks(pollRunnable);
+            return;
+        }
+        deliverVerifiedUser(user);
+    }
+
+    private void deliverVerifiedUser(@NonNull FirebaseUser user) {
+        if (isDispatched || !isAdded()) return;
         isDispatched = true;
+        pendingVerifiedUser = null;
         stopTimers();
-        Toast.makeText(requireContext(), R.string.msg_email_verified_success, Toast.LENGTH_SHORT).show();
+        android.content.Context ctx = getContext();
+        if (ctx != null) {
+            Toast.makeText(ctx, R.string.msg_email_verified_success, Toast.LENGTH_SHORT).show();
+        }
         dismissAllowingStateLoss();
         if (listener != null) {
             listener.onEmailVerified(user);

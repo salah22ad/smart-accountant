@@ -105,6 +105,7 @@ public class PrefsManager {
     public static final String KEY_PENDING_NEW_USER_NAME = "pending_new_user_name";
     public static final String KEY_PENDING_NEW_USER_EMAIL = "pending_new_user_email";
     public static final String KEY_PENDING_NEW_USER_PROVIDER = "pending_new_user_provider";
+    public static final String KEY_PENDING_CURRENCY_SETUP = "pending_currency_setup";
     public static final String KEY_LAST_SHIFT_CLOSE_TIME = "last_shift_close_time";
     // P1-7: وقت آخر إغلاق وردية لكل صندوق + P1-10: هوية الطابعة
     public static final String KEY_LAST_SHIFT_CLOSE_BOX_PREFIX = "last_shift_close_";

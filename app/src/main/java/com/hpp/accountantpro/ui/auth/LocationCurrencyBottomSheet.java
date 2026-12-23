@@ -47,11 +47,13 @@ public class LocationCurrencyBottomSheet extends ExpressiveBottomSheetDialogFrag
     @Override
     protected void onSheetViewCreated(@NonNull View contentView, @Nullable Bundle savedInstanceState) {
         contentView.findViewById(R.id.btnEnableLocation).setOnClickListener(v -> {
-            dismiss();
+            if (!isAdded()) return;
+            dismissAllowingStateLoss();
             if (listener != null) listener.onEnableLocation();
         });
         contentView.findViewById(R.id.btnUseLocalCurrency).setOnClickListener(v -> {
-            dismiss();
+            if (!isAdded()) return;
+            dismissAllowingStateLoss();
             if (listener != null) listener.onUseLocalCurrency();
         });
     }

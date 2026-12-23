@@ -94,6 +94,13 @@ public class MainActivity extends BasicActivity {
         }
         currentUser = session.getCurrentUser();
         prefsManager = PrefsManager.getInstance(this);
+        if (prefsManager.getBoolean(PrefsManager.KEY_PENDING_CURRENCY_SETUP, false)) {
+            Intent loginIntent = new Intent(this, LoginActivity.class);
+            loginIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            startActivity(loginIntent);
+            finish();
+            return;
+        }
         isPrivacyMode = prefsManager.getBoolean(PrefsManager.KEY_PRIVACY_MODE, false);
 
         CrashLogger.showPendingCrashIfAny(this);
@@ -378,12 +385,27 @@ public class MainActivity extends BasicActivity {
             case "ACT_THEME":
                 showThemePickerDialog();
                 return;
-            case "ACT_LOGOUT":
+                        case "ACT_LOGOUT":
                 try { com.google.firebase.auth.FirebaseAuth.getInstance().signOut(); } catch (Throwable ignored) {}
-                prefsManager.saveBoolean(PrefsManager.KEY_PENDING_NEW_USER, false);
                 com.hpp.accountantpro.sync.AppSyncLifecycleManager.stopAllOnLogout();
                 com.hpp.accountantpro.data.cloud.CloudAuthRepository.unregisterCurrentDeviceOnLogout(this);
-        SessionManager.getInstance(this).logout();
+                prefsManager.saveBoolean(PrefsManager.KEY_PENDING_NEW_USER, false);
+                prefsManager.saveBoolean(PrefsManager.KEY_PENDING_CURRENCY_SETUP, false);
+                prefsManager.saveBoolean(PrefsManager.KEY_ONBOARDING_DONE, false);
+                prefsManager.saveBoolean(PrefsManager.KEY_TOUR_DONE, false);
+                prefsManager.remove(PrefsManager.KEY_ACTIVE_COMPANY_ID);
+                prefsManager.remove(PrefsManager.KEY_ACTIVE_MEMBER_ID);
+                prefsManager.remove(PrefsManager.KEY_CLOUD_UID);
+                prefsManager.remove(PrefsManager.KEY_AUTH_EMAIL);
+                prefsManager.remove(PrefsManager.KEY_AUTH_TYPE);
+                prefsManager.remove(PrefsManager.KEY_DEFAULT_BRANCH_ID);
+                prefsManager.remove(PrefsManager.KEY_DEFAULT_WAREHOUSE_ID);
+                prefsManager.remove(PrefsManager.KEY_SYNC_CURSOR_MS);
+                prefsManager.remove(PrefsManager.KEY_LAST_BEACON_SIG);
+                prefsManager.remove(PrefsManager.KEY_LAST_SYNC_COMPANY_ID);
+                prefsManager.remove(PrefsManager.KEY_LAST_SYNC_MEMBER_ID);
+                prefsManager.remove(PrefsManager.KEY_LAST_SYNC_SCOPE_SIG);
+                SessionManager.getInstance(this).logout();
                 startActivity(new Intent(this, LoginActivity.class));
                 finish();
                 return;
@@ -394,6 +416,7 @@ public class MainActivity extends BasicActivity {
     }
 
     private void showOnboardingSheet(boolean cancelable) {
+        if (isFinishing() || isDestroyed() || getSupportFragmentManager().isStateSaved()) return;
         if (getSupportFragmentManager().findFragmentByTag(TAG_ONBOARDING_SHEET) != null) return;
         OnboardingBottomSheet sheet = OnboardingBottomSheet.newInstance(cancelable);
         sheet.setOnOnboardingFinishedListener((demoSeeded, modeChanged) -> {
@@ -898,6 +921,24 @@ public class MainActivity extends BasicActivity {
             try {
                 com.google.firebase.auth.FirebaseAuth.getInstance().signOut();
             } catch (Throwable ignored) {}
+            if (prefsManager != null) {
+                prefsManager.saveBoolean(PrefsManager.KEY_PENDING_NEW_USER, false);
+                prefsManager.saveBoolean(PrefsManager.KEY_PENDING_CURRENCY_SETUP, false);
+                prefsManager.saveBoolean(PrefsManager.KEY_ONBOARDING_DONE, false);
+                prefsManager.saveBoolean(PrefsManager.KEY_TOUR_DONE, false);
+                prefsManager.remove(PrefsManager.KEY_ACTIVE_COMPANY_ID);
+                prefsManager.remove(PrefsManager.KEY_ACTIVE_MEMBER_ID);
+                prefsManager.remove(PrefsManager.KEY_CLOUD_UID);
+                prefsManager.remove(PrefsManager.KEY_AUTH_EMAIL);
+                prefsManager.remove(PrefsManager.KEY_AUTH_TYPE);
+                prefsManager.remove(PrefsManager.KEY_DEFAULT_BRANCH_ID);
+                prefsManager.remove(PrefsManager.KEY_DEFAULT_WAREHOUSE_ID);
+                prefsManager.remove(PrefsManager.KEY_SYNC_CURSOR_MS);
+                prefsManager.remove(PrefsManager.KEY_LAST_BEACON_SIG);
+                prefsManager.remove(PrefsManager.KEY_LAST_SYNC_COMPANY_ID);
+                prefsManager.remove(PrefsManager.KEY_LAST_SYNC_MEMBER_ID);
+                prefsManager.remove(PrefsManager.KEY_LAST_SYNC_SCOPE_SIG);
+            }
             int msgRes = (reasonCode == com.hpp.accountantpro.data.cloud.DeviceSessionWatcher.REASON_ACCOUNT_DISABLED)
                     ? R.string.err_account_disabled
                     : R.string.msg_device_removed_remotely;

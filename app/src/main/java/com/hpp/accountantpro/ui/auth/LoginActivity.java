@@ -77,6 +77,68 @@ public class LoginActivity extends BasicActivity {
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
 
     private boolean isGmsAvailable = false;
+    private boolean pendingShowLocationCurrencySheet = false;
+    private boolean pendingShowEmailVerifySheet = false;
+    @Nullable private String pendingVerifyEmail = null;
+    @Nullable private String pendingVerifyName = null;
+    private boolean pendingVerifyIsNew = false;
+    @Nullable private PendingDeviceLimit pendingDeviceLimit = null;
+
+    private static class PendingDeviceLimit {
+        final int maxDevices;
+        final java.util.List<com.hpp.accountantpro.data.models.ActiveDeviceInfo> activeDevices;
+        final String targetDocPath;
+        final boolean isMemberDoc;
+        final Runnable onSlotFreed;
+        final Runnable onCancelled;
+
+        PendingDeviceLimit(int maxDevices,
+                           java.util.List<com.hpp.accountantpro.data.models.ActiveDeviceInfo> activeDevices,
+                           String targetDocPath,
+                           boolean isMemberDoc,
+                           Runnable onSlotFreed,
+                           Runnable onCancelled) {
+            this.maxDevices = maxDevices;
+            this.activeDevices = activeDevices;
+            this.targetDocPath = targetDocPath;
+            this.isMemberDoc = isMemberDoc;
+            this.onSlotFreed = onSlotFreed;
+            this.onCancelled = onCancelled;
+        }
+    }
+
+    private boolean canShowFragmentSafely() {
+        return !isFinishing() && !isDestroyed() && !getSupportFragmentManager().isStateSaved();
+    }
+
+    @Override
+    protected void onPostResume() {
+        super.onPostResume();
+        flushPendingSheets();
+    }
+
+    private void flushPendingSheets() {
+        if (!canShowFragmentSafely()) return;
+        if (pendingShowLocationCurrencySheet) {
+            pendingShowLocationCurrencySheet = false;
+            handleFirstTimeCurrencyDetection();
+            return;
+        }
+        if (pendingShowEmailVerifySheet && pendingVerifyEmail != null && pendingVerifyName != null) {
+            String email = pendingVerifyEmail;
+            String name = pendingVerifyName;
+            boolean isNew = pendingVerifyIsNew;
+            pendingShowEmailVerifySheet = false;
+            showEmailVerificationSheet(email, name, isNew);
+            return;
+        }
+        if (pendingDeviceLimit != null) {
+            PendingDeviceLimit req = pendingDeviceLimit;
+            pendingDeviceLimit = null;
+            showDeviceLimitSheet(req.maxDevices, req.activeDevices, req.targetDocPath,
+                    req.isMemberDoc, req.onSlotFreed, req.onCancelled);
+        }
+    }
 
     private final ActivityResultLauncher<Intent> googleSignInLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -123,12 +185,12 @@ public class LoginActivity extends BasicActivity {
             insetsCtrl.setAppearanceLightStatusBars(false);
         }
 
-        if (SessionManager.getInstance(this).isLoggedIn()) {
+        prefs = PrefsManager.getInstance(this);
+        if (SessionManager.getInstance(this).isLoggedIn()
+                && !prefs.getBoolean(PrefsManager.KEY_PENDING_CURRENCY_SETUP, false)) {
             goToMain();
             return;
         }
-
-        prefs = PrefsManager.getInstance(this);
         viewModel = new ViewModelProvider(this).get(AuthViewModel.class);
 
         binding.tvVersionFooter.setText(getString(R.string.login_footer_security, DeviceInfoHelper.getAppVersionName(this)));
@@ -146,7 +208,27 @@ public class LoginActivity extends BasicActivity {
         setupOwnerAuthListeners();
         setupEmployeeAuthListeners();
 
-        resumePendingNewUserVerificationIfNeeded();
+        androidx.fragment.app.Fragment existingLoc = getSupportFragmentManager().findFragmentByTag("sheet_location_currency");
+        if (existingLoc instanceof LocationCurrencyBottomSheet) {
+            ((LocationCurrencyBottomSheet) existingLoc).setOnCurrencyChoiceListener(createLocationCurrencyListener());
+        }
+        androidx.fragment.app.Fragment existingVerify = getSupportFragmentManager().findFragmentByTag("sheet_email_verification");
+        if (existingVerify instanceof EmailVerificationBottomSheet) {
+            String vEmail = prefs.getString(PrefsManager.KEY_PENDING_NEW_USER_EMAIL, "");
+            String vName = prefs.getString(PrefsManager.KEY_PENDING_NEW_USER_NAME, "");
+            boolean vIsNew = prefs.getBoolean(PrefsManager.KEY_PENDING_NEW_USER, true);
+            if (!vEmail.isEmpty()) {
+                ((EmailVerificationBottomSheet) existingVerify).setVerificationListener(
+                        createEmailVerificationListener(vEmail, vName, vIsNew));
+            }
+        }
+
+        if (SessionManager.getInstance(this).isLoggedIn()
+                && prefs.getBoolean(PrefsManager.KEY_PENDING_CURRENCY_SETUP, false)) {
+            handleFirstTimeCurrencyDetection();
+        } else {
+            resumePendingNewUserVerificationIfNeeded();
+        }
     }
 
     /**
@@ -169,6 +251,7 @@ public class LoginActivity extends BasicActivity {
         if ("EMAIL".equals(pendingProvider)) {
             setLoading(true, getString(R.string.login_syncing_cloud));
             pendingUser.reload().addOnCompleteListener(task -> {
+                if (isFinishing() || isDestroyed()) return;
                 setLoading(false, null);
                 FirebaseUser refreshed = firebaseAuth.getCurrentUser();
                 if (refreshed != null && refreshed.isEmailVerified()) {
@@ -334,6 +417,7 @@ public class LoginActivity extends BasicActivity {
         AuthCredential credential = GoogleAuthProvider.getCredential(account.getIdToken(), null);
         firebaseAuth.signInWithCredential(credential)
                 .addOnSuccessListener(authResult -> {
+                    if (isFinishing() || isDestroyed()) return;
                     FirebaseUser fUser = authResult.getUser();
                     boolean isAdditionalNew = authResult.getAdditionalUserInfo() != null
                             && authResult.getAdditionalUserInfo().isNewUser();
@@ -371,6 +455,7 @@ public class LoginActivity extends BasicActivity {
         setLoading(true, getString(R.string.login_syncing_cloud));
         firebaseAuth.signInWithEmailAndPassword(email, pass)
                 .addOnSuccessListener(authResult -> {
+                    if (isFinishing() || isDestroyed()) return;
                     FirebaseUser fUser = authResult.getUser();
                     if (fUser == null) {
                         setLoading(false, null);
@@ -410,6 +495,7 @@ public class LoginActivity extends BasicActivity {
         setLoading(true, getString(R.string.login_syncing_cloud));
         firebaseAuth.createUserWithEmailAndPassword(email, pass)
                 .addOnSuccessListener(authResult -> {
+                    if (isFinishing() || isDestroyed()) return;
                     FirebaseUser fUser = authResult.getUser();
                     if (fUser == null) {
                         setLoading(false, null);
@@ -422,6 +508,7 @@ public class LoginActivity extends BasicActivity {
                     fUser.updateProfile(new UserProfileChangeRequest.Builder().setDisplayName(finalName).build());
                     fUser.sendEmailVerification()
                             .addOnCompleteListener(verifyTask -> {
+                                if (isFinishing() || isDestroyed()) return;
                                 setLoading(false, null);
                                 showEmailVerificationSheet(email, finalName, true);
                             });
@@ -525,6 +612,11 @@ public class LoginActivity extends BasicActivity {
                                       @NonNull Runnable onCancelled) {
         if (isFinishing() || isDestroyed()) return;
         if (getSupportFragmentManager().findFragmentByTag("sheet_device_limit") != null) return;
+        if (!canShowFragmentSafely()) {
+            pendingDeviceLimit = new PendingDeviceLimit(
+                    maxDevices, activeDevices, targetDocPath, isMemberDoc, onSlotFreed, onCancelled);
+            return;
+        }
         DeviceLimitBottomSheet sheet = DeviceLimitBottomSheet.newInstance(maxDevices, activeDevices, targetDocPath, isMemberDoc);
         sheet.setActionListener(new DeviceLimitBottomSheet.OnDeviceLimitActionListener() {
             @Override
@@ -699,6 +791,7 @@ public class LoginActivity extends BasicActivity {
         prefs.saveBoolean(PrefsManager.KEY_ONBOARDING_DONE, true);
         prefs.saveBoolean(PrefsManager.KEY_TOUR_DONE, true);
         prefs.saveBoolean(PrefsManager.KEY_PENDING_NEW_USER, false);
+        prefs.saveBoolean(PrefsManager.KEY_PENDING_CURRENCY_SETUP, false);
 
         final String newComp = (companyId != null) ? companyId.trim() : "";
         final String prevComp = prefs.getString(PrefsManager.KEY_LAST_SYNC_COMPANY_ID, "");
@@ -837,12 +930,14 @@ public class LoginActivity extends BasicActivity {
                     prefs.saveString(PrefsManager.KEY_LAST_SYNC_MEMBER_ID, resolvedOwner[0].id);
                 }
             }
+            prefs.saveBoolean(PrefsManager.KEY_PENDING_CURRENCY_SETUP, showSetupWizard);
             SessionManager.getInstance(this).loginUser(resolvedOwner[0]);
             if (isRegistered) {
                 com.hpp.accountantpro.sync.SyncManager.triggerSyncNow(this);
             }
 
             runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
                 setLoading(false, null);
                 if (showSetupWizard) {
                     handleFirstTimeCurrencyDetection();
@@ -907,6 +1002,7 @@ public class LoginActivity extends BasicActivity {
             CountryCurrencyResolver.CurrencySpec localSpec = CountryCurrencyResolver.getLocalFallbackSpec(this);
             CountryCurrencyResolver.applyBaseCurrencySync(this, localSpec);
             runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
                 setLoading(false, null);
                 Toast.makeText(this, getString(R.string.msg_local_currency_set), Toast.LENGTH_SHORT).show();
                 proceedAfterCurrencySetup();
@@ -915,6 +1011,10 @@ public class LoginActivity extends BasicActivity {
     }
 
     private void proceedAfterCurrencySetup() {
+        if (prefs != null) {
+            prefs.saveBoolean(PrefsManager.KEY_PENDING_CURRENCY_SETUP, false);
+        }
+        if (isFinishing() || isDestroyed()) return;
         Intent intent = new Intent(this, MainActivity.class);
         intent.putExtra(MainActivity.EXTRA_SHOW_ONBOARDING, true);
         intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
@@ -923,6 +1023,7 @@ public class LoginActivity extends BasicActivity {
     }
 
     private void setLoading(boolean loading, @Nullable String statusMessage) {
+        if (binding == null || isFinishing() || isDestroyed()) return;
         binding.layoutLoadingStatus.setVisibility(loading ? View.VISIBLE : View.GONE);
         if (statusMessage != null && !statusMessage.isEmpty()) {
             binding.tvLoginStatus.setText(statusMessage);
@@ -936,6 +1037,7 @@ public class LoginActivity extends BasicActivity {
     }
 
     private void goToMain() {
+        if (isFinishing() || isDestroyed()) return;
         Intent intent = new Intent(this, MainActivity.class);
         startActivity(intent);
         finish();
