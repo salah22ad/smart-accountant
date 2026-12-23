@@ -74,4 +74,8 @@ public interface PartnerDao {
         public double creditLimit;
         public long lastActivityDate;
     }
+
+    // ===== Guest Migration (Phase 2.2) =====
+    @Query("UPDATE partners SET created_by = :newOwnerId, is_synced = 0, updated_at = :now WHERE is_deleted = 0")
+    void updateAllPartnersOwnerSync(String newOwnerId, long now);
 }

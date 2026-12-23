@@ -51,6 +51,7 @@ import com.hpp.accountantpro.utils.CountryCurrencyResolver;
 import com.hpp.accountantpro.utils.DeviceInfoHelper;
 import com.hpp.accountantpro.utils.GmsHelper;
 import com.hpp.accountantpro.utils.PrefsManager;
+import com.hpp.accountantpro.utils.UsageLimitGuard;
 import com.hpp.accountantpro.utils.RoleManager;
 import com.hpp.accountantpro.utils.SecurityHelper;
 import com.hpp.accountantpro.utils.SessionManager;
@@ -857,6 +858,72 @@ public class LoginActivity extends BasicActivity {
     // =========================================================================
     // إنشاء / ربط جلسة المالك المحلية ثم توجيه الجديد للتهيئة والقديم للرئيسية مباشرة
     // =========================================================================
+
+    /**
+     * يعالج قرار ترقية الضيف بعد نجاح المصادقة.
+     * - حساب جديد + بيانات موجودة: حوار قرار (حذف/احتفاظ)
+     * - حساب قديم + بيانات موجودة: تنبيه ثم تفريغ
+     */
+    private void handleGuestUpgradeDecision(boolean isNewAccount, String newOwnerId, String newCompanyId) {
+        boolean hasGuestData = UsageLimitGuard.hasGuestOperationalData(this);
+        
+        if (!hasGuestData) {
+            // لا توجد بيانات، أكمل مباشرة
+            completeOwnerLocalSessionUpgrade(newOwnerId, newCompanyId);
+            return;
+        }
+        
+        if (isNewAccount) {
+            // حساب جديد + بيانات موجودة: عرض حوار القرار
+            new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.guest_upgrade_new_account_title)
+                .setMessage(R.string.guest_upgrade_new_account_msg)
+                .setCancelable(false)
+                .setPositiveButton(R.string.guest_upgrade_keep_data, (d, w) -> {
+                    setLoading(true, getString(R.string.msg_migrating_guest_data));
+                    com.hpp.accountantpro.data.cloud.CloudAuthRepository.migrateGuestDataToOfficialOwner(
+                        this, newOwnerId, newCompanyId);
+                    Toast.makeText(this, R.string.msg_guest_data_migrated, Toast.LENGTH_LONG).show();
+                    completeOwnerLocalSessionUpgrade(newOwnerId, newCompanyId);
+                })
+                .setNegativeButton(R.string.guest_upgrade_delete_data, (d, w) -> {
+                    setLoading(true, getString(R.string.msg_guest_data_cleared));
+                    com.hpp.accountantpro.data.cloud.CloudAuthRepository.clearGuestDataAndPrepareSync(this);
+                    Toast.makeText(this, R.string.msg_guest_data_cleared, Toast.LENGTH_LONG).show();
+                    completeOwnerLocalSessionUpgrade(newOwnerId, newCompanyId);
+                })
+                .show();
+        } else {
+            // حساب قديم + بيانات موجودة: تنبيه ثم تفريغ
+            new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.guest_upgrade_old_account_title)
+                .setMessage(R.string.guest_upgrade_old_account_msg)
+                .setCancelable(false)
+                .setPositiveButton(R.string.continue_label, (d, w) -> {
+                    setLoading(true, getString(R.string.msg_guest_data_cleared));
+                    com.hpp.accountantpro.data.cloud.CloudAuthRepository.clearGuestDataAndPrepareSync(this);
+                    completeOwnerLocalSessionUpgrade(newOwnerId, newCompanyId);
+                })
+                .show();
+        }
+    }
+
+    private void completeOwnerLocalSessionUpgrade(String newOwnerId, String newCompanyId) {
+        // تحديث PrefsManager
+        prefs.saveString(PrefsManager.KEY_AUTH_TYPE, "EMAIL"); // أو GOOGLE
+        prefs.saveString(PrefsManager.KEY_ACTIVE_COMPANY_ID, newCompanyId);
+        prefs.saveString(PrefsManager.KEY_ACTIVE_MEMBER_ID, newOwnerId);
+        prefs.saveBoolean(PrefsManager.KEY_ONBOARDING_DONE, true);
+        prefs.saveBoolean(PrefsManager.KEY_TOUR_DONE, true);
+        prefs.saveBoolean(PrefsManager.KEY_PENDING_NEW_USER, false);
+        prefs.saveBoolean(PrefsManager.KEY_PENDING_CURRENCY_SETUP, false);
+        
+        // إطلاق المزامنة
+        com.hpp.accountantpro.sync.SyncManager.triggerSyncNow(this);
+        
+        setLoading(false, null);
+        goToMain();
+    }
     private void completeOwnerLocalSession(String fullName, String emailOrUsername, String authType, boolean showSetupWizard) {
         executor.execute(() -> {
             AppDatabase db = AppDatabase.getDatabase(this);

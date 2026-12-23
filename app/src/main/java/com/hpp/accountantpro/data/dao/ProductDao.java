@@ -108,4 +108,8 @@ public interface ProductDao {
 
     @Query("SELECT * FROM products WHERE is_deleted = 0 ORDER BY name ASC LIMIT :limit OFFSET :offset")
     List<Product> getProductsPageSync(int limit, int offset);
+
+    // ===== Guest Migration (Phase 2.2) =====
+    @Query("UPDATE products SET created_by = :newOwnerId, is_synced = 0, updated_at = :now WHERE is_deleted = 0")
+    void updateAllProductsOwnerSync(String newOwnerId, long now);
 }

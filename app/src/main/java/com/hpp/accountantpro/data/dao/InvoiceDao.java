@@ -145,4 +145,15 @@ public interface InvoiceDao {
     // ===== Usage Limit: count posted invoices only =====
     @Query("SELECT COUNT(*) FROM invoice_headers WHERE status = 'POSTED' AND is_deleted = 0")
     int countPostedInvoicesSync();
+
+    // ===== Guest Data Check (Phase 2.2) =====
+    @Query("SELECT COUNT(*) FROM invoice_headers WHERE status = 'POSTED' AND is_deleted = 0")
+    int countPostedInvoicesForGuestCheckSync();
+
+    // ===== Guest Migration (Phase 2.2) =====
+    @Query("UPDATE invoice_headers SET user_id = :newOwnerId, is_synced = 0, updated_at = :now WHERE is_deleted = 0")
+    void updateAllInvoicesOwnerSync(String newOwnerId, long now);
+    
+    @Query("DELETE FROM invoice_headers WHERE is_deleted = 0")
+    void deleteAllInvoicesSync();
 }

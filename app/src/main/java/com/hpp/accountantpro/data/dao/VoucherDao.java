@@ -53,4 +53,15 @@ public interface VoucherDao {
     // ===== Usage Limit: count vouchers (receipt + payment + manual) =====
     @Query("SELECT COUNT(*) FROM vouchers WHERE is_deleted = 0 AND is_synced = 1")
     int countPostedVouchersSync();
+
+    // ===== Guest Data Check (Phase 2.2) =====
+    @Query("SELECT COUNT(*) FROM vouchers WHERE is_deleted = 0 AND is_synced = 1")
+    int countPostedVouchersForGuestCheckSync();
+
+    // ===== Guest Migration (Phase 2.2) =====
+    @Query("UPDATE vouchers SET user_id = :newOwnerId, is_synced = 0, updated_at = :now WHERE is_deleted = 0")
+    void updateAllVouchersOwnerSync(String newOwnerId, long now);
+    
+    @Query("DELETE FROM vouchers WHERE is_deleted = 0")
+    void deleteAllVouchersSync();
 }

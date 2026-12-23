@@ -1741,4 +1741,15 @@
     <string name="action_sign_in_now">سجل الدخول الآن</string>
     <string name="action_upgrade_to_pro">الترقية إلى النسخة الكاملة</string>
     <string name="guest_login_to_upgrade">سجل الدخول لتوثيق حسابك</string>
+
+    <!-- Guest Upgrade Decision Dialogs (Phase 2.2) -->
+    <string name="guest_upgrade_new_account_title">مرحباً بك في حسابك الموثق</string>
+    <string name="guest_upgrade_new_account_msg">وجدنا بيانات موجودة من جلسة الضيف الخاصة بك. ماذا تريد أن تفعل؟</string>
+    <string name="guest_upgrade_keep_data">الاحتفاظ بالبيانات وترحيلها</string>
+    <string name="guest_upgrade_delete_data">حذف البيانات والبدء من جديد</string>
+    <string name="guest_upgrade_old_account_title">التبديل إلى حساب موجود</string>
+    <string name="guest_upgrade_old_account_msg">أنت تقوم بتسجيل الدخول إلى حساب موجود. سيتم مسح جميع بيانات الضيف المحلية واستبدالها ببيانات حسابك من السحابة. هل تريد المتابعة؟</string>
+    <string name="msg_migrating_guest_data">جارٍ ترحيل بيانات الضيف إلى حسابك...</string>
+    <string name="msg_guest_data_migrated">تم ترحيل بيانات الضيف بنجاح إلى حسابك</string>
+    <string name="msg_guest_data_cleared">تم مسح بيانات الضيف. جارٍ تحميل بيانات حسابك...</string>
 </resources>

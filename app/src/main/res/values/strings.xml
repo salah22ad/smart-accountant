@@ -1743,4 +1743,15 @@ Invoice</string>
     <string name="action_sign_in_now">Sign in now</string>
     <string name="action_upgrade_to_pro">Upgrade to full version</string>
     <string name="guest_login_to_upgrade">Sign in to verify your account</string>
+
+    <!-- Guest Upgrade Decision Dialogs (Phase 2.2) -->
+    <string name="guest_upgrade_new_account_title">Welcome to your verified account</string>
+    <string name="guest_upgrade_new_account_msg">We found existing data from your guest session. What would you like to do?</string>
+    <string name="guest_upgrade_keep_data">Keep and migrate data</string>
+    <string name="guest_upgrade_delete_data">Delete and start fresh</string>
+    <string name="guest_upgrade_old_account_title">Switching to existing account</string>
+    <string name="guest_upgrade_old_account_msg">You are signing in to an existing account. All local guest data will be cleared and replaced with your account data from the cloud. Continue?</string>
+    <string name="msg_migrating_guest_data">Migrating guest data to your account...</string>
+    <string name="msg_guest_data_migrated">Guest data successfully migrated to your account</string>
+    <string name="msg_guest_data_cleared">Guest data cleared. Loading your account data...</string>
 </resources>

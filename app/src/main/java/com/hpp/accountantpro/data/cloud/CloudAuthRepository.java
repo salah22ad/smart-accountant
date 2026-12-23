@@ -685,4 +685,60 @@ public class CloudAuthRepository {
             }
         }
     }
+
+    /**
+     * يُرحل بيانات الضيف المحلية إلى حساب المالك الرسمي الجديد.
+     * يُحدّث userId/createdBy في جميع السجلات ويُعلّمها على أنها غير مزامنة.
+     */
+    public static void migrateGuestDataToOfficialOwner(Context context, String newOwnerId, String newCompanyId) {
+        AppExecutors.get().io().execute(() -> {
+            AppDatabase db = AppDatabase.getDatabase(context);
+            long now = System.currentTimeMillis();
+            
+            db.runInTransaction(() -> {
+                // تحديث جميع الفواتير
+                db.invoiceDao().updateAllInvoicesOwnerSync(newOwnerId, now);
+                // تحديث جميع السندات
+                db.voucherDao().updateAllVouchersOwnerSync(newOwnerId, now);
+                // تحديث جميع القيود
+                db.journalDao().updateAllJournalsOwnerSync(newOwnerId, now);
+                // تحديث جميع الأصناف
+                db.productDao().updateAllProductsOwnerSync(newOwnerId, now);
+                // تحديث جميع الشركاء
+                db.partnerDao().updateAllPartnersOwnerSync(newOwnerId, now);
+            });
+            
+            // تحديث PrefsManager
+            PrefsManager prefs = PrefsManager.getInstance(context);
+            prefs.saveString(PrefsManager.KEY_ACTIVE_COMPANY_ID, newCompanyId);
+            prefs.saveString(PrefsManager.KEY_ACTIVE_MEMBER_ID, newOwnerId);
+            
+            // إطلاق المزامنة
+            com.hpp.accountantpro.sync.SyncManager.triggerSyncNow(context);
+            
+            android.util.Log.i("CloudAuthRepository", "Guest data migrated to owner: " + newOwnerId);
+        });
+    }
+
+    /**
+     * يُفرغ قاعدة البيانات المحلية استعداداً لتحميل بيانات الحساب القديم من السحابة.
+     */
+    public static void clearGuestDataAndPrepareSync(Context context) {
+        AppExecutors.get().io().execute(() -> {
+            AppDatabase db = AppDatabase.getDatabase(context);
+            
+            db.runInTransaction(() -> {
+                db.invoiceDao().deleteAllInvoicesSync();
+                db.voucherDao().deleteAllVouchersSync();
+                db.journalDao().deleteAllJournalsSync();
+                db.stockMovementDao().deleteAllMovementsSync();
+            });
+            
+            // إعادة تعيين حالة المزامنة
+            PrefsManager prefs = PrefsManager.getInstance(context);
+            com.hpp.accountantpro.sync.SyncScopeHelper.resetAllSyncState(prefs);
+            
+            android.util.Log.i("CloudAuthRepository", "Guest data cleared, ready for cloud sync");
+        });
+    }
 }

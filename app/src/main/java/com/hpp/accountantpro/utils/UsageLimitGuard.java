@@ -97,4 +97,16 @@ public final class UsageLimitGuard {
         prefs.saveInt(PrefsManager.KEY_COMPANY_OPS_COUNT, current + 1);
         prefs.saveLong(PrefsManager.KEY_COMPANY_OPS_SYNCED_AT, System.currentTimeMillis());
     }
+
+    /**
+     * يفحص هل توجد عمليات فعلية للضيف (فواتير + سندات + قيود يدوية).
+     * يُستخدم لتحديد ما إذا كان يحتاج لحوار قرار الترقية.
+     */
+    public static boolean hasGuestOperationalData(@NonNull Context context) {
+        AppDatabase db = AppDatabase.getDatabase(context.getApplicationContext());
+        int invoices = db.invoiceDao().countPostedInvoicesForGuestCheckSync();
+        int vouchers = db.voucherDao().countPostedVouchersForGuestCheckSync();
+        int journals = db.journalDao().countManualJournalsForGuestCheckSync();
+        return (invoices + vouchers + journals) > 0;
+    }
 }

@@ -117,4 +117,15 @@ public interface JournalDao {
     // Count all manual + reversal entries
     @Query("SELECT COUNT(*) FROM journal_entries WHERE reference_type IN ('MANUAL', 'REVERSAL') AND is_deleted = 0")
     int countAllManualAndReversalEntriesSync();
+
+    // ===== Guest Data Check (Phase 2.2) =====
+    @Query("SELECT COUNT(*) FROM journal_entries WHERE reference_type = 'MANUAL' AND is_deleted = 0")
+    int countManualJournalsForGuestCheckSync();
+
+    // ===== Guest Migration (Phase 2.2) =====
+    @Query("UPDATE journal_entries SET user_id = :newOwnerId, is_synced = 0, updated_at = :now WHERE is_deleted = 0")
+    void updateAllJournalsOwnerSync(String newOwnerId, long now);
+    
+    @Query("DELETE FROM journal_entries WHERE is_deleted = 0")
+    void deleteAllJournalsSync();
 }

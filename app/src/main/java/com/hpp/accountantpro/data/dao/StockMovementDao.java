@@ -82,4 +82,8 @@ public interface StockMovementDao {
 
     @Query("SELECT product_id AS productId, store_id AS storeId, SUM(quantity_in) AS totalIn, SUM(quantity_out) AS totalOut FROM stock_movements WHERE is_deleted = 0 AND movement_date >= :from AND movement_date <= :to GROUP BY product_id, store_id")
     List<com.hpp.accountantpro.data.models.ProductStoreFlow> getFlowByProductStoreSync(long from, long to);
+
+    // ===== Guest Migration (Phase 2.2) =====
+    @Query("DELETE FROM stock_movements WHERE is_deleted = 0")
+    void deleteAllMovementsSync();
 }
