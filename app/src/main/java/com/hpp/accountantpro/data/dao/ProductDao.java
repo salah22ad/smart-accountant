@@ -110,6 +110,6 @@ public interface ProductDao {
     List<Product> getProductsPageSync(int limit, int offset);
 
     // ===== Guest Migration (Phase 2.2) =====
-    @Query("UPDATE products SET created_by = :newOwnerId, is_synced = 0, updated_at = :now WHERE is_deleted = 0")
+    @Query("UPDATE products SET user_id = :newOwnerId, is_synced = 0, updated_at = :now WHERE is_deleted = 0")
     void updateAllProductsOwnerSync(String newOwnerId, long now);
 }

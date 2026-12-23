@@ -76,6 +76,6 @@ public interface PartnerDao {
     }
 
     // ===== Guest Migration (Phase 2.2) =====
-    @Query("UPDATE partners SET created_by = :newOwnerId, is_synced = 0, updated_at = :now WHERE is_deleted = 0")
+    @Query("UPDATE partners SET user_id = :newOwnerId, is_synced = 0, updated_at = :now WHERE is_deleted = 0")
     void updateAllPartnersOwnerSync(String newOwnerId, long now);
 }
