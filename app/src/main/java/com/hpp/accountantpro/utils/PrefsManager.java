@@ -87,6 +87,12 @@ public class PrefsManager {
     public static final String KEY_ONBOARDING_DONE = "onboarding_done";
     public static final String KEY_TOUR_DONE = "tour_done";
     public static final String KEY_IS_DEMO_MODE = "is_demo_mode";
+    // ===== Usage Limit Guards (Phase 1) =====
+    public static final String KEY_COMPANY_OPS_COUNT = "company_ops_count";
+    public static final String KEY_COMPANY_OPS_SYNCED_AT = "company_ops_synced_at";
+    public static final String KEY_PLAN_TYPE = "plan_type";  // FREE, PRO
+    public static final String KEY_EMPLOYEE_COUNT_BY_ROLE = "employee_count_by_role";  // JSON: {"CASHIER":1,"ACCOUNTANT":0,...}
+    
     public static final String KEY_AUTH_TYPE = "auth_type"; // GUEST, EMAIL, GOOGLE, EMPLOYEE
     public static final String KEY_AUTH_EMAIL = "auth_email";
     public static final String KEY_CURRENCY_NAME = "currency_name";

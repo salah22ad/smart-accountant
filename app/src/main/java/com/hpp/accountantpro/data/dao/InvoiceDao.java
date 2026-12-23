@@ -141,4 +141,8 @@ public interface InvoiceDao {
 
     @Query("UPDATE invoice_headers SET date = :ms WHERE id = :id")
     void updateDateSync(String id, long ms);
+
+    // ===== Usage Limit: count posted invoices only =====
+    @Query("SELECT COUNT(*) FROM invoice_headers WHERE status = 'POSTED' AND is_deleted = 0")
+    int countPostedInvoicesSync();
 }

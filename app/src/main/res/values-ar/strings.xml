@@ -1734,4 +1734,10 @@
     <string name="action_add_new_product">إضافة صنف جديد</string>
     <string name="title_invoice_date">تاريخ الفاتورة</string>
     <string name="scanner_camera_permission_needed">إذن الكاميرا مطلوب لمسح الباركود</string>
+
+    <!-- Usage Limit Errors (Phase 1) -->
+    <string name="err_guest_limit_reached">لقد وصلت إلى الحد الأقصى لحساب الضيف (1,000 عملية). يرجى تسجيل الدخول لتوثيق حسابك والمتابعة.</string>
+    <string name="err_free_company_limit_reached">لقد وصلت منشأتك إلى الحد الأقصى للنسخة المجانية (2,000 عملية). يرجى الترقية إلى النسخة الكاملة للمتابعة.</string>
+    <string name="action_sign_in_now">سجل الدخول الآن</string>
+    <string name="action_upgrade_to_pro">الترقية إلى النسخة الكاملة</string>
 </resources>

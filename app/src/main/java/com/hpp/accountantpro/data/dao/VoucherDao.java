@@ -49,4 +49,8 @@ public interface VoucherDao {
 
     @Query("SELECT * FROM vouchers WHERE invoice_id = :invoiceId AND is_deleted = 0 ORDER BY created_at ASC")
     LiveData<List<Voucher>> getVouchersByInvoiceId(String invoiceId);
+
+    // ===== Usage Limit: count vouchers (receipt + payment + manual) =====
+    @Query("SELECT COUNT(*) FROM vouchers WHERE is_deleted = 0 AND is_synced = 1")
+    int countPostedVouchersSync();
 }

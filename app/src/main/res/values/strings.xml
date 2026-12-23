@@ -1736,4 +1736,10 @@ Invoice</string>
     <string name="action_add_new_product">Add new product</string>
     <string name="title_invoice_date">Invoice date</string>
     <string name="scanner_camera_permission_needed">Camera permission is required to scan barcodes</string>
+
+    <!-- Usage Limit Errors (Phase 1) -->
+    <string name="err_guest_limit_reached">You have reached the maximum limit for guest accounts (1,000 operations). Please sign in to verify your account and continue.</string>
+    <string name="err_free_company_limit_reached">Your company has reached the maximum limit for the free plan (2,000 operations). Please upgrade to the full version to continue.</string>
+    <string name="action_sign_in_now">Sign in now</string>
+    <string name="action_upgrade_to_pro">Upgrade to full version</string>
 </resources>
