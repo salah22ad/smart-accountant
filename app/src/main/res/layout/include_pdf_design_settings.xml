@@ -10,6 +10,11 @@
     <TextView android:id="@+id/tvPdfNewDesignSub" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:text="@string/pdf2_new_design_sub" android:textSize="11sp"
         android:textColor="@color/secondary_text_color" android:layout_marginTop="2dp" />
+    <com.google.android.material.switchmaterial.SwitchMaterial
+        android:id="@+id/swPdfStamp"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/pdf2_stamp_toggle" android:textSize="14sp" />
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="10dp">
         <View android:id="@+id/viewPdfColorDot" android:layout_width="18dp" android:layout_height="18dp" />

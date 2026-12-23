@@ -306,7 +306,7 @@ public final class PdfReportDesign {
         int W=size.width, H=size.height, M=size.margin; float S=size.scale;
         int id = identity(c); boolean rtl = rtl(c);
         int usable = W - 2*M;
-        float headerH = 92*S, titleH = 46*S, kpiH = 64*S, infoH = (infoBar!=null? 26*S:0), chartH = (chartPayload!=null? 130*S:0);
+        float headerH = 106*S, titleH = 46*S, kpiH = 64*S, infoH = (infoBar!=null? 26*S:0), chartH = (chartPayload!=null? 130*S:0);
         float firstExtra = headerH + titleH + kpiH + infoH + chartH + 10*S;
         float tailH = (words!=null? 26*S:0) + 60*S + 12*S;
         float footerH = 30*S;
@@ -382,6 +382,15 @@ public final class PdfReportDesign {
 
     private static float drawHeader(Context c, Canvas cv, Paint p, int W, int M, float S, int id, boolean rtl, String title, String period, String cur){
         PrefsManager prefs = PrefsManager.getInstance(c);
+        boolean showHeader=prefs.getBoolean(PrefsManager.KEY_PRINT_HEADER,true);
+        boolean showName=prefs.getBoolean(PrefsManager.KEY_PRINT_COMPANY_NAME,true);
+        boolean showAddress=prefs.getBoolean(PrefsManager.KEY_PRINT_ADDRESS,true);
+        boolean showPhone=prefs.getBoolean(PrefsManager.KEY_PRINT_PHONE,true);
+        boolean showTax=prefs.getBoolean(PrefsManager.KEY_PRINT_TAX_NUMBER,true);
+        boolean showCr=prefs.getBoolean(PrefsManager.KEY_PRINT_CR_NUMBER,false);
+        boolean showDate=prefs.getBoolean(PrefsManager.KEY_PRINT_DATE,true);
+        boolean showTime=prefs.getBoolean(PrefsManager.KEY_PRINT_TIME,true);
+        String address=prefs.getString(PrefsManager.KEY_ADDRESS,""), phone=prefs.getString(PrefsManager.KEY_MOBILE,"");
         float y=M;
         String logo = prefs.getBoolean(PrefsManager.KEY_PRINT_LOGO,true)? prefs.getString(PrefsManager.KEY_LOGO_PATH,"") : "";
         float logoSize=44*S; boolean hasLogo=false;
@@ -392,23 +401,32 @@ public final class PdfReportDesign {
         String name = rtl? prefs.getString(PrefsManager.KEY_SHOP_NAME_AR,"") : prefs.getString(PrefsManager.KEY_SHOP_NAME_EN,"");
         if (name.trim().isEmpty()) name = rtl? prefs.getString(PrefsManager.KEY_SHOP_NAME_EN,"") : prefs.getString(PrefsManager.KEY_SHOP_NAME_AR,"");
         if (name.trim().isEmpty()) name = c.getString(R.string.app_name);
-        cv.drawText(name, tx, y+15*S, p);
+        if (showHeader && showName) cv.drawText(name, tx, y+15*S, p);
         p.setTypeface(AppFontHelper.getAppTypeface(c,false)); p.setColor(Color.parseColor("#6B7280")); p.setTextSize(9*S);
-        cv.drawText(c.getString(R.string.pdf2_system_subtitle), tx, y+29*S, p);
+        if (showHeader) cv.drawText(c.getString(R.string.pdf2_system_subtitle), tx, y+29*S, p);
         y += 40*S;
         p.setTextSize(8.6f*S); p.setColor(Color.parseColor("#374151"));
         String tax=prefs.getString(PrefsManager.KEY_TAX_NUMBER,""), cr=prefs.getString(PrefsManager.KEY_CR_NUMBER,"");
-        String printed=new SimpleDateFormat("dd/MM/yyyy HH:mm",Locale.US).format(new Date());
+        String printed=new SimpleDateFormat(showTime? "dd/MM/yyyy HH:mm":"dd/MM/yyyy",Locale.US).format(new Date());
         float startX = rtl? (W-M):M; float midX=W/2f; float endX=rtl? M:(W-M);
         p.setTextAlign(rtl? Paint.Align.RIGHT:Paint.Align.LEFT);
-        if (!cr.trim().isEmpty()) cv.drawText(c.getString(R.string.pdf2_meta_cr, cr), startX, y+10*S, p);
+        if (showCr && !cr.trim().isEmpty()) cv.drawText(c.getString(R.string.pdf2_meta_cr, cr), startX, y+10*S, p);
         p.setTextAlign(rtl? Paint.Align.LEFT:Paint.Align.RIGHT);
-        cv.drawText(c.getString(R.string.pdf2_meta_printed, printed), endX, y+10*S, p);
+        if (showDate) cv.drawText(c.getString(R.string.pdf2_meta_printed, printed), endX, y+10*S, p);
         p.setTextAlign(rtl? Paint.Align.RIGHT:Paint.Align.LEFT);
-        if (!tax.trim().isEmpty()) cv.drawText(c.getString(R.string.pdf2_meta_tax, tax), startX, y+24*S, p);
+        if (showTax && !tax.trim().isEmpty()) cv.drawText(c.getString(R.string.pdf2_meta_tax, tax), startX, y+24*S, p);
         p.setTextAlign(rtl? Paint.Align.LEFT:Paint.Align.RIGHT);
         cv.drawText(c.getString(R.string.pdf2_meta_currency, cur), endX, y+24*S, p);
-        y += 34*S;
+        boolean hasAddr = showAddress && !address.trim().isEmpty();
+        boolean hasPhone = showPhone && !phone.trim().isEmpty();
+        float extraRow = (hasAddr||hasPhone)? 14*S : 0;
+        if (extraRow>0){
+            p.setTextAlign(rtl? Paint.Align.RIGHT:Paint.Align.LEFT);
+            if (hasAddr) cv.drawText(address.trim(), startX, y+38*S, p);
+            p.setTextAlign(rtl? Paint.Align.LEFT:Paint.Align.RIGHT);
+            if (hasPhone) cv.drawText(phone.trim(), endX, y+38*S, p);
+        }
+        y += 34*S + extraRow;
         p.setColor(id); p.setStrokeWidth(2.2f*S); cv.drawLine(M,y,W-M,y,p); p.setStrokeWidth(1);
         y += 16*S;
         p.setTextAlign(Paint.Align.CENTER); p.setTypeface(AppFontHelper.getAppTypeface(c,true)); p.setColor(Color.parseColor("#111827")); p.setTextSize(17*S);
@@ -432,7 +450,7 @@ public final class PdfReportDesign {
             q.setStyle(Paint.Style.FILL);
             float px = rtl? (x+cw-7*S):(x+7*S);
             TextPaint lp=tp(c,false,8.4f*S,Color.parseColor("#6B7280"));
-            StaticLayout ll=sl(k.label,lp,(int)(cw-14*S), rtl? Layout.Alignment.ALIGN_OPPOSITE:Layout.Alignment.ALIGN_NORMAL);
+            StaticLayout ll=sl(k.label,lp,(int)(cw-14*S), Layout.Alignment.ALIGN_NORMAL);
             cv.save(); cv.translate(x+7*S, y+6*S); ll.draw(cv); cv.restore();
             TextPaint vp=tp(c,true,15*S, hl? id : Color.parseColor("#111827")); vp.setTextAlign(rtl? Paint.Align.LEFT:Paint.Align.RIGHT);
             cv.drawText(k.valueText, rtl? (x+7*S):(x+cw-7*S), y+30*S, vp);
@@ -566,6 +584,7 @@ public final class PdfReportDesign {
     }
 
     private static float drawSignature(Context c, Canvas cv, int W, int M, float S, int id, boolean rtl, float y){
+        PrefsManager prefs=PrefsManager.getInstance(c);
         float lineY=y+34*S;
         Paint lp=new Paint(Paint.ANTI_ALIAS_FLAG); lp.setColor(Color.parseColor("#9CA3AF")); lp.setStrokeWidth(0.8f*S);
         float seg=(W-2*M)/3f;
@@ -574,7 +593,7 @@ public final class PdfReportDesign {
         TextPaint t=tp(c,false,9*S,Color.parseColor("#374151")); t.setTextAlign(Paint.Align.CENTER);
         cv.drawText(c.getString(R.string.pdf2_sig_accountant), rtl? (W-M-seg/2):(M+seg/2), lineY+14*S, t);
         cv.drawText(c.getString(R.string.pdf2_sig_manager), rtl? (M+seg/2):(W-M-seg/2), lineY+14*S, t);
-        String stamp=PrefsManager.getInstance(c).getString(PrefsManager.KEY_STAMP_PATH,"");
+        String stamp=prefs.getBoolean(PrefsManager.KEY_SHOW_STAMP_ON_STATEMENT,true)? PrefsManager.getInstance(c).getString(PrefsManager.KEY_STAMP_PATH,"") : "";
         if (!stamp.isEmpty()){ Bitmap b=BitmapFactory.decodeFile(stamp); if (b!=null){ Bitmap sc=Bitmap.createScaledBitmap(b,(int)(70*S),(int)(70*S),true); cv.drawBitmap(sc, W/2f-35*S, lineY-40*S, lp); } }
         return lineY+22*S;
     }
@@ -596,6 +615,7 @@ public final class PdfReportDesign {
     }
 
     private static void drawFooter(Context c, Canvas cv, int W, int H, int M, float S, int id, boolean rtl, int page, int total){
+        if (!PrefsManager.getInstance(c).getBoolean(PrefsManager.KEY_PRINT_FOOTER,true)) return;
         float y=H-M-6*S;
         Paint lp=new Paint(Paint.ANTI_ALIAS_FLAG); lp.setColor(Color.parseColor("#D5DDD9")); lp.setStrokeWidth(0.7f*S); cv.drawLine(M,y-12*S,W-M,y-12*S,lp);
         TextPaint t=tp(c,false,8*S,Color.parseColor("#6B7280")); t.setTextAlign(Paint.Align.CENTER);
@@ -606,7 +626,8 @@ public final class PdfReportDesign {
         t.setTextAlign(Paint.Align.CENTER);
         cv.drawText(c.getString(R.string.pdf2_footer_page,page,total), W/2f, y, t);
         t.setTextAlign(rtl? Paint.Align.LEFT:Paint.Align.RIGHT);
-        cv.drawText(c.getString(R.string.pdf2_footer_exported), rtl? M:(W-M), y, t);
+        String fmsg=PrefsManager.getInstance(c).getString(PrefsManager.KEY_INVOICE_FOOTER_MSG,"");
+        cv.drawText(fmsg.trim().isEmpty()? c.getString(R.string.pdf2_footer_exported) : fmsg.trim(), rtl? M:(W-M), y, t);
     }
 
     private static File save(Context c, PdfDocument doc, String title){

@@ -1729,4 +1729,5 @@ Invoice</string>
     <string name="pdf2_color_blue">Blue</string>
     <string name="pdf2_color_amber">Amber</string>
     <string name="pdf2_color_charcoal">Charcoal</string>
+    <string name="pdf2_stamp_toggle">Print stamp on reports</string>
 </resources>

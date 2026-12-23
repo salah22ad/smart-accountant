@@ -1727,4 +1727,5 @@
     <string name="pdf2_color_blue">أزرق</string>
     <string name="pdf2_color_amber">عنبري</string>
     <string name="pdf2_color_charcoal">فحمي</string>
+    <string name="pdf2_stamp_toggle">طباعة الختم على التقارير</string>
 </resources>

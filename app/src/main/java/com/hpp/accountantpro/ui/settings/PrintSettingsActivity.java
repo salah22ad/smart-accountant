@@ -111,6 +111,9 @@ public class PrintSettingsActivity extends BasicActivity {
         sw.setVisibility(View.GONE);
         section.findViewById(R.id.tvPdfNewDesignSub).setVisibility(View.GONE);
         sw.setChecked(true);
+        SwitchMaterial swStamp = section.findViewById(R.id.swPdfStamp);
+        swStamp.setChecked(prefs.getBoolean(PrefsManager.KEY_SHOW_STAMP_ON_STATEMENT, true));
+        swStamp.setOnCheckedChangeListener((b, ck) -> prefs.saveBoolean(PrefsManager.KEY_SHOW_STAMP_ON_STATEMENT, ck));
         sw.setOnCheckedChangeListener((b, checked) -> prefs.saveBoolean(PrefsManager.KEY_PDF_NEW_DESIGN, checked));
         final String[] hex = {"#006C50","#006B4F","#0F766E","#1D4ED8","#B45309","#111827"};
         final int[] names = {R.string.pdf2_color_emerald,R.string.pdf2_color_app,R.string.pdf2_color_teal,R.string.pdf2_color_blue,R.string.pdf2_color_amber,R.string.pdf2_color_charcoal};
