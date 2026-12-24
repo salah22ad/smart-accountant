@@ -183,6 +183,11 @@ public final class UsageLimitGuard {
         if ("GUEST".equals(auth)) return;
         if (!"FREE".equals(prefs.getString(PrefsManager.KEY_PLAN_TYPE, "FREE"))) return;
         int n = getLocalEmployeeCount(context, roleCode);
+        try {
+            int dbn = com.hpp.accountantpro.data.AppDatabase.getDatabase(context.getApplicationContext())
+                    .userDao().countActiveStaffByRoleSync(roleCode);
+            n = Math.max(n, dbn);
+        } catch (Throwable ignored) {}
         if (n >= 1) throw new UsageLimitExceededException(UsageLimitExceededException.Reason.EMPLOYEE_ROLE_LIMIT_REACHED, n, 1);
     }
     public static void recordEmployeeAdded(@NonNull Context context, @NonNull String roleCode){
@@ -207,16 +212,28 @@ public final class UsageLimitGuard {
         try {
             com.google.firebase.firestore.FirebaseFirestore.getInstance().collection("companies").document(companyId)
                 .get().addOnSuccessListener(snap -> {
+                    if (snap.exists() && !snap.contains("operationsCount")) {
+                        snap.getReference().update("operationsCount", 0);
+                    }
+                    if (snap.exists() && !snap.contains("employeeCountByRole")) {
+                        java.util.Map<String,Object> zeros = new java.util.HashMap<>();
+                        for (String r : new String[]{"CASHIER","SALES_REP","STORE_KEEPER","ACCOUNTANT","AUDITOR"}) zeros.put(r, 0);
+                        snap.getReference().update("employeeCountByRole", zeros);
+                    }
                     Object m = snap.get("employeeCountByRole");
                     if (m instanceof java.util.Map){
                         org.json.JSONObject o = new org.json.JSONObject();
                         for (Object e : ((java.util.Map<?,?>) m).entrySet()){
                             java.util.Map.Entry<?,?> en = (java.util.Map.Entry<?,?>) e;
-                            o.put(String.valueOf(en.getKey()), ((Number) en.getValue()).intValue());
+                            putSafe(o, String.valueOf(en.getKey()), ((Number) en.getValue()).intValue());
                         }
                         PrefsManager.getInstance(context).saveString(PrefsManager.KEY_EMPLOYEE_COUNT_BY_ROLE, o.toString());
                     }
                 });
         } catch (Throwable ignored) {}
+    }
+
+    private static void putSafe(org.json.JSONObject o, String key, int val){
+        try { o.put(key, val); } catch (Exception ignored) {}
     }
 }

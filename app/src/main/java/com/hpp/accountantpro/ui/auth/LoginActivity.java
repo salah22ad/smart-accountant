@@ -864,6 +864,7 @@ public class LoginActivity extends BasicActivity {
             prefs.saveString(PrefsManager.KEY_LAST_SYNC_COMPANY_ID, newComp);
             prefs.saveString(PrefsManager.KEY_LAST_SYNC_MEMBER_ID, employee.id);
             SessionManager.getInstance(this).loginUser(employee);
+            com.hpp.accountantpro.utils.UsageLimitGuard.refreshEmployeeCountsFromCloud(this);
             com.hpp.accountantpro.sync.SyncManager.triggerSyncNow(this);
             runOnUiThread(() -> {
                 setLoading(false, null);
@@ -1030,6 +1031,7 @@ public class LoginActivity extends BasicActivity {
             prefs.saveBoolean(PrefsManager.KEY_PENDING_CURRENCY_SETUP, showSetupWizard);
             SessionManager.getInstance(this).loginUser(resolvedOwner[0]);
             if (isRegistered) {
+                com.hpp.accountantpro.utils.UsageLimitGuard.refreshEmployeeCountsFromCloud(this);
                 com.hpp.accountantpro.sync.SyncManager.triggerSyncNow(this);
             }
 
