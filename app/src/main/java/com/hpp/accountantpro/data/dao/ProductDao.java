@@ -110,6 +110,8 @@ public interface ProductDao {
     List<Product> getProductsPageSync(int limit, int offset);
 
     // ===== Guest Migration (Phase 2.2) =====
-    @Query("UPDATE products SET user_id = :newOwnerId, is_synced = 0, updated_at = :now WHERE is_deleted = 0")
-    void updateAllProductsOwnerSync(String newOwnerId, long now);
+    // products has NO owner column; ownership is company-scoped via the sync engine.
+    // Mark all live rows unsynced so they re-push under the new company.
+    @Query("UPDATE products SET is_synced = 0, updated_at = :now WHERE is_deleted = 0")
+    void markAllProductsUnsyncedSync(long now);
 }

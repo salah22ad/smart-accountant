@@ -703,9 +703,9 @@ public class CloudAuthRepository {
                 // تحديث جميع القيود
                 db.journalDao().updateAllJournalsOwnerSync(newOwnerId, now);
                 // تحديث جميع الأصناف
-                db.productDao().updateAllProductsOwnerSync(newOwnerId, now);
+                db.productDao().markAllProductsUnsyncedSync(now);
                 // تحديث جميع الشركاء
-                db.partnerDao().updateAllPartnersOwnerSync(newOwnerId, now);
+                db.partnerDao().markAllPartnersUnsyncedSync(now);
             });
             
             // تحديث PrefsManager

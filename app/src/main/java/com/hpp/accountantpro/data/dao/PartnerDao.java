@@ -76,6 +76,7 @@ public interface PartnerDao {
     }
 
     // ===== Guest Migration (Phase 2.2) =====
-    @Query("UPDATE partners SET user_id = :newOwnerId, is_synced = 0, updated_at = :now WHERE is_deleted = 0")
-    void updateAllPartnersOwnerSync(String newOwnerId, long now);
+    // partners has NO owner column; ownership is company-scoped via the sync engine.
+    @Query("UPDATE partners SET is_synced = 0, updated_at = :now WHERE is_deleted = 0")
+    void markAllPartnersUnsyncedSync(long now);
 }
