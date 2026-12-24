@@ -26,6 +26,7 @@ import java.util.Locale;
 
 import com.hpp.accountantpro.ui.sales.PaymentLeg;
 import com.hpp.accountantpro.data.entities.Box;
+import com.hpp.accountantpro.utils.UsageLimitGuard;
 
 /**
  * المحرك المحاسبي الموحد (Double-Entry Accounting Engine).

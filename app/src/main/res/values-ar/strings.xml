@@ -1753,4 +1753,6 @@
     <string name="msg_guest_data_migrated">تم ترحيل بيانات الضيف بنجاح إلى حسابك</string>
     <string name="msg_guest_data_cleared">تم مسح بيانات الضيف. جارٍ تحميل بيانات حسابك...</string>
     <string name="usage_limit_title">تم بلوغ حد الاستخدام</string>
+    <string name="continue_label">متابعة</string>
+    <string name="caution">تنبية</string>
 </resources>

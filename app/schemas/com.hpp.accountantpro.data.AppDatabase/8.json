@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 8,
-    "identityHash": "431a6d2f59c6996f7f15461e02c7f7a9",
+    "identityHash": "aba3407536362d983de1a0e5492fbd95",
     "entities": [
       {
         "tableName": "users",
@@ -2336,8 +2336,15 @@
       },
       {
         "tableName": "document_sequences",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`doc_type` TEXT NOT NULL, `fiscal_year` INTEGER NOT NULL, `prefix` TEXT, `last_number` INTEGER NOT NULL, `id` TEXT NOT NULL, `created_at` INTEGER, `updated_at` INTEGER, `is_synced` INTEGER NOT NULL, `is_deleted` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`employee_code` TEXT NOT NULL DEFAULT 'MAN', `doc_type` TEXT NOT NULL, `fiscal_year` INTEGER NOT NULL, `prefix` TEXT, `last_number` INTEGER NOT NULL, `id` TEXT NOT NULL, `created_at` INTEGER, `updated_at` INTEGER, `is_synced` INTEGER NOT NULL, `is_deleted` INTEGER NOT NULL, PRIMARY KEY(`id`))",
         "fields": [
+          {
+            "fieldPath": "employeeCode",
+            "columnName": "employee_code",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'MAN'"
+          },
           {
             "fieldPath": "docType",
             "columnName": "doc_type",
@@ -2398,14 +2405,15 @@
         },
         "indices": [
           {
-            "name": "index_document_sequences_doc_type_fiscal_year",
+            "name": "index_document_sequences_doc_type_employee_code_fiscal_year",
             "unique": true,
             "columnNames": [
               "doc_type",
+              "employee_code",
               "fiscal_year"
             ],
             "orders": [],
-            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_document_sequences_doc_type_fiscal_year` ON `${TABLE_NAME}` (`doc_type`, `fiscal_year`)"
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_document_sequences_doc_type_employee_code_fiscal_year` ON `${TABLE_NAME}` (`doc_type`, `employee_code`, `fiscal_year`)"
           }
         ]
       },
@@ -2680,7 +2688,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '431a6d2f59c6996f7f15461e02c7f7a9')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'aba3407536362d983de1a0e5492fbd95')"
     ]
   }
 }

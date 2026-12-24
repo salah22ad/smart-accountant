@@ -36,6 +36,7 @@ import com.hpp.accountantpro.utils.UIHelper;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.Executors;
 
 /**
@@ -138,15 +139,33 @@ public class QuickExpenseBottomSheet extends ExpressiveBottomSheetDialogFragment
         selectCategory(CODE_RENT);
 
         etExpenseAmount.addTextChangedListener(new TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
-            @Override public void afterTextChanged(Editable s) { checkBoxBalanceWarning(); }
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                checkBoxBalanceWarning();
+            }
         });
 
         actCustomExpenseAccount.addTextChangedListener(new TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
-            @Override public void afterTextChanged(Editable s) { selectedCustomAccountId = null; }
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                selectedCustomAccountId = null;
+            }
         });
         observeBoxesAndExpenseAccounts();
         btnSaveExpense.setOnClickListener(v -> submitExpense());
@@ -181,14 +200,14 @@ public class QuickExpenseBottomSheet extends ExpressiveBottomSheetDialogFragment
     private void observeBoxesAndExpenseAccounts() {
         com.hpp.accountantpro.data.AppRepository.getInstance(requireActivity().getApplication())
                 .getAllCurrencies().observe(getViewLifecycleOwner(), currencies -> {
-            currencyMap.clear();
-            if (currencies != null) {
-                for (com.hpp.accountantpro.data.entities.Currency c : currencies) {
-                    if (c != null && c.id != null) currencyMap.put(c.id, c);
-                }
-            }
-            if (!boxesCache.isEmpty()) refreshExpenseBoxesDropdown();
-        });
+                    currencyMap.clear();
+                    if (currencies != null) {
+                        for (com.hpp.accountantpro.data.entities.Currency c : currencies) {
+                            if (c != null && c.id != null) currencyMap.put(c.id, c);
+                        }
+                    }
+                    if (!boxesCache.isEmpty()) refreshExpenseBoxesDropdown();
+                });
 
         db.boxDao().getAllBoxes().observe(getViewLifecycleOwner(), boxes -> {
             boxesCache = boxes != null ? boxes : new ArrayList<>();
@@ -249,7 +268,10 @@ public class QuickExpenseBottomSheet extends ExpressiveBottomSheetDialogFragment
         int matchedIdx = -1;
         if (selectedBoxId != null) {
             for (int i = 0; i < boxesCache.size(); i++) {
-                if (selectedBoxId.equals(boxesCache.get(i).id)) { matchedIdx = i; break; }
+                if (selectedBoxId.equals(boxesCache.get(i).id)) {
+                    matchedIdx = i;
+                    break;
+                }
             }
             if (matchedIdx == -1) selectedBoxId = null;
         }
@@ -287,7 +309,10 @@ public class QuickExpenseBottomSheet extends ExpressiveBottomSheetDialogFragment
             tvExpenseBoxWarning.setVisibility(View.VISIBLE);
             Box currentBox = null;
             for (Box b : boxesCache) {
-                if (selectedBoxId != null && selectedBoxId.equals(b.id)) { currentBox = b; break; }
+                if (selectedBoxId != null && selectedBoxId.equals(b.id)) {
+                    currentBox = b;
+                    break;
+                }
             }
             String sym = boxCurrencySymbol(currentBox);
             tvExpenseBoxWarning.setText(getString(R.string.warn_exceeds_box_balance,
@@ -349,18 +374,18 @@ public class QuickExpenseBottomSheet extends ExpressiveBottomSheetDialogFragment
                     String expenseAccountId;
                     if (CODE_OTHER.equals(selectedCategoryCode)) {
                         Account acc = db.accountDao().getAccountByIdSync(selectedCustomAccountId);
-                    java.util.List<Account> allNow = db.accountDao().getAllAccountsFullSync();
-                    java.util.Map<String, Account> byIdNow = new java.util.HashMap<>();
-                    if (allNow != null) {
-                        for (Account x : allNow) {
-                            if (x != null && x.id != null) byIdNow.put(x.id, x);
+                        java.util.List<Account> allNow = db.accountDao().getAllAccountsFullSync();
+                        java.util.Map<String, Account> byIdNow = new java.util.HashMap<>();
+                        if (allNow != null) {
+                            for (Account x : allNow) {
+                                if (x != null && x.id != null) byIdNow.put(x.id, x);
+                            }
                         }
-                    }
-                    if (acc == null || acc.isDeleted || !acc.isActive || !acc.isLeaf
-                            || !AccountType.EXPENSE.name().equals(acc.type)
-                            || com.hpp.accountantpro.utils.SapAccountGuard.isUnderControlGroup(acc, byIdNow, AccountConstants.CODE_COGS)) {
-                        throw new IllegalStateException(appCtx.getString(R.string.expense_select_account_hint));
-                    }
+                        if (acc == null || acc.isDeleted || !acc.isActive || !acc.isLeaf
+                                || !AccountType.EXPENSE.name().equals(acc.type)
+                                || com.hpp.accountantpro.utils.SapAccountGuard.isUnderControlGroup(acc, byIdNow, AccountConstants.CODE_COGS)) {
+                            throw new IllegalStateException(appCtx.getString(R.string.expense_select_account_hint));
+                        }
                         expenseAccountId = acc.id;
                         if (acc.name != null) resolvedCategoryTitle[0] = acc.name;
                     } else {
@@ -377,7 +402,8 @@ public class QuickExpenseBottomSheet extends ExpressiveBottomSheetDialogFragment
                         if (cur != null) {
                             if (cur.symbol != null && !cur.symbol.isEmpty()) boxSym = cur.symbol;
                             else if (cur.code != null && !cur.code.isEmpty()) boxSym = cur.code;
-                            if (!cur.isBaseCurrency && cur.exchangeRate > 0.0) exRate = cur.exchangeRate;
+                            if (!cur.isBaseCurrency && cur.exchangeRate > 0.0)
+                                exRate = cur.exchangeRate;
                         }
                     }
 
@@ -407,6 +433,12 @@ public class QuickExpenseBottomSheet extends ExpressiveBottomSheetDialogFragment
                     if (postedListener != null) postedListener.onExpensePosted();
                     dismissAllowingStateLoss();
                 });
+            } catch (IllegalStateException e) {
+                if (e.getCause() instanceof com.hpp.accountantpro.utils.UsageLimitExceededException) {
+                    showUsageLimitError(e);
+                    return;
+                }
+                throw e;
             } catch (Exception e) {
                 if (host == null || host.isFinishing() || host.isDestroyed()) return;
                 host.runOnUiThread(() -> {
@@ -426,7 +458,8 @@ public class QuickExpenseBottomSheet extends ExpressiveBottomSheetDialogFragment
     private String ensureExpenseAccountSync(String code, String name) {
         AccountDao dao = db.accountDao();
         Account existing = dao.getAccountByCodeSync(code);
-        if (existing != null && existing.isLeaf && existing.level == 4 && !existing.isDeleted) return existing.id;
+        if (existing != null && existing.isLeaf && existing.level == 4 && !existing.isDeleted)
+            return existing.id;
         String leafCode = code.length() > 4 ? code : code + "01";
         Account category = existing;
         if (category != null && category.isLeaf) {
@@ -441,7 +474,8 @@ public class QuickExpenseBottomSheet extends ExpressiveBottomSheetDialogFragment
         if (category == null) {
             Account parent = dao.getAccountByCodeSync("52");
             if (parent == null) parent = dao.getAccountByCodeSync(AccountConstants.CODE_EXPENSES);
-            if (parent == null) throw new IllegalStateException("Missing expense parent account 52/5");
+            if (parent == null)
+                throw new IllegalStateException("Missing expense parent account 52/5");
             category = new Account(name, code, AccountType.EXPENSE.name(), AccountNature.DEBIT.name(), 3, false, parent.id);
             dao.insert(category);
         }
@@ -460,12 +494,18 @@ public class QuickExpenseBottomSheet extends ExpressiveBottomSheetDialogFragment
 
     private String getCategoryLabel(String code) {
         switch (code) {
-            case CODE_RENT: return getString(R.string.expense_cat_rent);
-            case CODE_UTILITIES: return getString(R.string.expense_cat_utilities);
-            case CODE_SALARIES: return getString(R.string.expense_cat_salaries);
-            case CODE_TRANSPORT: return getString(R.string.expense_cat_transport);
-            case CODE_MAINTENANCE: return getString(R.string.expense_cat_maintenance);
-            default: return getString(R.string.expense_cat_other);
+            case CODE_RENT:
+                return getString(R.string.expense_cat_rent);
+            case CODE_UTILITIES:
+                return getString(R.string.expense_cat_utilities);
+            case CODE_SALARIES:
+                return getString(R.string.expense_cat_salaries);
+            case CODE_TRANSPORT:
+                return getString(R.string.expense_cat_transport);
+            case CODE_MAINTENANCE:
+                return getString(R.string.expense_cat_maintenance);
+            default:
+                return getString(R.string.expense_cat_other);
         }
     }
 
@@ -481,4 +521,19 @@ public class QuickExpenseBottomSheet extends ExpressiveBottomSheetDialogFragment
     private int dp(float val) {
         return Math.round(val * getResources().getDisplayMetrics().density);
     }
+
+    private void showUsageLimitError(Exception e) {
+        String message = e.getMessage();
+        if (message == null) message = "تم الوصول إلى حد الاستخدام";
+
+        // new androidx.appcompat.app.AlertDialog.Builder(this)
+        new androidx.appcompat.app.AlertDialog.Builder(requireContext())
+
+                .setTitle(getString(R.string.caution))
+                .setMessage(message)
+                .setPositiveButton(getString(R.string.ok), (dialog, which) -> dialog.dismiss())
+                .setCancelable(false)
+                .show();
+    }
+
 }
