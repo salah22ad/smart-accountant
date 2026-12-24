@@ -499,6 +499,7 @@ public class AccountingEngine {
             postJournalEntrySync(cogsEntry, cogsLines);
         }
 
+        INTERNAL_VOUCHER.set(true);
         // 4. تحديث رصيد العميل وسند القبض والصندوق
         if (hasPartner) {
             applyPartnerBalanceDeltaSync(header.partnerId, netAmount, 0.0);
@@ -707,6 +708,7 @@ public class AccountingEngine {
         purEntry.userId = header.userId;
         postJournalEntrySync(purEntry, purLines);
 
+        INTERNAL_VOUCHER.set(true);
         // 3. تحديث رصيد المورد وسند الصرف والصندوق
         if (hasSupplier) {
             applyPartnerBalanceDeltaSync(header.partnerId, 0.0, netAmount);
@@ -746,6 +748,7 @@ public class AccountingEngine {
                                              boolean isCashRefund,
                                              @Nullable String boxId,
                                              @Nullable String userName) {
+        INTERNAL_VOUCHER.set(true);
         if (InvoiceStatus.POSTED.name().equals(header.status)) {
             throw new IllegalStateException(appContext.getString(R.string.err_invoice_already_posted));
         }
@@ -866,6 +869,7 @@ public class AccountingEngine {
 
         INTERNAL_VOUCHER.set(false);
         UsageLimitGuard.recordOperationSuccess(appContext);
+        INTERNAL_VOUCHER.set(false);
         logAuditSync(header.userId, userName, "POST_SALES_RETURN", header.invoiceNumber + " (" + grandNet + ")");
         return header;
     }
@@ -895,6 +899,7 @@ public class AccountingEngine {
                                                 boolean isCashRefund,
                                                 @Nullable String boxId,
                                                 @Nullable String userName) {
+        INTERNAL_VOUCHER.set(true);
         if (InvoiceStatus.POSTED.name().equals(header.status)) {
             throw new IllegalStateException(appContext.getString(R.string.err_invoice_already_posted));
         }
@@ -1006,6 +1011,7 @@ public class AccountingEngine {
 
         INTERNAL_VOUCHER.set(false);
         UsageLimitGuard.recordOperationSuccess(appContext);
+        INTERNAL_VOUCHER.set(false);
         logAuditSync(header.userId, userName, "POST_PURCHASE_RETURN", header.invoiceNumber + " (" + grandNet + ")");
         return header;
     }
@@ -2302,6 +2308,7 @@ public class AccountingEngine {
                                                    @Nullable String note,
                                                    @Nullable String userName,
                                                    boolean returnChangeInCash) {
+        UsageLimitGuard.checkOperationLimit(appContext);
         if (InvoiceStatus.POSTED.name().equals(header.status)) {
             throw new IllegalStateException(appContext.getString(R.string.err_invoice_already_posted));
         }
@@ -2532,6 +2539,7 @@ public class AccountingEngine {
                                                       @Nullable String note,
                                                       @Nullable String userName,
                                                       boolean returnChangeInCash) {
+        UsageLimitGuard.checkOperationLimit(appContext);
         if (InvoiceStatus.POSTED.name().equals(header.status)) {
             throw new IllegalStateException(appContext.getString(R.string.err_invoice_already_posted));
         }
