@@ -194,7 +194,8 @@ public class LoginActivity extends BasicActivity {
         }
 
         prefs = PrefsManager.getInstance(this);
-        boolean isGuestSession = "GUEST".equalsIgnoreCase(prefs.getString(PrefsManager.KEY_AUTH_TYPE, "GUEST"));
+        boolean hasCompletedSetup = prefs.getBoolean(PrefsManager.KEY_ONBOARDING_DONE, false) || prefs.getBoolean("has_completed_first_setup", false);
+        boolean isGuestSession = "GUEST".equalsIgnoreCase(prefs.getString(PrefsManager.KEY_AUTH_TYPE, "GUEST")) && hasCompletedSetup;
         upgradeFromGuest = getIntent().getBooleanExtra(EXTRA_UPGRADE_FROM_GUEST, false) || isGuestSession;
         if (SessionManager.getInstance(this).isLoggedIn()
                 && !isGuestSession

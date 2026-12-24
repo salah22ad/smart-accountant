@@ -28,7 +28,7 @@ import com.hpp.accountantpro.utils.UsageLimitGuard;
  */
 public class DiagnosticBottomSheet extends BottomSheetDialogFragment {
 
-    public static DiagnosticBottomSheet newInstance() { return new DiagnosticBottomSheet(); }
+    public static DiagnosticBottomSheet newInstance() { if (!com.hpp.accountantpro.BuildConfig.DEBUG) return null; return new DiagnosticBottomSheet(); }
 
     @Nullable @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {

@@ -166,7 +166,7 @@ public final class UsageLimitGuard {
 
     private static void openSubscription(android.content.Context c){
         String[] candidates = {
-            "com.hpp.accountantpro.ui.subscription.SubscriptionActivity",
+            "com.hpp.accountantpro.ui.settings.ActivationActivity",
             "com.hpp.accountantpro.ui.settings.SubscriptionActivity",
             "com.hpp.accountantpro.ui.auth.SubscriptionActivity"
         };
@@ -190,7 +190,7 @@ public final class UsageLimitGuard {
             try {
                 com.google.firebase.firestore.FirebaseFirestore.getInstance()
                     .collection("companies").document(companyId)
-                    .update("operationsCount", com.google.firebase.firestore.FieldValue.increment(1));
+                    .update("operationsCount", com.google.firebase.firestore.FieldValue.increment(1), "serverUpdatedAt", com.google.firebase.firestore.FieldValue.serverTimestamp());
             } catch (Throwable ignored) {}
         }
     }
@@ -227,7 +227,7 @@ public final class UsageLimitGuard {
         String companyId = PrefsManager.getInstance(context).getString(PrefsManager.KEY_ACTIVE_COMPANY_ID, "");
         if (!companyId.isEmpty()){
             try { com.google.firebase.firestore.FirebaseFirestore.getInstance().collection("companies").document(companyId)
-                .update("employeeCountByRole." + roleCode, com.google.firebase.firestore.FieldValue.increment(1)); } catch (Throwable ignored) {}
+                .update("employeeCountByRole." + roleCode, com.google.firebase.firestore.FieldValue.increment(1), "serverUpdatedAt", com.google.firebase.firestore.FieldValue.serverTimestamp()); } catch (Throwable ignored) {}
         }
     }
     public static void recordEmployeeRemoved(@NonNull Context context, @NonNull String roleCode){
@@ -253,6 +253,10 @@ public final class UsageLimitGuard {
                         snap.getReference().update("employeeCountByRole", zeros);
                     }
                     Object m = snap.get("employeeCountByRole");
+                    String cloudPlan = snap.getString("planType");
+                    if (cloudPlan != null) prefs.saveString(PrefsManager.KEY_PLAN_TYPE, cloudPlan);
+                    Long cloudOps = snap.getLong("operationsCount");
+                    if (cloudOps != null) prefs.saveInt(PrefsManager.KEY_COMPANY_OPS_COUNT, cloudOps.intValue());
                     if (m instanceof java.util.Map){
                         org.json.JSONObject o = new org.json.JSONObject();
                         for (Object e : ((java.util.Map<?,?>) m).entrySet()){

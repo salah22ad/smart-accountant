@@ -296,15 +296,15 @@ service cloud.firestore {
 
       match /employee_codes/{code} {
         allow read: if isSignedIn();
-        allow create, update: if isCompanyMember(companyId) || isCompanyOwner(companyId);
+        allow create, update: if isActiveMember(companyId) || isCompanyOwner(companyId);
         allow delete: if isCompanyOwner(companyId);
       }
       match /fiscal_years/{yearId} {
-        allow read: if isCompanyMember(companyId) || isCompanyOwner(companyId);
+        allow read: if isActiveMember(companyId) || isCompanyOwner(companyId);
         allow write: if isCompanyOwner(companyId);
       }
       match /balance_snapshots/{snapId} {
-        allow read: if isCompanyMember(companyId) || isCompanyOwner(companyId);
+        allow read: if isActiveMember(companyId) || isCompanyOwner(companyId);
         allow write: if isCompanyOwner(companyId);
       }
 
