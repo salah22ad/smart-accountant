@@ -4,35 +4,10 @@
 # ==============================================================================
 -dontusemixedcaseclassnames
 -allowaccessmodification
--repackageclasses 'c.h.a'
+-repackageclasses 'c.h.d'
 -overloadaggressively
 -keepattributes Signature,*Annotation*,EnclosingMethod,InnerClasses,JavascriptInterface,SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile
-
-# ==============================================================================
-# 1. قواعد Room Database (DAOs)
-# ==============================================================================
--keep interface com.hpp.accountantpro.data.dao.AccountDao { *; }
--keep interface com.hpp.accountantpro.data.dao.AuditLogDao { *; }
--keep interface com.hpp.accountantpro.data.dao.BalanceSnapshotDao { *; }
--keep interface com.hpp.accountantpro.data.dao.BoxDao { *; }
--keep interface com.hpp.accountantpro.data.dao.CurrencyDao { *; }
--keep interface com.hpp.accountantpro.data.dao.DashboardDao { *; }
--keep interface com.hpp.accountantpro.data.dao.EmployeeDao { *; }
--keep interface com.hpp.accountantpro.data.dao.FiscalYearDao { *; }
--keep interface com.hpp.accountantpro.data.dao.InvoiceDao { *; }
--keep interface com.hpp.accountantpro.data.dao.JournalDao { *; }
--keep interface com.hpp.accountantpro.data.dao.NotificationDao { *; }
--keep interface com.hpp.accountantpro.data.dao.PartnerDao { *; }
--keep interface com.hpp.accountantpro.data.dao.ProductDao { *; }
--keep interface com.hpp.accountantpro.data.dao.ProductUnitDao { *; }
--keep interface com.hpp.accountantpro.data.dao.ReportsDao { *; }
--keep interface com.hpp.accountantpro.data.dao.SequenceDao { *; }
--keep interface com.hpp.accountantpro.data.dao.StockDao { *; }
--keep interface com.hpp.accountantpro.data.dao.StockMovementDao { *; }
--keep interface com.hpp.accountantpro.data.dao.StoreDao { *; }
--keep interface com.hpp.accountantpro.data.dao.UserDao { *; }
--keep interface com.hpp.accountantpro.data.dao.VoucherDao { *; }
 
 # ==============================================================================
 # 2. قواعد Firestore & Serialization (Entities + Models + Relations)
