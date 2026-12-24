@@ -889,8 +889,7 @@ public class AccountingEngine {
         } finally { INTERNAL_VOUCHER.set(false); } // INTERNAL_VOUCHER_GUARD_END
 
         UsageLimitGuard.recordOperationSuccess(appContext);
-        INTERNAL_VOUCHER.set(false);
-        logAuditSync(header.userId, userName, "POST_SALES_RETURN", header.invoiceNumber + " (" + grandNet + ")");
+                logAuditSync(header.userId, userName, "POST_SALES_RETURN", header.invoiceNumber + " (" + grandNet + ")");
         return header;
     }
 
@@ -1034,8 +1033,7 @@ public class AccountingEngine {
         } finally { INTERNAL_VOUCHER.set(false); } // INTERNAL_VOUCHER_GUARD_END
 
         UsageLimitGuard.recordOperationSuccess(appContext);
-        INTERNAL_VOUCHER.set(false);
-        logAuditSync(header.userId, userName, "POST_PURCHASE_RETURN", header.invoiceNumber + " (" + grandNet + ")");
+                logAuditSync(header.userId, userName, "POST_PURCHASE_RETURN", header.invoiceNumber + " (" + grandNet + ")");
         return header;
     }
 
