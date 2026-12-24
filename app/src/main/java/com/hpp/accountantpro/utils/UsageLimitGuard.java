@@ -1,7 +1,10 @@
 package com.hpp.accountantpro.utils;
 
 import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import com.hpp.accountantpro.data.AppDatabase;
 import com.hpp.accountantpro.data.dao.InvoiceDao;
 import com.hpp.accountantpro.data.dao.VoucherDao;
@@ -58,16 +61,43 @@ public final class UsageLimitGuard {
      * يُستخدم للضيوف أو عند عدم الاتصال.
      */
     public static int countLocalOperations(@NonNull Context context) {
+        PrefsManager prefs = PrefsManager.getInstance(context);
+        if (isMainThread()) {
+            // على الخيط الرئيسي نقرأ الكاش فقط (منع انهيار Room على main)
+            return prefs.getInt(PrefsManager.KEY_LOCAL_OPS_COUNT, 0);
+        }
         AppDatabase db = AppDatabase.getDatabase(context.getApplicationContext());
-        InvoiceDao invDao = db.invoiceDao();
-        VoucherDao vDao = db.voucherDao();
-        JournalDao jDao = db.journalDao();
-        
-        int invoices = invDao.countPostedInvoicesSync();
-        int vouchers = vDao.countPostedVouchersSync();
-        int journals = jDao.countManualJournalEntriesSync();
-        
-        return invoices + vouchers + journals;
+        int invoices = db.invoiceDao().countPostedInvoicesSync();
+        int vouchers = db.voucherDao().countPostedVouchersSync();
+        int journals = db.journalDao().countManualJournalEntriesSync();
+        int total = invoices + vouchers + journals;
+        prefs.saveInt(PrefsManager.KEY_LOCAL_OPS_COUNT, total);
+        return total;
+    }
+
+    private static boolean isMainThread(){ return Looper.myLooper() == Looper.getMainLooper(); }
+
+    private static final String[] GUARD_ROLES = {"CASHIER","SALES_REP","STORE_KEEPER","ACCOUNTANT","AUDITOR"};
+
+    /** يُنفَّذ على خيط IO فقط: يعيد حساب العد المحلي وعدّ الموظفين لكل دور ويحدّث الكاش. */
+    public static void recomputeLocalCountsSync(@NonNull Context context){
+        countLocalOperations(context);
+        try {
+            AppDatabase db = AppDatabase.getDatabase(context.getApplicationContext());
+            for (String role : GUARD_ROLES){
+                int dbn = db.userDao().countActiveStaffByRoleSync(role);
+                int j = getLocalEmployeeCount(context, role);
+                saveLocalEmployeeCount(context, role, Math.max(dbn, j));
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /** إعادة حساب غير متزامنة ثم تنفيذ onDone على الخيط الرئيسي. */
+    public static void recomputeLocalCountsAsync(@NonNull Context context, @Nullable Runnable onDone){
+        AppExecutors.get().io().execute(() -> {
+            recomputeLocalCountsSync(context);
+            if (onDone != null) new Handler(Looper.getMainLooper()).post(onDone);
+        });
     }
     
     /**
@@ -183,11 +213,13 @@ public final class UsageLimitGuard {
         if ("GUEST".equals(auth)) return;
         if (!"FREE".equals(prefs.getString(PrefsManager.KEY_PLAN_TYPE, "FREE"))) return;
         int n = getLocalEmployeeCount(context, roleCode);
-        try {
-            int dbn = com.hpp.accountantpro.data.AppDatabase.getDatabase(context.getApplicationContext())
-                    .userDao().countActiveStaffByRoleSync(roleCode);
-            n = Math.max(n, dbn);
-        } catch (Throwable ignored) {}
+        if (!isMainThread()) {
+            try {
+                int dbn = com.hpp.accountantpro.data.AppDatabase.getDatabase(context.getApplicationContext())
+                        .userDao().countActiveStaffByRoleSync(roleCode);
+                n = Math.max(n, dbn);
+            } catch (Throwable ignored) {}
+        }
         if (n >= 1) throw new UsageLimitExceededException(UsageLimitExceededException.Reason.EMPLOYEE_ROLE_LIMIT_REACHED, n, 1);
     }
     public static void recordEmployeeAdded(@NonNull Context context, @NonNull String roleCode){

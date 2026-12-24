@@ -120,6 +120,13 @@ public class DiagnosticBottomSheet extends BottomSheetDialogFragment {
 
     private void refreshStatus(TextView tv) {
         if (!isAdded() || tv == null) return;
+        renderStatus(tv);
+        com.hpp.accountantpro.utils.UsageLimitGuard.recomputeLocalCountsAsync(
+                requireContext().getApplicationContext(), () -> renderStatus(tv));
+    }
+
+    private void renderStatus(TextView tv) {
+        if (!isAdded() || tv == null) return;
         PrefsManager prefs = PrefsManager.getInstance(requireContext());
         int local = UsageLimitGuard.countLocalOperations(requireContext());
         int cached = prefs.getInt(PrefsManager.KEY_COMPANY_OPS_COUNT, 0);

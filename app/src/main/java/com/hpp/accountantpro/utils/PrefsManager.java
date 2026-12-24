@@ -92,6 +92,7 @@ public class PrefsManager {
     public static final String KEY_COMPANY_OPS_SYNCED_AT = "company_ops_synced_at";
     public static final String KEY_PLAN_TYPE = "plan_type";  // FREE, PRO
     public static final String KEY_EMPLOYEE_COUNT_BY_ROLE = "employee_count_by_role";  // JSON: {"CASHIER":1,"ACCOUNTANT":0,...}
+    public static final String KEY_LOCAL_OPS_COUNT = "local_ops_count_cache";
     
     public static final String KEY_AUTH_TYPE = "auth_type"; // GUEST, EMAIL, GOOGLE, EMPLOYEE
     public static final String KEY_AUTH_EMAIL = "auth_email";
