@@ -1543,7 +1543,7 @@ public class AccountingEngine {
         Account parent;
         if (existing != null) {
             Account child = accountDao.getAccountByCodeSync(code + "01");
-            if (child != null && child.isLeaf && child.level == 4 && !child.isDeleted)
+            if (child != null && child.isLeaf && (child.level == 3 || child.level == 4) && !child.isDeleted)
                 return child.id;
             if (existing.isLeaf) {
                 if (accountDao.countJournalLinesForAccountSync(existing.id) > 0) {

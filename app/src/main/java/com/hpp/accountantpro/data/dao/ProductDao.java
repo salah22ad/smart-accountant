@@ -75,7 +75,7 @@ public interface ProductDao {
     @Query("SELECT * FROM products WHERE id = :id LIMIT 1")
     Product getProductByIdSync(String id);
 
-    @Query("UPDATE products SET cost_price = :newCost, is_synced = 0, updated_at = :updatedAt WHERE id = :productId")
+    @Query("UPDATE products SET cost_price = :newCost, is_synced = 0, updated_at = :updatedAt, is_synced = 0 WHERE id = :productId")
     void updateCostPrice(String productId, double newCost, long updatedAt);
 
     @Query("SELECT p.*, COALESCE(SUM(s.quantity), 0.0) as totalQuantity " +
