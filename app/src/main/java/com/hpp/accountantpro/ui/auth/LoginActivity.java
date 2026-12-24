@@ -86,6 +86,10 @@ public class LoginActivity extends BasicActivity {
     @Nullable private String pendingVerifyEmail = null;
     @Nullable private String pendingVerifyName = null;
     private boolean pendingVerifyIsNew = false;
+    private boolean upgradeFromGuest = false;
+    private String pendingFullName = "";
+    private String pendingEmail = "";
+    private String pendingProvider = "EMAIL";
     @Nullable private PendingDeviceLimit pendingDeviceLimit = null;
 
     private static class PendingDeviceLimit {
@@ -190,7 +194,11 @@ public class LoginActivity extends BasicActivity {
         }
 
         prefs = PrefsManager.getInstance(this);
+        boolean isGuestSession = "GUEST".equalsIgnoreCase(prefs.getString(PrefsManager.KEY_AUTH_TYPE, "GUEST"));
+        upgradeFromGuest = getIntent().getBooleanExtra(EXTRA_UPGRADE_FROM_GUEST, false) || isGuestSession;
         if (SessionManager.getInstance(this).isLoggedIn()
+                && !isGuestSession
+                && !upgradeFromGuest
                 && !prefs.getBoolean(PrefsManager.KEY_PENDING_CURRENCY_SETUP, false)) {
             goToMain();
             return;
@@ -584,6 +592,9 @@ public class LoginActivity extends BasicActivity {
             @NonNull String authProvider,
             boolean hintIsNewUser
     ) {
+        pendingFullName = fullName;
+        pendingEmail = email;
+        pendingProvider = authProvider;
         CloudAuthRepository.syncRegisteredUser(
                 this,
                 fUser,
@@ -594,7 +605,13 @@ public class LoginActivity extends BasicActivity {
                 new CloudAuthRepository.UserSyncCallback() {
                     @Override
                     public void onComplete(boolean isNewAccount, boolean syncedWithCloud) {
-                        completeOwnerLocalSession(fullName, email, authProvider, isNewAccount);
+                        if (upgradeFromGuest) {
+                            final String ownerId = prefs.getString(PrefsManager.KEY_CLOUD_UID, "");
+                            final String companyId = prefs.getString(PrefsManager.KEY_ACTIVE_COMPANY_ID, "");
+                            runOnUiThread(() -> handleGuestUpgradeDecision(isNewAccount, ownerId, companyId));
+                        } else {
+                            completeOwnerLocalSession(fullName, email, authProvider, isNewAccount);
+                        }
                     }
 
                     @Override
@@ -864,6 +881,12 @@ public class LoginActivity extends BasicActivity {
      * - حساب جديد + بيانات موجودة: حوار قرار (حذف/احتفاظ)
      * - حساب قديم + بيانات موجودة: تنبيه ثم تفريغ
      */
+    private void completeOwnerLocalSessionUpgrade(String newOwnerId, String newCompanyId) {
+        if (newCompanyId != null && !newCompanyId.trim().isEmpty()) {
+            prefs.saveString(PrefsManager.KEY_ACTIVE_COMPANY_ID, newCompanyId.trim());
+        }
+        completeOwnerLocalSession(pendingFullName, pendingEmail, pendingProvider, false);
+    }
     private void handleGuestUpgradeDecision(boolean isNewAccount, String newOwnerId, String newCompanyId) {
         boolean hasGuestData = UsageLimitGuard.hasGuestOperationalData(this);
         
@@ -908,22 +931,7 @@ public class LoginActivity extends BasicActivity {
         }
     }
 
-    private void completeOwnerLocalSessionUpgrade(String newOwnerId, String newCompanyId) {
-        // تحديث PrefsManager
-        prefs.saveString(PrefsManager.KEY_AUTH_TYPE, "EMAIL"); // أو GOOGLE
-        prefs.saveString(PrefsManager.KEY_ACTIVE_COMPANY_ID, newCompanyId);
-        prefs.saveString(PrefsManager.KEY_ACTIVE_MEMBER_ID, newOwnerId);
-        prefs.saveBoolean(PrefsManager.KEY_ONBOARDING_DONE, true);
-        prefs.saveBoolean(PrefsManager.KEY_TOUR_DONE, true);
-        prefs.saveBoolean(PrefsManager.KEY_PENDING_NEW_USER, false);
-        prefs.saveBoolean(PrefsManager.KEY_PENDING_CURRENCY_SETUP, false);
-        
-        // إطلاق المزامنة
-        com.hpp.accountantpro.sync.SyncManager.triggerSyncNow(this);
-        
-        setLoading(false, null);
-        goToMain();
-    }
+
     private void completeOwnerLocalSession(String fullName, String emailOrUsername, String authType, boolean showSetupWizard) {
         executor.execute(() -> {
             AppDatabase db = AppDatabase.getDatabase(this);
