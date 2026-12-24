@@ -1,4 +1,4 @@
-# R8 High-Obfuscation — Safi Pro (قواعد منقولة عن تطبيق الدفتر 90%+)
+# R8 High-Obfuscation - Safi Pro (قواعد منقولة عن تطبيق الدفتر 90%+)
 -dontusemixedcaseclassnames
 -allowaccessmodification
 -repackageclasses 'c.h.d'
@@ -85,8 +85,24 @@
 # C2: removed broad firebase-auth-api rule
 -keep class com.google.firebase.auth.FirebaseAuth { *; }
 -keep class com.google.firebase.auth.FirebaseUser { *; }
--dontwarn com.google.android.gms.internal.firebase-auth-api.**
+
 
 # QR generation via reflection in PdfReportDesign (release)
 # C2: removed zxing keep rule (now used directly)
 -dontwarn com.google.zxing.**
+
+# ==========================================
+# Phase C: Clean R8 Rules (Minimal & Safe)
+# ==========================================
+# Firebase Auth (فئات محددة نستخدمها فعلياً بدلاً من الحزم الكاملة)
+-keep class com.google.firebase.auth.FirebaseAuth { *; }
+-keep class com.google.firebase.auth.FirebaseUser { *; }
+-keep class com.google.firebase.auth.AuthResult { *; }
+-keep class com.google.firebase.auth.FirebaseAuthException { *; }
+
+# MPAndroidChart (تحديد الفئات المستخدمة فقط لتقليل حجم الكود غير المموه)
+-keep class com.github.mikephil.charting.charts.BarChart { *; }
+-keep class com.github.mikephil.charting.charts.LineChart { *; }
+-keep class com.github.mikephil.charting.data.BarData { *; }
+-keep class com.github.mikephil.charting.data.LineData { *; }
+-keep class com.github.mikephil.charting.animation.ChartAnimator { *; }
