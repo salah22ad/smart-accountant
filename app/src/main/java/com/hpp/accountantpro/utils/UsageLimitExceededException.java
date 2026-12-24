@@ -8,7 +8,8 @@ public class UsageLimitExceededException extends RuntimeException {
     
     public enum Reason {
         GUEST_LIMIT_REACHED,         // >= 1,000 عملية للضيف
-        FREE_COMPANY_LIMIT_REACHED   // >= 2,000 عملية للمنشأة المجانية
+        FREE_COMPANY_LIMIT_REACHED,   // >= 2,000 عملية للمنشأة المجانية
+        EMPLOYEE_ROLE_LIMIT_REACHED    // موظف واحد لكل دور في الخطة المجانية
     }
     
     private final Reason reason;

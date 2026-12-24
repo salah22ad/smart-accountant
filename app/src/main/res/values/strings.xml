@@ -1757,4 +1757,5 @@ Invoice</string>
     <string name="usage_limit_title">Usage limit reached</string>
     <string name="continue_label">Continue</string>
     <string name="caution">Caution</string>
+    <string name="err_employee_role_limit">Adding another employee for the same role is not available on the free plan. Keep one employee per role or upgrade to the full version.</string>
 </resources>

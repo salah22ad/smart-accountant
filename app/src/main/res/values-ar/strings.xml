@@ -1755,4 +1755,5 @@
     <string name="usage_limit_title">تم بلوغ حد الاستخدام</string>
     <string name="continue_label">متابعة</string>
     <string name="caution">تنبية</string>
+    <string name="err_employee_role_limit">إضافة موظف آخر لنفس الدور غير متاحة في النسخة المجانية. اكتفِ بموظف واحد لكل دور أو رقِّ إلى النسخة الكاملة.</string>
 </resources>

@@ -113,11 +113,13 @@ public final class UsageLimitGuard {
     /** يعرض حوار الحد الأقصى: الضيف → تسجيل الدخول، المجاني → شاشة الاشتراك */
     public static void showLimitDialog(@NonNull android.app.Activity activity, @NonNull UsageLimitExceededException e){
         boolean guest = e.getReason() == UsageLimitExceededException.Reason.GUEST_LIMIT_REACHED;
+        boolean emp = e.getReason() == UsageLimitExceededException.Reason.EMPLOYEE_ROLE_LIMIT_REACHED;
         new com.google.android.material.dialog.MaterialAlertDialogBuilder(activity)
             .setTitle(activity.getString(com.hpp.accountantpro.R.string.usage_limit_title))
-            .setMessage(activity.getString(guest
-                ? com.hpp.accountantpro.R.string.err_guest_limit_reached
-                : com.hpp.accountantpro.R.string.err_free_company_limit_reached))
+            .setMessage(activity.getString(emp
+                ? com.hpp.accountantpro.R.string.err_employee_role_limit
+                : (guest ? com.hpp.accountantpro.R.string.err_guest_limit_reached
+                         : com.hpp.accountantpro.R.string.err_free_company_limit_reached)))
             .setCancelable(false)
             .setPositiveButton(guest
                 ? com.hpp.accountantpro.R.string.action_sign_in_now
@@ -161,5 +163,60 @@ public final class UsageLimitGuard {
                     .update("operationsCount", com.google.firebase.firestore.FieldValue.increment(1));
             } catch (Throwable ignored) {}
         }
+    }
+
+    // ===== Phase 4: employee-per-role guard (FREE plan) =====
+    public static int getLocalEmployeeCount(@NonNull Context context, @NonNull String roleCode){
+        String json = PrefsManager.getInstance(context).getString(PrefsManager.KEY_EMPLOYEE_COUNT_BY_ROLE, "{}");
+        try { return new org.json.JSONObject(json).optInt(roleCode, 0); } catch (Exception e){ return 0; }
+    }
+    private static void saveLocalEmployeeCount(@NonNull Context context, @NonNull String roleCode, int val){
+        try {
+            org.json.JSONObject o = new org.json.JSONObject(PrefsManager.getInstance(context).getString(PrefsManager.KEY_EMPLOYEE_COUNT_BY_ROLE, "{}"));
+            o.put(roleCode, Math.max(0, val));
+            PrefsManager.getInstance(context).saveString(PrefsManager.KEY_EMPLOYEE_COUNT_BY_ROLE, o.toString());
+        } catch (Exception ignored) {}
+    }
+    public static void checkEmployeeRoleLimit(@NonNull Context context, @NonNull String roleCode){
+        PrefsManager prefs = PrefsManager.getInstance(context);
+        String auth = prefs.getString(PrefsManager.KEY_AUTH_TYPE, "GUEST");
+        if ("GUEST".equals(auth)) return;
+        if (!"FREE".equals(prefs.getString(PrefsManager.KEY_PLAN_TYPE, "FREE"))) return;
+        int n = getLocalEmployeeCount(context, roleCode);
+        if (n >= 1) throw new UsageLimitExceededException(UsageLimitExceededException.Reason.EMPLOYEE_ROLE_LIMIT_REACHED, n, 1);
+    }
+    public static void recordEmployeeAdded(@NonNull Context context, @NonNull String roleCode){
+        saveLocalEmployeeCount(context, roleCode, getLocalEmployeeCount(context, roleCode) + 1);
+        String companyId = PrefsManager.getInstance(context).getString(PrefsManager.KEY_ACTIVE_COMPANY_ID, "");
+        if (!companyId.isEmpty()){
+            try { com.google.firebase.firestore.FirebaseFirestore.getInstance().collection("companies").document(companyId)
+                .update("employeeCountByRole." + roleCode, com.google.firebase.firestore.FieldValue.increment(1)); } catch (Throwable ignored) {}
+        }
+    }
+    public static void recordEmployeeRemoved(@NonNull Context context, @NonNull String roleCode){
+        saveLocalEmployeeCount(context, roleCode, getLocalEmployeeCount(context, roleCode) - 1);
+        String companyId = PrefsManager.getInstance(context).getString(PrefsManager.KEY_ACTIVE_COMPANY_ID, "");
+        if (!companyId.isEmpty()){
+            try { com.google.firebase.firestore.FirebaseFirestore.getInstance().collection("companies").document(companyId)
+                .update("employeeCountByRole." + roleCode, com.google.firebase.firestore.FieldValue.increment(-1)); } catch (Throwable ignored) {}
+        }
+    }
+    public static void refreshEmployeeCountsFromCloud(@NonNull Context context){
+        String companyId = PrefsManager.getInstance(context).getString(PrefsManager.KEY_ACTIVE_COMPANY_ID, "");
+        if (companyId.isEmpty()) return;
+        try {
+            com.google.firebase.firestore.FirebaseFirestore.getInstance().collection("companies").document(companyId)
+                .get().addOnSuccessListener(snap -> {
+                    Object m = snap.get("employeeCountByRole");
+                    if (m instanceof java.util.Map){
+                        org.json.JSONObject o = new org.json.JSONObject();
+                        for (Object e : ((java.util.Map<?,?>) m).entrySet()){
+                            java.util.Map.Entry<?,?> en = (java.util.Map.Entry<?,?>) e;
+                            o.put(String.valueOf(en.getKey()), ((Number) en.getValue()).intValue());
+                        }
+                        PrefsManager.getInstance(context).saveString(PrefsManager.KEY_EMPLOYEE_COUNT_BY_ROLE, o.toString());
+                    }
+                });
+        } catch (Throwable ignored) {}
     }
 }
