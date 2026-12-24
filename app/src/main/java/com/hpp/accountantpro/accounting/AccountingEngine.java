@@ -752,6 +752,7 @@ public class AccountingEngine {
                                              boolean isCashRefund,
                                              @Nullable String boxId,
                                              @Nullable String userName) {
+        double grandNet = 0.0;
         try { // INTERNAL_VOUCHER_GUARD
   INTERNAL_VOUCHER.set(true);
         if (InvoiceStatus.POSTED.name().equals(header.status)) {
@@ -775,7 +776,7 @@ public class AccountingEngine {
         double discount = round2(Math.min(subTotal, Math.max(0.0, header.discountAmount)));
         double tax = round2(Math.max(0.0, header.taxAmount));
         double returnNet = round2(Math.max(0.0, subTotal - discount));
-        double grandNet = round2(returnNet + tax);
+        grandNet = round2(returnNet + tax);
 
         // G1-02: حفظ boxId وسعر الصرف التاريخي والمبلغ المحوّل ونوع الدفع قبل تحديث الرأس
         boolean hasPartner = header.partnerId != null && !header.partnerId.trim().isEmpty();
@@ -905,6 +906,7 @@ public class AccountingEngine {
                                                 boolean isCashRefund,
                                                 @Nullable String boxId,
                                                 @Nullable String userName) {
+        double grandNet = 0.0;
         try { // INTERNAL_VOUCHER_GUARD
   INTERNAL_VOUCHER.set(true);
         if (InvoiceStatus.POSTED.name().equals(header.status)) {
@@ -928,7 +930,7 @@ public class AccountingEngine {
         double discount = round2(Math.min(subTotal, Math.max(0.0, header.discountAmount)));
         double tax = round2(Math.max(0.0, header.taxAmount));
         double returnNet = round2(Math.max(0.0, subTotal - discount));
-        double grandNet = round2(returnNet + tax);
+        grandNet = round2(returnNet + tax);
 
         // G1-02: حفظ boxId وسعر الصرف التاريخي والمبلغ المحوّل ونوع الدفع قبل تحديث الرأس
         boolean hasSupplier = header.partnerId != null && !header.partnerId.trim().isEmpty();

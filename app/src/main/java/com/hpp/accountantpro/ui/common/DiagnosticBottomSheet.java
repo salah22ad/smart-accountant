@@ -28,7 +28,7 @@ import com.hpp.accountantpro.utils.UsageLimitGuard;
  */
 public class DiagnosticBottomSheet extends BottomSheetDialogFragment {
 
-    public static DiagnosticBottomSheet newInstance() { if (!com.hpp.accountantpro.BuildConfig.DEBUG) return null; return new DiagnosticBottomSheet(); }
+    public static DiagnosticBottomSheet newInstance() { return new DiagnosticBottomSheet(); }
 
     @Nullable @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
@@ -38,6 +38,7 @@ public class DiagnosticBottomSheet extends BottomSheetDialogFragment {
     @Override
     public void onViewCreated(@NonNull View v, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(v, savedInstanceState);
+        if (!isDebuggable(requireContext())) { dismissAllowingStateLoss(); return; }
         TextView tvStatus = v.findViewById(R.id.tvDiagnosticStatus);
         Button btnRefresh = v.findViewById(R.id.btnRefreshStatus);
         Button btnGuest = v.findViewById(R.id.btnTestGuestLimit);
@@ -195,5 +196,10 @@ public class DiagnosticBottomSheet extends BottomSheetDialogFragment {
                 refreshStatus(tvStatus);
             });
         });
+    }
+
+    /** true فقط في بنايات debug (بديل آمن عن BuildConfig غير المولّد). */
+    public static boolean isDebuggable(android.content.Context c) {
+        return c != null && (c.getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0;
     }
 }
