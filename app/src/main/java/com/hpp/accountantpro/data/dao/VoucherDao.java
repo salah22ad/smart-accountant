@@ -51,11 +51,11 @@ public interface VoucherDao {
     LiveData<List<Voucher>> getVouchersByInvoiceId(String invoiceId);
 
     // ===== Usage Limit: count vouchers (receipt + payment + manual) =====
-    @Query("SELECT COUNT(*) FROM vouchers WHERE is_deleted = 0 AND is_synced = 1")
+    @Query("SELECT COUNT(*) FROM vouchers WHERE is_deleted = 0")
     int countPostedVouchersSync();
 
     // ===== Guest Data Check (Phase 2.2) =====
-    @Query("SELECT COUNT(*) FROM vouchers WHERE is_deleted = 0 AND is_synced = 1")
+    @Query("SELECT COUNT(*) FROM vouchers WHERE is_deleted = 0")
     int countPostedVouchersForGuestCheckSync();
 
     // ===== Guest Migration (Phase 2.2) =====
