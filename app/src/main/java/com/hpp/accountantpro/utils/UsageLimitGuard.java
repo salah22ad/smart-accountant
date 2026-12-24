@@ -253,6 +253,7 @@ public final class UsageLimitGuard {
                         snap.getReference().update("employeeCountByRole", zeros);
                     }
                     Object m = snap.get("employeeCountByRole");
+                    PrefsManager prefs = PrefsManager.getInstance(context);
                     String cloudPlan = snap.getString("planType");
                     if (cloudPlan != null) prefs.saveString(PrefsManager.KEY_PLAN_TYPE, cloudPlan);
                     Long cloudOps = snap.getLong("operationsCount");
