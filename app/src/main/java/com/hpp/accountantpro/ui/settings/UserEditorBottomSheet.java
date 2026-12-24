@@ -569,6 +569,15 @@ public class UserEditorBottomSheet extends ExpressiveBottomSheetDialogFragment {
         tempUser.canManageBackup = isBoxChecked("ADMIN_BACKUP");
         tempUser.updatedAt = System.currentTimeMillis();
 
+        if (!isEditMode && !tempUser.isSuperAdmin) {
+            try {
+                com.hpp.accountantpro.utils.UsageLimitGuard.checkEmployeeRoleLimit(requireContext(),
+                        tempUser.roleCode != null ? tempUser.roleCode : com.hpp.accountantpro.utils.RoleManager.ROLE_CASHIER);
+            } catch (com.hpp.accountantpro.utils.UsageLimitExceededException __e) {
+                com.hpp.accountantpro.utils.UsageLimitGuard.showLimitDialog(requireActivity(), __e);
+                return;
+            }
+        }
         btnSaveUser.setEnabled(false);
         final Context appCtx = requireContext().getApplicationContext();
         final android.app.Application appObj = requireActivity().getApplication();
@@ -632,6 +641,8 @@ public class UserEditorBottomSheet extends ExpressiveBottomSheetDialogFragment {
                         dao.update(tempUser);
                     } else {
                         dao.insert(tempUser);
+                        com.hpp.accountantpro.utils.UsageLimitGuard.recordEmployeeAdded(appCtx,
+                                tempUser.roleCode != null ? tempUser.roleCode : com.hpp.accountantpro.utils.RoleManager.ROLE_CASHIER);
                     }
                     if (code == CloudEmployeeRepository.SAVE_OK) {
                         finishSaveOnUi(appCtx, R.string.msg_employee_synced_cloud, null);

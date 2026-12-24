@@ -76,4 +76,8 @@ public interface UserDao {
 
     @Query("UPDATE users SET is_deleted = 1, is_active = 0, updated_at = :updatedAt WHERE id = :userId")
     void softDeleteUserSync(String userId, long updatedAt);
+
+    // ===== Phase 4: active staff count per role (offline source of truth) =====
+    @Query("SELECT COUNT(*) FROM users WHERE role_code = :role AND is_active = 1 AND is_deleted = 0 AND is_super_admin = 0")
+    int countActiveStaffByRoleSync(String role);
 }
