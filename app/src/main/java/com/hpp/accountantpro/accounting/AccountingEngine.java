@@ -76,11 +76,8 @@ public class AccountingEngine {
         this.userDao = db.userDao();
     }
 
-    // =========================================================================
-    // 1. الترقيم التسلسلي المضمون حسب السنة المالية ونوع المستند
-    // =========================================================================
-
-    public String nextDocumentNumberSync(@NonNull String docType, long timestamp) {
+    // ========================================================================= // 1. الترقيم التسلسلي المضمون حسب السنة المالية ونوع المستند
+    // ========================================================================= public String nextDocumentNumberSync(@NonNull String docType, long timestamp) {
         return nextDocumentNumberSync(docType, timestamp, null);
     }
 
@@ -170,11 +167,8 @@ public class AccountingEngine {
         return !EmployeeCodeHelper.matchesOfficialDocumentNumber(currentNumber, resolvePrefix(docType));
     }
 
-    // =========================================================================
-    // 2. محرك القيد المزدوج (التحقق من التوازن + الحفظ + التصعيد الهرمي للأرصدة)
-    // =========================================================================
-
-    public JournalEntry postJournalEntrySync(@NonNull JournalEntry entry,
+    // ========================================================================= // 2. محرك القيد المزدوج (التحقق من التوازن + الحفظ + التصعيد الهرمي للأرصدة)
+    // ========================================================================= public JournalEntry postJournalEntrySync(@NonNull JournalEntry entry,
                                              @NonNull List<JournalEntryLine> lines) {
         UsageLimitGuard.checkOperationLimit(appContext);
         if (lines.size() < 2) {
@@ -258,11 +252,8 @@ public class AccountingEngine {
         }
     }
 
-    // =========================================================================
-    // 3. القيد العكسي (بديل الحذف الفيزيائي لضمان النزاهة المحاسبية)
-    // =========================================================================
-
-    public JournalEntry reverseJournalEntrySync(@NonNull String entryId,
+    // ========================================================================= // 3. القيد العكسي (بديل الحذف الفيزيائي لضمان النزاهة المحاسبية)
+    // ========================================================================= public JournalEntry reverseJournalEntrySync(@NonNull String entryId,
                                                 @Nullable String userId,
                                                 @Nullable String userName,
                                                 @Nullable String reason) {
@@ -278,24 +269,18 @@ public class AccountingEngine {
         String refType = original.referenceType != null
                 ? original.referenceType.trim().toUpperCase(java.util.Locale.US)
                 : "";
-        if ("SALES".equals(refType) || "PURCHASE".equals(refType)
-                || "SALES_RETURN".equals(refType) || "PURCHASE_RETURN".equals(refType)
-                || "COGS".equals(refType) || "COGS_RETURN".equals(refType)
-                || "STOCK_AUDIT".equals(refType) || "OPENING_STOCK".equals(refType)
-                || "REVERSAL".equals(refType) || "YEAR_CLOSING".equals(refType)) {
+        if ("SALES".equals(refType) || "PURCHASE".equals(refType) || "SALES_RETURN".equals(refType) || "PURCHASE_RETURN".equals(refType) || "COGS".equals(refType) || "COGS_RETURN".equals(refType) || "STOCK_AUDIT".equals(refType) || "OPENING_STOCK".equals(refType) || "REVERSAL".equals(refType) || "YEAR_CLOSING".equals(refType)) {
             throw new IllegalStateException(appContext.getString(R.string.err_reverse_use_return));
         }
 
         List<JournalEntryLine> origLines = journalDao.getLinesByEntryIdSync(entryId);
         List<JournalEntryLine> revLines = new ArrayList<>();
         for (JournalEntryLine ol : origLines) {
-            JournalEntryLine rl = new JournalEntryLine(
-                    ol.accountId,
+            JournalEntryLine rl = new JournalEntryLine(ol.accountId,
                     ol.partnerId,
                     ol.description,
                     ol.credit, // عكس المدين والدائن
-                    ol.debit
-            );
+                    ol.debit);
             rl.currencyId = ol.currencyId;
             rl.exchangeRate = ol.exchangeRate;
             rl.foreignAmount = ol.foreignAmount;
@@ -346,11 +331,8 @@ public class AccountingEngine {
         return reversal;
     }
 
-    // =========================================================================
-    // 4. ترحيل فاتورة المبيعات (إيراد + ضريبة + خصم + COGS + مخزون + قبض)
-    // =========================================================================
-
-    public InvoiceHeader postSalesInvoiceSync(@NonNull InvoiceHeader header,
+    // ========================================================================= // 4. ترحيل فاتورة المبيعات (إيراد + ضريبة + خصم + COGS + مخزون + قبض)
+    // ========================================================================= public InvoiceHeader postSalesInvoiceSync(@NonNull InvoiceHeader header,
                                               @Nullable List<InvoiceDetailItem> items,
                                               double paidAmountLocal,
                                               @Nullable String boxId,
@@ -543,11 +525,8 @@ public class AccountingEngine {
         return header;
     }
 
-    // =========================================================================
-    // 5. ترحيل فاتورة المشتريات (المخزون + متوسط التكلفة المرجح WAC + القيد المزدوج)
-    // =========================================================================
-
-    public InvoiceHeader postPurchaseInvoiceSync(@NonNull InvoiceHeader header,
+    // ========================================================================= // 5. ترحيل فاتورة المشتريات (المخزون + متوسط التكلفة المرجح WAC + القيد المزدوج)
+    // ========================================================================= public InvoiceHeader postPurchaseInvoiceSync(@NonNull InvoiceHeader header,
                                                  @Nullable List<InvoiceDetailItem> items,
                                                  double paidAmountLocal,
                                                  @Nullable String boxId,
@@ -754,11 +733,8 @@ public class AccountingEngine {
         return header;
     }
 
-    // =========================================================================
-    // 6. مرتجع المبيعات ومرتجع المشتريات
-    // =========================================================================
-
-    public InvoiceHeader postSalesReturnSync(@NonNull InvoiceHeader header,
+    // ========================================================================= // 6. مرتجع المبيعات ومرتجع المشتريات
+    // ========================================================================= public InvoiceHeader postSalesReturnSync(@NonNull InvoiceHeader header,
                                              @Nullable List<InvoiceDetailItem> items,
                                              boolean isCashRefund,
                                              @Nullable String boxId,
@@ -887,8 +863,7 @@ public class AccountingEngine {
         } finally { INTERNAL_VOUCHER.set(false); } // INTERNAL_VOUCHER_GUARD_END
 
         UsageLimitGuard.recordOperationSuccess(appContext);
-        INTERNAL_VOUCHER.set(false);
-        logAuditSync(header.userId, userName, "POST_SALES_RETURN", header.invoiceNumber + " (" + grandNet + ")");
+                logAuditSync(header.userId, userName, "POST_SALES_RETURN", header.invoiceNumber + " (" + grandNet + ")");
         return header;
     }
 
@@ -899,8 +874,7 @@ public class AccountingEngine {
         try {
             String refId = returnHeader.referenceInvoiceId;
             if (refId != null && !refId.trim().isEmpty()) {
-                com.hpp.accountantpro.data.entities.InvoiceDetail orig =
-                        invoiceDao.getDetailByProductSync(refId.trim(), item.productId);
+                com.hpp.accountantpro.data.entities.InvoiceDetail orig = invoiceDao.getDetailByProductSync(refId.trim(), item.productId);
                 if (orig != null && orig.quantity > 0.0) {
                     double f = orig.conversionFactor > 0.0 ? orig.conversionFactor : 1.0;
                     double baseQtyOrig = orig.quantity * f;
@@ -1032,16 +1006,12 @@ public class AccountingEngine {
         } finally { INTERNAL_VOUCHER.set(false); } // INTERNAL_VOUCHER_GUARD_END
 
         UsageLimitGuard.recordOperationSuccess(appContext);
-        INTERNAL_VOUCHER.set(false);
-        logAuditSync(header.userId, userName, "POST_PURCHASE_RETURN", header.invoiceNumber + " (" + grandNet + ")");
+                logAuditSync(header.userId, userName, "POST_PURCHASE_RETURN", header.invoiceNumber + " (" + grandNet + ")");
         return header;
     }
 
-    // =========================================================================
-    // 7. ترحيل سند القبض / سند الصرف (تحديث الصندوق + الشريك + القيد المزدوج)
-    // =========================================================================
-
-    public Voucher postVoucherSync(@NonNull Voucher voucher, @Nullable String userName) {
+    // ========================================================================= // 7. ترحيل سند القبض / سند الصرف (تحديث الصندوق + الشريك + القيد المزدوج)
+    // ========================================================================= public Voucher postVoucherSync(@NonNull Voucher voucher, @Nullable String userName) {
         if (!Boolean.TRUE.equals(INTERNAL_VOUCHER.get())) UsageLimitGuard.checkOperationLimit(appContext);
         long now = System.currentTimeMillis();
         long vDate = voucher.date != null ? voucher.date : now;
@@ -1126,11 +1096,8 @@ public class AccountingEngine {
         return voucher;
     }
 
-    // =========================================================================
-    // 7.ب التحويل بين الصناديق والبنوك (تحديث الصندوقين + قيد مزدوج متوازن)
-    // =========================================================================
-
-    public JournalEntry postBoxTransferSync(@NonNull String fromBoxId,
+    // ========================================================================= // 7.ب التحويل بين الصناديق والبنوك (تحديث الصندوقين + قيد مزدوج متوازن)
+    // ========================================================================= public JournalEntry postBoxTransferSync(@NonNull String fromBoxId,
                                             @NonNull String toBoxId,
                                             double amount,
                                             @Nullable String note,
@@ -1199,11 +1166,8 @@ public class AccountingEngine {
         return entry;
     }
 
-    // =========================================================================
-    // 8. تسجيل حركة الرصيد الافتتاحي في كارت الصنف
-    // =========================================================================
-
-    public void recordOpeningStockSync(@NonNull String productId,
+    // ========================================================================= // 8. تسجيل حركة الرصيد الافتتاحي في كارت الصنف
+    // ========================================================================= public void recordOpeningStockSync(@NonNull String productId,
                                        @NonNull String storeId,
                                        double quantity,
                                        double unitCost,
@@ -1317,11 +1281,8 @@ public class AccountingEngine {
         postJournalEntrySync(entry, lines);
     }
 
-    // =========================================================================
-    // 9. إغلاق الوردية ومطابقة الصندوق (Z-Report + تسوية العجز/الزيادة)
-    // =========================================================================
-
-    public static class ShiftCloseResult {
+    // ========================================================================= // 9. إغلاق الوردية ومطابقة الصندوق (Z-Report + تسوية العجز/الزيادة)
+    // ========================================================================= public static class ShiftCloseResult {
         public String closingNumber;
         public double expectedBalance;
         public double actualCounted;
@@ -1416,11 +1377,8 @@ public class AccountingEngine {
         return res;
     }
 
-    // =========================================================================
-    // 10. جرد وتسوية المخزون (حركات تسوية StockMovement + قيد 1104 ↔ 5102)
-    // =========================================================================
-
-    public static class StockAuditLine {
+    // ========================================================================= // 10. جرد وتسوية المخزون (حركات تسوية StockMovement + قيد 1104 ↔ 5102)
+    // ========================================================================= public static class StockAuditLine {
         public String productId;
         public String storeId;
         public double bookQty;
@@ -1547,7 +1505,7 @@ public class AccountingEngine {
                 return child.id;
             if (existing.isLeaf) {
                 if (accountDao.countJournalLinesForAccountSync(existing.id) > 0) {
-                    throw new IllegalStateException("Account " + code + " has ledger history; rank-four conversion requires a clean development database.");
+                    throw new IllegalStateException("Account" + code + " has ledger history; rank-four conversion requires a clean development database.");
                 }
                 existing.isLeaf = false;
                 existing.updatedAt = System.currentTimeMillis();
@@ -1569,7 +1527,7 @@ public class AccountingEngine {
                     accountDao.insert(group);
                 } else if (group.isLeaf) {
                     if (accountDao.countJournalLinesForAccountSync(group.id) > 0) {
-                        throw new IllegalStateException("Account " + groupCode + " has ledger history; rank-four conversion requires a clean development database.");
+                        throw new IllegalStateException("Account" + groupCode + " has ledger history; rank-four conversion requires a clean development database.");
                     }
                     group.isLeaf = false;
                     group.updatedAt = System.currentTimeMillis();
@@ -1590,11 +1548,8 @@ public class AccountingEngine {
         return created.id;
     }
 
-    // =========================================================================
-    // أدوات داخلية مساعدة
-    // =========================================================================
-
-    private double adjustStockBalanceSync(String productId, String storeId, double deltaQty, long timestamp) {
+    // ========================================================================= // أدوات داخلية مساعدة
+    // ========================================================================= private double adjustStockBalanceSync(String productId, String storeId, double deltaQty, long timestamp) {
         StockBalance sb = stockDao.getStockBalanceSync(productId, storeId);
         if (sb == null) {
             sb = new StockBalance(productId, storeId, deltaQty);
@@ -1667,10 +1622,7 @@ public class AccountingEngine {
     }
 
     private boolean isValidUuidLike(@Nullable String id) {
-        return id != null && !id.trim().isEmpty()
-                && !"DEFAULT".equals(id)
-                && !"DEFAULT_STORE_ID".equals(id)
-                && !"MAIN_STORE_UUID".equals(id);
+        return id != null && !id.trim().isEmpty() && !"DEFAULT".equals(id) && !"DEFAULT_STORE_ID".equals(id) && !"MAIN_STORE_UUID".equals(id);
     }
 
     @Nullable
@@ -1728,12 +1680,10 @@ public class AccountingEngine {
     }
 
     private void logAuditSync(@Nullable String userId, @Nullable String userName, @NonNull String action, @NonNull String details) {
-        AuditLog log = new AuditLog(
-                userId != null ? userId : "SYSTEM",
+        AuditLog log = new AuditLog(userId != null ? userId : "SYSTEM",
                 userName != null ? userName : "System",
                 action,
-                details
-        );
+                details);
         auditLogDao.insert(log);
         com.hpp.accountantpro.sync.SyncManager.triggerSync(appContext);
     }
@@ -1918,8 +1868,7 @@ public class AccountingEngine {
                             }
                             if (foreignVal <= 0.0) {
                                 // تفادي تضخيم المرتجعات القديمة التي احتفظت بقيمة افتراضية exchangeRate = 1.0 على صندوق أجنبي
-                                boolean useHeaderRate = h.exchangeRate > 0.0
-                                        && (Math.abs(h.exchangeRate - 1.0) > 0.0001 || Math.abs(liveRate - 1.0) < 0.0001);
+                                boolean useHeaderRate = h.exchangeRate > 0.0 && (Math.abs(h.exchangeRate - 1.0) > 0.0001 || Math.abs(liveRate - 1.0) < 0.0001);
                                 double rate = useHeaderRate ? h.exchangeRate : liveRate;
                                 foreignVal = round2(h.paidAmount / rate);
                             }
@@ -2084,8 +2033,7 @@ public class AccountingEngine {
         if (boxCurrency == null) return true;
         if (currencySymbol != null && !currencySymbol.trim().isEmpty()) {
             String sym = currencySymbol.trim();
-            return sym.equalsIgnoreCase(boxCurrency.symbol)
-                    || sym.equalsIgnoreCase(boxCurrency.code);
+            return sym.equalsIgnoreCase(boxCurrency.symbol) || sym.equalsIgnoreCase(boxCurrency.code);
         }
         return rate > 0.0 && Math.abs(rate - boxRate) < 0.0001;
     }
@@ -2135,11 +2083,8 @@ public class AccountingEngine {
         return Math.round(val * 100.0) / 100.0;
     }
 
-    // =========================================================================
-    // 5.ب الدفع المتعدد (توزيع الفاتورة على عدة صناديق وعملات)
-    // =========================================================================
-
-    private static final class NormalizedLeg {
+    // ========================================================================= // 5.ب الدفع المتعدد (توزيع الفاتورة على عدة صناديق وعملات)
+    // ========================================================================= private static final class NormalizedLeg {
         String boxId;
         String boxAccountId;
         Currency boxCurrency;
