@@ -64,8 +64,15 @@
 }
 
 # ==============================================================================
-# 3. حماية كلاسات المزامنة والكيانات الخاصة بـ Firestore (محددة)
 # ==============================================================================
+# 3. حماية الكيانات (قاعدة عامة واحدة + استثناءات دقيقة فقط)
+# ==============================================================================
+-keepclassmembers class com.hpp.accountantpro.data.entities.** {
+    public <init>();
+    @com.google.firebase.firestore.PropertyName *;
+    @com.google.firebase.firestore.PropertyName <fields>;
+    @com.google.firebase.firestore.PropertyName <methods>;
+}
 -keepclassmembers class com.hpp.accountantpro.data.entities.User {
     public <init>();
     @com.google.firebase.firestore.PropertyName *;
@@ -80,77 +87,11 @@
     public java.lang.String getCode();
     public java.lang.String getSymbol();
 }
--keepclassmembers class com.hpp.accountantpro.data.entities.Employee {
-    public <init>();
-    @com.google.firebase.firestore.PropertyName *;
-}
--keepclassmembers class com.hpp.accountantpro.data.entities.Partner {
-    public <init>();
-    @com.google.firebase.firestore.PropertyName *;
-}
--keepclassmembers class com.hpp.accountantpro.data.entities.InvoiceHeader {
-    public <init>();
-    @com.google.firebase.firestore.PropertyName *;
-}
--keepclassmembers class com.hpp.accountantpro.data.entities.Voucher {
-    public <init>();
-    @com.google.firebase.firestore.PropertyName *;
-}
--keepclassmembers class com.hpp.accountantpro.data.entities.JournalEntry {
-    public <init>();
-    @com.google.firebase.firestore.PropertyName *;
-}
--keepclassmembers class com.hpp.accountantpro.data.entities.JournalEntryLine {
-    public <init>();
-    @com.google.firebase.firestore.PropertyName *;
-}
--keepclassmembers class com.hpp.accountantpro.data.entities.Product {
-    public <init>();
-    @com.google.firebase.firestore.PropertyName *;
-}
--keepclassmembers class com.hpp.accountantpro.data.entities.Account {
-    public <init>();
-    @com.google.firebase.firestore.PropertyName *;
-}
--keepclassmembers class com.hpp.accountantpro.data.entities.DocumentSequence {
-    public <init>();
-    @com.google.firebase.firestore.PropertyName *;
-}
--keepclassmembers class com.hpp.accountantpro.data.entities.Box {
-    public <init>();
-    @com.google.firebase.firestore.PropertyName *;
-}
--keepclassmembers class com.hpp.accountantpro.data.entities.Store {
-    public <init>();
-    @com.google.firebase.firestore.PropertyName *;
-}
--keepclassmembers class com.hpp.accountantpro.data.entities.FiscalYear {
-    public <init>();
-    @com.google.firebase.firestore.PropertyName *;
-}
--keepclassmembers class com.hpp.accountantpro.data.entities.BalanceSnapshot {
-    public <init>();
-    @com.google.firebase.firestore.PropertyName *;
-}
--keepclassmembers class com.hpp.accountantpro.data.entities.StockBalance {
-    public <init>();
-    @com.google.firebase.firestore.PropertyName *;
-}
--keepclassmembers class com.hpp.accountantpro.data.entities.StockMovement {
-    public <init>();
-    @com.google.firebase.firestore.PropertyName *;
-}
--keepclassmembers class com.hpp.accountantpro.data.entities.AuditLog {
+-keepclassmembers class com.hpp.accountantpro.data.models.** {
     public <init>();
     @com.google.firebase.firestore.PropertyName *;
 }
 
--keepclassmembers class com.hpp.accountantpro.data.models.ActiveDeviceInfo {
-    public <init>();
-    @com.google.firebase.firestore.PropertyName *;
-}
-
-# ==============================================================================
 # 4. واجهات JavaScript و ViewBinding و WorkManager
 # ==============================================================================
 -keepclassmembers class * implements androidx.viewbinding.ViewBinding {
