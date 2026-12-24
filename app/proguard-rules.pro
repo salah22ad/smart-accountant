@@ -82,10 +82,11 @@
 
 
 # --- Firebase Auth & Google Sign-In (Fix JsonResponse Instantiation under R8) ---
--keep class com.google.android.gms.internal.firebase-auth-api.** { *; }
--keep class com.google.firebase.auth.** { *; }
+# C2: removed broad firebase-auth-api rule
+-keep class com.google.firebase.auth.FirebaseAuth { *; }
+-keep class com.google.firebase.auth.FirebaseUser { *; }
 -dontwarn com.google.android.gms.internal.firebase-auth-api.**
 
 # QR generation via reflection in PdfReportDesign (release)
--keep class com.google.zxing.** { *; }
+# C2: removed zxing keep rule (now used directly)
 -dontwarn com.google.zxing.**

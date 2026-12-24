@@ -45,6 +45,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import com.google.zxing.qrcode.QRCodeWriter;
 
 /**
  * الكلاس المشترك لتصميم تقارير PDF التنفيذية (هيدر + فوتر + بطاقات + جداول + QR + ختم + تفقيط + رسم بياني).
@@ -601,7 +602,7 @@ public final class PdfReportDesign {
     private static void drawQr(Context c, Canvas cv, int W, int M, float S, String text, float y){
         if (!PrefsManager.getInstance(c).getBoolean(PrefsManager.KEY_PRINT_QR,true)) return;
         try {
-            Class<?> writer=Class.forName("com.google.zxing.qrcode.QRCodeWriter");
+            Class<?> writer=com.google.zxing.qrcode.QRCodeWriter.class;
             Class<?> fmt=Class.forName("com.google.zxing.BarcodeFormat");
             Object qrFmt=Enum.valueOf((Class<Enum>)fmt,"QR_CODE");
             Object matrix=writer.getMethod("encode",String.class,fmt,int.class,int.class).invoke(writer.newInstance(),text,qrFmt,84,84);
