@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="16dp"
+    android:background="?attr/colorSurface">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="🔬 شاشة التشخيص والاختبار"
+        android:textSize="20sp"
+        android:textStyle="bold"
+        android:gravity="center"
+        android:paddingBottom="8dp" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Phase 5: اختبار شامل للحراسات والحدود"
+        android:textSize="12sp"
+        android:gravity="center"
+        android:paddingBottom="16dp"
+        android:textColor="?android:attr/textColorSecondary" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:maxHeight="400dp">
+
+        <TextView
+            android:id="@+id/tvDiagnosticStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="monospace"
+            android:textSize="11sp"
+            android:padding="12dp"
+            android:background="#F5F5F5"
+            android:text="جاري تحميل الحالة..." />
+    </ScrollView>
+
+    <Button
+        android:id="@+id/btnRefreshStatus"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="🔄 تحديث الحالة"
+        android:layout_marginTop="8dp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:layout_marginTop="8dp">
+
+        <Button
+            android:id="@+id/btnTestGuestLimit"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="🧪 اختبار حد الضيف"
+            android:textSize="10sp" />
+
+        <Button
+            android:id="@+id/btnTestFreeCompanyLimit"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="🧪 اختبار حد المجاني"
+            android:textSize="10sp"
+            android:layout_marginStart="4dp" />
+    </LinearLayout>
+
+    <Button
+        android:id="@+id/btnTestEmployeeRoleLimit"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="🧪 اختبار حد الموظفين (كاشير)"
+        android:layout_marginTop="4dp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:layout_marginTop="8dp">
+
+        <Button
+            android:id="@+id/btnGenerateTestInvoices"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="+50 فاتورة"
+            android:textSize="10sp" />
+
+        <Button
+            android:id="@+id/btnGenerateTestVouchers"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="+50 سند"
+            android:textSize="10sp"
+            android:layout_marginStart="4dp" />
+
+        <Button
+            android:id="@+id/btnGenerateTestJournals"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="+50 قيد"
+            android:textSize="10sp"
+            android:layout_marginStart="4dp" />
+    </LinearLayout>
+
+    <Button
+        android:id="@+id/btnSimulateUpgrade"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="⬆️ محاكاة الترقية (ضيف → موثق مجاني)"
+        android:layout_marginTop="8dp" />
+
+    <Button
+        android:id="@+id/btnClearTestData"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="🗑️ مسح بيانات الاختبار"
+        android:layout_marginTop="4dp"
+        android:backgroundTint="#DC3545" />
+
+</LinearLayout>
