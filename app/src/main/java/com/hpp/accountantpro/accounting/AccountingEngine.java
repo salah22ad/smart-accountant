@@ -89,11 +89,12 @@ public class AccountingEngine {
         int shortYear = Math.abs(fiscalYear % 100);
         String prefix = resolvePrefix(docType);
         String empCode = resolveActorEmployeeCodeSync(userId);
-        DocumentSequence seq = sequenceDao.getSequenceSync(docType, fiscalYear);
+        DocumentSequence seq = sequenceDao.getSequenceSync(docType, empCode, fiscalYear);
         long nextNum;
         if (seq == null) {
             nextNum = 1L;
             seq = new DocumentSequence(docType, fiscalYear, prefix, nextNum);
+            seq.employeeCode = empCode;
             sequenceDao.insert(seq);
         } else {
             nextNum = seq.lastNumber + 1L;
@@ -201,6 +202,14 @@ public class AccountingEngine {
         }
         if (Math.abs(sumDebit - sumCredit) > BALANCE_TOLERANCE) {
             throw new IllegalStateException(appContext.getString(R.string.err_unbalanced_journal));
+        }
+        // B4: منع الترحيل على حساب تجميعي/معطّل/محذوف (يحفظ صحة ميزان المراجعة)
+        for (JournalEntryLine line : validLines) {
+            Account acc = accountDao.getAccountByIdSync(line.accountId);
+            if (acc == null || acc.isDeleted || !acc.isActive || !acc.isLeaf) {
+                throw new IllegalStateException("Cannot post journal line to invalid account: "
+                        + (acc != null && acc.code != null ? acc.code : String.valueOf(line.accountId)));
+            }
         }
 
         long now = System.currentTimeMillis();
@@ -685,6 +694,7 @@ public class AccountingEngine {
         String cashAccId = resolveBoxAccountIdSync(resolvedBoxId);
         String purDesc = appContext.getString(R.string.journal_desc_purchase_invoice, header.invoiceNumber);
 
+        if (netAmount > 0.0) {
         List<JournalEntryLine> purLines = new ArrayList<>();
         if (inventoryCostNet > 0.0) {
             purLines.add(new JournalEntryLine(invAccId, header.partnerId, purDesc, inventoryCostNet, 0.0));
@@ -709,6 +719,7 @@ public class AccountingEngine {
         purEntry.description = purDesc;
         purEntry.userId = header.userId;
         postJournalEntrySync(purEntry, purLines);
+        }
 
         try { // INTERNAL_VOUCHER_GUARD
   INTERNAL_VOUCHER.set(true);
@@ -1693,13 +1704,14 @@ public class AccountingEngine {
     }
 
     private Account resolvePostingAccountSync(@NonNull Account acc) {
-        if (acc.isLeaf && acc.level == 4) return acc;
+        // B2: قبول الأوراق الصالحة للترحيل في المستوى 3 أو 4 (يشمل الحسابات اليدوية تحت مستوى ثانٍ)
+        if (acc.isLeaf && !acc.isDeleted && acc.isActive && (acc.level == 3 || acc.level == 4)) return acc;
         if (acc.code != null && !acc.code.trim().isEmpty()) {
             Account child = accountDao.getAccountByCodeSync(acc.code.trim() + "01");
-            if (child != null && !child.isDeleted && child.isActive && child.isLeaf && child.level == 4)
+            if (child != null && !child.isDeleted && child.isActive && child.isLeaf && (child.level == 3 || child.level == 4))
                 return child;
         }
-        throw new IllegalStateException("No rank-four posting leaf exists for account " + acc.code);
+        throw new IllegalStateException("No rank-3/4 posting leaf exists for account " + acc.code);
     }
 
     private String requireSystemAccountId(@NonNull String code) {
