@@ -530,21 +530,7 @@ public class MainActivity extends BasicActivity {
         statsCardAdapter.setPrivacyMode(isPrivacyMode);
         statsCardAdapter.setOnStatsClickListener(card -> {
             if (card == null || card.id == null) return;
-            switch (card.id) {
-                case "sales":
-                case "orders":
-                    openFinancialReport(com.hpp.accountantpro.ui.reports.FinancialReportsActivity.REPORT_SALES_CUSTOMER);
-                    break;
-                case "profit":
-                    openFinancialReport(com.hpp.accountantpro.ui.reports.FinancialReportsActivity.REPORT_PROFITS);
-                    break;
-                case "inventory":
-                    openFinancialReport(com.hpp.accountantpro.ui.reports.FinancialReportsActivity.REPORT_STOCK_LOW);
-                    break;
-                case "cash":
-                    openFinancialReport(com.hpp.accountantpro.ui.reports.FinancialReportsActivity.REPORT_CASH_FLOW);
-                    break;
-            }
+            openFinancialReport(card.id);
         });
 
         rvStatsCards.setLayoutManager(new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
@@ -732,19 +718,25 @@ public class MainActivity extends BasicActivity {
         binding.content.cardQuickExpense.setOnClickListener(v -> openQuickExpenseSheet());
     }
 
-    private void openFinancialReport(int reportIndex) {
+    private void openFinancialReport(String cardId) {
         if (currentUser != null && !currentUser.isSuperAdmin && !currentUser.canViewReports) {
             Toast.makeText(this, getString(R.string.err_no_permission), Toast.LENGTH_SHORT).show();
             return;
         }
-        Intent intent = new Intent(this, com.hpp.accountantpro.ui.reports.FinancialReportsActivity.class);
-        intent.putExtra(com.hpp.accountantpro.ui.reports.FinancialReportsActivity.EXTRA_REPORT_INDEX, reportIndex);
-        Long[] range = viewModel != null ? viewModel.getActiveDateRange() : null;
-        if (range != null && range.length == 2 && range[0] != null && range[1] != null) {
-            intent.putExtra(com.hpp.accountantpro.ui.reports.FinancialReportsActivity.EXTRA_FROM_DATE, range[0]);
-            intent.putExtra(com.hpp.accountantpro.ui.reports.FinancialReportsActivity.EXTRA_TO_DATE, range[1]);
+        com.hpp.accountantpro.ui.reports.executive.ExecutiveReportModels.ReportType type;
+        switch (cardId == null ? "" : cardId) {
+            case "sales":   type = com.hpp.accountantpro.ui.reports.executive.ExecutiveReportModels.ReportType.SALES_CUSTOMER; break;
+            case "orders":  type = com.hpp.accountantpro.ui.reports.executive.ExecutiveReportModels.ReportType.SALES_SUMMARY; break;
+            case "profit":  type = com.hpp.accountantpro.ui.reports.executive.ExecutiveReportModels.ReportType.INCOME_STATEMENT; break;
+            case "cash":    type = com.hpp.accountantpro.ui.reports.executive.ExecutiveReportModels.ReportType.CASHFLOW_IN_OUT; break;
+            case "inventory": type = com.hpp.accountantpro.ui.reports.executive.ExecutiveReportModels.ReportType.STOCK_LOW; break;
+            default:        type = com.hpp.accountantpro.ui.reports.executive.ExecutiveReportModels.ReportType.INCOME_STATEMENT; break;
         }
-        startActivity(intent);
+        Long[] range = viewModel != null ? viewModel.getActiveDateRange() : null;
+        long from = (range != null && range.length == 2 && range[0] != null) ? range[0] : -1L;
+        long to   = (range != null && range.length == 2 && range[1] != null) ? range[1] : -1L;
+        com.hpp.accountantpro.ui.reports.executive.ExecutiveFinancialReportActivity.start(
+                this, type, null, from, to, true);
     }
 
     private void openQuickVoucherSheet(String initialType) {
