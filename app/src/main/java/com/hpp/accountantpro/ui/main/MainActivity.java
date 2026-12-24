@@ -167,6 +167,12 @@ public class MainActivity extends BasicActivity {
         });
 
         updateThemeToggleIcon();
+        // Phase 5: ضغط مطول على زر الثيم يفتح شاشة التشخيص
+        binding.btnThemeToggle.setOnLongClickListener(v -> {
+            com.hpp.accountantpro.ui.common.DiagnosticBottomSheet.newInstance()
+                    .show(getSupportFragmentManager(), "diagnostic_sheet");
+            return true;
+        });
         binding.btnThemeToggle.setOnClickListener(v -> {
             boolean currentlyDark = isNightModeActive();
             setThemeMode(this, currentlyDark ? THEME_LIGHT : THEME_DARK);
