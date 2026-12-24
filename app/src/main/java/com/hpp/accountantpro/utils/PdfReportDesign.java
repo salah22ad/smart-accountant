@@ -241,12 +241,30 @@ public final class PdfReportDesign {
         cols.add(new Col(c.getString(R.string.exec_rep_col_debit), .15f, 1));
         cols.add(new Col(c.getString(R.string.exec_rep_col_credit), .15f, 1));
         double sDr=0,sCr=0; int rev=0;
-        if (entries!=null) for (JournalEntry e: entries){
-            sDr+=e.totalDebit; sCr+=e.totalCredit;
+        if (entries != null) for (JournalEntry e : entries) {
+            sDr += e.totalDebit;
+            sCr += e.totalCredit;
             if ("REVERSED".equals(e.status)) rev++;
-            String desc=(e.description!=null&&!e.description.trim().isEmpty())? e.description.trim() : (e.referenceType!=null? e.referenceType:"-");
-            rows.add(new Row(NORMAL, new String[]{e.entryNumber!=null?e.entryNumber:"-", desc, f(e.totalDebit), f(e.totalCredit)},
-                    new String[]{dmy(e.entryDate), journalTypeLabel(c, e.referenceType), null, null}));
+            String desc = (e.description != null && !e.description.trim().isEmpty())
+                    ? e.description.trim()
+                    : (e.referenceType != null ? e.referenceType : "-");
+            String tag = journalTypeLabel(c, e.referenceType);
+            StringBuilder fxNote = new StringBuilder();
+            List<JournalEntryLine> jeLines = (lines != null && e.id != null) ? lines.get(e.id) : null;
+            if (jeLines != null) {
+                for (JournalEntryLine l : jeLines) {
+                    if (l != null && l.foreignAmount > 0.005 && Math.abs(l.exchangeRate - 1.0) > 0.0001) {
+                        if (fxNote.length() > 0) fxNote.append(" | ");
+                        fxNote.append(f(l.foreignAmount)).append(" @ ").append(f(l.exchangeRate));
+                    }
+                }
+            }
+            String subDesc = (fxNote.length() > 0)
+                    ? (tag + " · " + c.getString(R.string.pdf2_jrn_fx_prefix) + " " + fxNote)
+                    : tag;
+            rows.add(new Row(NORMAL,
+                    new String[] { e.entryNumber != null ? e.entryNumber : "-", desc, f(e.totalDebit), f(e.totalCredit) },
+                    new String[] { dmy(e.entryDate), subDesc, null, null }));
         }
         rows.add(new Row(GRAND, new String[]{c.getString(R.string.exec_rep_total_line), "", f(sDr), f(sCr)}, null));
         List<KpiItem> kpis=new ArrayList<>();

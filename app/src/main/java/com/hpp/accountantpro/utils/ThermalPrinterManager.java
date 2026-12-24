@@ -246,8 +246,12 @@ public class ThermalPrinterManager {
                 }
             }
 
+            InvoicePaymentDisplayHelper.Summary paySummary =
+                    (header != null) ? InvoicePaymentDisplayHelper.summarize(context, header, vouchers) : null;
+            String payBaseCur = (paySummary != null) ? paySummary.baseSymbol : InvoicePaymentDisplayHelper.resolveBaseSymbol(context);
+
             sb.append(div).append("\n");
-            if (header != null) {
+            if (header != null && paySummary != null) {
                 sb.append(context.getString(R.string.label_total_colon)).append(" ")
                         .append(UIHelper.formatSmartAmount(header.totalAmount)).append("\n");
                 if (header.discountAmount > 0.001) {
@@ -259,12 +263,27 @@ public class ThermalPrinterManager {
                             .append(UIHelper.formatSmartAmount(header.taxAmount)).append("\n");
                 }
                 sb.append(context.getString(R.string.label_net_colon)).append(" ")
-                        .append(UIHelper.formatSmartAmount(header.netAmount)).append("\n");
+                        .append(UIHelper.formatSmartAmount(header.netAmount)).append(" ").append(payBaseCur).append("\n");
+                if (paySummary.showExtendedSummary) {
+                    sb.append(context.getString(R.string.label_total_tendered_colon)).append(" ")
+                            .append(UIHelper.formatSmartAmount(paySummary.totalTendered)).append(" ").append(payBaseCur).append("\n");
+                }
                 sb.append(context.getString(R.string.label_paid_colon)).append(" ")
-                        .append(UIHelper.formatSmartAmount(header.paidAmount)).append("\n");
+                        .append(UIHelper.formatSmartAmount(header.paidAmount)).append(" ").append(payBaseCur).append("\n");
+                if (paySummary.totalChangeReturned > 0.009) {
+                    sb.append(context.getString(R.string.label_change_returned_colon)).append(" ")
+                            .append(UIHelper.formatSmartAmount(paySummary.totalChangeReturned)).append(" ").append(payBaseCur).append("\n");
+                }
+                if (paySummary.creditedToAccount > 0.009) {
+                    int credRes = paySummary.isPurchase
+                            ? R.string.label_credited_to_supplier_colon
+                            : R.string.label_credited_to_account_colon;
+                    sb.append(context.getString(credRes)).append(" ")
+                            .append(UIHelper.formatSmartAmount(paySummary.creditedToAccount)).append(" ").append(payBaseCur).append("\n");
+                }
                 if (header.remainingAmount > 0.009) {
                     sb.append(context.getString(R.string.label_remaining_colon)).append(" ")
-                            .append(UIHelper.formatSmartAmount(header.remainingAmount)).append("\n");
+                            .append(UIHelper.formatSmartAmount(header.remainingAmount)).append(" ").append(payBaseCur).append("\n");
                 }
             }
 
@@ -273,25 +292,18 @@ public class ThermalPrinterManager {
                 sb.append(context.getString(R.string.label_payments_breakdown)).append("\n");
                 for (Voucher v : vouchers) {
                     if (v == null) continue;
+                    String vNum = v.voucherNumber != null ? v.voucherNumber : "-";
                     String bName = (boxNames != null && v.boxId != null && boxNames.containsKey(v.boxId))
                             ? boxNames.get(v.boxId) : "-";
-                    String chgSales = context.getString(R.string.voucher_change_prefix_sales);
-                    String chgPur = context.getString(R.string.voucher_change_prefix_purchase);
-                    boolean isChangeVoucher = v.description != null
-                            && (v.description.startsWith(chgSales) || v.description.startsWith(chgPur));
-                    String rowLabel = isChangeVoucher
-                            ? (bName + " (" + context.getString(R.string.label_change_returned_short) + ")")
-                            : bName;
-                    String sign = isChangeVoucher ? "-" : "";
-                    String sym = (v.currencySymbol != null && !v.currencySymbol.trim().isEmpty())
-                            ? (" " + v.currencySymbol.trim()) : "";
-                    if (v.exchangeRate > 0.0 && Math.abs(v.exchangeRate - 1.0) > 0.0001 && v.currencyAmount > 0.0) {
-                        sb.append(rowLabel).append(": ").append(sign)
-                                .append(UIHelper.formatSmartAmount(v.currencyAmount)).append(sym)
-                                .append(" (= ").append(UIHelper.formatSmartAmount(v.amount)).append(")\n");
+                    boolean isChange = InvoicePaymentDisplayHelper.isChangeVoucher(context, header, v);
+                    String typeTag = isChange
+                            ? context.getString(R.string.label_change_returned_short)
+                            : context.getString("PAYMENT".equalsIgnoreCase(v.type) ? R.string.label_voucher_payment_short : R.string.label_voucher_receipt_short);
+                    sb.append(vNum).append(" | ").append(bName).append(" (").append(typeTag).append(")\n");
+                    if (InvoicePaymentDisplayHelper.isForeignVoucher(v)) {
+                        sb.append("  ").append(InvoicePaymentDisplayHelper.formatForeignConversionNote(context, v, payBaseCur)).append("\n");
                     } else {
-                        sb.append(rowLabel).append(": ").append(sign)
-                                .append(UIHelper.formatSmartAmount(v.amount)).append(sym).append("\n");
+                        sb.append("  ").append(InvoicePaymentDisplayHelper.formatVoucherAmount(context, v, isChange, payBaseCur)).append("\n");
                     }
                 }
             }

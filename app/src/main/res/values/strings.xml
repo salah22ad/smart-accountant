@@ -1758,4 +1758,18 @@ Invoice</string>
     <string name="continue_label">Continue</string>
     <string name="caution">Caution</string>
     <string name="err_employee_role_limit">Adding another employee for the same role is not available on the free plan. Keep one employee per role or upgrade to the full version.</string>
+    <!-- res/values-en/strings.xml -->
+<string name="label_total_tendered_colon">Total Tendered:</string>
+<string name="label_change_returned_colon">Change Returned:</string>
+<string name="label_credited_to_account_colon">Credited to Customer:</string>
+<string name="label_credited_to_supplier_colon">Credited to Supplier:</string>
+<string name="label_voucher_receipt_short">Receipt</string>
+<string name="label_voucher_payment_short">Payment</string>
+<string name="label_fx_conversion_fmt">%1$s %2$s @ %3$s = %4$s %5$s</string>
+<string name="shift_change_returned">Change Returned</string>
+<string name="shift_foreign_receipts">FX Receipts</string>
+<string name="shift_credited_surplus">Credited to Accounts</string>
+<string name="pdf2_jrn_fx_prefix">FX:</string>
+
+
 </resources>

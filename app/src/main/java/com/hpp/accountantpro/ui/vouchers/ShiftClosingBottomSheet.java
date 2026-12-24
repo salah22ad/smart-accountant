@@ -46,6 +46,10 @@ import java.util.concurrent.Executors;
 import com.hpp.accountantpro.data.entities.Voucher;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import com.hpp.accountantpro.utils.InvoicePaymentDisplayHelper;
+import java.util.HashMap;
+import com.hpp.accountantpro.data.entities.InvoiceHeader;
+import com.hpp.accountantpro.data.enums.InvoiceType;
 /**
  * شيت إغلاق الوردية ومطابقة الصندوق اليومي (Z-Report — Sheet-First).
  * يعرض ملخص حركة الوردية (مبيعات نقدية/آجلة، مرتجعات، مشتريات، قبض وصرف)،
@@ -66,6 +70,7 @@ public class ShiftClosingBottomSheet extends ExpressiveBottomSheetDialogFragment
     private AutoCompleteTextView actShiftBox;
     private TextView tvShiftPeriod, tvShiftSalesTotal, tvShiftSalesBreakdown;
     private TextView tvShiftReturnsTotal, tvShiftPurchasesTotal, tvShiftReceipts, tvShiftPayments;
+    private TextView tvShiftChangeReturned, tvShiftForeignReceipts, tvShiftCreditedToAccount;
     private TextView tvExpectedBookCash, tvVarianceStatus, tvVarianceAmount;
     private MaterialCardView cardVarianceBanner;
     private TextInputEditText etActualCountedCash, etShiftNotes;
@@ -86,6 +91,9 @@ public class ShiftClosingBottomSheet extends ExpressiveBottomSheetDialogFragment
     private String lastClosingRef = "";
     private boolean shiftAlreadyClosed = false;
     private List<Voucher> shiftVouchersCache = new ArrayList<>();
+    private double shiftChangeReturnedTotal = 0.0;
+    private double shiftCreditedToAccountTotal = 0.0;
+    private String shiftForeignReceiptsSummary = "-";
 
     public static ShiftClosingBottomSheet newInstance() {
         return new ShiftClosingBottomSheet();
@@ -114,6 +122,9 @@ public class ShiftClosingBottomSheet extends ExpressiveBottomSheetDialogFragment
         tvShiftPurchasesTotal = view.findViewById(R.id.tvShiftPurchasesTotal);
         tvShiftReceipts = view.findViewById(R.id.tvShiftReceipts);
         tvShiftPayments = view.findViewById(R.id.tvShiftPayments);
+        tvShiftChangeReturned = view.findViewById(R.id.tvShiftChangeReturned);
+        tvShiftForeignReceipts = view.findViewById(R.id.tvShiftForeignReceipts);
+        tvShiftCreditedToAccount = view.findViewById(R.id.tvShiftCreditedToAccount);
         tvExpectedBookCash = view.findViewById(R.id.tvExpectedBookCash);
         tvVarianceStatus = view.findViewById(R.id.tvVarianceStatus);
         tvVarianceAmount = view.findViewById(R.id.tvVarianceAmount);
@@ -162,6 +173,7 @@ public class ShiftClosingBottomSheet extends ExpressiveBottomSheetDialogFragment
                 timeFmt.format(new Date(shiftStartMillis)),
                 timeFmt.format(new Date(shiftEndMillis))));
 
+        final android.content.Context shiftDataCtx = requireContext().getApplicationContext();
         AppExecutors.get().io().execute(() -> {
             DashboardDao dDao = db.dashboardDao();
             List<Box> boxes = db.boxDao().getAllActiveBoxesSync();
@@ -185,6 +197,76 @@ public class ShiftClosingBottomSheet extends ExpressiveBottomSheetDialogFragment
                 }
             }
 
+            String baseSymLocal = InvoicePaymentDisplayHelper.resolveBaseSymbol(shiftDataCtx);
+            String baseCodeLocal = null;
+            if (currencies != null) {
+                for (Currency c : currencies) {
+                    if (c != null && c.isBaseCurrency && c.code != null && !c.code.trim().isEmpty()) {
+                        baseCodeLocal = c.code.trim();
+                        break;
+                    }
+                }
+            }
+            Map<String, InvoiceHeader> invCache = new HashMap<>();
+            double shiftChgRet = 0.0;
+            Map<String, double[]> fxReceiptsMap = new LinkedHashMap<>();
+            for (Voucher v : periodVouchers) {
+                if (v == null) continue;
+                InvoiceHeader inv = null;
+                if (v.invoiceId != null && !v.invoiceId.trim().isEmpty()) {
+                    String invId = v.invoiceId.trim();
+                    if (invCache.containsKey(invId)) {
+                        inv = invCache.get(invId);
+                    } else {
+                        inv = db.invoiceDao().getInvoiceHeaderByIdSync(invId);
+                        invCache.put(invId, inv);
+                    }
+                }
+                if ("PAYMENT".equalsIgnoreCase(v.type)
+                        && InvoicePaymentDisplayHelper.isChangeVoucher(shiftDataCtx, inv, v)) {
+                    shiftChgRet += Math.max(0.0, v.amount);
+                }
+                if ("RECEIPT".equalsIgnoreCase(v.type)
+                        && InvoicePaymentDisplayHelper.isForeignVoucher(v)) {
+                    String fSym = (v.currencySymbol != null && !v.currencySymbol.trim().isEmpty())
+                            ? v.currencySymbol.trim() : "";
+                    if (baseCodeLocal != null && fSym.equalsIgnoreCase(baseCodeLocal)) {
+                        fSym = baseSymLocal;
+                    }
+                    double[] bucket = fxReceiptsMap.get(fSym);
+                    if (bucket == null) {
+                        bucket = new double[]{0.0, 0.0};
+                        fxReceiptsMap.put(fSym, bucket);
+                    }
+                    bucket[0] += v.currencyAmount;
+                    bucket[1] += v.amount;
+                }
+            }
+            double shiftCredited = 0.0;
+            for (InvoiceHeader inv : invCache.values()) {
+                if (inv == null || inv.id == null) continue;
+                if (!InvoiceType.SALES.name().equals(inv.type)) continue;
+                if (inv.date != null && (inv.date < shiftStartMillis || inv.date > shiftEndMillis)) continue;
+                List<Voucher> invVouchers = db.voucherDao().getVouchersByInvoiceIdSync(inv.id);
+                InvoicePaymentDisplayHelper.Summary sum =
+                        InvoicePaymentDisplayHelper.summarize(shiftDataCtx, inv, invVouchers);
+                shiftCredited += sum.creditedToAccount;
+            }
+            shiftChgRet = Math.round(shiftChgRet * 100.0) / 100.0;
+            shiftCredited = Math.round(shiftCredited * 100.0) / 100.0;
+            StringBuilder fxSb = new StringBuilder();
+            for (Map.Entry<String, double[]> fxEntry : fxReceiptsMap.entrySet()) {
+                if (fxSb.length() > 0) fxSb.append(" | ");
+                String fSym = fxEntry.getKey();
+                double fAmt = Math.round(fxEntry.getValue()[0] * 100.0) / 100.0;
+                double lAmt = Math.round(fxEntry.getValue()[1] * 100.0) / 100.0;
+                fxSb.append(UIHelper.formatSmartAmount(fAmt));
+                if (!fSym.isEmpty()) fxSb.append(" ").append(fSym);
+                fxSb.append(" (= ").append(UIHelper.formatSmartAmount(lAmt)).append(" ").append(baseSymLocal).append(")");
+            }
+            final double fShiftChangeReturned = shiftChgRet;
+            final double fShiftCredited = shiftCredited;
+            final String fShiftFxSummary = fxSb.length() > 0 ? fxSb.toString() : "-";
             if (!isAdded()) return;
             requireActivity().runOnUiThread(() -> {
                 if (!isAdded()) return;
@@ -214,6 +296,18 @@ public class ShiftClosingBottomSheet extends ExpressiveBottomSheetDialogFragment
                         UIHelper.formatCurrency(purchasesTotal, prefs)));
                 tvShiftReceipts.setText(UIHelper.formatCurrency(receiptsTotal, prefs));
                 tvShiftPayments.setText(UIHelper.formatCurrency(paymentsTotal, prefs));
+                shiftChangeReturnedTotal = fShiftChangeReturned;
+                shiftCreditedToAccountTotal = fShiftCredited;
+                shiftForeignReceiptsSummary = fShiftFxSummary;
+                if (tvShiftChangeReturned != null) {
+                    tvShiftChangeReturned.setText(UIHelper.formatCurrency(shiftChangeReturnedTotal, prefs));
+                }
+                if (tvShiftForeignReceipts != null) {
+                    tvShiftForeignReceipts.setText(shiftForeignReceiptsSummary);
+                }
+                if (tvShiftCreditedToAccount != null) {
+                    tvShiftCreditedToAccount.setText(UIHelper.formatCurrency(shiftCreditedToAccountTotal, prefs));
+                }
 
                 bindBoxesDropdown();
             });
@@ -422,8 +516,23 @@ public class ShiftClosingBottomSheet extends ExpressiveBottomSheetDialogFragment
             if ("PAYMENT".equals(v.type)) bucket[1] += rawAmt;
             else bucket[0] += rawAmt;
         }
-        return report + ShiftClosingHelper.buildCurrencyBreakdownSection(
-                byCurrency, getString(R.string.shift_currency_breakdown_header), isArabic);
+        StringBuilder extraReport = new StringBuilder();
+        if (shiftChangeReturnedTotal > 0.009) {
+            extraReport.append(getString(R.string.shift_change_returned)).append(": ")
+                    .append(UIHelper.formatCurrency(shiftChangeReturnedTotal, prefs)).append("\n");
+        }
+        if (shiftCreditedToAccountTotal > 0.009) {
+            extraReport.append(getString(R.string.shift_credited_surplus)).append(": ")
+                    .append(UIHelper.formatCurrency(shiftCreditedToAccountTotal, prefs)).append("\n");
+        }
+        if (shiftForeignReceiptsSummary != null && !"-".equals(shiftForeignReceiptsSummary)) {
+            extraReport.append(getString(R.string.shift_foreign_receipts)).append(": ")
+                    .append(shiftForeignReceiptsSummary).append("\n");
+        }
+        return report
+                + (extraReport.length() > 0 ? "\n" + extraReport.toString() : "")
+                + ShiftClosingHelper.buildCurrencyBreakdownSection(
+                        byCurrency, getString(R.string.shift_currency_breakdown_header), isArabic);
     }
 
     private void printZReport() {
@@ -463,6 +572,12 @@ public class ShiftClosingBottomSheet extends ExpressiveBottomSheetDialogFragment
         rows.add(makeRow(getString(R.string.shift_returns_purchases), returnsCount, salesReturns));
         rows.add(makeRow(getString(R.string.shift_cash_receipts), 0, receiptsTotal));
         rows.add(makeRow(getString(R.string.shift_cash_payments), 0, paymentsTotal));
+        if (shiftChangeReturnedTotal > 0.009) {
+            rows.add(makeRow(ctx.getString(R.string.shift_change_returned), 0, shiftChangeReturnedTotal));
+        }
+        if (shiftCreditedToAccountTotal > 0.009) {
+            rows.add(makeRow(ctx.getString(R.string.shift_credited_surplus), 0, shiftCreditedToAccountTotal));
+        }
         rows.add(makeRow(getString(R.string.shift_expected_cash), 0, expectedBookBalance));
         rows.add(makeRow(getString(R.string.shift_actual_counted_cash), 0, actual));
         rows.add(makeRow(getString(R.string.shift_variance_label), 0, variance));

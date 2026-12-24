@@ -454,11 +454,38 @@ public class PdfReportManager {
 
         paint.setTextSize(12);
         paint.setColor(Color.DKGRAY);
-        canvas.drawText(context.getString(R.string.label_paid_colon) + " " + UIHelper.formatSmartAmount(header.paidAmount), MARGIN, y, paint);
+        InvoicePaymentDisplayHelper.Summary paySummary =
+                InvoicePaymentDisplayHelper.summarize(context, header, vouchers);
+        String payBaseCur = paySummary.baseSymbol;
+        paint.setTextSize(12);
+        paint.setColor(Color.DKGRAY);
+        if (paySummary.showExtendedSummary) {
+            canvas.drawText(context.getString(R.string.label_total_tendered_colon) + " "
+                    + UIHelper.formatSmartAmount(paySummary.totalTendered) + " " + payBaseCur, MARGIN, y, paint);
+            y += 18;
+        }
+        canvas.drawText(context.getString(R.string.label_paid_colon) + " "
+                + UIHelper.formatSmartAmount(header.paidAmount) + " " + payBaseCur, MARGIN, y, paint);
         y += 18;
+        if (paySummary.totalChangeReturned > 0.009) {
+            paint.setColor(Color.parseColor("#B45309"));
+            canvas.drawText(context.getString(R.string.label_change_returned_colon) + " "
+                    + UIHelper.formatSmartAmount(paySummary.totalChangeReturned) + " " + payBaseCur, MARGIN, y, paint);
+            y += 18;
+        }
+        if (paySummary.creditedToAccount > 0.009) {
+            paint.setColor(Color.parseColor("#047857"));
+            int credRes = paySummary.isPurchase
+                    ? R.string.label_credited_to_supplier_colon
+                    : R.string.label_credited_to_account_colon;
+            canvas.drawText(context.getString(credRes) + " "
+                    + UIHelper.formatSmartAmount(paySummary.creditedToAccount) + " " + payBaseCur, MARGIN, y, paint);
+            y += 18;
+        }
         if (header.remainingAmount > 0.009) {
             paint.setColor(Color.parseColor("#DC2626"));
-            canvas.drawText(context.getString(R.string.label_remaining_colon) + " " + UIHelper.formatSmartAmount(header.remainingAmount), MARGIN, y, paint);
+            canvas.drawText(context.getString(R.string.label_remaining_colon) + " "
+                    + UIHelper.formatSmartAmount(header.remainingAmount) + " " + payBaseCur, MARGIN, y, paint);
             y += 20;
         }
 
@@ -1184,14 +1211,30 @@ public class PdfReportManager {
         float payLeft = rtl ? (w - m - payW) : m;
         float payRight = payLeft + payW;
 
+        InvoicePaymentDisplayHelper.Summary paySummary =
+                InvoicePaymentDisplayHelper.summarize(context, header, vouchers);
+        String payBaseCur = paySummary.baseSymbol;
+
         List<String[]> sumRows = new ArrayList<>();
         sumRows.add(new String[] { context.getString(R.string.label_total_colon), UIHelper.formatSmartAmount(header.totalAmount), "0" });
         sumRows.add(new String[] { context.getString(R.string.label_discount_colon), UIHelper.formatSmartAmount(header.discountAmount), "0" });
         sumRows.add(new String[] { context.getString(R.string.label_tax_colon), UIHelper.formatSmartAmount(header.taxAmount), "0" });
-        sumRows.add(new String[] { context.getString(R.string.label_net_colon), UIHelper.formatSmartAmount(header.netAmount), "1" });
-        sumRows.add(new String[] { context.getString(R.string.label_paid_colon), UIHelper.formatSmartAmount(header.paidAmount), "0" });
+        sumRows.add(new String[] { context.getString(R.string.label_net_colon), UIHelper.formatSmartAmount(header.netAmount) + " " + payBaseCur, "1" });
+        if (paySummary.showExtendedSummary) {
+            sumRows.add(new String[] { context.getString(R.string.label_total_tendered_colon), UIHelper.formatSmartAmount(paySummary.totalTendered) + " " + payBaseCur, "0" });
+        }
+        sumRows.add(new String[] { context.getString(R.string.label_paid_colon), UIHelper.formatSmartAmount(header.paidAmount) + " " + payBaseCur, "0" });
+        if (paySummary.totalChangeReturned > 0.009) {
+            sumRows.add(new String[] { context.getString(R.string.label_change_returned_colon), UIHelper.formatSmartAmount(paySummary.totalChangeReturned) + " " + payBaseCur, "3" });
+        }
+        if (paySummary.creditedToAccount > 0.009) {
+            int credRes = paySummary.isPurchase
+                    ? R.string.label_credited_to_supplier_colon
+                    : R.string.label_credited_to_account_colon;
+            sumRows.add(new String[] { context.getString(credRes), UIHelper.formatSmartAmount(paySummary.creditedToAccount) + " " + payBaseCur, "4" });
+        }
         if (header.remainingAmount > 0.009) {
-            sumRows.add(new String[] { context.getString(R.string.label_remaining_colon), UIHelper.formatSmartAmount(header.remainingAmount), "2" });
+            sumRows.add(new String[] { context.getString(R.string.label_remaining_colon), UIHelper.formatSmartAmount(header.remainingAmount) + " " + payBaseCur, "2" });
         }
 
         float sRowH = 18.5f * s;
@@ -1199,8 +1242,10 @@ public class PdfReportManager {
         for (String[] sr : sumRows) {
             boolean isNet = "1".equals(sr[2]);
             boolean isRem = "2".equals(sr[2]);
+            boolean isChg = "3".equals(sr[2]);
+            boolean isCred = "4".equals(sr[2]);
             paint.setStyle(Paint.Style.FILL);
-            paint.setColor(isNet ? bannerColor : Color.parseColor("#FFFFFF"));
+            paint.setColor(isNet ? bannerColor : (isChg ? Color.parseColor("#FFFBEB") : (isCred ? Color.parseColor("#ECFDF5") : Color.parseColor("#FFFFFF"))));
             canvas.drawRect(sumLeft, sy, sumRight, sy + sRowH, paint);
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(0.6f);
@@ -1208,21 +1253,24 @@ public class PdfReportManager {
             canvas.drawRect(sumLeft, sy, sumRight, sy + sRowH, paint);
 
             paint.setStyle(Paint.Style.FILL);
-            paint.setFakeBoldText(isNet || isRem);
-            paint.setTextSize((isNet ? 9.5f : 8.5f) * s);
-            paint.setColor(isNet ? Color.WHITE : (isRem ? Color.parseColor("#DC2626") : Color.parseColor("#111827")));
+            paint.setFakeBoldText(isNet || isRem || isChg || isCred);
+            paint.setTextSize((isNet ? 9.3f : 8.2f) * s);
+            paint.setColor(isNet ? Color.WHITE
+                    : (isRem ? Color.parseColor("#DC2626")
+                    : (isChg ? Color.parseColor("#B45309")
+                    : (isCred ? Color.parseColor("#047857") : Color.parseColor("#111827")))));
 
             float lblX = rtl ? (sumRight - 7f * s) : (sumLeft + 7f * s);
             float valX = rtl ? (sumLeft + 7f * s) : (sumRight - 7f * s);
             paint.setTextAlign(startAlign);
-            canvas.drawText(sr[0], lblX, sy + sRowH * 0.67f, paint);
+            canvas.drawText(trimToWidth(paint, sr[0], sumW * 0.56f), lblX, sy + sRowH * 0.67f, paint);
             paint.setTextAlign(endAlign);
-            canvas.drawText(sr[1], valX, sy + sRowH * 0.67f, paint);
+            canvas.drawText(trimToWidth(paint, sr[1], sumW * 0.40f), valX, sy + sRowH * 0.67f, paint);
             sy += Math.round(sRowH);
         }
 
-        // تفاصيل الدفعات والسندات في الجهة المقابلة
         int py = y;
+        boolean vouchersPaged = false;
         if (vouchers != null && !vouchers.isEmpty()) {
             paint.setStyle(Paint.Style.FILL);
             paint.setColor(Color.parseColor("#EEF3F1"));
@@ -1241,29 +1289,83 @@ public class PdfReportManager {
             canvas.drawText(context.getString(R.string.label_payments_breakdown), pStart, py + sRowH * 0.67f, paint);
             py += Math.round(sRowH);
 
-            paint.setFakeBoldText(false);
-            paint.setTextSize(8f * s);
             for (Voucher v : vouchers) {
                 if (v == null) continue;
-                paint.setStyle(Paint.Style.STROKE);
-                paint.setColor(Color.parseColor("#CBD5E1"));
-                canvas.drawRect(payLeft, py, payRight, py + sRowH, paint);
+                boolean isChange = InvoicePaymentDisplayHelper.isChangeVoucher(context, header, v);
+                boolean isForeign = InvoicePaymentDisplayHelper.isForeignVoucher(v);
+                float rowHNow = isForeign ? (27f * s) : sRowH;
+
+                if (py + rowHNow > h - m - 30f * s) {
+                    drawDocumentFooter(canvas, paint, size, pageNumber);
+                    document.finishPage(page);
+                    pageNumber++;
+                    page = document.startPage(new PdfDocument.PageInfo.Builder(w, h, pageNumber).create());
+                    canvas = page.getCanvas();
+                    py = m + 12;
+                    vouchersPaged = true;
+                    paint.setStyle(Paint.Style.FILL);
+                    paint.setColor(Color.parseColor("#EEF3F1"));
+                    canvas.drawRect(payLeft, py, payRight, py + sRowH, paint);
+                    paint.setStyle(Paint.Style.STROKE);
+                    paint.setColor(Color.parseColor("#CBD5E1"));
+                    canvas.drawRect(payLeft, py, payRight, py + sRowH, paint);
+                    paint.setStyle(Paint.Style.FILL);
+                    paint.setColor(Color.parseColor("#111827"));
+                    paint.setFakeBoldText(true);
+                    paint.setTextSize(8.3f * s);
+                    paint.setTextAlign(startAlign);
+                    canvas.drawText(context.getString(R.string.label_payments_breakdown), pStart, py + sRowH * 0.67f, paint);
+                    py += Math.round(sRowH);
+                }
+
                 paint.setStyle(Paint.Style.FILL);
-                paint.setColor(Color.parseColor("#1F2937"));
+                paint.setColor(isChange ? Color.parseColor("#FFFBEB") : Color.WHITE);
+                canvas.drawRect(payLeft, py, payRight, py + rowHNow, paint);
+                paint.setStyle(Paint.Style.STROKE);
+                paint.setStrokeWidth(0.55f);
+                paint.setColor(Color.parseColor("#CBD5E1"));
+                canvas.drawRect(payLeft, py, payRight, py + rowHNow, paint);
+                paint.setStyle(Paint.Style.FILL);
+
                 String vNum = v.voucherNumber != null ? v.voucherNumber : "-";
                 String bName = (boxNames != null && v.boxId != null && boxNames.containsKey(v.boxId)) ? boxNames.get(v.boxId) : "-";
-                String sym = (v.currencySymbol != null && !v.currencySymbol.trim().isEmpty()) ? (" " + v.currencySymbol.trim()) : "";
+                String typeTag = isChange
+                        ? context.getString(R.string.label_change_returned_short)
+                        : context.getString("PAYMENT".equalsIgnoreCase(v.type) ? R.string.label_voucher_payment_short : R.string.label_voucher_receipt_short);
+                String leftLabel = vNum + " | " + bName + " (" + typeTag + ")";
+                String amountText = InvoicePaymentDisplayHelper.formatVoucherAmount(context, v, isChange, payBaseCur);
+
+                paint.setFakeBoldText(isChange);
+                paint.setColor(isChange ? Color.parseColor("#B45309") : Color.parseColor("#1F2937"));
+                paint.setTextSize(7.8f * s);
+                float line1Y = isForeign ? (py + 11.5f * s) : (py + rowHNow * 0.67f);
                 paint.setTextAlign(startAlign);
-                canvas.drawText(trimToWidth(paint, vNum + " | " + bName, payW * 0.62f), pStart, py + sRowH * 0.67f, paint);
+                canvas.drawText(trimToWidth(paint, leftLabel, payW * 0.62f), pStart, line1Y, paint);
                 paint.setTextAlign(endAlign);
-                canvas.drawText(UIHelper.formatSmartAmount(v.amount) + sym, pEnd, py + sRowH * 0.67f, paint);
-                py += Math.round(sRowH);
+                canvas.drawText(trimToWidth(paint, amountText, payW * 0.34f), pEnd, line1Y, paint);
+
+                if (isForeign) {
+                    paint.setFakeBoldText(false);
+                    paint.setColor(Color.parseColor("#4B5563"));
+                    paint.setTextSize(7.1f * s);
+                    paint.setTextAlign(startAlign);
+                    String fxNote = InvoicePaymentDisplayHelper.formatForeignConversionNote(context, v, payBaseCur);
+                    canvas.drawText(trimToWidth(paint, fxNote, payW - 14f * s), pStart, py + 22.5f * s, paint);
+                }
+                py += Math.round(rowHNow);
             }
         }
 
-        // سطر التفقيط
-        int nextY = Math.max(sy, py) + Math.round(8f * s);
+        int nextY = (vouchersPaged ? py : Math.max(sy, py)) + Math.round(8f * s);
         float tafH = 22f * s;
+        if (nextY + tafH > h - m - 28f * s) {
+            drawDocumentFooter(canvas, paint, size, pageNumber);
+            document.finishPage(page);
+            pageNumber++;
+            page = document.startPage(new PdfDocument.PageInfo.Builder(w, h, pageNumber).create());
+            canvas = page.getCanvas();
+            nextY = m + 12;
+        }
         android.graphics.RectF tafRect = new android.graphics.RectF(m, nextY, w - m, nextY + tafH);
         paint.setStyle(Paint.Style.FILL);
         paint.setColor(Color.parseColor("#F8FAFC"));

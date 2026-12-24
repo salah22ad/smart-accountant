@@ -170,6 +170,10 @@ public final class DocumentPreviewHelper {
             addKeyValueRow(activity, body, left, UIHelper.formatSmartAmount(item.total), false);
         }
 
+        InvoicePaymentDisplayHelper.Summary paySummary =
+                InvoicePaymentDisplayHelper.summarize(activity, header, vouchers);
+        String payBaseCur = paySummary.baseSymbol;
+
         addDivider(activity, body);
         addKeyValueRow(activity, body, activity.getString(R.string.label_total_colon), UIHelper.formatSmartAmount(header.totalAmount), false);
         if (header.discountAmount > 0.001) {
@@ -178,10 +182,68 @@ public final class DocumentPreviewHelper {
         if (header.taxAmount > 0.001) {
             addKeyValueRow(activity, body, activity.getString(R.string.label_tax_colon), UIHelper.formatSmartAmount(header.taxAmount), false);
         }
-        addKeyValueRow(activity, body, activity.getString(R.string.label_net_colon), UIHelper.formatSmartAmount(header.netAmount), true);
-        addKeyValueRow(activity, body, activity.getString(R.string.label_paid_colon), UIHelper.formatSmartAmount(header.paidAmount), false);
+        addKeyValueRow(activity, body, activity.getString(R.string.label_net_colon), UIHelper.formatSmartAmount(header.netAmount) + " " + payBaseCur, true);
+        if (paySummary.showExtendedSummary) {
+            addKeyValueRow(activity, body, activity.getString(R.string.label_total_tendered_colon), UIHelper.formatSmartAmount(paySummary.totalTendered) + " " + payBaseCur, false);
+        }
+        addKeyValueRow(activity, body, activity.getString(R.string.label_paid_colon), UIHelper.formatSmartAmount(header.paidAmount) + " " + payBaseCur, false);
+        if (paySummary.totalChangeReturned > 0.009) {
+            addColoredKeyValueRow(activity, body,
+                    activity.getString(R.string.label_change_returned_colon),
+                    UIHelper.formatSmartAmount(paySummary.totalChangeReturned) + " " + payBaseCur,
+                    ContextCompat.getColor(activity, R.color.icon_purchases), true);
+        }
+        if (paySummary.creditedToAccount > 0.009) {
+            int credRes = paySummary.isPurchase
+                    ? R.string.label_credited_to_supplier_colon
+                    : R.string.label_credited_to_account_colon;
+            addColoredKeyValueRow(activity, body,
+                    activity.getString(credRes),
+                    UIHelper.formatSmartAmount(paySummary.creditedToAccount) + " " + payBaseCur,
+                    ContextCompat.getColor(activity, R.color.credit_color), true);
+        }
         if (header.remainingAmount > 0.009) {
-            addKeyValueRow(activity, body, activity.getString(R.string.label_remaining_colon), UIHelper.formatSmartAmount(header.remainingAmount), false);
+            addColoredKeyValueRow(activity, body,
+                    activity.getString(R.string.label_remaining_colon),
+                    UIHelper.formatSmartAmount(header.remainingAmount) + " " + payBaseCur,
+                    ContextCompat.getColor(activity, R.color.debit_color), false);
+        }
+
+        if (vouchers != null && !vouchers.isEmpty()) {
+            addDivider(activity, body);
+            TextView tvPayHeader = new TextView(activity);
+            tvPayHeader.setText(activity.getString(R.string.label_payments_breakdown));
+            tvPayHeader.setTextSize(13f);
+            tvPayHeader.setTypeface(tvPayHeader.getTypeface(), Typeface.BOLD);
+            tvPayHeader.setTextColor(ContextCompat.getColor(activity, R.color.primary_text_color));
+            tvPayHeader.setPadding(0, dp(activity, 2), 0, dp(activity, 4));
+            body.addView(tvPayHeader);
+
+            for (Voucher v : vouchers) {
+                if (v == null) continue;
+                boolean isChange = InvoicePaymentDisplayHelper.isChangeVoucher(activity, header, v);
+                String vNum = v.voucherNumber != null ? v.voucherNumber : "-";
+                String bName = (boxNames != null && v.boxId != null && boxNames.containsKey(v.boxId))
+                        ? boxNames.get(v.boxId) : "-";
+                String typeTag = isChange
+                        ? activity.getString(R.string.label_change_returned_short)
+                        : activity.getString("PAYMENT".equalsIgnoreCase(v.type)
+                                ? R.string.label_voucher_payment_short
+                                : R.string.label_voucher_receipt_short);
+                String rowTitle = vNum + " | " + bName + " (" + typeTag + ")";
+                String rowAmt = InvoicePaymentDisplayHelper.formatVoucherAmount(activity, v, isChange, payBaseCur);
+                addColoredKeyValueRow(activity, body, rowTitle, rowAmt,
+                        ContextCompat.getColor(activity, isChange ? R.color.icon_purchases : R.color.primary_text_color),
+                        isChange);
+                if (InvoicePaymentDisplayHelper.isForeignVoucher(v)) {
+                    TextView tvFx = new TextView(activity);
+                    tvFx.setText(InvoicePaymentDisplayHelper.formatForeignConversionNote(activity, v, payBaseCur));
+                    tvFx.setTextSize(11.5f);
+                    tvFx.setTextColor(ContextCompat.getColor(activity, R.color.secondary_text_color));
+                    tvFx.setPaddingRelative(dp(activity, 8), 0, 0, dp(activity, 4));
+                    body.addView(tvFx);
+                }
+            }
         }
 
         root.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
@@ -343,6 +405,30 @@ public final class DocumentPreviewHelper {
         tvVal.setGravity(Gravity.END);
         tvVal.setTextColor(ContextCompat.getColor(activity, highlight ? R.color.primary_color : R.color.primary_text_color));
         if (highlight) tvVal.setTypeface(tvVal.getTypeface(), Typeface.BOLD);
+        row.addView(tvVal, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        parent.addView(row);
+    }
+
+    private static void addColoredKeyValueRow(Activity activity, LinearLayout parent,
+                                              String label, String value, int color, boolean bold) {
+        LinearLayout row = new LinearLayout(activity);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setPadding(0, dp(activity, 4), 0, dp(activity, 4));
+
+        TextView tvLabel = new TextView(activity);
+        tvLabel.setText(label);
+        tvLabel.setTextSize(12.5f);
+        tvLabel.setTextColor(color);
+        if (bold) tvLabel.setTypeface(tvLabel.getTypeface(), Typeface.BOLD);
+        row.addView(tvLabel, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.35f));
+
+        TextView tvVal = new TextView(activity);
+        tvVal.setText(value);
+        tvVal.setTextSize(12.5f);
+        tvVal.setGravity(Gravity.END);
+        tvVal.setTextColor(color);
+        if (bold) tvVal.setTypeface(tvVal.getTypeface(), Typeface.BOLD);
         row.addView(tvVal, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         parent.addView(row);

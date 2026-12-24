@@ -2512,7 +2512,7 @@ public class AccountingEngine {
                 }
                 if (changeLocal > 0.009 && changeBoxId != null) {
                     Voucher cv = buildInvoiceVoucher("PAYMENT", header, changeBoxId, changeLocal,
-                            changeLocal, 1.0, baseSymbol, changeDesc, invDate);
+                            changeBoxAmount, changeBoxRate, resolveCurrencySymbol(changeBoxCur, baseSymbol), changeDesc, invDate);
                     postVoucherSync(cv, userName);
                 }
             } else {
@@ -2760,7 +2760,7 @@ public class AccountingEngine {
                 }
                 if (changeLocal > 0.009 && changeBoxId != null) {
                     Voucher cv = buildInvoiceVoucher("RECEIPT", header, changeBoxId, changeLocal,
-                            changeLocal, 1.0, baseSymbol, changeDesc, invDate);
+                            changeBoxAmount, changeBoxRate, resolveCurrencySymbol(changeBoxCur, baseSymbol), changeDesc, invDate);
                     postVoucherSync(cv, userName);
                 }
             } else {

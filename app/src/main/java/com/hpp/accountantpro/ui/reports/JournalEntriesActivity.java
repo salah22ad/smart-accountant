@@ -535,6 +535,12 @@ public class JournalEntriesActivity extends BasicActivity {
                     sb.append("  ").append(getString(R.string.exec_rep_col_credit)).append(": ")
                             .append(ExecutiveReportModels.formatCurrency(l.credit, currencySymbol)).append("\n");
                 }
+                if (l.foreignAmount > 0.005 && Math.abs(l.exchangeRate - 1.0) > 0.0001) {
+                    sb.append("  ").append(getString(R.string.pdf2_jrn_fx_prefix)).append(" ")
+                            .append(ExecutiveReportModels.formatAmount(l.foreignAmount))
+                            .append(" @ ")
+                            .append(ExecutiveReportModels.formatAmount(l.exchangeRate)).append("\n");
+                }
             }
         }
         sb.append("--------------------------------\n");
@@ -790,7 +796,20 @@ public class JournalEntriesActivity extends BasicActivity {
 
             List<JournalEntryLine> lines = linesByEntryId.get(e.id);
             int lineCount = lines != null ? lines.size() : 0;
-            b.tvEntryLinesCount.setText(getString(R.string.exec_jrn_lines_count, lineCount));
+            String linesText = getString(R.string.exec_jrn_lines_count, lineCount);
+            boolean hasFx = false;
+            if (lines != null) {
+                for (JournalEntryLine fxL : lines) {
+                    if (fxL != null && fxL.foreignAmount > 0.005 && Math.abs(fxL.exchangeRate - 1.0) > 0.0001) {
+                        hasFx = true;
+                        break;
+                    }
+                }
+            }
+            if (hasFx) {
+                linesText = linesText + " · " + getString(R.string.pdf2_jrn_fx_prefix).replace(":", "").trim();
+            }
+            b.tvEntryLinesCount.setText(linesText);
 
             boolean expanded = expandedIds.contains(e.id);
             bindExpandedState(b, e, lines, expanded);
@@ -847,8 +866,19 @@ public class JournalEntriesActivity extends BasicActivity {
                     lb.tvLineAccount.setText(accountLabels.getOrDefault(l.accountId, l.accountId));
 
                     String lDesc = l.description != null ? l.description.trim() : "";
-                    if (!lDesc.isEmpty() && !lDesc.equals(entryDesc)) {
-                        lb.tvLineDesc.setText(lDesc);
+                    String fxLine = "";
+                    if (l.foreignAmount > 0.005 && Math.abs(l.exchangeRate - 1.0) > 0.0001) {
+                        fxLine = getString(R.string.pdf2_jrn_fx_prefix) + " "
+                                + ExecutiveReportModels.formatAmount(l.foreignAmount)
+                                + " @ "
+                                + ExecutiveReportModels.formatAmount(l.exchangeRate);
+                    }
+                    String shownDesc = (!lDesc.isEmpty() && !lDesc.equals(entryDesc)) ? lDesc : "";
+                    if (!fxLine.isEmpty()) {
+                        shownDesc = shownDesc.isEmpty() ? fxLine : (shownDesc + " · " + fxLine);
+                    }
+                    if (!shownDesc.isEmpty()) {
+                        lb.tvLineDesc.setText(shownDesc);
                         lb.tvLineDesc.setVisibility(View.VISIBLE);
                     } else {
                         lb.tvLineDesc.setVisibility(View.GONE);
