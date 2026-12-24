@@ -500,7 +500,7 @@ public class AccountingEngine {
         }
 
         try { // INTERNAL_VOUCHER_GUARD
-        INTERNAL_VOUCHER.set(true);
+  INTERNAL_VOUCHER.set(true);
         // 4. تحديث رصيد العميل وسند القبض والصندوق
         if (hasPartner) {
             applyPartnerBalanceDeltaSync(header.partnerId, netAmount, 0.0);
@@ -528,6 +528,7 @@ public class AccountingEngine {
         }
 
         } finally { INTERNAL_VOUCHER.set(false); } // INTERNAL_VOUCHER_GUARD_END
+
         UsageLimitGuard.recordOperationSuccess(appContext);
         logAuditSync(header.userId, userName, "POST_SALES", header.invoiceNumber + " (" + netAmount + ")");
         return header;
@@ -710,7 +711,7 @@ public class AccountingEngine {
         postJournalEntrySync(purEntry, purLines);
 
         try { // INTERNAL_VOUCHER_GUARD
-        INTERNAL_VOUCHER.set(true);
+  INTERNAL_VOUCHER.set(true);
         // 3. تحديث رصيد المورد وسند الصرف والصندوق
         if (hasSupplier) {
             applyPartnerBalanceDeltaSync(header.partnerId, 0.0, netAmount);
@@ -736,6 +737,7 @@ public class AccountingEngine {
         }
 
         } finally { INTERNAL_VOUCHER.set(false); } // INTERNAL_VOUCHER_GUARD_END
+
         UsageLimitGuard.recordOperationSuccess(appContext);
         logAuditSync(header.userId, userName, "POST_PURCHASE", header.invoiceNumber + " (" + netAmount + ")");
         return header;
@@ -751,7 +753,7 @@ public class AccountingEngine {
                                              @Nullable String boxId,
                                              @Nullable String userName) {
         try { // INTERNAL_VOUCHER_GUARD
-        INTERNAL_VOUCHER.set(true);
+  INTERNAL_VOUCHER.set(true);
         if (InvoiceStatus.POSTED.name().equals(header.status)) {
             throw new IllegalStateException(appContext.getString(R.string.err_invoice_already_posted));
         }
@@ -871,8 +873,9 @@ public class AccountingEngine {
         }
 
         } finally { INTERNAL_VOUCHER.set(false); } // INTERNAL_VOUCHER_GUARD_END
+
         UsageLimitGuard.recordOperationSuccess(appContext);
-        } finally { INTERNAL_VOUCHER.set(false); } // INTERNAL_VOUCHER_GUARD_END
+        INTERNAL_VOUCHER.set(false);
         logAuditSync(header.userId, userName, "POST_SALES_RETURN", header.invoiceNumber + " (" + grandNet + ")");
         return header;
     }
@@ -903,7 +906,7 @@ public class AccountingEngine {
                                                 @Nullable String boxId,
                                                 @Nullable String userName) {
         try { // INTERNAL_VOUCHER_GUARD
-        INTERNAL_VOUCHER.set(true);
+  INTERNAL_VOUCHER.set(true);
         if (InvoiceStatus.POSTED.name().equals(header.status)) {
             throw new IllegalStateException(appContext.getString(R.string.err_invoice_already_posted));
         }
@@ -1014,8 +1017,9 @@ public class AccountingEngine {
         postJournalEntrySync(retEntry, lines);
 
         } finally { INTERNAL_VOUCHER.set(false); } // INTERNAL_VOUCHER_GUARD_END
+
         UsageLimitGuard.recordOperationSuccess(appContext);
-        } finally { INTERNAL_VOUCHER.set(false); } // INTERNAL_VOUCHER_GUARD_END
+        INTERNAL_VOUCHER.set(false);
         logAuditSync(header.userId, userName, "POST_PURCHASE_RETURN", header.invoiceNumber + " (" + grandNet + ")");
         return header;
     }
@@ -2477,7 +2481,7 @@ public class AccountingEngine {
         }
 
         try { // INTERNAL_VOUCHER_GUARD
-        INTERNAL_VOUCHER.set(true);
+  INTERNAL_VOUCHER.set(true);
         // 4. تحديث رصيد العميل وإصدار سندات القبض (وسند صرف الفكة عند إرجاعها نقداً)
         String cleanNote = (note != null) ? note.trim() : "";
         String baseVoucherDesc = appContext.getString(R.string.voucher_desc_sales_payment, header.invoiceNumber);
@@ -2521,6 +2525,7 @@ public class AccountingEngine {
         }
 
         } finally { INTERNAL_VOUCHER.set(false); } // INTERNAL_VOUCHER_GUARD_END
+
         UsageLimitGuard.recordOperationSuccess(appContext);
         logAuditSync(header.userId, userName, "POST_SALES",
                 header.invoiceNumber + " (" + netAmount + ", legs=" + legs.size()
@@ -2724,7 +2729,7 @@ public class AccountingEngine {
         }
 
         try { // INTERNAL_VOUCHER_GUARD
-        INTERNAL_VOUCHER.set(true);
+  INTERNAL_VOUCHER.set(true);
         // 3. تحديث رصيد المورد وإصدار سندات الصرف (وسند قبض الباقي المسترد نقداً)
         String cleanNote = (note != null) ? note.trim() : "";
         String baseVoucherDesc = appContext.getString(R.string.voucher_desc_purchase_payment, header.invoiceNumber);
@@ -2768,6 +2773,7 @@ public class AccountingEngine {
         }
 
         } finally { INTERNAL_VOUCHER.set(false); } // INTERNAL_VOUCHER_GUARD_END
+
         UsageLimitGuard.recordOperationSuccess(appContext);
         logAuditSync(header.userId, userName, "POST_PURCHASE",
                 header.invoiceNumber + " (" + netAmount + ", legs=" + legs.size()
