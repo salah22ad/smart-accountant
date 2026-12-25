@@ -412,7 +412,43 @@ public class AppRepository {
                                     @Nullable Runnable onSuccess, @Nullable Consumer<String> onError) {
         executor.execute(() -> {
             try {
-                db.runInTransaction(() -> accountingEngine.reverseJournalEntrySync(entryId, userId, userName, reason));
+                final JournalEntry[] revHolder = new JournalEntry[1];
+                db.runInTransaction(() -> {
+                    revHolder[0] = accountingEngine.reverseJournalEntrySync(entryId, userId, userName, reason);
+                });
+                JournalEntry rev = revHolder[0];
+                com.hpp.accountantpro.utils.PrefsManager prefs = com.hpp.accountantpro.utils.PrefsManager.getInstance(app);
+                String authType = prefs.getString(com.hpp.accountantpro.utils.PrefsManager.KEY_AUTH_TYPE, "GUEST");
+                String companyId = prefs.getString(com.hpp.accountantpro.utils.PrefsManager.KEY_ACTIVE_COMPANY_ID, "");
+                if (rev != null && !"GUEST".equals(authType) && companyId != null && !companyId.trim().isEmpty()) {
+                    java.util.Map<String, Object> revMap = new java.util.HashMap<>();
+                    revMap.put("id", rev.id);
+                    revMap.put("entryNumber", rev.entryNumber != null ? rev.entryNumber : "");
+                    revMap.put("entryDate", rev.entryDate);
+                    revMap.put("description", rev.description != null ? rev.description : "");
+                    revMap.put("totalDebit", rev.totalDebit);
+                    revMap.put("totalCredit", rev.totalCredit);
+                    revMap.put("fiscalYear", rev.fiscalYear);
+                    revMap.put("referenceType", rev.referenceType != null ? rev.referenceType : "REVERSAL");
+                    revMap.put("referenceId", rev.referenceId != null ? rev.referenceId : entryId);
+                    revMap.put("userId", rev.userId != null ? rev.userId : (userId != null ? userId : ""));
+                    com.hpp.accountantpro.data.cloud.CloudFunctionsClient.reverseJournalEntry(
+                            companyId,
+                            entryId,
+                            revMap,
+                            reason,
+                            new com.hpp.accountantpro.data.cloud.CloudFunctionsClient.Callback<java.util.Map<String, Object>>() {
+                                @Override
+                                public void onSuccess(@NonNull java.util.Map<String, Object> result) {
+                                    android.util.Log.i("AppRepository", "Cloud journal reversal synced: " + entryId);
+                                }
+                                @Override
+                                public void onError(@NonNull String errorMessage, @Nullable String errorCode) {
+                                    android.util.Log.w("AppRepository", "Cloud journal reversal pending [" + errorCode + "]: " + errorMessage);
+                                }
+                            }
+                    );
+                }
                 if (onSuccess != null) onSuccess.run();
             } catch (Exception e) {
                 e.printStackTrace();
