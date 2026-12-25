@@ -889,8 +889,7 @@ public class AccountingEngine {
         } finally { INTERNAL_VOUCHER.set(false); } // INTERNAL_VOUCHER_GUARD_END
 
         UsageLimitGuard.recordOperationSuccess(appContext);
-        INTERNAL_VOUCHER.set(false);
-        logAuditSync(header.userId, userName, "POST_SALES_RETURN", header.invoiceNumber + " (" + grandNet + ")");
+                logAuditSync(header.userId, userName, "POST_SALES_RETURN", header.invoiceNumber + " (" + grandNet + ")");
         return header;
     }
 
@@ -1034,8 +1033,7 @@ public class AccountingEngine {
         } finally { INTERNAL_VOUCHER.set(false); } // INTERNAL_VOUCHER_GUARD_END
 
         UsageLimitGuard.recordOperationSuccess(appContext);
-        INTERNAL_VOUCHER.set(false);
-        logAuditSync(header.userId, userName, "POST_PURCHASE_RETURN", header.invoiceNumber + " (" + grandNet + ")");
+                logAuditSync(header.userId, userName, "POST_PURCHASE_RETURN", header.invoiceNumber + " (" + grandNet + ")");
         return header;
     }
 
@@ -2514,7 +2512,7 @@ public class AccountingEngine {
                 }
                 if (changeLocal > 0.009 && changeBoxId != null) {
                     Voucher cv = buildInvoiceVoucher("PAYMENT", header, changeBoxId, changeLocal,
-                            changeLocal, 1.0, baseSymbol, changeDesc, invDate);
+                            changeBoxAmount, changeBoxRate, resolveCurrencySymbol(changeBoxCur, baseSymbol), changeDesc, invDate);
                     postVoucherSync(cv, userName);
                 }
             } else {
@@ -2762,7 +2760,7 @@ public class AccountingEngine {
                 }
                 if (changeLocal > 0.009 && changeBoxId != null) {
                     Voucher cv = buildInvoiceVoucher("RECEIPT", header, changeBoxId, changeLocal,
-                            changeLocal, 1.0, baseSymbol, changeDesc, invDate);
+                            changeBoxAmount, changeBoxRate, resolveCurrencySymbol(changeBoxCur, baseSymbol), changeDesc, invDate);
                     postVoucherSync(cv, userName);
                 }
             } else {

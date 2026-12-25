@@ -1756,4 +1756,17 @@
     <string name="continue_label">متابعة</string>
     <string name="caution">تنبية</string>
     <string name="err_employee_role_limit">إضافة موظف آخر لنفس الدور غير متاحة في النسخة المجانية. اكتفِ بموظف واحد لكل دور أو رقِّ إلى النسخة الكاملة.</string>
+    <!-- res/values/strings.xml -->
+<string name="label_total_tendered_colon">إجمالي المُسلَّم:</string>
+<string name="label_change_returned_colon">الفكة المُرجعة:</string>
+<string name="label_credited_to_account_colon">المرحّل لحساب العميل (له):</string>
+<string name="label_credited_to_supplier_colon">المرحّل لحساب المورد (لنا):</string>
+<string name="label_voucher_receipt_short">قبض</string>
+<string name="label_voucher_payment_short">صرف</string>
+<string name="label_fx_conversion_fmt">%1$s %2$s @ %3$s = %4$s %5$s</string>
+<string name="shift_change_returned">فكة مرجعة للعملاء</string>
+<string name="shift_foreign_receipts">مقبوضات عملات أجنبية</string>
+<string name="shift_credited_surplus">فائض مرحّل لحسابات العملاء</string>
+<string name="pdf2_jrn_fx_prefix">عملة أجنبية:</string>
+
 </resources>
