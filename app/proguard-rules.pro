@@ -76,16 +76,11 @@
 -keepclassmembers class com.hpp.accountantpro.data.entities.User {
     public <init>();
     @com.google.firebase.firestore.PropertyName *;
-    java.util.Map devices;
-    java.util.Map getDevices();
-    void setDevices(java.util.Map);
+      <init>(...);
 }
 -keepclassmembers class com.hpp.accountantpro.data.entities.Currency {
     public <init>(...);
-    public void setCode(java.lang.String);
-    public void setSymbol(java.lang.String);
-    public java.lang.String getCode();
-    public java.lang.String getSymbol();
+  <init>(...);
 }
 -keepclassmembers class com.hpp.accountantpro.data.models.** {
     public <init>();
