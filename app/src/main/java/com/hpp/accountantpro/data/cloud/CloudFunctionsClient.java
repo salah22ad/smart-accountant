@@ -79,7 +79,7 @@ public final class CloudFunctionsClient {
                                                          @NonNull String passwordHash,
                                                          @NonNull String deviceId,
                                                          @NonNull Map<String, Object> deviceMap,
-                                                         @NonNull Callback> callback) {
+                                                         @NonNull Callback<Map<String, Object>> callback) {
         Map<String, Object> payload = new HashMap<>();
         payload.put("lookupKey", lookupKey.trim());
         payload.put("passwordHash", passwordHash);
@@ -109,7 +109,7 @@ public final class CloudFunctionsClient {
         payload.put("employeeCode", cleanCode);
         payload.put("verificationCode", verificationCode != null ? verificationCode.trim() : "");
 
-        call(FN_RESOLVE_EMPLOYEE_LOGIN, payload, new Callback>() {
+        call(FN_RESOLVE_EMPLOYEE_LOGIN, payload, new Callback<Map<String, Object>>() {
             @Override
             public void onSuccess(@NonNull Map<String, Object> data) {
                 String resCompanyId = str(data.get("companyId"));
@@ -198,7 +198,7 @@ public final class CloudFunctionsClient {
                                                @Nullable String passwordHash,
                                                @Nullable String branchId,
                                                boolean isEditMode,
-                                               @NonNull Callback> callback) {
+                                               @NonNull Callback<Map<String, Object>> callback) {
         Map<String, Object> payload = new HashMap<>();
         payload.put("companyId", companyId.trim());
         payload.put("memberId", memberId.trim());
@@ -222,7 +222,7 @@ public final class CloudFunctionsClient {
                                           @NonNull String memberUid,
                                           @NonNull String employeeCode,
                                           @Nullable String verificationCode,
-                                          @NonNull Callback> callback) {
+                                          @NonNull Callback<Map<String, Object>> callback) {
         String cleanCompany = companyId.trim();
         String cleanMember = memberUid.trim();
         String cleanCode = employeeCode.trim().toUpperCase(Locale.US);
@@ -250,8 +250,8 @@ public final class CloudFunctionsClient {
     public static void closeFiscalYear(@NonNull String companyId,
                                        int year,
                                        @Nullable String closingEntryId,
-                                       @Nullable List> snapshots,
-                                       @NonNull Callback> callback) {
+                                       @Nullable List<Map<String, Object>> snapshots,
+                                       @NonNull Callback<Map<String, Object>> callback) {
         String cleanCompany = companyId.trim();
         if (cleanCompany.isEmpty() || year < 2000 || year > 2100) {
             callback.onError("Valid companyId and year are required", "invalid-argument");
@@ -275,7 +275,7 @@ public final class CloudFunctionsClient {
                                            @NonNull String entryId,
                                            @NonNull Map<String, Object> reversalEntry,
                                            @Nullable String reason,
-                                           @NonNull Callback> callback) {
+                                           @NonNull Callback<Map<String, Object>> callback) {
         String cleanCompany = companyId.trim();
         String cleanEntryId = entryId.trim();
         if (cleanCompany.isEmpty() || cleanEntryId.isEmpty() || str(reversalEntry.get("id")).isEmpty()) {
@@ -295,7 +295,7 @@ public final class CloudFunctionsClient {
     @SuppressWarnings("unchecked")
     private static void call(@NonNull String functionName,
                              @NonNull Map<String, Object> payload,
-                             @NonNull Callback> callback) {
+                             @NonNull Callback<Map<String, Object>> callback) {
         try {
             getFunctions()
                     .getHttpsCallable(functionName)

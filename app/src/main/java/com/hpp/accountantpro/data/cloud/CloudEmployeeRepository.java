@@ -135,7 +135,7 @@ public class CloudEmployeeRepository {
                 employee.passwordHash,
                 branchId,
                 isEditMode,
-                new CloudFunctionsClient.Callback>() {
+                new CloudFunctionsClient.Callback<Map<String, Object>>() {
                     @Override
                     public void onSuccess(@NonNull Map<String, Object> res) {
                         String status = res.get("status") != null ? String.valueOf(res.get("status")) : "OK";
@@ -277,7 +277,7 @@ public class CloudEmployeeRepository {
                 passwordHash,
                 currentDeviceId,
                 deviceMap,
-                new CloudFunctionsClient.Callback>() {
+                new CloudFunctionsClient.Callback<Map<String, Object>>() {
                     @Override
                     public void onSuccess(@NonNull Map<String, Object> res) {
                         if (done.get()) return;

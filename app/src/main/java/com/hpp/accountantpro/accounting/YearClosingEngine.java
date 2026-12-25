@@ -52,7 +52,7 @@ public class YearClosingEngine {
         AppExecutors.get().io().execute(() -> {
             try {
                 final long now = System.currentTimeMillis();
-                final List> cloudSnapshots = new ArrayList<>();
+                final List<Map<String, Object>> cloudSnapshots = new ArrayList<>();
                 final List<BalanceSnapshot> localSnapshots = new ArrayList<>();
 
                 db.runInTransaction(() -> {
@@ -116,7 +116,7 @@ public class YearClosingEngine {
                         year,
                         closingEntryId,
                         cloudSnapshots,
-                        new CloudFunctionsClient.Callback>() {
+                        new CloudFunctionsClient.Callback<Map<String, Object>>() {
                             @Override
                             public void onSuccess(@NonNull Map<String, Object> result) {
                                 AppExecutors.get().io().execute(() -> {
