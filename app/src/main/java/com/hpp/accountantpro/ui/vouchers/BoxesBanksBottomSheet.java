@@ -46,7 +46,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.Executors;
 
 public class BoxesBanksBottomSheet extends ExpressiveBottomSheetDialogFragment {
 
@@ -172,7 +171,7 @@ public class BoxesBanksBottomSheet extends ExpressiveBottomSheetDialogFragment {
         double openingInBoxCur = 0.0;
         if (!openingRaw.isEmpty()) {
             openingInBoxCur = NumericInputHelper.parseDouble(openingRaw, -1.0);
-            if (openingInBoxCur < 0.0) {
+            if (!Double.isFinite(openingInBoxCur) || openingInBoxCur < 0.0) {
                 tilBoxOpening.setError(getString(R.string.err_invalid_amount));
                 return;
             }
@@ -239,8 +238,14 @@ public class BoxesBanksBottomSheet extends ExpressiveBottomSheetDialogFragment {
                     db.boxDao().insert(box);
 
                     if (finalOpening >= 0.01) {
-                        double boxRate = (cur != null && !cur.isBaseCurrency && cur.exchangeRate > 0.0)
-                                ? cur.exchangeRate : 1.0;
+                        double boxRate = 1.0;
+                        if (cur != null && !cur.isBaseCurrency) {
+                            if (!Double.isFinite(cur.exchangeRate) || cur.exchangeRate <= 0.0) {
+                                throw new IllegalStateException(appContext.getString(R.string.err_invalid_amount)
+                                        + (cur.code != null && !cur.code.isEmpty() ? " (" + cur.code + ")" : ""));
+                            }
+                            boxRate = cur.exchangeRate;
+                        }
                         double openingLocal = Math.round(finalOpening * boxRate * 100.0) / 100.0;
                         new AccountingEngine(appContext, db).postAccountOpeningBalanceSync(boxAcc, openingLocal, userId);
                     }
@@ -284,7 +289,7 @@ public class BoxesBanksBottomSheet extends ExpressiveBottomSheetDialogFragment {
                 .setPositiveButton(R.string.save, (d, w) -> {
                     String raw = etAmt.getText() != null ? etAmt.getText().toString().trim() : "";
                     double amount = NumericInputHelper.parseDouble(raw, 0.0);
-                    if (amount < 0.01) {
+                    if (!Double.isFinite(amount) || amount < 0.01) {
                         Toast.makeText(appContext, R.string.err_invalid_amount, Toast.LENGTH_SHORT).show();
                         return;
                     }
@@ -314,8 +319,14 @@ public class BoxesBanksBottomSheet extends ExpressiveBottomSheetDialogFragment {
                         throw new IllegalStateException(appContext.getString(R.string.err_missing_system_account, AccountConstants.CODE_CASH_BOXES));
                     }
                     Currency cur = box.currencyId != null ? db.currencyDao().getCurrencyByIdSync(box.currencyId) : null;
-                    double boxRate = (cur != null && !cur.isBaseCurrency && cur.exchangeRate > 0.0)
-                            ? cur.exchangeRate : 1.0;
+                    double boxRate = 1.0;
+                    if (cur != null && !cur.isBaseCurrency) {
+                        if (!Double.isFinite(cur.exchangeRate) || cur.exchangeRate <= 0.0) {
+                            throw new IllegalStateException(appContext.getString(R.string.err_invalid_amount)
+                                    + (cur.code != null && !cur.code.isEmpty() ? " (" + cur.code + ")" : ""));
+                        }
+                        boxRate = cur.exchangeRate;
+                    }
                     double openingLocal = Math.round(openingInBoxCur * boxRate * 100.0) / 100.0;
                     new AccountingEngine(appContext, db).postAccountOpeningBalanceSync(acc, openingLocal, userId);
                 });
@@ -361,7 +372,7 @@ public class BoxesBanksBottomSheet extends ExpressiveBottomSheetDialogFragment {
             Account acc = b.accountId != null ? accountMap.get(b.accountId) : null;
             String code = (acc != null && acc.code != null) ? acc.code : "-";
             boolean isBank = code.startsWith(AccountConstants.CODE_BANKS);
-            String typeLabel = getString(isBank ? R.string.box_type_bank_badge : R.string.box_type_cash_badge);
+            String typeLabel = h.itemView.getContext().getString(isBank ? R.string.box_type_bank_badge : R.string.box_type_cash_badge);
             String sym = currencySymbol(b);
 
             h.tvName.setText(b.name);

@@ -50,6 +50,10 @@ public interface ProductUnitDao {
     @Query("SELECT COUNT(*) FROM product_units WHERE barcode = :barcode AND is_deleted = 0")
     int countBarcodeAnywhereSync(String barcode);
 
-    @Query("UPDATE product_units SET cost_price = ROUND(:baseCost * conversion_factor, 2), updated_at = :updatedAt, is_synced = 0, is_synced = 0 WHERE product_id = :productId")
+    @Query("UPDATE product_units SET cost_price = ROUND(:baseCost * conversion_factor, 2), updated_at = :updatedAt, is_synced = 0 WHERE product_id = :productId AND is_deleted = 0")
     void updateUnitCostsFromBaseSync(String productId, double baseCost, long updatedAt);
+
+    // ===== Guest Migration (Phase 2.2) =====
+    @Query("UPDATE product_units SET is_synced = 0, updated_at = :now WHERE is_deleted = 0")
+    void markAllProductUnitsUnsyncedSync(long now);
 }

@@ -16,12 +16,19 @@ public interface ReportsDao {
     // ============================================================
 
     // المبيعات حسب العميل
-    @Query("SELECT p.name as name, COALESCE(SUM(CASE WHEN h.type = 'SALES' THEN 1.0 ELSE 0.0 END), 0.0) as count, " +
+    @Query("SELECT COALESCE(NULLIF(TRIM(p.name), ''), 'عميل نقدي') as name, COALESCE(SUM(CASE WHEN h.type = 'SALES' THEN 1.0 ELSE 0.0 END), 0.0) as count, " +
             "COALESCE(SUM(CASE WHEN h.type = 'SALES' THEN COALESCE(h.net_amount, 0.0) ELSE -COALESCE(h.net_amount, 0.0) END), 0.0) as total " +
-            "FROM invoice_headers h JOIN partners p ON h.partner_id = p.id " +
+            "FROM invoice_headers h LEFT JOIN partners p ON h.partner_id = p.id " +
             "WHERE h.type IN ('SALES', 'SALES_RETURN') AND h.status = 'POSTED' AND h.is_deleted = 0 AND h.date BETWEEN :from AND :to " +
-            "GROUP BY p.id")
+            "GROUP BY COALESCE(NULLIF(TRIM(h.partner_id), ''), '__CASH_CUSTOMER__') ORDER BY total DESC")
     List<ReportRow> getSalesByCustomer(long from, long to);
+
+    @Query("SELECT COALESCE(NULLIF(TRIM(p.name), ''), :cashLabel) as name, COALESCE(SUM(CASE WHEN h.type = 'SALES' THEN 1.0 ELSE 0.0 END), 0.0) as count, " +
+            "COALESCE(SUM(CASE WHEN h.type = 'SALES' THEN COALESCE(h.net_amount, 0.0) ELSE -COALESCE(h.net_amount, 0.0) END), 0.0) as total " +
+            "FROM invoice_headers h LEFT JOIN partners p ON h.partner_id = p.id " +
+            "WHERE h.type IN ('SALES', 'SALES_RETURN') AND h.status = 'POSTED' AND h.is_deleted = 0 AND h.date BETWEEN :from AND :to " +
+            "GROUP BY COALESCE(NULLIF(TRIM(h.partner_id), ''), '__CASH_CUSTOMER__') ORDER BY total DESC")
+    List<ReportRow> getSalesByCustomerLocalized(long from, long to, String cashLabel);
 
     // المبيعات حسب الصنف
     @Query("SELECT p.name as name, COALESCE(SUM((CASE WHEN h.type = 'SALES' THEN 1.0 ELSE -1.0 END) * COALESCE(d.quantity, 0.0) * CASE WHEN d.conversion_factor > 0 THEN d.conversion_factor ELSE 1.0 END), 0.0) as count, " +
@@ -30,7 +37,7 @@ public interface ReportsDao {
             "JOIN invoice_headers h ON d.invoice_id = h.id " +
             "JOIN products p ON d.product_id = p.id " +
             "WHERE h.type IN ('SALES', 'SALES_RETURN') AND h.status = 'POSTED' AND h.is_deleted = 0 AND h.date BETWEEN :from AND :to " +
-            "GROUP BY p.id")
+            "GROUP BY p.id ORDER BY total DESC")
     List<ReportRow> getSalesByProduct(long from, long to);
 
     // ============================================================
@@ -38,12 +45,19 @@ public interface ReportsDao {
     // ============================================================
 
     // المشتريات حسب المورد
-    @Query("SELECT p.name as name, COALESCE(SUM(CASE WHEN h.type = 'PURCHASE' THEN 1.0 ELSE 0.0 END), 0.0) as count, " +
+    @Query("SELECT COALESCE(NULLIF(TRIM(p.name), ''), 'مورد نقدي') as name, COALESCE(SUM(CASE WHEN h.type = 'PURCHASE' THEN 1.0 ELSE 0.0 END), 0.0) as count, " +
             "COALESCE(SUM(CASE WHEN h.type = 'PURCHASE' THEN COALESCE(h.net_amount, 0.0) ELSE -COALESCE(h.net_amount, 0.0) END), 0.0) as total " +
-            "FROM invoice_headers h JOIN partners p ON h.partner_id = p.id " +
+            "FROM invoice_headers h LEFT JOIN partners p ON h.partner_id = p.id " +
             "WHERE h.type IN ('PURCHASE', 'PURCHASE_RETURN') AND h.status = 'POSTED' AND h.is_deleted = 0 AND h.date BETWEEN :from AND :to " +
-            "GROUP BY p.id")
+            "GROUP BY COALESCE(NULLIF(TRIM(h.partner_id), ''), '__CASH_SUPPLIER__') ORDER BY total DESC")
     List<ReportRow> getPurchasesBySupplier(long from, long to);
+
+    @Query("SELECT COALESCE(NULLIF(TRIM(p.name), ''), :cashLabel) as name, COALESCE(SUM(CASE WHEN h.type = 'PURCHASE' THEN 1.0 ELSE 0.0 END), 0.0) as count, " +
+            "COALESCE(SUM(CASE WHEN h.type = 'PURCHASE' THEN COALESCE(h.net_amount, 0.0) ELSE -COALESCE(h.net_amount, 0.0) END), 0.0) as total " +
+            "FROM invoice_headers h LEFT JOIN partners p ON h.partner_id = p.id " +
+            "WHERE h.type IN ('PURCHASE', 'PURCHASE_RETURN') AND h.status = 'POSTED' AND h.is_deleted = 0 AND h.date BETWEEN :from AND :to " +
+            "GROUP BY COALESCE(NULLIF(TRIM(h.partner_id), ''), '__CASH_SUPPLIER__') ORDER BY total DESC")
+    List<ReportRow> getPurchasesBySupplierLocalized(long from, long to, String cashLabel);
 
     // المشتريات حسب الصنف
     @Query("SELECT p.name as name, COALESCE(SUM((CASE WHEN h.type = 'PURCHASE' THEN 1.0 ELSE -1.0 END) * COALESCE(d.quantity, 0.0) * CASE WHEN d.conversion_factor > 0 THEN d.conversion_factor ELSE 1.0 END), 0.0) as count, " +
@@ -52,7 +66,7 @@ public interface ReportsDao {
             "JOIN invoice_headers h ON d.invoice_id = h.id " +
             "JOIN products p ON d.product_id = p.id " +
             "WHERE h.type IN ('PURCHASE', 'PURCHASE_RETURN') AND h.status = 'POSTED' AND h.is_deleted = 0 AND h.date BETWEEN :from AND :to " +
-            "GROUP BY p.id")
+            "GROUP BY p.id ORDER BY total DESC")
     List<ReportRow> getPurchasesByProduct(long from, long to);
 
     // ============================================================
@@ -63,14 +77,15 @@ public interface ReportsDao {
     @Query("SELECT p.name as name, COALESCE(SUM(s.quantity), 0.0) as count, (COALESCE(SUM(s.quantity), 0.0) * COALESCE(p.cost_price, 0.0)) as total " +
             "FROM stock_balances s JOIN products p ON s.product_id = p.id " +
             "WHERE p.is_deleted = 0 AND (p.type IS NULL OR p.type != 'SERVICE') " +
-            "GROUP BY p.id HAVING COALESCE(SUM(s.quantity), 0.0) > 0")
+            "GROUP BY p.id HAVING COALESCE(SUM(s.quantity), 0.0) > 0 ORDER BY total DESC")
     List<ReportRow> getInventoryValuation();
 
     // النواقص (تحت حد الطلب)
     @Query("SELECT p.name as name, COALESCE(SUM(s.quantity), 0.0) as count, p.min_stock_alert as total " +
             "FROM products p LEFT JOIN stock_balances s ON p.id = s.product_id " +
-            "WHERE p.is_deleted = 0 AND (p.type IS NULL OR p.type != 'SERVICE') " +
-            "GROUP BY p.id HAVING COALESCE(SUM(s.quantity), 0.0) <= p.min_stock_alert")
+            "WHERE p.is_deleted = 0 AND p.is_active = 1 AND (p.type IS NULL OR p.type != 'SERVICE') " +
+            "GROUP BY p.id HAVING (p.min_stock_alert > 0 AND COALESCE(SUM(s.quantity), 0.0) <= p.min_stock_alert) OR COALESCE(SUM(s.quantity), 0.0) < 0 " +
+            "ORDER BY COALESCE(SUM(s.quantity), 0.0) ASC")
     List<ReportRow> getLowStockItems();
 
     // ============================================================
@@ -125,8 +140,19 @@ public interface ReportsDao {
             "JOIN products p ON d.product_id = p.id " +
             "WHERE h.type IN ('SALES', 'SALES_RETURN') AND h.status = 'POSTED' AND h.is_deleted = 0 AND h.date BETWEEN :from AND :to " +
             "GROUP BY p.id " +
-            "HAVING ABS(COALESCE(SUM(CASE WHEN h.type = 'SALES' THEN COALESCE(d.total, 0.0) ELSE -COALESCE(d.total, 0.0) END), 0.0)) > 0.005")
+            "HAVING ABS(COALESCE(SUM(CASE WHEN h.type = 'SALES' THEN COALESCE(d.total, 0.0) ELSE -COALESCE(d.total, 0.0) END), 0.0)) > 0.005 " +
+            "ORDER BY total DESC")
     List<ReportRow> getProductProfit(long from, long to);
+
+    @Query("SELECT * FROM invoice_headers WHERE status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :from AND :to ORDER BY date DESC")
+    List<InvoiceHeader> getAllPostedInvoicesInRange(long from, long to);
+
+    @Query("SELECT * FROM vouchers WHERE is_deleted = 0 AND date BETWEEN :from AND :to " +
+            "AND NOT EXISTS (SELECT 1 FROM journal_entries je " +
+            "WHERE je.reference_id = vouchers.id AND je.status = 'REVERSED' AND je.is_deleted = 0 " +
+            "AND je.reference_type IN ('RECEIPT', 'PAYMENT')) " +
+            "ORDER BY date DESC")
+    List<Voucher> getAllActiveVouchersInRange(long from, long to);
 
     // --- كلاس مساعد لاستقبال البيانات التجميعية ---
     public static class ReportRow {

@@ -33,7 +33,7 @@ public interface BoxDao {
     @Query("SELECT * FROM boxes")
     List<Box> getAllBoxesSync();
 
-    @Query("SELECT * FROM boxes WHERE currency_id = :currencyId AND is_deleted = 0")
+    @Query("SELECT * FROM boxes WHERE currency_id = :currencyId AND is_deleted = 0 ORDER BY name ASC")
     LiveData<List<Box>> getBoxesByCurrency(String currencyId);
 
     @Query("SELECT * FROM boxes WHERE id = :id LIMIT 1")
@@ -60,4 +60,8 @@ public interface BoxDao {
 
     @Query("DELETE FROM boxes WHERE id = :id")
     void deleteBoxByIdSync(String id);
+
+    // ===== Guest Migration (Phase 2.2) =====
+    @Query("UPDATE boxes SET is_synced = 0, updated_at = :now WHERE is_deleted = 0")
+    void markAllBoxesUnsyncedSync(long now);
 }

@@ -100,7 +100,16 @@ public class AppRepository {
     @Nullable
     public String getDefaultBoxIdSync() {
         List<Box> boxes = boxDao.getAllActiveBoxesSync();
-        return (boxes != null && !boxes.isEmpty()) ? boxes.get(0).id : null;
+        if (boxes == null || boxes.isEmpty()) return null;
+        Currency base = currencyDao.getBaseCurrencySync();
+        if (base != null && base.id != null) {
+            for (Box b : boxes) {
+                if (b != null && base.id.equals(b.currencyId)) {
+                    return b.id;
+                }
+            }
+        }
+        return boxes.get(0).id;
     }
 
     // --- Invoices ---
@@ -123,10 +132,13 @@ public class AppRepository {
     }
 
     public void addInvoiceItem(InvoiceDetail detail) {
-        executor.execute(() -> {
+        if (detail == null || detail.invoiceId == null) return;
+        executor.execute(() -> db.runInTransaction(() -> {
+            InvoiceHeader h = invoiceDao.getInvoiceHeaderByIdSync(detail.invoiceId);
+            if (h == null || "POSTED".equals(h.status)) return;
             invoiceDao.insertDetail(detail);
             invoiceDao.updateInvoiceTotal(detail.invoiceId);
-        });
+        }));
     }
 
     public LiveData<List<InvoiceHeader>> getDraftInvoicesByType(String type) {
@@ -142,13 +154,17 @@ public class AppRepository {
     }
 
     public void deleteInvoiceDetail(String detailId, String invoiceId) {
-        executor.execute(() -> {
+        if (detailId == null || invoiceId == null) return;
+        executor.execute(() -> db.runInTransaction(() -> {
+            InvoiceHeader h = invoiceDao.getInvoiceHeaderByIdSync(invoiceId);
+            if (h == null || "POSTED".equals(h.status)) return;
             invoiceDao.deleteDetailById(detailId);
             invoiceDao.updateInvoiceTotal(invoiceId);
-        });
+        }));
     }
 
     public void updateInvoiceHeader(InvoiceHeader header) {
+        if (header == null) return;
         executor.execute(() -> invoiceDao.updateHeader(header));
     }
 
@@ -165,22 +181,27 @@ public class AppRepository {
     }
 
     public void updateInvoiceDetail(InvoiceDetail detail) {
-        executor.execute(() -> {
+        if (detail == null || detail.invoiceId == null) return;
+        executor.execute(() -> db.runInTransaction(() -> {
+            InvoiceHeader h = invoiceDao.getInvoiceHeaderByIdSync(detail.invoiceId);
+            if (h == null || "POSTED".equals(h.status)) return;
             invoiceDao.updateDetail(detail);
             invoiceDao.updateInvoiceTotal(detail.invoiceId);
-        });
+        }));
     }
 
     public void updateDetailQuantity(String detailId, double newQty) {
-        executor.execute(() -> {
+        if (detailId == null || !Double.isFinite(newQty) || newQty <= 0.0) return;
+        executor.execute(() -> db.runInTransaction(() -> {
             InvoiceDetail d = invoiceDao.getDetailByIdSync(detailId);
-            if (d != null) {
-                d.quantity = newQty;
-                d.total = d.quantity * d.price;
-                invoiceDao.updateDetail(d);
-                invoiceDao.updateInvoiceTotal(d.invoiceId);
-            }
-        });
+            if (d == null || d.invoiceId == null) return;
+            InvoiceHeader h = invoiceDao.getInvoiceHeaderByIdSync(d.invoiceId);
+            if (h == null || "POSTED".equals(h.status)) return;
+            d.quantity = newQty;
+            d.total = Math.round(d.quantity * d.price * 100.0) / 100.0;
+            invoiceDao.updateDetail(d);
+            invoiceDao.updateInvoiceTotal(d.invoiceId);
+        }));
     }
 
     public InvoiceHeader getInvoiceHeaderByIdSync(String id) {
@@ -198,23 +219,34 @@ public class AppRepository {
     // --- Accounting Engine Posting Methods ---
 
     public void postInvoice(InvoiceHeader header) {
-        if (header == null) return;
+        if (header == null || header.id == null) return;
+        final String invoiceId = header.id;
         executor.execute(() -> {
             try {
                 db.runInTransaction(() -> {
-                    List<InvoiceDetailItem> items = invoiceDao.getInvoiceDetailsSync(header.id);
-                    if (InvoiceType.PURCHASE.name().equals(header.type)) {
+                    InvoiceHeader fresh = invoiceDao.getInvoiceHeaderByIdSync(invoiceId);
+                    if (fresh == null || "POSTED".equals(fresh.status)) return;
+                    List<InvoiceDetailItem> items = invoiceDao.getInvoiceDetailsSync(fresh.id);
+                    String userName = getCurrentUserName();
+                    boolean isCash = "CASH".equals(fresh.paymentType);
+                    if (InvoiceType.PURCHASE.name().equals(fresh.type)) {
                         accountingEngine.postPurchaseInvoiceSync(
-                                header, items, header.paidAmount, header.boxId,
-                                header.receivedAmount, header.exchangeRate, null, header.notes, getCurrentUserName());
+                                fresh, items, fresh.paidAmount, fresh.boxId,
+                                fresh.receivedAmount, fresh.exchangeRate, null, fresh.notes, userName);
+                    } else if ("PURCHASE_RETURN".equals(fresh.type)) {
+                        accountingEngine.postPurchaseReturnSync(
+                                fresh, items, isCash, fresh.boxId, userName);
+                    } else if ("SALES_RETURN".equals(fresh.type)) {
+                        accountingEngine.postSalesReturnSync(
+                                fresh, items, isCash, fresh.boxId, userName);
                     } else {
                         accountingEngine.postSalesInvoiceSync(
-                                header, items, header.paidAmount, header.boxId,
-                                header.receivedAmount, header.exchangeRate, null, header.notes, getCurrentUserName());
+                                fresh, items, fresh.paidAmount, fresh.boxId,
+                                fresh.receivedAmount, fresh.exchangeRate, null, fresh.notes, userName);
                     }
                 });
             } catch (Exception e) {
-                e.printStackTrace();
+                android.util.Log.e("AppRepository", "postInvoice failed", e);
             }
         });
     }
@@ -254,6 +286,9 @@ public class AppRepository {
                     InvoiceHeader header = invoiceDao.getInvoiceHeaderByIdSync(invoiceId);
                     if (header == null) {
                         throw new IllegalStateException(app.getString(R.string.err_invoice_not_found));
+                    }
+                    if (!Double.isFinite(paidAmountLocal) || paidAmountLocal < 0.0) {
+                        throw new IllegalArgumentException(app.getString(R.string.err_invalid_amount));
                     }
                     List<InvoiceDetailItem> items = invoiceDao.getInvoiceDetailsSync(invoiceId);
                     double effectivePaid = paidAmountLocal;
@@ -307,40 +342,51 @@ public class AppRepository {
 
     public void processInvoicePayment(String invoiceId, String boxId, double foreignAmount,
                                       double exchangeRate, String currencySymbol, String note) {
+        if (invoiceId == null || invoiceId.trim().isEmpty()) return;
         executor.execute(() -> {
             try {
                 db.runInTransaction(() -> {
-                    double rate = exchangeRate > 0 ? exchangeRate : 1.0;
-                    double localEquivalent = Math.round(foreignAmount * rate * 100.0) / 100.0;
-
-                    InvoiceHeader header = invoiceDao.getInvoiceHeaderByIdSync(invoiceId);
-                    if (header != null) {
-                        header.paidAmount = Math.round((header.paidAmount + localEquivalent) * 100.0) / 100.0;
-                        double rem = Math.round((header.netAmount - header.paidAmount) * 100.0) / 100.0;
-                        header.remainingAmount = (rem == 0.0) ? 0.0 : rem;
-                        header.isSynced = false;
-                        header.updatedAt = System.currentTimeMillis();
-                        invoiceDao.updateHeader(header);
+                    if (!Double.isFinite(foreignAmount) || foreignAmount <= 0.0
+                            || !Double.isFinite(exchangeRate) || exchangeRate <= 0.0) {
+                        throw new IllegalArgumentException(app.getString(R.string.err_invalid_amount));
                     }
+                    InvoiceHeader header = invoiceDao.getInvoiceHeaderByIdSync(invoiceId);
+                    if (header == null) {
+                        throw new IllegalStateException(app.getString(R.string.err_invoice_not_found));
+                    }
+                    if (!"POSTED".equals(header.status)) {
+                        throw new IllegalStateException("Cannot apply payment to non-posted invoice: " + header.status);
+                    }
+                    double localEquivalent = Math.round(foreignAmount * exchangeRate * 100.0) / 100.0;
+                    header.paidAmount = Math.round((header.paidAmount + localEquivalent) * 100.0) / 100.0;
+                    double rem = Math.round((header.netAmount - header.paidAmount) * 100.0) / 100.0;
+                    header.remainingAmount = rem <= 0.0 ? 0.0 : rem;
+                    header.isSynced = false;
+                    header.updatedAt = System.currentTimeMillis();
+                    invoiceDao.updateHeader(header);
+
+                    boolean isOutflow = InvoiceType.PURCHASE.name().equals(header.type)
+                            || "SALES_RETURN".equals(header.type);
+                    User curUser = SessionManager.getInstance(app).getCurrentUser();
 
                     Voucher voucher = new Voucher();
                     voucher.date = System.currentTimeMillis();
-                    voucher.type = (header != null && InvoiceType.PURCHASE.name().equals(header.type)) ? "PAYMENT" : "RECEIPT";
+                    voucher.type = isOutflow ? "PAYMENT" : "RECEIPT";
                     voucher.amount = localEquivalent;
                     voucher.currencyAmount = foreignAmount;
                     voucher.currencySymbol = currencySymbol;
-                    voucher.exchangeRate = rate;
+                    voucher.exchangeRate = exchangeRate;
                     voucher.description = app.getString(R.string.voucher_desc_invoice_payment,
-                            (header != null ? header.invoiceNumber : ""), note != null ? note : "");
-                    voucher.partnerId = header != null ? header.partnerId : null;
+                            (header.invoiceNumber != null ? header.invoiceNumber : ""), note != null ? note : "");
+                    voucher.partnerId = header.partnerId;
                     voucher.boxId = boxId;
                     voucher.invoiceId = invoiceId;
-                    voucher.userId = header != null ? header.userId : null;
+                    voucher.userId = (curUser != null && curUser.id != null) ? curUser.id : header.userId;
 
                     accountingEngine.postVoucherSync(voucher, getCurrentUserName());
                 });
             } catch (Exception e) {
-                e.printStackTrace();
+                android.util.Log.e("AppRepository", "processInvoicePayment failed", e);
             }
         });
     }
@@ -453,7 +499,7 @@ public class AppRepository {
         }
 
         Product baseProduct = productDao.getProductByBarcodeSync(code);
-        if (baseProduct != null) {
+        if (baseProduct != null && !baseProduct.isDeleted) {
             return new BarcodeMatch(baseProduct, null);
         }
         return null;
@@ -529,12 +575,14 @@ public class AppRepository {
                     if (!com.hpp.accountantpro.utils.SapAccountGuard.isValidParentForManualAccount(parent, byId)) {
                         throw new IllegalStateException(app.getString(R.string.err_parent_must_be_group));
                     }
-                    if (account.code == null || account.code.trim().isEmpty()) {
+                    if (account.name == null || account.name.trim().isEmpty()
+                            || account.code == null || account.code.trim().isEmpty()) {
                         throw new IllegalStateException(app.getString(R.string.err_name_and_code_required));
                     }
                     if (accountDao.getAccountByCodeSync(account.code.trim()) != null) {
                         throw new IllegalStateException(app.getString(R.string.err_account_code_exists, account.code.trim()));
                     }
+                    account.name = account.name.trim();
                     account.code = account.code.trim();
                     double openingBal = account.currentBalance;
                     account.currentBalance = 0.0;
@@ -570,6 +618,10 @@ public class AppRepository {
                 }
                 if (com.hpp.accountantpro.utils.SapAccountGuard.isSystemAccount(acc)) {
                     if (onError != null) onError.accept(app.getString(R.string.err_system_account_protected));
+                    return;
+                }
+                if (newName == null || newName.trim().isEmpty()) {
+                    if (onError != null) onError.accept(app.getString(R.string.err_name_and_code_required));
                     return;
                 }
                 accountDao.renameCustomAccountSync(accountId, newName.trim(), System.currentTimeMillis());
@@ -630,20 +682,31 @@ public class AppRepository {
                     : AccountConstants.CODE_CUSTOMERS;
             Account parentAccount = accountDao.getAccountByCodeSync(parentCode);
             if (parentAccount != null) {
+                if (parentAccount.isLeaf) {
+                    parentAccount.isLeaf = false;
+                    parentAccount.isSynced = false;
+                    parentAccount.updatedAt = System.currentTimeMillis();
+                    accountDao.update(parentAccount);
+                }
                 String maxCode = accountDao.getMaxCodeInParent(parentAccount.id);
                 String nextCode;
                 try {
-                    nextCode = (maxCode == null)
-                            ? parentAccount.code + "001"
-                            : String.valueOf(Long.parseLong(maxCode) + 1);
+                    long candidate = (maxCode == null || maxCode.trim().isEmpty())
+                            ? Long.parseLong(parentAccount.code.trim() + "001")
+                            : (Long.parseLong(maxCode.trim()) + 1L);
+                    int guard = 0;
+                    while (accountDao.getAccountByCodeSync(String.valueOf(candidate)) != null && guard < 1000) {
+                        candidate++;
+                        guard++;
+                    }
+                    nextCode = String.valueOf(candidate);
                 } catch (NumberFormatException nfe) {
-                    nextCode = parentAccount.code + "0" + (System.currentTimeMillis() % 100); // P1-11
-                }
-                // P1-11: فحص التصادم النهائي في دليل الحسابات
-                int __guard = 0;
-                while (accountDao.getAccountByCodeSync(nextCode) != null && __guard < 50) {
-                    nextCode = nextCode + "1";
-                    __guard++;
+                    nextCode = parentAccount.code.trim() + String.format(java.util.Locale.US, "%03d", (System.currentTimeMillis() % 1000L));
+                    int guard = 0;
+                    while (accountDao.getAccountByCodeSync(nextCode) != null && guard < 50) {
+                        nextCode = parentAccount.code.trim() + (System.currentTimeMillis() % 10000L) + guard;
+                        guard++;
+                    }
                 }
 
                 Account newAccount = new Account();
@@ -702,15 +765,30 @@ public class AppRepository {
                     parentAccount.isSynced = false;
                     accountDao.insert(parentAccount);
                 }
+                if (parentAccount.isLeaf) {
+                    parentAccount.isLeaf = false;
+                    parentAccount.isSynced = false;
+                    parentAccount.updatedAt = now;
+                    accountDao.update(parentAccount);
+                }
                 String maxCode = accountDao.getMaxCodeInParent(parentAccount.id);
                 String nextCode;
-                if (maxCode == null) {
-                    nextCode = parentAccount.code + "001";
-                } else {
-                    try {
-                        nextCode = String.valueOf(Long.parseLong(maxCode) + 1L);
-                    } catch (NumberFormatException e) {
-                        nextCode = parentAccount.code + String.valueOf(now % 1000);
+                try {
+                    long candidate = (maxCode == null || maxCode.trim().isEmpty())
+                            ? Long.parseLong(parentAccount.code.trim() + "001")
+                            : (Long.parseLong(maxCode.trim()) + 1L);
+                    int guard = 0;
+                    while (accountDao.getAccountByCodeSync(String.valueOf(candidate)) != null && guard < 1000) {
+                        candidate++;
+                        guard++;
+                    }
+                    nextCode = String.valueOf(candidate);
+                } catch (NumberFormatException e) {
+                    nextCode = parentAccount.code.trim() + String.format(java.util.Locale.US, "%03d", (now % 1000L));
+                    int guard = 0;
+                    while (accountDao.getAccountByCodeSync(nextCode) != null && guard < 50) {
+                        nextCode = parentAccount.code.trim() + (now % 10000L) + guard;
+                        guard++;
                     }
                 }
                 Account empAcc = new Account();
@@ -748,7 +826,9 @@ public class AppRepository {
                 employeeDao.update(employee);
                 if (employee.accountId != null && !employee.accountId.trim().isEmpty()) {
                     Account acc = accountDao.getAccountByIdSync(employee.accountId);
-                    if (acc != null && !acc.isSystem && employee.fullName != null && !employee.fullName.equals(acc.name)) {
+                    if (acc != null && !acc.isSystem && employee.fullName != null
+                            && !employee.fullName.trim().isEmpty()
+                            && !employee.fullName.trim().equals(acc.name)) {
                         accountDao.renameCustomAccountSync(acc.id, employee.fullName.trim(), employee.updatedAt);
                     }
                 }

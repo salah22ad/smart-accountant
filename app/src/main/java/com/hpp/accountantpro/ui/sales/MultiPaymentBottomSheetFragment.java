@@ -32,6 +32,7 @@ import com.hpp.accountantpro.data.entities.Currency;
 import com.hpp.accountantpro.databinding.ItemPaymentLegBinding;
 import com.hpp.accountantpro.databinding.SheetMultiPaymentBinding;
 import com.hpp.accountantpro.utils.NumericInputHelper;
+import com.hpp.accountantpro.utils.PrefsManager;
 import com.hpp.accountantpro.utils.UIHelper;
 
 import java.util.ArrayList;
@@ -273,12 +274,14 @@ public class MultiPaymentBottomSheetFragment extends BottomSheetDialogFragment {
         String displayPartner = (partnerName != null && !partnerName.trim().isEmpty())
                 ? partnerName.trim()
                 : getString(isPurchase ? R.string.cash_supplier : R.string.cash_customer);
-        binding.tvSheetSubtitle.setText(hasPartner
+        boolean showPartnerBal = hasPartner && PrefsManager.getInstance(requireContext())
+                .getBoolean(PrefsManager.KEY_SHOW_CURRENT_BALANCE, true);
+        binding.tvSheetSubtitle.setText(showPartnerBal
                 ? getString(R.string.multi_payment_subtitle_partner, displayPartner, UIHelper.formatSmartAmount(prevBalance))
                 : displayPartner);
 
         binding.tvInvoiceNet.setText(UIHelper.formatSmartAmount(invoiceNet));
-        binding.rowProjectedBalance.setVisibility(hasPartner ? View.VISIBLE : View.GONE);
+        binding.rowProjectedBalance.setVisibility(showPartnerBal ? View.VISIBLE : View.GONE);
         recalculateTotals();
     }
 
@@ -483,6 +486,15 @@ public class MultiPaymentBottomSheetFragment extends BottomSheetDialogFragment {
     }
 
     private String getPrimaryBoxName() {
+        for (LegRow lr : legRows) {
+            if (lr.selectedOption == null || lr.rowBinding == null) continue;
+            String rawAmt = lr.rowBinding.etForeignAmount.getText() != null
+                    ? lr.rowBinding.etForeignAmount.getText().toString() : "";
+            double f = parseStrict(rawAmt);
+            if (Double.isFinite(f) && f > 0.0) {
+                return lr.selectedOption.box.name;
+            }
+        }
         for (BoxCurrencyOption opt : boxCurrencyOptions) {
             if (opt.isBase && opt.isBoxNativeCurrency) return opt.box.name;
         }
@@ -540,8 +552,8 @@ public class MultiPaymentBottomSheetFragment extends BottomSheetDialogFragment {
             }
         }
         String balSym = (boxNativeSymbol != null && !boxNativeSymbol.isEmpty()) ? boxNativeSymbol
-                : ((opt.symbol != null && !opt.symbol.isEmpty()) ? opt.symbol : getBaseCurrencySymbol());
-        String balLabel = UIHelper.formatSmartAmount(opt.box.balance) + " " + balSym;
+                : (opt.isBase ? getBaseCurrencySymbol() : "");
+        String balLabel = UIHelper.formatSmartAmount(opt.box.balance) + (balSym.isEmpty() ? "" : " " + balSym);
         lr.rowBinding.tvBoxBalanceHint.setText(getString(R.string.box_balance_fmt, balLabel));
 
         if (lr.isBase) {
@@ -554,10 +566,13 @@ public class MultiPaymentBottomSheetFragment extends BottomSheetDialogFragment {
             }
         } else {
             lr.rowBinding.etExchangeRate.setEnabled(true);
-            double defaultRate = (opt.currency != null && opt.currency.exchangeRate > 0.0) ? opt.currency.exchangeRate : 1.0;
             if (resetRate || lr.rowBinding.etExchangeRate.getText() == null || lr.rowBinding.etExchangeRate.getText().toString().trim().isEmpty()) {
                 updatingText = true;
-                lr.rowBinding.etExchangeRate.setText(formatInputNumber(defaultRate));
+                if (opt.currency != null && opt.currency.exchangeRate > 0.0) {
+                    lr.rowBinding.etExchangeRate.setText(formatInputNumber(opt.currency.exchangeRate));
+                } else {
+                    lr.rowBinding.etExchangeRate.setText("");
+                }
                 updatingText = false;
             }
             updateRateWarningHint(lr);
@@ -578,19 +593,33 @@ public class MultiPaymentBottomSheetFragment extends BottomSheetDialogFragment {
         double otherLocal = 0.0;
         for (LegRow lr : legRows) {
             if (lr == target) continue;
-            double f = parseSafe(lr.rowBinding.etForeignAmount.getText() != null ? lr.rowBinding.etForeignAmount.getText().toString() : "");
-            double r = lr.isBase ? 1.0 : parseSafe(lr.rowBinding.etExchangeRate.getText() != null ? lr.rowBinding.etExchangeRate.getText().toString() : "");
-            if (f > 0.0 && r > 0.0) {
-                otherLocal = round2(otherLocal + round2(f * r));
+            double f = parseStrict(lr.rowBinding.etForeignAmount.getText() != null ? lr.rowBinding.etForeignAmount.getText().toString() : "");
+            double r = lr.isBase ? 1.0 : parseStrict(lr.rowBinding.etExchangeRate.getText() != null ? lr.rowBinding.etExchangeRate.getText().toString() : "");
+            if (Double.isFinite(f) && f > 0.0 && Double.isFinite(r) && r > 0.0) {
+                otherLocal = round2(otherLocal + round2(round2(f) * r));
             }
         }
         double neededLocal = round2(Math.max(0.0, invoiceNet - otherLocal));
-        double rate = target.isBase ? 1.0 : parseSafe(target.rowBinding.etExchangeRate.getText() != null ? target.rowBinding.etExchangeRate.getText().toString() : "");
-        if (rate <= 0.0) {
+        double rate = target.isBase ? 1.0 : parseStrict(target.rowBinding.etExchangeRate.getText() != null ? target.rowBinding.etExchangeRate.getText().toString() : "");
+        if (!Double.isFinite(rate) || rate <= 0.0) {
             Toast.makeText(requireContext(), R.string.multi_payment_bad_rate_err, Toast.LENGTH_SHORT).show();
             return;
         }
-        double foreignVal = target.isBase ? neededLocal : round2(neededLocal / rate);
+        double foreignVal;
+        if (target.isBase) {
+            foreignVal = neededLocal;
+        } else {
+            double raw = neededLocal / rate;
+            double floor2 = Math.floor((raw + 1e-9) * 100.0) / 100.0;
+            double ceil2 = Math.ceil((raw - 1e-9) * 100.0) / 100.0;
+            double floorLocal = round2(floor2 * rate);
+            double ceilLocal = round2(ceil2 * rate);
+            if (!hasPartner && floorLocal < neededLocal - 0.01) {
+                foreignVal = ceil2;
+            } else {
+                foreignVal = Math.abs(floorLocal - neededLocal) <= Math.abs(ceilLocal - neededLocal) ? floor2 : ceil2;
+            }
+        }
         updatingText = true;
         target.rowBinding.etForeignAmount.setText(foreignVal > 0.0 ? formatInputNumber(foreignVal) : "");
         updatingText = false;
@@ -606,19 +635,18 @@ public class MultiPaymentBottomSheetFragment extends BottomSheetDialogFragment {
         for (LegRow lr : legRows) {
             String fStr = lr.rowBinding.etForeignAmount.getText() != null ? lr.rowBinding.etForeignAmount.getText().toString().trim() : "";
             String rStr = lr.rowBinding.etExchangeRate.getText() != null ? lr.rowBinding.etExchangeRate.getText().toString().trim() : "";
-            double f = parseSafe(fStr);
-            double r = lr.isBase ? 1.0 : parseSafe(rStr);
+            double f = parseStrict(fStr);
+            double r = lr.isBase ? 1.0 : parseStrict(rStr);
 
-            if (!fStr.isEmpty() && f < 0.0) {
+            if (!fStr.isEmpty() && (!Double.isFinite(f) || f < 0.0)) {
                 errorMsg = getString(R.string.multi_payment_empty_leg_err);
-            }
-            if (f > 0.0) {
+            } else if (Double.isFinite(f) && f > 0.0) {
                 if (lr.selectedOption == null) {
                     errorMsg = getString(R.string.err_select_box);
-                } else if (r <= 0.0 || !Double.isFinite(r)) {
+                } else if (!Double.isFinite(r) || r <= 0.0) {
                     errorMsg = getString(R.string.multi_payment_bad_rate_err);
                 } else {
-                    double legLocal = round2(f * r);
+                    double legLocal = round2(round2(f) * r);
                     totalPaidLocal = round2(totalPaidLocal + legLocal);
                     validCount++;
                     lr.rowBinding.tvLegLocalEq.setText(getString(R.string.multi_payment_local_eq_fmt, UIHelper.formatSmartAmount(legLocal)));
@@ -673,7 +701,7 @@ public class MultiPaymentBottomSheetFragment extends BottomSheetDialogFragment {
         if (hasPartner) {
             double effectiveSettled = (isOverpaid && effectiveReturnChange) ? invoiceNet : totalPaidLocal;
             double sign = (isPurchase && "BOTH".equals(partnerType)) ? -1.0 : 1.0;
-            double projected = prevBalance + sign * invoiceNet - sign * effectiveSettled;
+            double projected = round2(prevBalance + sign * invoiceNet - sign * effectiveSettled);
             binding.tvProjectedBalance.setText(UIHelper.formatSmartAmount(projected));
             binding.tvProjectedBalance.setTextColor(projected > 0.01 ? debitColor : creditColor);
         }
@@ -714,14 +742,18 @@ public class MultiPaymentBottomSheetFragment extends BottomSheetDialogFragment {
         for (LegRow lr : legRows) {
             String fStr = lr.rowBinding.etForeignAmount.getText() != null ? lr.rowBinding.etForeignAmount.getText().toString().trim() : "";
             if (fStr.isEmpty()) continue;
-            double f = parseSafe(fStr);
-            if (f <= 0.0) continue;
+            double f = parseStrict(fStr);
+            if (!Double.isFinite(f) || f < 0.0) {
+                Toast.makeText(requireContext(), R.string.multi_payment_empty_leg_err, Toast.LENGTH_SHORT).show();
+                return;
+            }
+            if (f == 0.0) continue;
             if (lr.selectedOption == null) {
                 Toast.makeText(requireContext(), R.string.err_select_box, Toast.LENGTH_SHORT).show();
                 return;
             }
-            double r = lr.isBase ? 1.0 : parseSafe(lr.rowBinding.etExchangeRate.getText() != null ? lr.rowBinding.etExchangeRate.getText().toString().trim() : "");
-            if (r <= 0.0 || !Double.isFinite(r)) {
+            double r = lr.isBase ? 1.0 : parseStrict(lr.rowBinding.etExchangeRate.getText() != null ? lr.rowBinding.etExchangeRate.getText().toString().trim() : "");
+            if (!Double.isFinite(r) || r <= 0.0) {
                 Toast.makeText(requireContext(), R.string.multi_payment_bad_rate_err, Toast.LENGTH_SHORT).show();
                 return;
             }
@@ -755,11 +787,16 @@ public class MultiPaymentBottomSheetFragment extends BottomSheetDialogFragment {
     }
 
     private double parseSafe(String raw) {
+        double v = parseStrict(raw);
+        return Double.isFinite(v) ? v : 0.0;
+    }
+
+    private double parseStrict(String raw) {
         if (raw == null || raw.trim().isEmpty()) return 0.0;
         try {
-            return NumericInputHelper.parseDouble(raw.trim(), 0.0);
+            return NumericInputHelper.parseDouble(raw.trim(), Double.NaN);
         } catch (Exception e) {
-            return 0.0;
+            return Double.NaN;
         }
     }
 

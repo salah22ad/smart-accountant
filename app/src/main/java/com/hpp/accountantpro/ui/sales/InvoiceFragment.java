@@ -51,6 +51,8 @@ public class InvoiceFragment extends Fragment {
     private boolean isCashPayment = true;
     private double postedPaidAmount = 0.0;
     private boolean isPurchaseInvoice = false;
+    private double lastAutoFilledNet = -1.0;
+    private boolean lastIsCashPayment = true;
     private String observedPartnerId = null;
     private String observedPartnerType = null;
     private LiveData<Partner> partnerLiveData = null;
@@ -84,6 +86,7 @@ public class InvoiceFragment extends Fragment {
                     "REQ_MULTI_PAYMENT_" + invoiceId,
                     getViewLifecycleOwner(),
                     (requestKey, bundle) -> {
+                        if (binding == null || !isAdded() || getActivity() == null) return;
                         String targetInvId = bundle.getString("invoice_id", invoiceId);
                         if (targetInvId == null || !targetInvId.equals(invoiceId)) return;
                         Object rawObj = bundle.getSerializable("legs");
@@ -167,10 +170,13 @@ public class InvoiceFragment extends Fragment {
                 currentItemCount = items.size();
                 currentSubTotal = 0.0;
                 for (InvoiceDetailItem i : items) currentSubTotal += i.total;
+                currentSubTotal = round2(currentSubTotal);
             }
-            currentInvoiceNet = Math.max(0.0, currentSubTotal - currentDiscount + currentTax);
-            if (!isPosted && isCashPayment && !binding.etPaidAmount.hasFocus()) {
+            currentInvoiceNet = round2(Math.max(0.0, currentSubTotal - currentDiscount + currentTax));
+            if (!isPosted && isCashPayment && !binding.etPaidAmount.hasFocus()
+                    && Math.abs(currentInvoiceNet - lastAutoFilledNet) > 0.001) {
                 binding.etPaidAmount.setText(com.hpp.accountantpro.utils.UIHelper.formatSmartAmount(currentInvoiceNet));
+                lastAutoFilledNet = currentInvoiceNet;
             }
             updateCalculations();
         });
@@ -178,7 +184,7 @@ public class InvoiceFragment extends Fragment {
 
     private void setupObservers() {
         viewModel.getInvoiceHeaderLive(invoiceId).observe(getViewLifecycleOwner(), header -> {
-            if (header != null && binding != null) {
+            if (header != null && binding != null && isAdded()) {
                 updateHeaderUI(header);
             }
         });
@@ -204,7 +210,9 @@ public class InvoiceFragment extends Fragment {
         currentTax = Math.max(0.0, header.taxAmount);
         postedPaidAmount = header.paidAmount;
         isCashPayment = "CASH".equals(header.paymentType) || header.paymentType == null;
-        currentInvoiceNet = Math.max(0.0, currentSubTotal - currentDiscount + currentTax);
+        boolean paymentTypeChanged = (isCashPayment != lastIsCashPayment);
+        lastIsCashPayment = isCashPayment;
+        currentInvoiceNet = round2(Math.max(0.0, currentSubTotal - currentDiscount + currentTax));
         binding.rowInvoiceDiscount.setVisibility(currentDiscount > 0.001 ? View.VISIBLE : View.GONE);
         binding.tvInvoiceDiscount.setText("-" + com.hpp.accountantpro.utils.UIHelper.formatSmartAmount(currentDiscount));
 
@@ -228,8 +236,8 @@ public class InvoiceFragment extends Fragment {
                 observedPartnerId = header.partnerId;
                 partnerLiveData = viewModel.getPartnerById(header.partnerId);
                 partnerLiveData.observe(getViewLifecycleOwner(), partner -> {
-                    if (binding == null) return;
-                    if (partner != null) {
+                    if (binding == null || !isAdded()) return;
+                    if (partner != null && (partner.id == null || partner.id.equals(observedPartnerId))) {
                         binding.tvCustomerName.setText(partner.name);
                         observedPartnerType = partner.type;
                         customerPreviousBalance = partner.currentBalance;
@@ -245,6 +253,10 @@ public class InvoiceFragment extends Fragment {
                 binding.rowPreviousBalance.setVisibility(showPrevBalanceSetting ? View.VISIBLE : View.GONE);
             }
         } else {
+            if (partnerLiveData != null) {
+                partnerLiveData.removeObservers(getViewLifecycleOwner());
+                partnerLiveData = null;
+            }
             observedPartnerId = null;
             observedPartnerType = null;
             binding.tvCustomerName.setText(getString(isPurchaseInvoice ? R.string.cash_supplier : R.string.cash_customer));
@@ -259,14 +271,17 @@ public class InvoiceFragment extends Fragment {
             binding.btnAddVoucher.setVisibility(isPosted ? View.GONE : View.VISIBLE);
             binding.etPaidAmount.setEnabled(!isPosted);
             if (!isPosted) {
-                if (!binding.etPaidAmount.hasFocus()) {
+                if (!binding.etPaidAmount.hasFocus()
+                        && (paymentTypeChanged || Math.abs(currentInvoiceNet - lastAutoFilledNet) > 0.001)) {
                     binding.etPaidAmount.setText(com.hpp.accountantpro.utils.UIHelper.formatSmartAmount(currentInvoiceNet));
+                    lastAutoFilledNet = currentInvoiceNet;
                 }
             } else {
                 // G1-18: الفاتورة النقدية المرحّلة تعرض المدفوع الفعلي
                 binding.etPaidAmount.setText(com.hpp.accountantpro.utils.UIHelper.formatSmartAmount(header.paidAmount));
             }
         } else {
+            lastAutoFilledNet = -1.0;
             binding.tvPaymentType.setText(getString(R.string.credit_short));
             binding.tvPaymentType.setTextColor(ContextCompat.getColor(requireContext(), R.color.debit_color));
             binding.btnAddVoucher.setVisibility(isPosted ? View.GONE : View.VISIBLE);
@@ -288,12 +303,14 @@ public class InvoiceFragment extends Fragment {
         double finalBalance;
         if (isPosted) {
             finalBalance = (observedPartnerId != null)
-                    ? customerPreviousBalance
-                    : Math.max(0.0, currentInvoiceNet - postedPaidAmount);
+                    ? round2(customerPreviousBalance)
+                    : Math.max(0.0, round2(currentInvoiceNet - postedPaidAmount));
+        } else if (observedPartnerId == null) {
+            finalBalance = Math.max(0.0, round2(currentInvoiceNet - paidAmount));
         } else {
             // شريك BOTH في فاتورة شراء تحت 1103 (طبيعة مدينة): الفاتورة تُطرح بدلاً من أن تُضاف
             double sign = (isPurchaseInvoice && "BOTH".equals(observedPartnerType)) ? -1.0 : 1.0;
-            finalBalance = customerPreviousBalance + sign * currentInvoiceNet - sign * paidAmount;
+            finalBalance = round2(customerPreviousBalance + sign * currentInvoiceNet - sign * paidAmount);
         }
         binding.tvFinalBalance.setText(com.hpp.accountantpro.utils.UIHelper.formatSmartAmount(finalBalance));
 
@@ -357,10 +374,17 @@ public class InvoiceFragment extends Fragment {
                                 false
                         );
                 confirm.setOnConfirmListener(() -> {
-                    String p = binding.etPaidAmount.getText() != null ? binding.etPaidAmount.getText().toString().trim() : "0";
+                    if (binding == null || !isAdded() || getActivity() == null) return;
+                    String p = binding.etPaidAmount.getText() != null ? binding.etPaidAmount.getText().toString().trim() : "";
                     double paid = 0.0;
-                    try { paid = com.hpp.accountantpro.utils.NumericInputHelper.parseDouble(p, 0.0); } catch (Exception ignored) {}
-                    try { com.hpp.accountantpro.utils.UsageLimitGuard.checkOperationLimit(requireContext()); viewModel.setActiveInvoice(invoiceId); viewModel.postCurrentInvoice(paid); }
+                    if (!p.isEmpty()) {
+                        paid = com.hpp.accountantpro.utils.NumericInputHelper.parseDouble(p, Double.NaN);
+                        if (!Double.isFinite(paid) || paid < 0.0) {
+                            Toast.makeText(getContext(), getString(R.string.err_invalid_amount), Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                    }
+                    try { com.hpp.accountantpro.utils.UsageLimitGuard.checkOperationLimit(requireContext()); viewModel.setActiveInvoice(invoiceId); viewModel.postCurrentInvoice(round2(paid)); }
                     catch (com.hpp.accountantpro.utils.UsageLimitExceededException __e) { com.hpp.accountantpro.utils.UsageLimitGuard.showLimitDialog(requireActivity(), __e); }
                 });
                 confirm.show(getParentFragmentManager(), "sheet_confirm_post_invoice");
@@ -508,13 +532,30 @@ public class InvoiceFragment extends Fragment {
     }
 
     private void openInvoiceDatePicker(com.hpp.accountantpro.data.entities.InvoiceHeader header){
+        if (isPosted) {
+            Toast.makeText(getContext(), getString(R.string.msg_already_posted_readonly), Toast.LENGTH_SHORT).show();
+            return;
+        }
         long cur = (header.date != null) ? header.date : System.currentTimeMillis();
         com.google.android.material.datepicker.MaterialDatePicker<Long> picker =
                 com.google.android.material.datepicker.MaterialDatePicker.Builder.datePicker()
                         .setTitleText(R.string.title_invoice_date)
                         .setSelection(cur)
                         .build();
-        picker.addOnPositiveButtonClickListener(sel -> { if (sel != null) viewModel.setInvoiceDate(header.id, sel); });
+        picker.addOnPositiveButtonClickListener(sel -> {
+            if (sel != null && !isPosted) {
+                java.util.Calendar utc = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"));
+                utc.setTimeInMillis(sel);
+                java.util.Calendar local = java.util.Calendar.getInstance();
+                local.set(utc.get(java.util.Calendar.YEAR), utc.get(java.util.Calendar.MONTH), utc.get(java.util.Calendar.DAY_OF_MONTH), 12, 0, 0);
+                local.set(java.util.Calendar.MILLISECOND, 0);
+                viewModel.setInvoiceDate(header.id, local.getTimeInMillis());
+            }
+        });
         picker.show(getParentFragmentManager(), "invoice_date");
+    }
+
+    private static double round2(double v) {
+        return Math.round(v * 100.0) / 100.0;
     }
 }

@@ -18,6 +18,7 @@ import com.google.firebase.firestore.FieldPath;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.SetOptions;
+import com.google.firebase.firestore.Source;
 import com.google.firebase.firestore.WriteBatch;
 import com.hpp.accountantpro.data.AppDatabase;
 import com.hpp.accountantpro.data.entities.User;
@@ -111,33 +112,56 @@ public class CloudEmployeeRepository {
         final String oldEmailKey = EmployeeAuthHelper.buildEmailLookupKey(oldEmail);
         final String oldPhoneKey = EmployeeAuthHelper.buildPhoneLookupKey(oldPhone);
 
-        DocumentReference emailIdxRef = db.collection(COL_EMP_INDEX).document(emailKey);
-        DocumentReference phoneIdxRef = db.collection(COL_EMP_INDEX).document(phoneKey);
+        final boolean hasEmail = !emailKey.isEmpty();
+        final boolean hasPhone = !phoneKey.isEmpty();
+        if (!hasEmail && !hasPhone) {
+            callback.onResult(SAVE_ERROR, "Email or phone required");
+            return;
+        }
 
-        Task<DocumentSnapshot> tEmail = emailIdxRef.get();
-        Task<DocumentSnapshot> tPhone = phoneIdxRef.get();
+        final DocumentReference emailIdxRef = hasEmail ? db.collection(COL_EMP_INDEX).document(emailKey) : null;
+        final DocumentReference phoneIdxRef = hasPhone ? db.collection(COL_EMP_INDEX).document(phoneKey) : null;
+
+        final Task<DocumentSnapshot> tEmail = (emailIdxRef != null) ? emailIdxRef.get(Source.SERVER) : null;
+        final Task<DocumentSnapshot> tPhone = (phoneIdxRef != null) ? phoneIdxRef.get(Source.SERVER) : null;
 
         String normalizedEmpCode = EmployeeCodeHelper.sanitizeOrDefault(employee.employeeCode, "EMP");
         DocumentReference codeRef = db.collection(COL_COMPANIES).document(companyId)
                 .collection("employee_codes").document(normalizedEmpCode);
-        Task<DocumentSnapshot> tCode = codeRef.get();
-        Tasks.whenAllComplete(tEmail, tPhone, tCode).addOnCompleteListener(allTask -> {
-            if (!tEmail.isSuccessful() || !tPhone.isSuccessful()) {
-                Exception ex = !tEmail.isSuccessful() ? tEmail.getException() : tPhone.getException();
-                callback.onResult(SAVE_ERROR, ex != null ? ex.getMessage() : "Index lookup failed");
+        final Task<DocumentSnapshot> tCode = codeRef.get(Source.SERVER);
+
+        List<Task<DocumentSnapshot>> checks = new ArrayList<>();
+        if (tEmail != null) checks.add(tEmail);
+        if (tPhone != null) checks.add(tPhone);
+        checks.add(tCode);
+
+        Tasks.whenAllComplete(checks).addOnCompleteListener(allTask -> {
+            if ((tEmail != null && !tEmail.isSuccessful())
+                    || (tPhone != null && !tPhone.isSuccessful())
+                    || !tCode.isSuccessful()) {
+                Exception ex = (tEmail != null && !tEmail.isSuccessful()) ? tEmail.getException()
+                        : ((tPhone != null && !tPhone.isSuccessful()) ? tPhone.getException() : tCode.getException());
+                callback.onResult(SAVE_ERROR, ex != null ? ex.getMessage() : "Index/code lookup failed");
                 return;
             }
 
-            DocumentSnapshot emailDoc = tEmail.getResult();
-            if (isOwnedByAnotherMember(emailDoc, companyId, employee.id)) {
+            if (tEmail != null && isOwnedByAnotherMember(tEmail.getResult(), companyId, employee.id)) {
                 callback.onResult(SAVE_CONFLICT_EMAIL, null);
                 return;
             }
 
-            DocumentSnapshot phoneDoc = tPhone.getResult();
-            if (isOwnedByAnotherMember(phoneDoc, companyId, employee.id)) {
+            if (tPhone != null && isOwnedByAnotherMember(tPhone.getResult(), companyId, employee.id)) {
                 callback.onResult(SAVE_CONFLICT_PHONE, null);
                 return;
+            }
+
+            DocumentSnapshot codeDoc = tCode.getResult();
+            if (codeDoc != null && codeDoc.exists()) {
+                String existingUid = codeDoc.getString("uid");
+                if (existingUid != null && !existingUid.trim().isEmpty() && !existingUid.equals(employee.id)) {
+                    callback.onResult(SAVE_CONFLICT_CODE, null);
+                    return;
+                }
             }
 
             String branchId = DeviceInfoHelper.getOrCreateDefaultBranchId(appCtx);
@@ -151,11 +175,15 @@ public class CloudEmployeeRepository {
             Map<String, Object> memberData = buildMemberDocumentMap(employee, normEmail, normPhone, branchId, isEditMode);
             batch.set(memberRef, memberData, SetOptions.merge());
 
-            Map<String, Object> emailIdxData = buildLookupIndexMap(companyId, employee, "EMAIL");
-            batch.set(emailIdxRef, emailIdxData, SetOptions.merge());
+            if (hasEmail && emailIdxRef != null) {
+                Map<String, Object> emailIdxData = buildLookupIndexMap(companyId, employee, "EMAIL");
+                batch.set(emailIdxRef, emailIdxData, SetOptions.merge());
+            }
 
-            Map<String, Object> phoneIdxData = buildLookupIndexMap(companyId, employee, "PHONE");
-            batch.set(phoneIdxRef, phoneIdxData, SetOptions.merge());
+            if (hasPhone && phoneIdxRef != null) {
+                Map<String, Object> phoneIdxData = buildLookupIndexMap(companyId, employee, "PHONE");
+                batch.set(phoneIdxRef, phoneIdxData, SetOptions.merge());
+            }
 
             // حذف المفاتيح القديمة عند تعديل بريد أو هاتف الموظف
             if (isEditMode && !oldEmailKey.isEmpty() && !oldEmailKey.equals(emailKey)) {
@@ -247,13 +275,13 @@ public class CloudEmployeeRepository {
         data.put("defaultStoreId", u.defaultStoreId != null ? u.defaultStoreId : "");
         data.put("maxDiscountPercent", u.maxDiscountPercent);
         data.put("isActive", u.isActive);
-        data.put("branchIds", Collections.singletonList(defaultBranchId));
         data.put("permissions", perms);
         data.put("updatedAt", FieldValue.serverTimestamp());
         data.put("serverUpdatedAt", FieldValue.serverTimestamp());
 
-        // عند الإنشاء فقط نعيّن max_devices = 1 ولا نلمسها عند التعديل احتراماً لقواعد الحماية
+        // عند الإنشاء فقط نعيّن max_devices = 1 والفروع الافتراضية حتى لا نمسح تعديلات الإدارة
         if (!isEditMode) {
+            data.put("branchIds", Collections.singletonList(defaultBranchId));
             data.put("max_devices", 1);
             data.put("createdAt", FieldValue.serverTimestamp());
         }
@@ -293,8 +321,9 @@ public class CloudEmployeeRepository {
         };
         mainHandler.postDelayed(timeout, CLOUD_TIMEOUT_MS);
 
-        db.collection(COL_EMP_INDEX).document(lookupKey).get()
+        db.collection(COL_EMP_INDEX).document(lookupKey).get(Source.SERVER)
                 .addOnSuccessListener(idxSnap -> {
+                    if (done.get()) return;
                     if (idxSnap == null || !idxSnap.exists()) {
                         mainHandler.removeCallbacks(timeout);
                         if (done.compareAndSet(false, true)) callback.onNotFoundInCloud();
@@ -325,79 +354,91 @@ public class CloudEmployeeRepository {
 
                     final String memberDocPath = COL_COMPANIES + "/" + companyId + "/" + COL_MEMBERS + "/" + memberId;
                     final DocumentReference memberRef = db.document(memberDocPath);
+                    final String currentDeviceId = DeviceInfoHelper.getOrCreateDeviceId(appCtx);
+                    final Map<String, Object> deviceMap = CloudAuthRepository.buildEnrichedDeviceMap(appCtx);
 
-                    memberRef.get()
-                            .addOnSuccessListener(memberSnap -> {
-                                if (memberSnap == null || !memberSnap.exists()) {
-                                    mainHandler.removeCallbacks(timeout);
-                                    if (done.compareAndSet(false, true)) callback.onInvalidCredentials();
-                                    return;
-                                }
+                    db.runTransaction(transaction -> {
+                        DocumentSnapshot mSnap = transaction.get(memberRef);
+                        if (mSnap == null || !mSnap.exists()) {
+                            return new Object[]{"INVALID"};
+                        }
+                        Boolean memberActive = mSnap.getBoolean("isActive");
+                        if (Boolean.FALSE.equals(memberActive)) {
+                            return new Object[]{"DISABLED"};
+                        }
+                        String memberHash = mSnap.getString("passwordHash");
+                        if (memberHash == null || !memberHash.equals(passwordHash)) {
+                            return new Object[]{"INVALID"};
+                        }
+                        int maxDev = CloudAuthRepository.extractMaxDevices(mSnap);
+                        List<ActiveDeviceInfo> activeDev = CloudAuthRepository.extractActiveDevices(mSnap);
+                        List<String> existingIds = new ArrayList<>();
+                        for (ActiveDeviceInfo d : activeDev) {
+                            existingIds.add(d.deviceId);
+                        }
+                        if (!ActiveDeviceInfo.isDeviceAllowed(maxDev, existingIds, currentDeviceId)) {
+                            return new Object[]{"LIMIT", maxDev, activeDev};
+                        }
+                        transaction.update(
+                                memberRef,
+                                FieldPath.of("devices", currentDeviceId), deviceMap,
+                                FieldPath.of("lastLoginAt"), FieldValue.serverTimestamp(),
+                                FieldPath.of("updatedAt"), FieldValue.serverTimestamp(),
+                                FieldPath.of("serverUpdatedAt"), FieldValue.serverTimestamp()
+                        );
+                        return new Object[]{"OK", mSnap, maxDev};
+                    }).addOnSuccessListener(txRes -> {
+                        if (done.get()) return;
+                        String status = (txRes != null && txRes.length > 0 && txRes[0] instanceof String)
+                                ? (String) txRes[0] : "INVALID";
+                        if ("DISABLED".equals(status)) {
+                            mainHandler.removeCallbacks(timeout);
+                            if (done.compareAndSet(false, true)) callback.onAccountDisabled();
+                            return;
+                        }
+                        if ("LIMIT".equals(status)) {
+                            int maxDev = ((Number) txRes[1]).intValue();
+                            @SuppressWarnings("unchecked")
+                            List<ActiveDeviceInfo> activeDev = (List<ActiveDeviceInfo>) txRes[2];
+                            mainHandler.removeCallbacks(timeout);
+                            if (done.compareAndSet(false, true)) {
+                                callback.onDeviceLimitReached(maxDev, activeDev, memberDocPath);
+                            }
+                            return;
+                        }
+                        if (!"OK".equals(status)) {
+                            mainHandler.removeCallbacks(timeout);
+                            if (done.compareAndSet(false, true)) callback.onInvalidCredentials();
+                            return;
+                        }
 
-                                Boolean memberActive = memberSnap.getBoolean("isActive");
-                                if (Boolean.FALSE.equals(memberActive)) {
-                                    mainHandler.removeCallbacks(timeout);
-                                    if (done.compareAndSet(false, true)) callback.onAccountDisabled();
-                                    return;
-                                }
+                        final DocumentSnapshot memberSnap = (DocumentSnapshot) txRes[1];
+                        final int maxDevices = ((Number) txRes[2]).intValue();
+                        final User employee = mapMemberDocToUser(memberSnap, memberId, maxDevices);
 
-                                String memberHash = memberSnap.getString("passwordHash");
-                                if (memberHash == null || !memberHash.equals(passwordHash)) {
-                                    mainHandler.removeCallbacks(timeout);
-                                    if (done.compareAndSet(false, true)) callback.onInvalidCredentials();
-                                    return;
-                                }
-
-                                final int maxDevices = CloudAuthRepository.extractMaxDevices(memberSnap);
-                                final List<ActiveDeviceInfo> activeDevices = CloudAuthRepository.extractActiveDevices(memberSnap);
-                                final String currentDeviceId = DeviceInfoHelper.getOrCreateDeviceId(appCtx);
-                                List<String> existingIds = new ArrayList<>();
-                                for (ActiveDeviceInfo d : activeDevices) {
-                                    existingIds.add(d.deviceId);
-                                }
-
-                                if (!ActiveDeviceInfo.isDeviceAllowed(maxDevices, existingIds, currentDeviceId)) {
+                        AppExecutors.get().io().execute(() -> {
+                            try {
+                                AppDatabase.getDatabase(appCtx).userDao().upsert(employee);
+                            } catch (Throwable ignored) {}
+                            mainHandler.post(() -> {
+                                if (done.get()) return;
+                                PrefsManager.getInstance(appCtx).saveInt(PrefsManager.KEY_MAX_DEVICES, maxDevices);
+                                CloudAuthRepository.restoreCompanyProfileFromCloud(appCtx, db, companyId, () -> {
                                     mainHandler.removeCallbacks(timeout);
                                     if (done.compareAndSet(false, true)) {
-                                        callback.onDeviceLimitReached(maxDevices, activeDevices, memberDocPath);
-                                    }
-                                    return;
-                                }
-
-                                // تسجيل الجهاز الحالي في وثيقة العضو (الحقول المسموحة في firestore.rules فقط)
-                                Map<String, Object> deviceMap = CloudAuthRepository.buildEnrichedDeviceMap(appCtx);
-                                memberRef.update(
-                                        FieldPath.of("devices", currentDeviceId), deviceMap,
-                                        FieldPath.of("lastLoginAt"), FieldValue.serverTimestamp(),
-                                        FieldPath.of("updatedAt"), FieldValue.serverTimestamp(),
-                                        FieldPath.of("serverUpdatedAt"), FieldValue.serverTimestamp()
-                                ).addOnSuccessListener(unused -> {
-                                    User employee = mapMemberDocToUser(memberSnap, memberId, maxDevices);
-                                    AppExecutors.get().io().execute(() -> {
-                                        try {
-                                            AppDatabase.getDatabase(appCtx).userDao().upsert(employee);
-                                        } catch (Throwable ignored) {}
-                                    });
-
-                                    CloudAuthRepository.restoreCompanyProfileFromCloud(appCtx, db, companyId, () -> {
-                                        mainHandler.removeCallbacks(timeout);
-                                        if (done.compareAndSet(false, true)) {
-                                            callback.onSuccess(employee, companyId, maxDevices);
-                                        }
-                                    });
-                                }).addOnFailureListener(e -> {
-                                    mainHandler.removeCallbacks(timeout);
-                                    if (done.compareAndSet(false, true)) {
-                                        callback.onNetworkError(e.getMessage());
+                                        callback.onSuccess(employee, companyId, maxDevices);
                                     }
                                 });
-                            })
-                            .addOnFailureListener(e -> {
-                                mainHandler.removeCallbacks(timeout);
-                                if (done.compareAndSet(false, true)) callback.onNetworkError(e.getMessage());
                             });
+                        });
+                    }).addOnFailureListener(e -> {
+                        if (done.get()) return;
+                        mainHandler.removeCallbacks(timeout);
+                        if (done.compareAndSet(false, true)) callback.onNetworkError(e.getMessage());
+                    });
                 })
                 .addOnFailureListener(e -> {
+                    if (done.get()) return;
                     mainHandler.removeCallbacks(timeout);
                     if (done.compareAndSet(false, true)) callback.onNetworkError(e.getMessage());
                 });

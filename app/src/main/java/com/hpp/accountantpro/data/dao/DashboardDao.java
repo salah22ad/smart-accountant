@@ -16,22 +16,27 @@ public interface DashboardDao {
             "FROM invoice_headers WHERE type IN ('SALES', 'SALES_RETURN') AND status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :start AND :end")
     double getSalesTotalSync(long start, long end);
 
-    @Query("SELECT COALESCE(SUM(amount), 0.0) FROM vouchers WHERE type = 'RECEIPT' AND is_deleted = 0 AND date BETWEEN :start AND :end")
+    @Query("SELECT COALESCE(SUM(amount), 0.0) FROM vouchers WHERE type = 'RECEIPT' AND is_deleted = 0 AND date BETWEEN :start AND :end " +
+            "AND NOT EXISTS (SELECT 1 FROM journal_entries je " +
+            "WHERE je.reference_id = vouchers.id AND je.status = 'REVERSED' AND je.is_deleted = 0 " +
+            "AND je.reference_type IN ('RECEIPT', 'PAYMENT'))")
     LiveData<Double> getCashInTotal(long start, long end);
 
     // G1-10: إجمالي السيولة يُحوَّل من عملة كل صندوق إلى العملة الأساسية بسعر صرف موجب
-    @Query("SELECT COALESCE(SUM(b.balance * CASE WHEN c.exchange_rate > 0.0 THEN c.exchange_rate ELSE 1.0 END), 0.0) " +
+    @Query("SELECT COALESCE(SUM(b.balance * CASE WHEN c.is_base_currency = 1 THEN 1.0 WHEN c.exchange_rate > 0.0 THEN c.exchange_rate ELSE 1.0 END), 0.0) " +
             "FROM boxes b LEFT JOIN currencies c ON b.currency_id = c.id WHERE b.is_deleted = 0")
     LiveData<Double> getCurrentCashBalance();
 
     // توحيد مع ReportsDao: تجميع لكل صنف (GROUP BY) واستبعاد SERVICE والحذف المنطقي
     @Query("SELECT COUNT(*) FROM (SELECT p.id FROM products p " +
             "LEFT JOIN stock_balances sb ON p.id = sb.product_id " +
-            "WHERE p.is_deleted = 0 AND (p.type IS NULL OR p.type != 'SERVICE') " +
-            "GROUP BY p.id HAVING COALESCE(SUM(sb.quantity), 0.0) <= p.min_stock_alert)")
+            "WHERE p.is_deleted = 0 AND p.is_active = 1 AND (p.type IS NULL OR p.type != 'SERVICE') " +
+            "GROUP BY p.id HAVING (p.min_stock_alert > 0 AND COALESCE(SUM(sb.quantity), 0.0) <= p.min_stock_alert) OR COALESCE(SUM(sb.quantity), 0.0) < 0)")
     LiveData<Integer> getLowStockCount();
 
-    @Query("SELECT COUNT(*) FROM products WHERE is_deleted = 0 AND expiry_date IS NOT NULL AND expiry_date > 0 AND expiry_date <= :thresholdMillis")
+    @Query("SELECT COUNT(*) FROM products WHERE is_deleted = 0 AND is_active = 1 AND (type IS NULL OR type != 'SERVICE') " +
+            "AND expiry_date IS NOT NULL AND expiry_date > 0 AND expiry_date <= :thresholdMillis " +
+            "AND COALESCE((SELECT SUM(sb.quantity) FROM stock_balances sb WHERE sb.product_id = products.id), 0.0) > 0")
     LiveData<Integer> getExpiringProductsCount(long thresholdMillis);
 
     @Query("SELECT COUNT(*) FROM invoice_headers WHERE type = 'SALES' AND status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :start AND :end")
@@ -86,6 +91,9 @@ public interface DashboardDao {
             "LEFT JOIN partners p ON v.partner_id = p.id " +
             "LEFT JOIN accounts a ON v.account_id = a.id " +
             "WHERE v.is_deleted = 0 " +
+            "AND NOT EXISTS (SELECT 1 FROM journal_entries je " +
+            "WHERE je.reference_id = v.id AND je.status = 'REVERSED' AND je.is_deleted = 0 " +
+            "AND je.reference_type IN ('RECEIPT', 'PAYMENT')) " +
             "ORDER BY COALESCE(v.date, v.created_at) DESC LIMIT :limit")
     List<RecentVoucherRow> getRecentVouchersSync(int limit);
 
@@ -104,10 +112,16 @@ public interface DashboardDao {
     @Query("SELECT COALESCE(SUM(net_amount), 0.0) FROM invoice_headers WHERE type = 'PURCHASE' AND status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :start AND :end")
     double getShiftPurchasesSync(long start, long end);
 
-    @Query("SELECT COALESCE(SUM(amount), 0.0) FROM vouchers WHERE type = 'RECEIPT' AND is_deleted = 0 AND date BETWEEN :start AND :end")
+    @Query("SELECT COALESCE(SUM(amount), 0.0) FROM vouchers WHERE type = 'RECEIPT' AND is_deleted = 0 AND date BETWEEN :start AND :end " +
+            "AND NOT EXISTS (SELECT 1 FROM journal_entries je " +
+            "WHERE je.reference_id = vouchers.id AND je.status = 'REVERSED' AND je.is_deleted = 0 " +
+            "AND je.reference_type IN ('RECEIPT', 'PAYMENT'))")
     double getShiftReceiptsSync(long start, long end);
 
-    @Query("SELECT COALESCE(SUM(amount), 0.0) FROM vouchers WHERE type = 'PAYMENT' AND is_deleted = 0 AND date BETWEEN :start AND :end")
+    @Query("SELECT COALESCE(SUM(amount), 0.0) FROM vouchers WHERE type = 'PAYMENT' AND is_deleted = 0 AND date BETWEEN :start AND :end " +
+            "AND NOT EXISTS (SELECT 1 FROM journal_entries je " +
+            "WHERE je.reference_id = vouchers.id AND je.status = 'REVERSED' AND je.is_deleted = 0 " +
+            "AND je.reference_type IN ('RECEIPT', 'PAYMENT'))")
     double getShiftPaymentsSync(long start, long end);
 
     class ProfitLossData {
@@ -153,10 +167,16 @@ public interface DashboardDao {
     double getSalesTotalByBoxSync(long start, long end, String boxId);
 
     @Query("SELECT COALESCE(SUM(amount), 0.0) FROM vouchers WHERE type = 'RECEIPT' AND is_deleted = 0 " +
-            "AND date BETWEEN :start AND :end AND box_id = :boxId")
+            "AND date BETWEEN :start AND :end AND box_id = :boxId " +
+            "AND NOT EXISTS (SELECT 1 FROM journal_entries je " +
+            "WHERE je.reference_id = vouchers.id AND je.status = 'REVERSED' AND je.is_deleted = 0 " +
+            "AND je.reference_type IN ('RECEIPT', 'PAYMENT'))")
     double getReceiptsTotalByBoxSync(long start, long end, String boxId);
 
     @Query("SELECT COALESCE(SUM(amount), 0.0) FROM vouchers WHERE type = 'PAYMENT' AND is_deleted = 0 " +
-            "AND date BETWEEN :start AND :end AND box_id = :boxId")
+            "AND date BETWEEN :start AND :end AND box_id = :boxId " +
+            "AND NOT EXISTS (SELECT 1 FROM journal_entries je " +
+            "WHERE je.reference_id = vouchers.id AND je.status = 'REVERSED' AND je.is_deleted = 0 " +
+            "AND je.reference_type IN ('RECEIPT', 'PAYMENT'))")
     double getPaymentsTotalByBoxSync(long start, long end, String boxId);
 }

@@ -41,7 +41,7 @@ import java.util.concurrent.Executors;
         DocumentSequence.class,
         ProductUnit.class,
         Employee.class
-}, version = 8, exportSchema = true)
+}, version = 9, exportSchema = true)
 public abstract class AppDatabase extends RoomDatabase {
 
     public abstract UserDao userDao();
@@ -314,13 +314,20 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
 
+    public static final Migration MIGRATION_8_9 = new Migration(8, 9) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("ALTER TABLE `products` ADD COLUMN `min_stock_alert_unit_id` TEXT");
+        }
+    };
+
     public static AppDatabase getDatabase(final Context context) {
         if (INSTANCE == null) {
             synchronized (AppDatabase.class) {
                 if (INSTANCE == null) {
                     INSTANCE = Room.databaseBuilder(context.getApplicationContext(),
                                     AppDatabase.class, "accountant_pro_db")
-                            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+                            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
                             .addCallback(createCallback(context.getApplicationContext()))
                             .build();
                 }
@@ -338,6 +345,7 @@ public abstract class AppDatabase extends RoomDatabase {
                     synchronized (SEED_LOCK) {
                         if (INSTANCE != null) {
                             seedInitialData(appContext);
+                            ensureSystemAccountsAndBoxLink(appContext);
                             ensureRank4HierarchyAndReconcile(INSTANCE);
                         }
                     }
@@ -581,13 +589,16 @@ public abstract class AppDatabase extends RoomDatabase {
         AccountDao accountDao = INSTANCE.accountDao();
         if (accountDao.getCount() == 0) return;
 
+        boolean insertedMissing = false;
         Account currentLiab = accountDao.getAccountByCodeSync("21");
         if (currentLiab != null) {
             if (accountDao.getAccountByCodeSync(AccountConstants.CODE_VAT_OUTPUT) == null) {
                 accountDao.insert(new Account(appContext.getString(R.string.seed_acc_vat_output), AccountConstants.CODE_VAT_OUTPUT, AccountType.LIABILITY.name(), AccountNature.CREDIT.name(), 3, true, currentLiab.id));
+                insertedMissing = true;
             }
             if (accountDao.getAccountByCodeSync(AccountConstants.CODE_EMPLOYEES) == null) {
                 accountDao.insert(new Account(appContext.getString(R.string.seed_acc_employees), AccountConstants.CODE_EMPLOYEES, AccountType.LIABILITY.name(), AccountNature.CREDIT.name(), 3, false, currentLiab.id));
+                insertedMissing = true;
             }
         }
 
@@ -595,19 +606,25 @@ public abstract class AppDatabase extends RoomDatabase {
         if (revenue != null) {
             if (accountDao.getAccountByCodeSync(AccountConstants.CODE_SALES_RETURNS) == null) {
                 accountDao.insert(new Account(appContext.getString(R.string.seed_acc_sales_returns), AccountConstants.CODE_SALES_RETURNS, AccountType.REVENUE.name(), AccountNature.DEBIT.name(), 3, true, revenue.id));
+                insertedMissing = true;
             }
             if (accountDao.getAccountByCodeSync(AccountConstants.CODE_SALES_DISCOUNT) == null) {
                 accountDao.insert(new Account(appContext.getString(R.string.seed_acc_sales_discount), AccountConstants.CODE_SALES_DISCOUNT, AccountType.REVENUE.name(), AccountNature.DEBIT.name(), 3, true, revenue.id));
+                insertedMissing = true;
             }
         }
 
         Account expenses = accountDao.getAccountByCodeSync(AccountConstants.CODE_EXPENSES);
         if (expenses != null && accountDao.getAccountByCodeSync(AccountConstants.CODE_INVENTORY_ADJUSTMENTS) == null) {
             accountDao.insert(new Account(appContext.getString(R.string.seed_acc_inventory_adjustments), AccountConstants.CODE_INVENTORY_ADJUSTMENTS, AccountType.EXPENSE.name(), AccountNature.DEBIT.name(), 3, true, expenses.id));
+            insertedMissing = true;
         }
 
         // تأكيد حماية كل الحسابات الأساسية المزروعة مع النظام
         accountDao.markSystemAccountsByCodesSync(AccountConstants.getSystemAccountCodes());
+        if (insertedMissing) {
+            ensureRank4HierarchyAndReconcile(INSTANCE);
+        }
 
         // ترحيل رمز الريال القديم (ر.ي) إلى الرمز البرمجي ﷼ وتعبئة الفكة التلقائية للعملات القائمة
         try {

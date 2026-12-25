@@ -726,7 +726,7 @@ public class MainActivity extends BasicActivity {
         }
         com.hpp.accountantpro.ui.reports.executive.ExecutiveReportModels.ReportType type;
         switch (cardId == null ? "" : cardId) {
-            case "sales":   type = com.hpp.accountantpro.ui.reports.executive.ExecutiveReportModels.ReportType.SALES_CUSTOMER; break;
+            case "sales":   type = com.hpp.accountantpro.ui.reports.executive.ExecutiveReportModels.ReportType.SALES_SUMMARY; break;
             case "orders":  type = com.hpp.accountantpro.ui.reports.executive.ExecutiveReportModels.ReportType.SALES_SUMMARY; break;
             case "profit":  type = com.hpp.accountantpro.ui.reports.executive.ExecutiveReportModels.ReportType.INCOME_STATEMENT; break;
             case "cash":    type = com.hpp.accountantpro.ui.reports.executive.ExecutiveReportModels.ReportType.CASHFLOW_IN_OUT; break;

@@ -7,7 +7,6 @@ import androidx.room.OnConflictStrategy;
 import androidx.room.Query;
 import androidx.room.Update;
 
-import com.hpp.accountantpro.data.entities.Partner;
 import com.hpp.accountantpro.data.entities.Product;
 import com.hpp.accountantpro.data.models.ProductWithStock;
 
@@ -75,7 +74,7 @@ public interface ProductDao {
     @Query("SELECT * FROM products WHERE id = :id LIMIT 1")
     Product getProductByIdSync(String id);
 
-    @Query("UPDATE products SET cost_price = :newCost, is_synced = 0, updated_at = :updatedAt, is_synced = 0 WHERE id = :productId")
+    @Query("UPDATE products SET cost_price = :newCost, updated_at = :updatedAt, is_synced = 0 WHERE id = :productId")
     void updateCostPrice(String productId, double newCost, long updatedAt);
 
     @Query("SELECT p.*, COALESCE(SUM(s.quantity), 0.0) as totalQuantity " +
@@ -94,7 +93,10 @@ public interface ProductDao {
             "ORDER BY p.name ASC")
     List<ProductWithStock> getGoodsWithStockInStoreSync(String storeId);
 
-    @Query("SELECT * FROM products WHERE is_deleted = 0 AND expiry_date IS NOT NULL AND expiry_date > 0 AND expiry_date <= :thresholdMillis ORDER BY expiry_date ASC")
+    @Query("SELECT * FROM products WHERE is_deleted = 0 AND is_active = 1 AND (type IS NULL OR type != 'SERVICE') " +
+            "AND expiry_date IS NOT NULL AND expiry_date > 0 AND expiry_date <= :thresholdMillis " +
+            "AND COALESCE((SELECT SUM(sb.quantity) FROM stock_balances sb WHERE sb.product_id = products.id), 0.0) > 0 " +
+            "ORDER BY expiry_date ASC")
     List<Product> getExpiringProductsSync(long thresholdMillis);
 
     @Query("SELECT * FROM products WHERE is_synced = 0")
@@ -103,10 +105,10 @@ public interface ProductDao {
     @Query("UPDATE products SET is_synced = 1 WHERE id = :id")
     void markSyncedSync(String id);
 
-    @Query("SELECT COUNT(*) FROM products WHERE default_store_id = :storeId")
+    @Query("SELECT COUNT(*) FROM products WHERE default_store_id = :storeId AND is_deleted = 0")
     int countProductsByStoreSync(String storeId);
 
-    @Query("SELECT * FROM products WHERE is_deleted = 0 ORDER BY name ASC LIMIT :limit OFFSET :offset")
+    @Query("SELECT * FROM products WHERE is_deleted = 0 ORDER BY name ASC, id ASC LIMIT :limit OFFSET :offset")
     List<Product> getProductsPageSync(int limit, int offset);
 
     // ===== Guest Migration (Phase 2.2) =====
