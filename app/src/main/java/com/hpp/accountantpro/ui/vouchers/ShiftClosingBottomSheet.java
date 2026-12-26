@@ -178,17 +178,44 @@ public class ShiftClosingBottomSheet extends ExpressiveBottomSheetDialogFragment
             DashboardDao dDao = db.dashboardDao();
             List<Box> boxes = db.boxDao().getAllActiveBoxesSync();
             List<Currency> currencies = db.currencyDao().getAllActiveCurrenciesSync();
-            int sCount = dDao.getInvoiceCountSync(shiftStartMillis, shiftEndMillis);
-            double sTotal = dDao.getSalesTotalSync(shiftStartMillis, shiftEndMillis);
-            double sCash = dDao.getShiftSalesCashSync(shiftStartMillis, shiftEndMillis);
-            double sCredit = dDao.getShiftSalesCreditSync(shiftStartMillis, shiftEndMillis);
-            int rCount = dDao.getShiftReturnCountSync(shiftStartMillis, shiftEndMillis);
-            double sRet = dDao.getShiftSalesReturnsSync(shiftStartMillis, shiftEndMillis);
-            double pur = dDao.getShiftPurchasesSync(shiftStartMillis, shiftEndMillis);
-            double rec = dDao.getShiftReceiptsSync(shiftStartMillis, shiftEndMillis);
-            double pay = dDao.getShiftPaymentsSync(shiftStartMillis, shiftEndMillis);
-            List<Voucher> allVouchers = db.voucherDao().getAllActiveVouchersSync();
+            var open = currentUser == null ? null : db.shiftDao().getOpenShiftForUserSync(currentUser.id);
+            if (open == null && currentUser != null && currentUser.requireShiftOpening) {
+                if (getActivity() != null) requireActivity().runOnUiThread(() -> {
+                    if (!isAdded()) return;
+                    Toast.makeText(requireContext(), "لا توجد وردية مفتوحة", Toast.LENGTH_LONG).show();
+                    dismiss();
+                });
+                return;
+            }
+            double[] totals = new double[9];
             List<Voucher> periodVouchers = new ArrayList<>();
+            if (open != null) {
+                shiftStartMillis = open.openedAt;
+                boxes.removeIf(b -> !open.boxId.equals(b.id));
+                for (InvoiceHeader h : db.shiftDao().invoices(open.id)) {
+                    if ("SALES".equals(h.type)) {
+                        totals[0]++; totals[1] += h.netAmount; totals[2] += h.paidAmount; totals[3] += h.remainingAmount;
+                    } else if ("SALES_RETURN".equals(h.type)) {
+                        totals[4]++; totals[5] += h.netAmount; totals[1] -= h.netAmount;
+                    } else if ("PURCHASE".equals(h.type)) totals[6] += h.netAmount;
+                }
+                for (Voucher v : db.shiftDao().vouchers(open.id)) {
+                    periodVouchers.add(v);
+                    if ("RECEIPT".equals(v.type)) totals[7] += v.amount;
+                    if ("PAYMENT".equals(v.type)) totals[8] += v.amount;
+                }
+            } else {
+                totals[0] = dDao.getInvoiceCountSync(shiftStartMillis, shiftEndMillis);
+                totals[1] = dDao.getSalesTotalSync(shiftStartMillis, shiftEndMillis);
+                totals[2] = dDao.getShiftSalesCashSync(shiftStartMillis, shiftEndMillis);
+                totals[3] = dDao.getShiftSalesCreditSync(shiftStartMillis, shiftEndMillis);
+                totals[4] = dDao.getShiftReturnCountSync(shiftStartMillis, shiftEndMillis);
+                totals[5] = dDao.getShiftSalesReturnsSync(shiftStartMillis, shiftEndMillis);
+                totals[6] = dDao.getShiftPurchasesSync(shiftStartMillis, shiftEndMillis);
+                totals[7] = dDao.getShiftReceiptsSync(shiftStartMillis, shiftEndMillis);
+                totals[8] = dDao.getShiftPaymentsSync(shiftStartMillis, shiftEndMillis);
+            List<Voucher> allVouchers = db.voucherDao().getAllActiveVouchersSync();
+
             if (allVouchers != null) {
                 for (Voucher v : allVouchers) {
                     if (v != null && v.date != null && v.date >= shiftStartMillis && v.date <= shiftEndMillis) {
@@ -197,6 +224,16 @@ public class ShiftClosingBottomSheet extends ExpressiveBottomSheetDialogFragment
                 }
             }
 
+            }
+            int sCount = (int) totals[0];
+            double sTotal = totals[1];
+            double sCash = totals[2];
+            double sCredit = totals[3];
+            int rCount = (int) totals[4];
+            double sRet = totals[5];
+            double pur = totals[6];
+            double rec = totals[7];
+            double pay = totals[8];
             String baseSymLocal = InvoicePaymentDisplayHelper.resolveBaseSymbol(shiftDataCtx);
             String baseCodeLocal = null;
             if (currencies != null) {
@@ -309,6 +346,8 @@ public class ShiftClosingBottomSheet extends ExpressiveBottomSheetDialogFragment
                     tvShiftCreditedToAccount.setText(UIHelper.formatCurrency(shiftCreditedToAccountTotal, prefs));
                 }
 
+                if (open != null) tvShiftPeriod.setText(getString(R.string.shift_period_fmt,
+                        timeFmt.format(new Date(open.openedAt)), timeFmt.format(new Date(shiftEndMillis))));
                 bindBoxesDropdown();
             });
         });
@@ -436,8 +475,27 @@ public class ShiftClosingBottomSheet extends ExpressiveBottomSheetDialogFragment
         AppExecutors.get().io().execute(() -> {
             try {
                 AccountingEngine engine = new AccountingEngine(shiftCtx, db);
-                AccountingEngine.ShiftCloseResult res = db.runInTransaction(() ->
-                        engine.postShiftClosingSync(selectedBox.id, expectedBookBalance, actual, postAdj, notes, uid, uName));
+                var open = db.shiftDao().getOpenShiftForUserSync(uid);
+                final String reference;
+                if (open != null) {
+                    if (!open.boxId.equals(selectedBox.id) || open.openedAt != shiftStartMillis)
+                        throw new IllegalStateException("تغيرت الوردية، أعد الجرد");
+                    if (Math.abs(actual - expectedBookBalance) >= 0.005 && !postAdj)
+                        throw new IllegalStateException("يلزم تأكيد تسوية الفرق");
+                    db.runInTransaction(() -> {
+                        if (Math.abs(db.boxDao().getBoxByIdSync(open.boxId).balance - expectedBookBalance) >= 0.005)
+                            throw new IllegalStateException("تغير الرصيد، أعد الجرد");
+                        com.hpp.accountantpro.accounting.ShiftAccountingHelper.closeShiftWithSettlementSync(
+                                db, open, currentUser, actual, notes);
+                    });
+                    reference = open.shiftNumber;
+                } else {
+                    if (currentUser == null || currentUser.requireShiftOpening)
+                        throw new IllegalStateException("لا توجد وردية مفتوحة");
+                    reference = db.runInTransaction(() ->
+                            engine.postShiftClosingSync(selectedBox.id, expectedBookBalance, actual, postAdj, notes, uid, uName)).closingNumber;
+                }
+                com.hpp.accountantpro.sync.SyncManager.triggerSync(shiftCtx);
                 long closeNow = System.currentTimeMillis();
                 prefs.saveLong(PrefsManager.KEY_LAST_SHIFT_CLOSE_TIME, closeNow);
                 // P1-7: تخزين وقت آخر إغلاق لكل صندوق على حدة
@@ -447,10 +505,10 @@ public class ShiftClosingBottomSheet extends ExpressiveBottomSheetDialogFragment
                 requireActivity().runOnUiThread(() -> {
                     if (!isAdded()) return;
                     shiftAlreadyClosed = true;
-                    lastClosingRef = res.closingNumber;
-                    btnConfirmCloseShift.setText(getString(R.string.msg_shift_closed_ref, res.closingNumber));
+                    lastClosingRef = reference;
+                    btnConfirmCloseShift.setText(getString(R.string.msg_shift_closed_ref, reference));
                     Toast.makeText(requireContext(),
-                            getString(R.string.msg_shift_closed_success, res.closingNumber),
+                            getString(R.string.msg_shift_closed_success, reference),
                             Toast.LENGTH_LONG).show();
                     if (listener != null) listener.onShiftClosed();
                 });

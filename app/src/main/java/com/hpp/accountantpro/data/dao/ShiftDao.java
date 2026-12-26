@@ -40,4 +40,11 @@ public interface ShiftDao {
 
     @Query("SELECT * FROM cash_shifts WHERE is_synced = 0 ORDER BY updated_at ASC")
     List<CashShift> getUnsyncedShiftsSync();
+
+    @Query("SELECT * FROM invoice_headers WHERE shift_id = :id AND status='POSTED' AND is_deleted=0")
+    List<com.hpp.accountantpro.data.entities.InvoiceHeader> invoices(String id);
+
+    @Query("SELECT * FROM vouchers WHERE shift_id = :id AND is_deleted=0 AND NOT EXISTS " +
+            "(SELECT 1 FROM journal_entries j WHERE j.reference_id=vouchers.id AND j.status='REVERSED' AND j.is_deleted=0)")
+    List<com.hpp.accountantpro.data.entities.Voucher> vouchers(String id);
 }

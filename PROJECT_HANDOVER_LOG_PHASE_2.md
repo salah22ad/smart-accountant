@@ -305,3 +305,9 @@
 ترحيل Room من 10 إلى 11 بإضافة حقول اختيارية للفواتير والسندات وحركات المخزون. يحفظ المحرك الوردية النشطة وينقل معرّفها في المزامنة مع ترك التاريخ السابق دون تخمين.
 
 الملفات: AccountingEngine.java AppDatabase.java InvoiceHeader.java StockMovement.java Voucher.java CloudSyncEngine.java. فحص الفروق النصية ناجح. تُجمع نتائج اختبارات التكامل في المرحلة 13.
+
+### 2026-12-26 — 07 Settle open shifts through cash or transit with atomic guards
+
+اعتماد معرّف الوردية في الملخص وترحيل المبلغ الفعلي عبر 110199 أو الخزينة. منع التسوية المكررة والرصيد المتغير والحسابات الناقصة. يلزم اختبار قيود المنظومة على جهاز تجريبي قبل التشغيل.
+
+الملفات: ShiftAccountingHelper.java ShiftDao.java ShiftClosingBottomSheet.java. فحص الفروق النصية ناجح. تُجمع نتائج اختبارات التكامل في المرحلة 13.

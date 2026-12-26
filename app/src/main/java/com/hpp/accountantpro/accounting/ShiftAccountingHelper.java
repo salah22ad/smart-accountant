@@ -38,6 +38,11 @@ public final class ShiftAccountingHelper {
         }
         db.runInTransaction(() -> {
             long now = System.currentTimeMillis();
+            CashShift fresh = db.shiftDao().getByIdSync(shift.id);
+            if (fresh == null || !CashShift.STATUS_OPEN.equals(fresh.status)
+                    || !cashier.id.equals(fresh.userId) || !shift.boxId.equals(fresh.boxId)
+                    || !Double.isFinite(actualCounted) || actualCounted < 0)
+                throw new IllegalStateException("بيانات الوردية غير صالحة");
             Box cashierBox = db.boxDao().getBoxByIdSync(shift.boxId);
             if (cashierBox == null || cashierBox.accountId == null) {
                 throw new IllegalStateException("Cashier box or linked account not found");
@@ -60,7 +65,8 @@ public final class ShiftAccountingHelper {
                     if (debitAcc == null) {
                         debitAcc = findLeafByCode(db, AccountConstants.CODE_CASH_SHORTAGE);
                     }
-                    if (debitAcc != null) {
+                    if (debitAcc == null) throw new IllegalStateException("حساب فرق الجرد غير موجود");
+                    {
                         createBalancedEntry(
                                 db, now, "SHIFT_SHORTAGE", shift.id,
                                 "عجز إغلاق وردية " + safe(shift.shiftNumber) + " - " + safe(cashier.fullName),
@@ -69,7 +75,8 @@ public final class ShiftAccountingHelper {
                     }
                 } else {
                     Account surplusAcc = findLeafByCode(db, AccountConstants.CODE_CASH_SURPLUS);
-                    if (surplusAcc != null) {
+                    if (surplusAcc == null) throw new IllegalStateException("حساب فرق الجرد غير موجود");
+                    {
                         createBalancedEntry(
                                 db, now, "SHIFT_SURPLUS", shift.id,
                                 "فائض إغلاق وردية " + safe(shift.shiftNumber) + " - " + safe(cashier.fullName),
@@ -94,7 +101,9 @@ public final class ShiftAccountingHelper {
                     );
                 } else {
                     Account mainSafeAcc = findMainSafeAccount(db);
-                    if (mainSafeAcc != null && !mainSafeAcc.id.equals(cashierAcc.id)) {
+                    if (mainSafeAcc == null || mainSafeAcc.id.equals(cashierAcc.id))
+                        throw new IllegalStateException("يلزم حساب خزينة مستقل");
+                    {
                         createBalancedEntry(
                                 db, now, "SHIFT_HANDOVER", shift.id,
                                 "ترحيل إغلاق وردية إلى الخزنة الرئيسية " + safe(shift.shiftNumber),
@@ -116,7 +125,7 @@ public final class ShiftAccountingHelper {
             shift.transitAmount = useTransit ? actual : 0.0;
             shift.status = useTransit ? CashShift.STATUS_PENDING_HANDOVER : CashShift.STATUS_CLOSED;
             shift.closedAt = now;
-            shift.notes = notes;
+            shift.notes = safe(shift.notes) + "\n" + safe(notes);
             shift.updatedAt = now;
             shift.isSynced = false;
             db.shiftDao().update(shift);
@@ -135,6 +144,12 @@ public final class ShiftAccountingHelper {
         }
         db.runInTransaction(() -> {
             long now = System.currentTimeMillis();
+            CashShift fresh = db.shiftDao().getByIdSync(shift.id);
+            if (fresh == null || !CashShift.STATUS_PENDING_HANDOVER.equals(fresh.status)
+                    || approver.id.equals(fresh.userId) || !Double.isFinite(receivedAmount)
+                    || receivedAmount < 0 || fresh.transitAmount != shift.transitAmount
+                    || !(approver.isSuperAdmin || "ADMIN".equals(approver.roleCode) || "ACCOUNTANT".equals(approver.roleCode)))
+                throw new IllegalStateException("تعذر اعتماد التسليم");
             double expectedTransit = round2(shift.transitAmount);
             double received = round2(Math.max(0.0, receivedAmount));
             double diff = round2(received - expectedTransit);
@@ -161,7 +176,8 @@ public final class ShiftAccountingHelper {
                     if (debitAcc == null) {
                         debitAcc = findLeafByCode(db, AccountConstants.CODE_CASH_SHORTAGE);
                     }
-                    if (debitAcc != null) {
+                    if (debitAcc == null) throw new IllegalStateException("حساب فرق الجرد غير موجود");
+                    {
                         createBalancedEntry(
                                 db, now, "SHIFT_HANDOVER_SHORTAGE", shift.id,
                                 "فرق عجز عند استلام وردية " + safe(shift.shiftNumber),
@@ -170,7 +186,8 @@ public final class ShiftAccountingHelper {
                     }
                 } else {
                     Account surplusAcc = findLeafByCode(db, AccountConstants.CODE_CASH_SURPLUS);
-                    if (surplusAcc != null) {
+                    if (surplusAcc == null) throw new IllegalStateException("حساب فرق الجرد غير موجود");
+                    {
                         createBalancedEntry(
                                 db, now, "SHIFT_HANDOVER_SURPLUS", shift.id,
                                 "فرق زيادة عند استلام وردية " + safe(shift.shiftNumber),
@@ -223,6 +240,8 @@ public final class ShiftAccountingHelper {
                                             @NonNull Account debitAcc,
                                             @NonNull Account creditAcc,
                                             double amount) {
+        if (debitAcc.id.equals(creditAcc.id) || !debitAcc.isLeaf || !creditAcc.isLeaf || !(amount > 0))
+            throw new IllegalStateException("راجع حسابات ترحيل الوردية");
         JournalEntry entry = new JournalEntry();
         entry.id = UUID.randomUUID().toString();
         entry.entryNumber = "JV-" + new SimpleDateFormat("yyMMddHHmmss", Locale.US).format(new Date(now))
@@ -269,6 +288,14 @@ public final class ShiftAccountingHelper {
         credit.isSynced = false;
         credit.isDeleted = false;
         db.journalDao().insertLines(java.util.Arrays.asList(debit, credit));
+        for (Account side : new Account[]{debitAcc, creditAcc}) {
+            Account a = side;
+            for (int depth = 0; a != null && depth < 12; depth++) {
+                double delta = (side == debitAcc ? amount : -amount);
+                db.accountDao().updateAccountBalance(a.id, "CREDIT".equals(a.nature) ? -delta : delta);
+                a = a.parentId == null ? null : db.accountDao().getAccountByIdSync(a.parentId);
+            }
+        }
     }
 
     private static void creditBoxByAccountSync(@NonNull AppDatabase db,
@@ -276,7 +303,9 @@ public final class ShiftAccountingHelper {
                                                  double amount,
                                                  long now) {
         java.util.List<Box> boxes = db.boxDao().getAllActiveBoxesSync();
-        if (boxes == null) return;
+        int matches = 0;
+        for (Box b : boxes) if (accountId.equals(b.accountId)) matches++;
+        if (matches != 1) throw new IllegalStateException("يلزم صندوق رئيسي واحد مرتبط بالخزينة");
         for (Box b : boxes) {
             if (b != null && accountId.equals(b.accountId)) {
                 b.balance = round2(b.balance + amount);
