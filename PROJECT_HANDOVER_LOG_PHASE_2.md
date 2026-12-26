@@ -455,3 +455,9 @@
 أزيل التوقيع الثابت واستبدال النصوص في CI، ويستخدم Debug المحلي مفتاح Android المعتاد وCI متغيرات SIGNING_*. نُظفت قواعد R8 المتكررة وحُفظت حقول CashShift، وطابقت نسخة القواعد والفهارس مستودع safi-firebase عند 35d681e. إعداد Gradle وتجميع Java ناجحان. لا نشر للقواعد من التطبيق ولا تغيير لهويته أو بياناته، يلزم تدقيق مفاتيح التوقيع خارج Git واختبار Release.
 
 الملفات: Build Debug & Signed APK & AAB.yml Build Signed APK & AAB.yml build.gradle.kts proguard-rules.pro firestore.indexes.json firestore.rules. فحص الفروق النصية ناجح.
+
+### 2026-12-26 — 32 Isolate invalid journals and align personal sync scope
+
+عزل معرف المستند غير المتزن محلياً في journal_rejections قبل تقدم المؤشر مع إبقاء فشل الشبكة والحساب المفقود قابلين للإعادة. التصحيح السحابي يلزمه serverUpdatedAt وإشارة journalVer. توحيد المنارة والسحب الشخصي، وتقييد إعادة المطابقة بتغير البيانات المؤثرة، وتمكين رفع المخازن لمحرر المخزون. نجح Debug وبقيت 8 إخفاقات الأساس من 48. لم تختبر مزامنة الإنتاج.
+
+الملفات: CloudSyncEngine.java SyncScopeHelper.java. فحص الفروق النصية ناجح.

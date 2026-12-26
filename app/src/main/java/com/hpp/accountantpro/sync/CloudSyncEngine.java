@@ -250,7 +250,8 @@ public final class CloudSyncEngine {
         }
 
         // 3. المخازن (تُرفع بواسطة المالك/المسجّل توافقاً مع firestore.rules)
-        if (isSignedInOwner) {
+        User storeActor = SessionManager.getInstance(appCtx).getCurrentUser();
+        if (isSignedInOwner || (storeActor != null && storeActor.canEditStock && actorId.equals(storeActor.id))) {
             List<Store> unsyncedStores = roomDb.storeDao().getUnsyncedStoresSync();
             if (unsyncedStores != null && !unsyncedStores.isEmpty()) {
                 List<PendingWrite> writes = new ArrayList<>();
@@ -896,6 +897,7 @@ public final class CloudSyncEngine {
                         roomDb.currencyDao().insert(created);
                         currencyIdRemap.put(remoteId, created.id);
                     }
+                    needAccountingReconcile = true;
                     pulledTotal++;
                 }
                 saveCollectionCursor(prefs, k, c, maxMs[0], err[0]);
@@ -937,6 +939,7 @@ public final class CloudSyncEngine {
                         roomDb.accountDao().insert(created);
                         accountIdRemap.put(remoteId, created.id);
                     }
+                    needAccountingReconcile = true;
                     pulledTotal++;
                 }
                 saveCollectionCursor(prefs, k, c, maxMs[0], err[0]);
@@ -1043,6 +1046,7 @@ public final class CloudSyncEngine {
                         roomDb.boxDao().insert(created);
                         boxIdRemap.put(remoteId, created.id);
                     }
+                    needAccountingReconcile = true;
                     pulledTotal++;
                 }
                 saveCollectionCursor(prefs, k, c, maxMs[0], err[0]);
@@ -1076,6 +1080,7 @@ public final class CloudSyncEngine {
                     p.isSynced = true;
                     p.updatedAt = readLong(doc, "clientUpdatedAt", System.currentTimeMillis());
                     if (existing != null) roomDb.partnerDao().update(p); else roomDb.partnerDao().insert(p);
+                    needAccountingReconcile = true;
                     pulledTotal++;
                 }
                 saveCollectionCursor(prefs, k, c, maxMs[0], err[0]);
@@ -1108,6 +1113,7 @@ public final class CloudSyncEngine {
                     e.isSynced = true;
                     e.updatedAt = readLong(doc, "clientUpdatedAt", System.currentTimeMillis());
                     if (existing != null) roomDb.employeeDao().update(e); else roomDb.employeeDao().insert(e);
+                    needAccountingReconcile = true;
                     pulledTotal++;
                 }
                 saveCollectionCursor(prefs, k, c, maxMs[0], err[0]);
@@ -1351,11 +1357,7 @@ public final class CloudSyncEngine {
         }
 
         // Keep the personal journal cursor independent of the company ledger.
-        User operatorForJournal = SessionManager.getInstance(appCtx).getCurrentUser();
-        boolean ownJournal = !scope.syncAllJournals && !scope.userId.isEmpty()
-                && operatorForJournal != null && operatorForJournal.requireShiftOpening
-                && scope.userId.equals(operatorForJournal.id)
-                && com.hpp.accountantpro.utils.StaffReports.allowed(operatorForJournal);
+        boolean ownJournal = scope.syncOwnJournals;
         if (scope.syncAllJournals || ownJournal) {
             String k = ownJournal ? SyncScopeHelper.myCursorKey("journal_entries",scope.userId)
                                   : SyncScopeHelper.cursorKey("journal_entries");
@@ -1365,8 +1367,18 @@ public final class CloudSyncEngine {
                 long[] maxMs = new long[]{c};
                 boolean[] err = new boolean[]{false};
                 List<DocumentSnapshot> jeDocs = fetchCollectionSafe(compRef.collection("journal_entries"), overlap(c), ownJournal ? scope.userId : null, maxMs, err, "journal_entries");
+                // Keep a durable list of rejected ids, never financial payloads.
+                var rejected = appCtx.getSharedPreferences("journal_rejections", Context.MODE_PRIVATE);
                 for (DocumentSnapshot doc : jeDocs) {
                     int status = upsertPulledJournalEntry(doc, roomDb, accountIdRemap);
+                    String rejectionKey = doc.getReference().getPath();
+                    if (status == INVALID_JOURNAL) {
+                        if (!rejected.edit().putBoolean(rejectionKey,true).commit()) err[0] = true;
+                        Log.w(TAG,"Invalid journal excluded from ledger; review journal_rejections");
+                        continue;
+                    }
+                    if (status >= 0 && rejected.contains(rejectionKey))
+                        rejected.edit().remove(rejectionKey).apply();
                     if (status < 0) {
                         err[0] = true;
                     } else if (status > 0) {
@@ -1386,7 +1398,7 @@ public final class CloudSyncEngine {
         AccountingEngine engine = new AccountingEngine(appCtx, roomDb);
         if (scope.isFullLedger) {
             boolean firstRun = (curMasterCursor == 0L && pulledTotal > 0);
-            if (needStockReconcile || needAccountingReconcile || firstRun || (pullMaster && !masterHadErr && pulledTotal > 0)) {
+            if (needStockReconcile || needAccountingReconcile || firstRun) {
                 try {
                     engine.recalculateDerivedBalancesSync();
                 } catch (Throwable t) {
@@ -1627,6 +1639,8 @@ public final class CloudSyncEngine {
         return 1;
     }
 
+    private static final int INVALID_JOURNAL = -2;
+
     private static int upsertPulledJournalEntry(DocumentSnapshot doc,
                                                 AppDatabase roomDb,
                                                 Map<String, String> accountIdRemap) {
@@ -1646,12 +1660,12 @@ public final class CloudSyncEngine {
         }
 
         Object linesObj = doc.get("lines");
-        if (!(linesObj instanceof List)) return -1;
+        if (!(linesObj instanceof List)) return INVALID_JOURNAL;
 
         List<JournalEntryLine> parsedLines = new ArrayList<>();
         int order = 1;
         for (Object lo : (List<?>) linesObj) {
-            if (!(lo instanceof Map)) continue;
+            if (!(lo instanceof Map)) return INVALID_JOURNAL;
             Map<?, ?> lm = (Map<?, ?>) lo;
             String accId = resolveAccountId(asStr(lm.get("accountId")), asStr(lm.get("accountCode")), accountIdRemap, roomDb, null);
             if (accId == null || accId.isEmpty()) return -1;
@@ -1674,7 +1688,7 @@ public final class CloudSyncEngine {
             line.isSynced = true;
             parsedLines.add(line);
         }
-        if (parsedLines.isEmpty()) return -1;
+        if (parsedLines.isEmpty()) return INVALID_JOURNAL;
 
         String entryNumber = safeStr(doc.getString("entryNumber"));
         if (!entryNumber.isEmpty()) {
@@ -1705,12 +1719,14 @@ public final class CloudSyncEngine {
         double debit = 0, credit = 0;
         for (JournalEntryLine line : parsedLines) {
             if (!Double.isFinite(line.debit) || !Double.isFinite(line.credit)
-                    || line.debit < 0 || line.credit < 0 || (line.debit > 0 && line.credit > 0)) return -1;
+                    || line.debit < 0 || line.credit < 0 || (line.debit > 0 && line.credit > 0)) return INVALID_JOURNAL;
             debit += line.debit;
             credit += line.credit;
         }
-        if (parsedLines.size() < 2 || debit <= 0 || Math.abs(debit-credit) >= 0.005
-                || Math.abs(je.totalDebit-debit) >= 0.005 || Math.abs(je.totalCredit-credit) >= 0.005) return -1;
+        if (!Double.isFinite(debit) || !Double.isFinite(credit)
+                || !Double.isFinite(je.totalDebit) || !Double.isFinite(je.totalCredit)
+                || parsedLines.size() < 2 || debit <= 0 || Math.abs(debit-credit) >= 0.005
+                || Math.abs(je.totalDebit-debit) >= 0.005 || Math.abs(je.totalCredit-credit) >= 0.005) return INVALID_JOURNAL;
         roomDb.runInTransaction(() -> {
             roomDb.journalDao().insertEntry(je);
             roomDb.journalDao().insertLines(parsedLines);

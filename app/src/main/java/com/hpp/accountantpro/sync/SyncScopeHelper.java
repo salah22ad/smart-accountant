@@ -43,7 +43,7 @@ public final class SyncScopeHelper {
         public final boolean syncAllVouchers;
         public final boolean syncMyVouchers;
         public final boolean syncAllStockMovements;
-        public final boolean syncAllJournals;
+        public final boolean syncAllJournals, syncOwnJournals;
         @NonNull public final String userId;
         @NonNull public final String signature;
 
@@ -64,7 +64,7 @@ public final class SyncScopeHelper {
                   boolean syncAllVouchers,
                   boolean syncMyVouchers,
                   boolean syncAllStockMovements,
-                  boolean syncAllJournals,
+                  boolean syncAllJournals, boolean syncOwnJournals,
                   @NonNull String userId) {
             this.isFullLedger = isFullLedger;
             this.syncMembers = syncMembers;
@@ -84,6 +84,7 @@ public final class SyncScopeHelper {
             this.syncMyVouchers = syncMyVouchers;
             this.syncAllStockMovements = syncAllStockMovements;
             this.syncAllJournals = syncAllJournals;
+            this.syncOwnJournals = syncOwnJournals;
             this.userId = userId;
             this.signature = buildSignature();
         }
@@ -106,7 +107,7 @@ public final class SyncScopeHelper {
                     + (syncAllVouchers ? "1" : "0")
                     + (syncMyVouchers ? "1" : "0")
                     + (syncAllStockMovements ? "1" : "0")
-                    + (syncAllJournals ? "1" : "0")
+                    + (syncAllJournals ? "1" : "0") + (syncOwnJournals ? "1" : "0")
                     + "|" + userId;
         }
 
@@ -128,7 +129,7 @@ public final class SyncScopeHelper {
 
         if (user == null) {
             return new SyncScope(true, true, true, true, true, true, true, true, true,
-                    true, false, true, true, false, true, false, true, true, effectiveUserId);
+                    true, false, true, true, false, true, false, true, true, false, effectiveUserId);
         }
 
         String rc = user.roleCode != null ? user.roleCode.trim().toUpperCase(java.util.Locale.US) : "";
@@ -212,7 +213,8 @@ public final class SyncScopeHelper {
                 syncAllVouchers,
                 syncMyVouchers,
                 syncAllStockMovements,
-                syncAllJournals,
+                syncAllJournals, !syncAllJournals && !effectiveUserId.isEmpty()
+                        && user.requireShiftOpening && com.hpp.accountantpro.utils.StaffReports.allowed(user),
                 effectiveUserId
         );
     }
@@ -228,7 +230,7 @@ public final class SyncScopeHelper {
         if (scope.syncAllReturns) sb.append("R").append(readLong(snap, "returnsVer")).append(":");
         if (scope.syncAllStockMovements) sb.append("K").append(readLong(snap, "stockVer")).append(":");
         if (scope.syncAllVouchers) sb.append("V").append(readVouchersBeaconVer(snap)).append(":");
-        if (scope.syncAllJournals || scope.syncMyVouchers || scope.syncMySales) sb.append("J").append(readLong(snap, "journalVer")).append(":");
+        if (scope.syncAllJournals || scope.syncOwnJournals) sb.append("J").append(readLong(snap, "journalVer")).append(":");
         if (scope.usesMyTxBeacon()) sb.append("U").append(readUserTxVersion(snap, scope.userId));
         return sb.toString();
     }
