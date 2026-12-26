@@ -79,7 +79,19 @@ public class DailyMovementSheet extends ExpressiveBottomSheetDialogFragment {
                         + where + " AND " + column + ">0 GROUP BY product_id,movement_type ORDER BY 1",args);
             }
         }
-        if ("CASHIER".equals(u.roleCode) && u.canViewMySales) sales(db,rows,filter,args);
+        if (("CASHIER".equals(u.roleCode) || "SALES_REP".equals(u.roleCode)) && u.canViewMySales) {
+            sales(db,rows,filter,args);
+            if ("SALES_REP".equals(u.roleCode)) {
+                add(db,rows,"SELECT 'صافي · ' || COALESCE((SELECT name FROM partners p WHERE p.id=h.partner_id),'عميل نقدي'),"
+                        + "COUNT(*),SUM(CASE type WHEN 'SALES' THEN net_amount ELSE -net_amount END) FROM invoice_headers h"
+                        + filter + " AND status='POSTED' AND type IN ('SALES','SALES_RETURN') GROUP BY partner_id",args);
+                add(db,rows,"SELECT 'تحصيل مستقل · ' || COALESCE((SELECT name FROM partners p WHERE p.id=v.partner_id),'نقدي'),"
+                        + "COUNT(*),SUM(amount) FROM vouchers v" + filter
+                        + " AND type='RECEIPT' AND COALESCE(invoice_id,'')='' AND NOT EXISTS "
+                        + "(SELECT 1 FROM journal_entries j WHERE j.reference_id=v.id AND j.status='REVERSED' AND j.is_deleted=0)"
+                        + " GROUP BY partner_id",args);
+            }
+        }
     }
 
     private void sales(AppDatabase db,List<ReportRow> rows,String filter,Object[] args) {
