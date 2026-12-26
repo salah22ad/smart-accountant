@@ -19,7 +19,7 @@ public class DailyMovementSheet extends ExpressiveBottomSheetDialogFragment {
     private boolean shift;
     private String label;
 
-    @Override protected int getContentLayoutRes() { return R.layout.sheet_list_picker; }
+    @Override protected int getContentLayoutRes() { return R.layout.sheet_daily_movements; }
 
     @Override protected void onSheetViewCreated(View view, Bundle state) {
         ((TextView)view.findViewById(R.id.tv_picker_title)).setText(R.string.staff_daily);
@@ -65,6 +65,20 @@ public class DailyMovementSheet extends ExpressiveBottomSheetDialogFragment {
     }
 
     private void collect(AppDatabase db,User u,List<ReportRow> rows,String filter,Object[] args) {
+        if ("STORE_KEEPER".equals(u.roleCode) && u.canAccessInventory) {
+            String where = filter.replace("date", "movement_date");
+            if (u.defaultStoreId != null && !u.defaultStoreId.trim().isEmpty()) {
+                where += " AND store_id=?";
+                args = Arrays.copyOf(args,args.length+1);
+                args[args.length-1] = u.defaultStoreId;
+            }
+            for (String column : new String[]{"quantity_in","quantity_out"}) {
+                String direction = column.equals("quantity_in") ? "وارد" : "صادر";
+                add(db,rows,"SELECT '" + direction + " · ' || COALESCE((SELECT name FROM products p WHERE p.id=m.product_id),product_id)"
+                        + " || ' · ' || movement_type, COUNT(*), SUM(" + column + ") FROM stock_movements m"
+                        + where + " AND " + column + ">0 GROUP BY product_id,movement_type ORDER BY 1",args);
+            }
+        }
         if ("CASHIER".equals(u.roleCode) && u.canViewMySales) sales(db,rows,filter,args);
     }
 
