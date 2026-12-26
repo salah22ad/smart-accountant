@@ -70,7 +70,7 @@ public final class UsageLimitGuard {
         int invoices = db.invoiceDao().countPostedInvoicesSync();
         int vouchers = db.voucherDao().countPostedVouchersSync();
         int journals = db.journalDao().countManualJournalEntriesSync();
-        int total = invoices + vouchers + journals;
+        int total = invoices + vouchers + journals + db.shiftDao().completedCount();
         prefs.saveInt(PrefsManager.KEY_LOCAL_OPS_COUNT, total);
         return total;
     }

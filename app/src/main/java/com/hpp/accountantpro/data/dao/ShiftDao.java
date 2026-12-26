@@ -13,6 +13,9 @@ import java.util.List;
 
 @Dao
 public interface ShiftDao {
+    @Query("SELECT COUNT(*) FROM cash_shifts WHERE status IN ('CLOSED','PENDING_HANDOVER')")
+    int completedCount();
+
     @Query("SELECT id FROM cash_shifts WHERE user_id=:uid AND status='OPEN' ORDER BY opened_at DESC LIMIT 1")
     LiveData<String> observeOpenId(String uid);
 

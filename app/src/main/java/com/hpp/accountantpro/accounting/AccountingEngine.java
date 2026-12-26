@@ -85,19 +85,21 @@ public class AccountingEngine {
     }
 
     public String nextDocumentNumberSync(@NonNull String docType, long timestamp, @Nullable String userId) {
+        if (!db.inTransaction())
+            return db.runInTransaction(() -> nextDocumentNumberSync(docType,timestamp,userId));
         int fiscalYear = extractFiscalYear(timestamp);
         int shortYear = Math.abs(fiscalYear % 100);
         String prefix = resolvePrefix(docType);
         String empCode = resolveActorEmployeeCodeSync(userId);
         DocumentSequence seq = sequenceDao.getSequenceSync(docType, empCode, fiscalYear);
-        long nextNum;
+        String stem = String.format(Locale.US,"%s-%02d-%s-",prefix,shortYear,empCode);
+        long floor = sequenceDao.officialFloor(stem);
+        long nextNum = Math.addExact(Math.max(floor,seq == null ? 0L : seq.lastNumber),1L);
         if (seq == null) {
-            nextNum = 1L;
             seq = new DocumentSequence(docType, fiscalYear, prefix, nextNum);
             seq.employeeCode = empCode;
             sequenceDao.insert(seq);
         } else {
-            nextNum = seq.lastNumber + 1L;
             seq.lastNumber = nextNum;
             seq.updatedAt = System.currentTimeMillis();
             sequenceDao.update(seq);
@@ -179,7 +181,10 @@ public class AccountingEngine {
         if (!db.inTransaction()) return db.runInTransaction(() -> postJournalEntrySync(entry, lines));
         if (journalDao.getEntryByIdSync(entry.id) != null)
             throw new IllegalStateException("القيد مرحّل بالفعل");
-        UsageLimitGuard.checkOperationLimit(appContext);
+        if (entry.referenceType == null || entry.referenceType.trim().isEmpty()) entry.referenceType = "MANUAL";
+        if ("MANUAL".equals(entry.referenceType) || "TRANSFER".equals(entry.referenceType)
+                || "STOCK_AUDIT".equals(entry.referenceType) || "SHIFT_CLOSE".equals(entry.referenceType))
+            UsageLimitGuard.checkOperationLimit(appContext);
         if (lines.size() < 2) {
             throw new IllegalStateException(appContext.getString(R.string.err_empty_journal_lines));
         }
@@ -527,7 +532,7 @@ public class AccountingEngine {
             if (hasPartner) {
                 if (effectivePaidLocal > 0.0) {
                     Voucher v = buildInvoiceVoucher("RECEIPT", header, resolvedBoxId, effectivePaidLocal,
-                            effectiveForeign, effectiveRate, currencySymbol,
+                            effectiveForeign, effectiveRate, resolveCurrencySymbol(boxCurrency, null),
                             appContext.getString(R.string.voucher_desc_sales_payment, header.invoiceNumber)
                                     + (note != null && !note.trim().isEmpty() ? " - " + note.trim() : ""),
                             invDate);
@@ -540,7 +545,7 @@ public class AccountingEngine {
                     boxDao.updateBoxBalance(resolvedBoxId, effectiveForeign);
                 }
                 Voucher v = buildInvoiceVoucher("RECEIPT", header, resolvedBoxId, effectivePaidLocal,
-                        effectiveForeign, effectiveRate, currencySymbol,
+                        effectiveForeign, effectiveRate, resolveCurrencySymbol(boxCurrency, null),
                         appContext.getString(R.string.voucher_desc_sales_payment, header.invoiceNumber)
                                 + (note != null && !note.trim().isEmpty() ? " - " + note.trim() : ""),
                         invDate);
@@ -743,7 +748,7 @@ public class AccountingEngine {
             if (hasSupplier) {
                 if (effectivePaidLocal > 0.0) {
                     Voucher v = buildInvoiceVoucher("PAYMENT", header, resolvedBoxId, effectivePaidLocal,
-                            effectiveForeign, effectiveRate, currencySymbol,
+                            effectiveForeign, effectiveRate, resolveCurrencySymbol(boxCurrency, null),
                             appContext.getString(R.string.voucher_desc_purchase_payment, header.invoiceNumber)
                                     + (note != null && !note.trim().isEmpty() ? " - " + note.trim() : ""),
                             invDate);
@@ -754,7 +759,7 @@ public class AccountingEngine {
                     boxDao.updateBoxBalance(resolvedBoxId, -effectiveForeign);
                 }
                 Voucher v = buildInvoiceVoucher("PAYMENT", header, resolvedBoxId, effectivePaidLocal,
-                        effectiveForeign, effectiveRate, currencySymbol,
+                        effectiveForeign, effectiveRate, resolveCurrencySymbol(boxCurrency, null),
                         appContext.getString(R.string.voucher_desc_purchase_payment, header.invoiceNumber)
                                 + (note != null && !note.trim().isEmpty() ? " - " + note.trim() : ""),
                         invDate);
@@ -914,12 +919,21 @@ public class AccountingEngine {
         try {
             String refId = returnHeader.referenceInvoiceId;
             if (refId != null && !refId.trim().isEmpty()) {
+                // Return the actual cost of the original sale, not its selling price.
+                double cost = 0, sold = 0;
+                for (StockMovement movement : stockMovementDao.getMovementsByReferenceSync(refId.trim())) {
+                    if (item.productId.equals(movement.productId) && movement.quantityOut > 0) {
+                        cost += movement.quantityOut * movement.unitCost;
+                        sold += movement.quantityOut;
+                    }
+                }
+                if (sold > 0) return round4(cost/sold);
                 com.hpp.accountantpro.data.entities.InvoiceDetail orig =
                         invoiceDao.getDetailByProductSync(refId.trim(), item.productId);
                 if (orig != null && orig.quantity > 0.0) {
                     double f = orig.conversionFactor > 0.0 ? orig.conversionFactor : 1.0;
                     double baseQtyOrig = orig.quantity * f;
-                    if (baseQtyOrig > 0.0) return round4(orig.total / baseQtyOrig);
+                    if (baseQtyOrig > 0.0 && orig.costPrice > 0) return round4(orig.costPrice / f);
                 }
             }
         } catch (Exception ignored) {
@@ -1000,14 +1014,16 @@ public class AccountingEngine {
                 double baseUnitCost = product != null
                         ? product.costPrice
                         : UnitConversionHelper.calculateBaseUnitCost(item.price, factor);
+                double oldTotal = stockDao.getQuantity(item.productId);
                 double newBal = adjustStockBalanceSync(item.productId, storeId, -baseQty, now);
                 // P1-4: إعادة حساب متوسط التكلفة المرجّح WAC عند إرجاع مشتريات بسعر يخالف التكلفة الحالية
-                if (product != null && newBal > 0.000001) {
+                if (product != null && oldTotal - baseQty > 0.000001) {
                     double returnUnitCost = UnitConversionHelper.calculateBaseUnitCost(item.price, factor);
                     if (Math.abs(returnUnitCost - product.costPrice) > 0.0001) {
-                        double oldBalWac = newBal + baseQty;
-                        double wac = round4(((oldBalWac * product.costPrice) - (baseQty * returnUnitCost)) / newBal);
-                        productDao.updateCostPrice(item.productId, Math.max(0.0, wac), now);
+                        baseUnitCost = Math.max(0,round4((oldTotal * product.costPrice - baseQty * returnUnitCost)
+                                / (oldTotal - baseQty)));
+                        productDao.updateCostPrice(item.productId, baseUnitCost, now);
+                        productUnitDao.updateUnitCostsFromBaseSync(item.productId,baseUnitCost,now);
                     }
                 }
                 recordStockMovementSync(item.productId, storeId, "PURCHASE_RETURN", 0.0, baseQty, baseUnitCost,
@@ -1056,6 +1072,14 @@ public class AccountingEngine {
     // =========================================================================
 
     public Voucher postVoucherSync(@NonNull Voucher voucher, @Nullable String userName) {
+        if (!db.inTransaction()) return db.runInTransaction(() -> postVoucherSync(voucher,userName));
+        if ((voucher.partnerId == null || voucher.partnerId.trim().isEmpty())
+                && (voucher.accountId == null || voucher.accountId.trim().isEmpty()))
+            throw new IllegalArgumentException("اختر طرفاً أو حساباً مقابلاً للسند");
+        if (!Double.isFinite(voucher.amount) || round2(voucher.amount) <= 0)
+            throw new IllegalArgumentException("أدخل مبلغاً موجباً للسند");
+        if (voucherDao.getVoucherByIdSync(voucher.id) != null)
+            throw new IllegalStateException("السند مرحّل بالفعل");
         if (!Boolean.TRUE.equals(INTERNAL_VOUCHER.get())) UsageLimitGuard.checkOperationLimit(appContext);
         long now = System.currentTimeMillis();
         long vDate = voucher.date != null ? voucher.date : now;
@@ -1070,6 +1094,7 @@ public class AccountingEngine {
         }
 
         String resolvedBoxId = resolveBoxIdSync(voucher.boxId);
+        if (resolvedBoxId == null) throw new IllegalStateException("اختر صندوق السند");
         voucher.boxId = resolvedBoxId;
         voucher.userId = resolveValidUserIdSync(voucher.userId);
         voucher.updatedAt = now;
@@ -1107,8 +1132,10 @@ public class AccountingEngine {
         }
 
         // 3. توليد القيد المزدوج للسند
-        if (counterpartAccountId != null && voucher.amount > 0.0) {
+        if (counterpartAccountId == null) throw new IllegalStateException("الحساب المقابل غير مرتبط");
+        {
             String boxAccountId = resolveBoxAccountIdSync(resolvedBoxId);
+            if (counterpartAccountId.equals(boxAccountId)) throw new IllegalArgumentException("لا يمكن الترحيل إلى الحساب نفسه");
             String desc = (voucher.description != null && !voucher.description.trim().isEmpty())
                     ? voucher.description.trim()
                     : appContext.getString(isReceipt ? R.string.journal_desc_receipt_voucher : R.string.journal_desc_payment_voucher, voucher.voucherNumber);
@@ -1606,6 +1633,10 @@ public class AccountingEngine {
 
     private double adjustStockBalanceSync(String productId, String storeId, double deltaQty, long timestamp) {
         StockBalance sb = stockDao.getStockBalanceSync(productId, storeId);
+        if (deltaQty < 0 && !com.hpp.accountantpro.utils.PosGuardHelper.isStockSufficient(
+                PrefsManager.getInstance(appContext).getBoolean(PrefsManager.KEY_ALLOW_NEGATIVE_STOCK,false),
+                null,-deltaQty,sb == null ? 0 : sb.quantity))
+            throw new IllegalStateException("الكمية المتاحة في المخزن لا تكفي لهذه العملية");
         if (sb == null) {
             sb = new StockBalance(productId, storeId, deltaQty);
             sb.lastUpdated = timestamp;

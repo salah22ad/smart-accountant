@@ -111,3 +111,11 @@ insert('vouchers',id='internal',type='RECEIPT',date=10,user_id='a',amount=132,in
 assert any(r[4]==132 for r in rows('CASH','a',0,0,20))
 assert not any(r[4]==132 for r in rows('CASH','a',1,0,20))
 print('PASS assigned warehouse and independent collections')
+insert('invoice_headers',id='seed',invoice_number='SAL-26-WDB-10001',is_deleted=1)
+insert('invoice_headers',id='other-seed',invoice_number='SAL-26-ABC-20001')
+insert('invoice_headers',id='draft',invoice_number='SAL-26-WDB-20005-old')
+insert('vouchers',id='seed',voucher_number='RV-26-WDB-1234',type='RECEIPT')
+for stem,expected in [('SAL-26-WDB-',10001),('RV-26-WDB-',1234),('SAL-27-WDB-',0)]:
+    assert db.execute(sql('Sequence','officialFloor'),dict(stem=stem)).fetchone()[0]==expected
+assert db.execute(sql('Voucher','countPostedVouchersSync')).fetchone()[0]==db.execute("SELECT COUNT(*) FROM vouchers WHERE is_deleted=0 AND IFNULL(invoice_id,'')=''").fetchone()[0]
+print('PASS numbering floors, employee/year isolation, linked voucher exclusion')

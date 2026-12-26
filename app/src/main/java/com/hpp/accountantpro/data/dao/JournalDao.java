@@ -124,7 +124,7 @@ public interface JournalDao {
     }
 
     // ===== Usage Limit: count manual journal entries only (not auto-generated from invoices) =====
-    @Query("SELECT COUNT(*) FROM journal_entries WHERE reference_type = 'MANUAL' AND is_deleted = 0")
+    @Query("SELECT COUNT(*) FROM journal_entries WHERE reference_type IN ('MANUAL','TRANSFER','STOCK_AUDIT','SHIFT_CLOSE') AND is_deleted = 0")
     int countManualJournalEntriesSync();
     
     // Count all manual + reversal entries
