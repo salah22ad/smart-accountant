@@ -359,3 +359,9 @@
 أدى HAVING دون تجميع إلى انهيار حركة الكاشير والمشتريات. التجميع بمعرف الموظف يعيد صفا للمستخدم عند وجود حركة فقط. تحقق SQLite من المبيعات والمرتجع وعزل موظفين وفترة خالية ونطاق الوردية. لا تعديل للبيانات. يثبت مع تحديث التطبيق.
 
 الملفات: DailyMovementSheet.java. فحص الفروق النصية ناجح.
+
+### 2026-12-26 — 16 Assign unique employee codes and confirm cloud registration
+
+تسبب إرسال EMP للجميع وتجاهل CONFLICT_CODE في إظهار نجاح محلي بلا فهرس دخول. أصبح التطبيق يختار ثلاثة أحرف ويتحقق محليا ويعيد المحاولة عند تعارض الحجز السحابي، ويشترط تأكيد الحفظ للحساب المسجل ويحدث كلمة المرور سحابيا قبل اعتمادها محليا. تصحيح اسم الصندوق عند غياب الرمز. نجح بناء Debug المؤقت واختبار ثلاثة أدوار في محاكيات safi-firebase b3b14a3. يلزم إعادة حفظ الموظفين المحليين المتأثرين بعد التحديث. لم يختبر هاتف حقيقي ولم تتغير الدوال.
+
+الملفات: CloudEmployeeRepository.java ResetPasswordBottomSheet.java UserEditorBottomSheet.java ShiftOpeningBottomSheet.java DrawerPolicy.java EmployeeCodeHelper.java strings.xml strings.xml. فحص الفروق النصية ناجح.

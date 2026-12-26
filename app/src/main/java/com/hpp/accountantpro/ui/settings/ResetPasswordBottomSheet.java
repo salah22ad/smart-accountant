@@ -64,14 +64,34 @@ public class ResetPasswordBottomSheet extends ExpressiveBottomSheetDialogFragmen
             Context appCtx = requireContext().getApplicationContext();
             String hash = SecurityHelper.hashPassword(raw);
             AppExecutors.get().io().execute(() -> {
-                AppDatabase.getDatabase(appCtx).userDao()
-                        .updatePasswordHashSync(userId, hash, System.currentTimeMillis());
-                if (isAdded() && getActivity() != null) {
-                    getActivity().runOnUiThread(() -> {
-                        Toast.makeText(appCtx, appCtx.getString(R.string.msg_password_reset_done), Toast.LENGTH_SHORT).show();
+                var dao = AppDatabase.getDatabase(appCtx).userDao();
+                var user = dao.getUserByIdSync(userId);
+                if (user == null) return;
+                user.passwordHash = hash;
+                user.updatedAt = System.currentTimeMillis();
+                Runnable persist = () -> {
+                    dao.update(user);
+                    new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+                        if (!isAdded()) return;
+                        Toast.makeText(appCtx, R.string.msg_password_reset_done, Toast.LENGTH_SHORT).show();
                         dismissAllowingStateLoss();
                     });
+                };
+                if (user.isSuperAdmin || "GUEST".equals(com.hpp.accountantpro.utils.PrefsManager.getInstance(appCtx)
+                        .getString(com.hpp.accountantpro.utils.PrefsManager.KEY_AUTH_TYPE, "GUEST"))) {
+                    persist.run();
+                    return;
                 }
+                com.hpp.accountantpro.data.cloud.CloudEmployeeRepository.saveEmployeeToCloud(
+                        appCtx,user,user.email,user.phone,true,(status,error) -> {
+                    if (status == com.hpp.accountantpro.data.cloud.CloudEmployeeRepository.SAVE_OK) {
+                        AppExecutors.get().io().execute(persist);
+                    } else new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+                        if (!isAdded()) return;
+                        btnConfirm.setEnabled(true);
+                        Toast.makeText(appCtx,R.string.employee_not_registered,Toast.LENGTH_LONG).show();
+                    });
+                });
             });
         });
     }

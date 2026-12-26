@@ -45,7 +45,7 @@ public final class DrawerPolicy {
             Account parent = db.accountDao().getAccountByCodeSync(AccountConstants.CODE_CASH_BOXES);
             Currency base = db.currencyDao().getBaseCurrencySync();
             if (parent == null || base == null) throw new IllegalStateException("أكمل تهيئة الحسابات والعملة");
-            String name = "صندوق " + u.fullName + " · " + u.employeeCode;
+            String name = "صندوق " + u.fullName;
             String code = parent.code + (1000000000L + (u.id.hashCode() & 0x7fffffffL));
             if (db.accountDao().getAccountByCodeSync(code) != null)
                 throw new IllegalStateException("تعارض رقم حساب الصندوق");

@@ -84,7 +84,29 @@ public class CloudEmployeeRepository {
                                            @Nullable String oldPhone,
                                            boolean isEditMode,
                                            @NonNull SaveEmployeeCallback callback) {
-        Context appCtx = context.getApplicationContext();
+        saveWithCode(context.getApplicationContext(), employee, oldEmail, oldPhone, isEditMode, callback, 0);
+    }
+
+    private static void saveWithCode(Context appCtx, User employee, String oldEmail, String oldPhone,
+                                     boolean isEditMode, SaveEmployeeCallback callback, int attempt) {
+        if (attempt > 0 || !EmployeeCodeHelper.isValid(employee.employeeCode)) {
+            var dao = AppDatabase.getDatabase(appCtx).userDao();
+            int i = attempt;
+            while (true) {
+                if (i >= 64) {
+                    callback.onResult(SAVE_CONFLICT_CODE, null);
+                    return;
+                }
+                String candidate = EmployeeCodeHelper.candidate(employee.id, i++);
+                if (!"MAN".equals(candidate) && !"GUS".equals(candidate) && !"EMP".equals(candidate)
+                        && dao.countByEmployeeCodeExcludingId(candidate, employee.id) == 0) {
+                    employee.employeeCode = candidate;
+                    attempt = i - 1;
+                    break;
+                }
+            }
+        }
+        final int next = attempt + 1;
         PrefsManager prefs = PrefsManager.getInstance(appCtx);
         String authType = prefs.getString(PrefsManager.KEY_AUTH_TYPE, "GUEST");
         String companyId = prefs.getString(PrefsManager.KEY_ACTIVE_COMPANY_ID, "");
@@ -145,7 +167,10 @@ public class CloudEmployeeRepository {
                         } else if ("CONFLICT_PHONE".equals(status)) {
                             callback.onResult(SAVE_CONFLICT_PHONE, null);
                         } else if ("CONFLICT_CODE".equals(status)) {
-                            callback.onResult(SAVE_CONFLICT_CODE, null);
+                            if (next < 64) {
+                                AppExecutors.get().io().execute(() -> saveWithCode(appCtx, employee, oldEmail,
+                                        oldPhone, isEditMode, callback, next));
+                            } else callback.onResult(SAVE_CONFLICT_CODE, null);
                         } else if ("OK".equals(status) || Boolean.TRUE.equals(res.get("ok"))) {
                             callback.onResult(SAVE_OK, null);
                         } else {

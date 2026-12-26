@@ -1776,4 +1776,5 @@
     <string name="role_purchase_rep">مندوب المشتريات</string>
     <string name="company_lookup_failed">تعذر التحقق من الشركة. تحقق من الاتصال وأعد المحاولة.</string>
     <string name="store_sync_required">لا يوجد مخزن متاح. زامن بيانات الشركة أولاً.</string>
+    <string name="employee_not_registered">لم يتم حفظ بيانات دخول الموظف سحابيًا. تحقق من الاتصال والصلاحيات ثم أعد المحاولة.</string>
 </resources>

@@ -22,6 +22,11 @@ public final class EmployeeCodeHelper {
         return raw.trim().toUpperCase(Locale.US);
     }
 
+    public static String candidate(String memberId, int attempt) {
+        int n = Math.floorMod(memberId.hashCode() + 101 * attempt, 26 * 26 * 26);
+        return new String(new char[]{(char) ('A' + n / 676), (char) ('A' + n / 26 % 26), (char) ('A' + n % 26)});
+    }
+
     public static boolean isValid(@Nullable String raw) {
         return CODE_PATTERN.matcher(normalize(raw)).matches();
     }

@@ -121,7 +121,7 @@ public class ShiftOpeningBottomSheet extends ExpressiveBottomSheetDialogFragment
                 String prefBoxId = currentUser != null && currentUser.defaultBoxId != null ? currentUser.defaultBoxId : "";
                 for (int i = 0; i < boxesCache.size(); i++) {
                     Box b = boxesCache.get(i);
-                    labels.add(b.name + " (" + UIHelper.formatCurrency(b.balance) + ")");
+                    labels.add(b.name.replaceFirst(" · null$", "") + " (" + UIHelper.formatCurrency(b.balance) + ")");
                     if (b.id.equals(prefBoxId)) defaultIdx = i;
                 }
                 actOpeningBox.setAdapter(new ArrayAdapter<>(requireContext(),

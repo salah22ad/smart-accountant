@@ -654,6 +654,16 @@ public class UserEditorBottomSheet extends ExpressiveBottomSheetDialogFragment {
                     return;
                 }
 
+                boolean guest = "GUEST".equals(com.hpp.accountantpro.utils.PrefsManager.getInstance(appCtx)
+                        .getString(com.hpp.accountantpro.utils.PrefsManager.KEY_AUTH_TYPE, "GUEST"));
+                if (code != CloudEmployeeRepository.SAVE_OK && !guest) {
+                    new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+                        if (!isAdded()) return;
+                        btnSaveUser.setEnabled(true);
+                        Toast.makeText(appCtx, R.string.employee_not_registered, Toast.LENGTH_LONG).show();
+                    });
+                    return;
+                }
                 AppExecutors.get().io().execute(() -> {
                     if (isEditMode) {
                         dao.update(tempUser);
