@@ -100,7 +100,7 @@ public class UnitConversionVerificationTest {
         File resRoot = resolveDir("src/main/res", "app/src/main/res");
 
         String dbSrc = new String(Files.readAllBytes(new File(javaRoot, "data/AppDatabase.java").toPath()));
-        assertTrue(dbSrc.contains("version = 7") || dbSrc.contains("version = 8") || dbSrc.contains("version = 5") || dbSrc.contains("version = 4"));
+        assertTrue(dbSrc.contains("version = 12") && dbSrc.contains("MIGRATION_11_12"));
         assertTrue(dbSrc.contains("ProductUnit.class"));
         assertTrue(dbSrc.contains("MIGRATION_3_4"));
         assertTrue(dbSrc.contains("productUnitDao()"));
@@ -201,9 +201,10 @@ public class UnitConversionVerificationTest {
         File repoRoot = javaRoot.getParentFile().getParentFile().getParentFile().getParentFile().getParentFile().getParentFile().getParentFile();
 
         String dbSrc = new String(Files.readAllBytes(new File(javaRoot, "data/AppDatabase.java").toPath()));
-        assertTrue(dbSrc.contains("version = 7") || dbSrc.contains("version = 8") || dbSrc.contains("version = 5"));
+        assertTrue(dbSrc.contains("version = 12") && dbSrc.contains("MIGRATION_11_12"));
         assertTrue(dbSrc.contains("MIGRATION_4_5"));
-        assertTrue(dbSrc.contains("deduplicateSuperAdminsIfNeeded"));
+        String onboarding = new String(Files.readAllBytes(new File(javaRoot,"data/cloud/CloudAuthRepository.java").toPath()));
+        assertTrue(onboarding.contains("compData.put(\"ownerUid\", uid)") && onboarding.contains("memberData.put(\"role\", \"owner\")"));
         assertFalse(dbSrc.contains("admin.username = \"admin\""));
 
         String userSrc = new String(Files.readAllBytes(new File(javaRoot, "data/entities/User.java").toPath()));
@@ -215,7 +216,7 @@ public class UnitConversionVerificationTest {
 
         String rulesSrc = new String(Files.readAllBytes(new File(repoRoot, "firestore.rules").toPath()));
         assertTrue(rulesSrc.contains("employee_login_index"));
-        assertTrue(rulesSrc.contains("isMaxDevicesUnchanged"));
+        assertTrue(rulesSrc.contains("affectedKeys().hasOnly(['devices', 'lastLoginAt', 'updatedAt', 'serverUpdatedAt'])"));
     }
 
     @Test
@@ -347,7 +348,7 @@ public class UnitConversionVerificationTest {
         assertTrue(smSrc.contains("triggerSyncNow("));
 
         String mainSrc = new String(Files.readAllBytes(new File(javaRoot, "ui/main/MainActivity.java").toPath()));
-        assertTrue(mainSrc.contains("cloudBeaconWatcher.start(this)"));
+        assertTrue(new String(Files.readAllBytes(new File(javaRoot,"sync/AppSyncLifecycleManager.java").toPath())).contains("BEACON_WATCHER.start(appCtx)"));
         assertTrue(mainSrc.contains("CloudSyncEngine.addSyncListener("));
     }
 
@@ -389,7 +390,7 @@ public class UnitConversionVerificationTest {
         // 2. Parent filter: ONLY grouping accounts (is_leaf=false), excluding 1103/2101/1101/1104 & leaf nodes
         List<com.hpp.accountantpro.data.entities.Account> parents =
                 com.hpp.accountantpro.utils.SapAccountGuard.filterEligibleParentAccounts(all);
-        assertTrue(parents.contains(assets));
+        assertFalse(parents.contains(assets)); // level 1 is not a manual parent
         assertTrue(parents.contains(currAssets));
         assertTrue(parents.contains(adminExp));
         assertFalse(parents.contains(cashBox));
@@ -427,7 +428,7 @@ public class UnitConversionVerificationTest {
         // 5. Room v6 migration present
         File javaRoot = resolveDir("src/main/java/com/hpp/accountantpro", "app/src/main/java/com/hpp/accountantpro");
         String dbSrc = new String(Files.readAllBytes(new File(javaRoot, "data/AppDatabase.java").toPath()));
-        assertTrue(dbSrc.contains("version = 7") || dbSrc.contains("version = 8"));
+        assertTrue(dbSrc.contains("version = 12") && dbSrc.contains("MIGRATION_11_12"));
         assertTrue(dbSrc.contains("MIGRATION_6_7") || dbSrc.contains("MIGRATION_5_6"));
     }
 
@@ -564,8 +565,8 @@ public class UnitConversionVerificationTest {
     @Test
     public void phaseF6BarcodeStudio_ean13CheckDigitGenerationAndStudioWiring() throws Exception {
         // 1. Standard GS1 EAN-13 check digit verification
-        assertEquals(8, com.hpp.accountantpro.utils.BarcodeGenerator.computeEan13CheckDigit("629104150021"));
-        assertTrue(com.hpp.accountantpro.utils.BarcodeGenerator.isValidEan13("6291041500218"));
+        assertEquals(3, com.hpp.accountantpro.utils.BarcodeGenerator.computeEan13CheckDigit("629104150021"));
+        assertTrue(com.hpp.accountantpro.utils.BarcodeGenerator.isValidEan13("6291041500213"));
         assertFalse(com.hpp.accountantpro.utils.BarcodeGenerator.isValidEan13("6291041500219"));
 
         // 2. Auto-generated internal EAN-13 starts with 20, length 13, valid check digit

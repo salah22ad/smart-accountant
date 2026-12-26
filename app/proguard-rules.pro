@@ -150,3 +150,8 @@
 # ==============================================================================
 -keep class com.hpp.accountantpro.sync.** { *; }
 -keep class com.hpp.accountantpro.data.cloud.** { *; }
+
+# Generic JSON types must retain their runtime type token in a minified build.
+-keepattributes Signature
+-keep,allowobfuscation,allowoptimization class com.google.gson.reflect.TypeToken
+-keep,allowobfuscation,allowoptimization class * extends com.google.gson.reflect.TypeToken

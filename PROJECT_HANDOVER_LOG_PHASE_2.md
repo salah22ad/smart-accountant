@@ -485,3 +485,9 @@
 أضيفت فهارس shift_id ومرجع القيد في Room 12، وinvoice_id مفهرس فعلاً. اختبرت SQL الفعلي للترقيات 7 و8 و9 و10 و11 إلى 12 والتحقق من الأعمدة والفهارس وبقاء التسلسل. ترقية تلقائية ولا مسح. تجميع اختبار Android ناجح دون تشغيل على هاتف. بوابة 6 إلى 7 التطويرية السابقة ما زالت غير مدعومة.
 
 الملفات: 12.json DatabaseMigrationTest.java AppDatabase.java InvoiceHeader.java JournalEntry.java StockMovement.java Voucher.java upgrade_sql.py. فحص الفروق النصية ناجح.
+
+### 2026-12-26 — 37 Repair JVM test fixtures and restrict general-account vouchers to leaf level four
+
+اختبارات قديمة تشير لإصدارات 4–8 وموقع منارة سابق ورقم تحقق EAN خاطئ وواجهات Android وهمية. حدثنا التوقعات مقابل البنية الحالية وأضفنا JSON للاختبارات وحمّلنا Handler عند الحاجة وحافظنا على TypeToken. منع اختيار حساب عام من المستوى الثالث في السندات. نجح بناء Debug وتجميع AndroidTest ومجموعة JVM كاملة في نسخة JDK 21. لا ترحيل. لم يختبر جهاز فعلي.
+
+الملفات: build.gradle.kts proguard-rules.pro ImageMediaManager.java SapAccountGuard.java UnitConversionVerificationTest.java. فحص الفروق النصية ناجح.

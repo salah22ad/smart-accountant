@@ -62,7 +62,9 @@ public final class ImageMediaManager {
     public static final String MEDIA_COMPANY_SIGNATURE = "company_signature";
 
     private static final ExecutorService IO_EXECUTOR = Executors.newFixedThreadPool(2);
-    private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
+    private static final class UiThread {
+        static final Handler HANDLER = new Handler(Looper.getMainLooper());
+    }
     private static final Set<String> IN_FLIGHT_DOWNLOADS = Collections.synchronizedSet(new HashSet<>());
 
     // P2-5: كاش ديناميكي (maxMemory/16 بحد 2–8MB)
@@ -302,7 +304,7 @@ public final class ImageMediaManager {
                                           @Nullable String expectedHash,
                                           @Nullable DownloadCallback callback) {
         if (mediaId == null || mediaId.trim().isEmpty()) {
-            if (callback != null) MAIN_HANDLER.post(() -> callback.onDone(null, null));
+            if (callback != null) UiThread.HANDLER.post(() -> callback.onDone(null, null));
             return;
         }
         final Context appCtx = context.getApplicationContext();
@@ -312,12 +314,12 @@ public final class ImageMediaManager {
             // إذا كان الملف موجوداً محلياً ومطابقاً للبصمة (أو بدون بصمة متوقعة) -> 0 قراءات سحابية
             if (localFile.exists() && localFile.length() > 0) {
                 if (expectedHash == null || expectedHash.trim().isEmpty()) {
-                    if (callback != null) MAIN_HANDLER.post(() -> callback.onDone(localFile.getAbsolutePath(), null));
+                    if (callback != null) UiThread.HANDLER.post(() -> callback.onDone(localFile.getAbsolutePath(), null));
                     return;
                 }
                 String localHash = computeSha256Hex(readAllBytes(localFile));
                 if (expectedHash.equals(localHash)) {
-                    if (callback != null) MAIN_HANDLER.post(() -> callback.onDone(localFile.getAbsolutePath(), localHash));
+                    if (callback != null) UiThread.HANDLER.post(() -> callback.onDone(localFile.getAbsolutePath(), localHash));
                     return;
                 }
             }
@@ -326,7 +328,7 @@ public final class ImageMediaManager {
             String authType = prefs.getString(PrefsManager.KEY_AUTH_TYPE, "GUEST");
             String companyId = prefs.getString(PrefsManager.KEY_ACTIVE_COMPANY_ID, "");
             if ("GUEST".equals(authType) || companyId.trim().isEmpty()) {
-                if (callback != null) MAIN_HANDLER.post(() -> callback.onDone(null, null));
+                if (callback != null) UiThread.HANDLER.post(() -> callback.onDone(null, null));
                 return;
             }
 
@@ -360,27 +362,27 @@ public final class ImageMediaManager {
                                             MEMORY_CACHE.remove(mediaId);
                                             final String finalHash = downloadedHash;
                                             if (callback != null) {
-                                                MAIN_HANDLER.post(() -> callback.onDone(localFile.getAbsolutePath(), finalHash));
+                                                UiThread.HANDLER.post(() -> callback.onDone(localFile.getAbsolutePath(), finalHash));
                                             }
                                             return;
                                         }
                                     }
                                 }
-                                if (callback != null) MAIN_HANDLER.post(() -> callback.onDone(null, null));
+                                if (callback != null) UiThread.HANDLER.post(() -> callback.onDone(null, null));
                             } catch (Throwable t) {
                                 Log.w(TAG, "Save downloaded media failed: " + t.getMessage());
-                                if (callback != null) MAIN_HANDLER.post(() -> callback.onDone(null, null));
+                                if (callback != null) UiThread.HANDLER.post(() -> callback.onDone(null, null));
                             } finally {
                                 IN_FLIGHT_DOWNLOADS.remove(mediaId);
                             }
                         }))
                         .addOnFailureListener(e -> {
                             IN_FLIGHT_DOWNLOADS.remove(mediaId);
-                            if (callback != null) MAIN_HANDLER.post(() -> callback.onDone(null, null));
+                            if (callback != null) UiThread.HANDLER.post(() -> callback.onDone(null, null));
                         });
             } catch (Throwable t) {
                 IN_FLIGHT_DOWNLOADS.remove(mediaId);
-                if (callback != null) MAIN_HANDLER.post(() -> callback.onDone(null, null));
+                if (callback != null) UiThread.HANDLER.post(() -> callback.onDone(null, null));
             }
         });
     }
@@ -448,7 +450,7 @@ public final class ImageMediaManager {
                     Bitmap bmp = decodeLocalBitmap(downloadedPath);
                     if (bmp != null) {
                         MEMORY_CACHE.put(tagKey, bmp);
-                        MAIN_HANDLER.post(() -> {
+                        UiThread.HANDLER.post(() -> {
                             if (tagKey.equals(imageView.getTag())) {
                                 if (clearPaddingOnImage) imageView.setPadding(0, 0, 0, 0);
                                 imageView.setImageBitmap(bmp);
