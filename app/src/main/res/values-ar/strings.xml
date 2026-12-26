@@ -1777,4 +1777,21 @@
     <string name="company_lookup_failed">تعذر التحقق من الشركة. تحقق من الاتصال وأعد المحاولة.</string>
     <string name="store_sync_required">لا يوجد مخزن متاح. زامن بيانات الشركة أولاً.</string>
     <string name="employee_not_registered">لم يتم حفظ بيانات دخول الموظف سحابيًا. تحقق من الاتصال والصلاحيات ثم أعد المحاولة.</string>
+    <string name="personal_net_sales">صافي مبيعاتي</string>
+    <string name="personal_net_purchases">صافي مشترياتي</string>
+    <string name="personal_stock">حركات المخزن</string>
+    <string name="personal_sales_chart">المبيعات والمرتجعات</string>
+    <string name="personal_purchases_chart">المشتريات والمرتجعات</string>
+    <string name="personal_stock_chart">الوارد والصادر</string>
+    <string name="personal_sales">المبيعات</string>
+    <string name="personal_purchases">المشتريات</string>
+    <string name="personal_returns">المرتجعات</string>
+    <string name="personal_incoming">وارد</string>
+    <string name="personal_outgoing">صادر</string>
+    <string name="personal_x">الوردية المفتوحة · X</string>
+    <string name="personal_z">الورديات المغلقة · Z</string>
+    <string name="personal_period">حركتي خلال الفترة</string>
+    <string name="personal_item">حركاتي حسب الصنف</string>
+    <string name="personal_customer">مبيعات وتحـصيلات العملاء</string>
+    <string name="personal_error">تعذر تحميل التقرير. أعد المحاولة.</string>
 </resources>

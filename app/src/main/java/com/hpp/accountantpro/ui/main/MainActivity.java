@@ -38,6 +38,7 @@ import com.hpp.accountantpro.ui.onboarding.OnboardingBottomSheet;
 import com.hpp.accountantpro.ui.partners.PartnersListActivity;
 import com.hpp.accountantpro.ui.purchases.PurchasesActivity;
 import com.hpp.accountantpro.ui.reports.ReportsActivity;
+import com.hpp.accountantpro.utils.StaffReports;
 import com.hpp.accountantpro.ui.sales.SalesActivity;
 import com.hpp.accountantpro.ui.settings.SettingsActivity;
 import com.hpp.accountantpro.ui.settings.UsersActivity;
@@ -309,7 +310,7 @@ public class MainActivity extends BasicActivity {
             list.add(finance);
         }
 
-        if (currentUser.canViewReports || currentUser.isSuperAdmin) {
+        if (StaffReports.allowed(currentUser)) {
             list.add(new NavMenuItem(getString(R.string.menu_financial_reports), R.drawable.ic_assessment, R.color.icon_reports, R.color.pastel_indigo_bg, "ACT_REPORTS"));
         }
 
@@ -320,7 +321,7 @@ public class MainActivity extends BasicActivity {
             list.add(settings);
         }
 
-        list.add(new NavMenuItem(getString(R.string.menu_onboarding_wizard), R.drawable.ic_rocket_launch, R.color.icon_sales, R.color.pastel_emerald_bg, "ACT_ONBOARDING"));
+        if (currentUser.isSuperAdmin) list.add(new NavMenuItem(getString(R.string.menu_onboarding_wizard), R.drawable.ic_rocket_launch, R.color.icon_sales, R.color.pastel_emerald_bg, "ACT_ONBOARDING"));
         list.add(new NavMenuItem(getString(R.string.app_language), R.drawable.ic_language, R.color.icon_language, R.color.pastel_teal_bg, "ACT_LANGUAGE"));
         list.add(new NavMenuItem(getString(R.string.app_theme), R.drawable.ic_theme, R.color.icon_theme, R.color.pastel_amber_bg, "ACT_THEME"));
         list.add(new NavMenuItem(getString(R.string.menu_logout), R.drawable.ic_logout, R.color.icon_danger, R.color.pastel_rose_bg, "ACT_LOGOUT"));
@@ -478,15 +479,24 @@ public class MainActivity extends BasicActivity {
     }
 
     private boolean isStaffHome() {
-        return currentUser != null && !currentUser.isSuperAdmin &&
-                ("CASHIER".equals(currentUser.roleCode) || "SALES_REP".equals(currentUser.roleCode)
-                        || "PURCHASE_REP".equals(currentUser.roleCode) || "STORE_KEEPER".equals(currentUser.roleCode));
+        return StaffReports.category(currentUser) != 0;
     }
 
     private void setupStaffHome() {
         var c = binding.content;
-        c.ownerHero.setVisibility(View.GONE);
-        c.ownerChart.setVisibility(View.GONE);
+        int category = StaffReports.category(currentUser);
+        if (StaffReports.allowed(currentUser)) {
+            c.heroCaption.setText(category == 3 ? R.string.personal_stock : category == 2 ? R.string.personal_net_purchases : R.string.personal_net_sales);
+            c.chartCaption.setText(category == 3 ? R.string.personal_stock_chart : category == 2 ? R.string.personal_purchases_chart : R.string.personal_sales_chart);
+            c.chartFirst.setText(category == 3 ? R.string.personal_incoming : category == 2 ? R.string.personal_purchases : R.string.personal_sales);
+            c.chartSecond.setText(category == 3 ? R.string.personal_outgoing : R.string.personal_returns);
+            setupGroupedBarChart(c.chartSalesComparison);
+            setupDashboard();
+            c.ownerHero.setOnClickListener(v -> startActivity(new Intent(this, ReportsActivity.class)));
+        } else {
+            c.ownerHero.setVisibility(View.GONE);
+            c.ownerChart.setVisibility(View.GONE);
+        }
         c.ownerRecent.setVisibility(View.GONE);
         c.rvStatsCards.setVisibility(View.GONE);
         c.rvRecentActivities.setVisibility(View.GONE);
@@ -508,20 +518,21 @@ public class MainActivity extends BasicActivity {
             close.setOnClickListener(v -> openShiftClosingSheet());
             c.staffPanel.addView(close);
         }
-        if ((("CASHIER".equals(currentUser.roleCode) || "SALES_REP".equals(currentUser.roleCode)) && currentUser.canViewMySales)
-                || ("PURCHASE_REP".equals(currentUser.roleCode) && currentUser.canAccessPurchases)
-                || ("STORE_KEEPER".equals(currentUser.roleCode) && currentUser.canAccessInventory)) {
-            ((TextView)summary.findViewById(R.id.tvReportDescription)).setText(R.string.staff_daily);
-            View.OnClickListener daily = v -> new com.hpp.accountantpro.ui.reports.DailyMovementSheet()
-                    .show(getSupportFragmentManager(), "daily");
-            summary.setOnClickListener(daily);
-            binding.dockReports.setOnClickListener(daily);
+        if (StaffReports.allowed(currentUser)) {
+            summary.setOnClickListener(v -> startActivity(new Intent(this, ReportsActivity.class)));
         }
     }
 
     private void setupDashboard() {
         viewModel.getChartBundle().observe(this, bundle -> {
             if (bundle != null) {
+                if (isStaffHome()) {
+                    double first = 0, second = 0;
+                    for (var point : bundle.salesPoints) first += point.value;
+                    for (var point : bundle.profitPoints) second += point.value;
+                    latestCashBalance = StaffReports.category(currentUser) == 3 ? first + second : first - second;
+                    updateHeroCardDisplay();
+                }
                 updateGroupedChart(binding.content.chartSalesComparison, bundle.salesPoints, bundle.profitPoints);
             }
         });
@@ -566,6 +577,11 @@ public class MainActivity extends BasicActivity {
 
         binding.content.tvHeroCashBalance.setText(isPrivacyMode ? "••••••" : UIHelper.formatSmartAmount(latestCashBalance));
 
+        if (isStaffHome()) {
+            binding.content.tvHeroProfitBadge.setText(currentUser.roleTitle);
+            if (StaffReports.category(currentUser) == 3) binding.content.tvHeroCurrencySymbol.setText("");
+            return;
+        }
         String profitFormatted = isPrivacyMode ? "••••" : UIHelper.formatCurrency(latestPeriodProfit, prefsManager);
         binding.content.tvHeroProfitBadge.setText(getString(R.string.hero_period_profit, profitFormatted));
     }
@@ -705,11 +721,11 @@ public class MainActivity extends BasicActivity {
             labels.add(salesPoints.get(i).label);
         }
 
-        BarDataSet salesSet = new BarDataSet(salesEntries, getString(R.string.legend_sales));
+        BarDataSet salesSet = new BarDataSet(salesEntries, binding.content.chartFirst.getText().toString());
         salesSet.setColor(ContextCompat.getColor(this, R.color.primary_color));
         salesSet.setDrawValues(false);
 
-        BarDataSet profitSet = new BarDataSet(profitEntries, getString(R.string.legend_profit));
+        BarDataSet profitSet = new BarDataSet(profitEntries, binding.content.chartSecond.getText().toString());
         profitSet.setColor(ContextCompat.getColor(this, R.color.chartProfit));
         profitSet.setDrawValues(false);
 
@@ -903,7 +919,7 @@ public class MainActivity extends BasicActivity {
         });
 
         binding.dockReports.setOnClickListener(v -> {
-            if (currentUser.canViewReports || currentUser.isSuperAdmin) {
+            if (StaffReports.allowed(currentUser)) {
                 startActivity(new Intent(this, ReportsActivity.class));
             } else {
                 Toast.makeText(this, getString(R.string.err_no_permission), Toast.LENGTH_SHORT).show();

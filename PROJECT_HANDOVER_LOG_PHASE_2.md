@@ -365,3 +365,9 @@
 تسبب إرسال EMP للجميع وتجاهل CONFLICT_CODE في إظهار نجاح محلي بلا فهرس دخول. أصبح التطبيق يختار ثلاثة أحرف ويتحقق محليا ويعيد المحاولة عند تعارض الحجز السحابي، ويشترط تأكيد الحفظ للحساب المسجل ويحدث كلمة المرور سحابيا قبل اعتمادها محليا. تصحيح اسم الصندوق عند غياب الرمز. نجح بناء Debug المؤقت واختبار ثلاثة أدوار في محاكيات safi-firebase b3b14a3. يلزم إعادة حفظ الموظفين المحليين المتأثرين بعد التحديث. لم يختبر هاتف حقيقي ولم تتغير الدوال.
 
 الملفات: CloudEmployeeRepository.java ResetPasswordBottomSheet.java UserEditorBottomSheet.java ShiftOpeningBottomSheet.java DrawerPolicy.java EmployeeCodeHelper.java strings.xml strings.xml. فحص الفروق النصية ناجح.
+
+### 2026-12-26 — 17 Restore dashboard charts with personal activity by role
+
+أعدنا بطاقة الملخص والمخطط وفلاتر اليوم والأسبوع والشهر بنفس تصميم الشاشة. تقارن بيانات الموظف بين المبيعات أو المشتريات والمرتجعات، ولأمين المخزن عدد حركات الوارد والصادر بمخزنه. لا يعرض ربح المنشأة للموظف. نجح assembleDebug في نسخة البناء المؤقتة دون اختبار عرض هاتف. لا يتطلب تغييرا سحابيا أو ترحيلا.
+
+الملفات: DashboardDao.java MainActivity.java MainViewModel.java StaffReports.java content_dashboard_enhanced.xml strings.xml strings.xml. فحص الفروق النصية ناجح.

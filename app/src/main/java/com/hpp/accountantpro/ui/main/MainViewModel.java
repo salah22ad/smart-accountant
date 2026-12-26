@@ -159,6 +159,10 @@ public class MainViewModel extends AndroidViewModel {
     }
 
     public void refreshAllRealData() {
+        if (com.hpp.accountantpro.utils.StaffReports.category(currentUser) != 0) {
+            loadRealChartData();
+            return;
+        }
         loadPeriodComparisonMetrics();
         loadRealChartData();
         loadRealRecentActivities();
@@ -200,6 +204,7 @@ public class MainViewModel extends AndroidViewModel {
     }
 
     private void loadRealChartData() {
+        boolean personal = com.hpp.accountantpro.utils.StaffReports.category(currentUser) != 0;
         int period = chartPeriod.getValue() != null ? chartPeriod.getValue() : CHART_PERIOD_DAILY;
         executor.execute(() -> {
             android.content.Context app = localizedContext();
@@ -211,7 +216,7 @@ public class MainViewModel extends AndroidViewModel {
 
             if (period == CHART_PERIOD_DAILY) {
                 start = getStartOfTodayMillis();
-                List<InvoiceChartRow> rows = dashboardDao.getChartInvoicesSync(start, end);
+                List<InvoiceChartRow> rows = personal ? dashboardDao.personalRows(currentUser, start, end) : dashboardDao.getChartInvoicesSync(start, end);
                 if (rows != null && !rows.isEmpty()) {
                     double[] revBuckets = new double[6];
                     double[] profBuckets = new double[6];
@@ -221,7 +226,7 @@ public class MainViewModel extends AndroidViewModel {
                         rowCal.setTimeInMillis(r.date);
                         int idx = Math.min(5, Math.max(0, rowCal.get(Calendar.HOUR_OF_DAY) / 4));
                         revBuckets[idx] += r.revenue;
-                        profBuckets[idx] += (r.revenue - r.cost);
+                        profBuckets[idx] += personal ? r.cost : (r.revenue - r.cost);
                     }
                     for (int i = 0; i < 6; i++) {
                         salesPoints.add(new ChartDataPoint(labels[i], revBuckets[i]));
@@ -237,7 +242,7 @@ public class MainViewModel extends AndroidViewModel {
                 cal.add(Calendar.DAY_OF_YEAR, -6);
                 start = cal.getTimeInMillis();
 
-                List<InvoiceChartRow> rows = dashboardDao.getChartInvoicesSync(start, end);
+                List<InvoiceChartRow> rows = personal ? dashboardDao.personalRows(currentUser, start, end) : dashboardDao.getChartInvoicesSync(start, end);
                 if (rows != null && !rows.isEmpty()) {
                     String[] dayNames = {
                             app.getString(R.string.day_sun),
@@ -262,7 +267,7 @@ public class MainViewModel extends AndroidViewModel {
                         int idx = (int) ((r.date - start) / 86400000L);
                         if (idx >= 0 && idx < 7) {
                             revBuckets[idx] += r.revenue;
-                            profBuckets[idx] += (r.revenue - r.cost);
+                            profBuckets[idx] += personal ? r.cost : (r.revenue - r.cost);
                         }
                     }
                     for (int i = 0; i < 7; i++) {
@@ -272,7 +277,7 @@ public class MainViewModel extends AndroidViewModel {
                 }
             } else {
                 start = getStartOfMonthMillis();
-                List<InvoiceChartRow> rows = dashboardDao.getChartInvoicesSync(start, end);
+                List<InvoiceChartRow> rows = personal ? dashboardDao.personalRows(currentUser, start, end) : dashboardDao.getChartInvoicesSync(start, end);
                 if (rows != null && !rows.isEmpty()) {
                     double[] revBuckets = new double[5];
                     double[] profBuckets = new double[5];
@@ -282,7 +287,7 @@ public class MainViewModel extends AndroidViewModel {
                         int dayOfMonth = rowCal.get(Calendar.DAY_OF_MONTH);
                         int idx = Math.min(4, Math.max(0, (dayOfMonth - 1) / 7));
                         revBuckets[idx] += r.revenue;
-                        profBuckets[idx] += (r.revenue - r.cost);
+                        profBuckets[idx] += personal ? r.cost : (r.revenue - r.cost);
                     }
                     for (int i = 0; i < 5; i++) {
                         String label = String.format(Locale.US, "W%d", i + 1);

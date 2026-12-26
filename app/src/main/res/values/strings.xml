@@ -1780,4 +1780,21 @@ Invoice</string>
     <string name="company_lookup_failed">Could not verify the company. Check your connection and retry.</string>
     <string name="store_sync_required">No warehouse available. Sync company data first.</string>
     <string name="employee_not_registered">Employee login was not saved to the cloud. Check connectivity and permissions, then retry.</string>
+    <string name="personal_net_sales">My net sales</string>
+    <string name="personal_net_purchases">My net purchases</string>
+    <string name="personal_stock">Stock movements</string>
+    <string name="personal_sales_chart">Sales and returns</string>
+    <string name="personal_purchases_chart">Purchases and returns</string>
+    <string name="personal_stock_chart">Inbound and outbound</string>
+    <string name="personal_sales">Sales</string>
+    <string name="personal_purchases">Purchases</string>
+    <string name="personal_returns">Returns</string>
+    <string name="personal_incoming">In</string>
+    <string name="personal_outgoing">Out</string>
+    <string name="personal_x">Open shift · X</string>
+    <string name="personal_z">Closed shifts · Z</string>
+    <string name="personal_period">My activity for this period</string>
+    <string name="personal_item">My movements by item</string>
+    <string name="personal_customer">Sales and collections by customer</string>
+    <string name="personal_error">Could not load report. Retry.</string>
 </resources>

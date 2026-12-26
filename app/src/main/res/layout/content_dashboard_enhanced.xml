@@ -174,7 +174,7 @@
                 android:alpha="0.9"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="@string/hero_net_liquidity"
+                android:id="@+id/heroCaption" android:text="@string/hero_net_liquidity"
                 android:textColor="#FFFFFF"
                 android:textSize="12sp" />
 
@@ -549,7 +549,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="@string/sales_profit_performance"
+                        android:id="@+id/chartCaption" android:text="@string/sales_profit_performance"
                         android:textColor="@color/primary_text_color"
                         android:textSize="14.5sp"
                         android:textStyle="bold" />
@@ -579,7 +579,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginEnd="10dp"
-                        android:text="@string/legend_sales"
+                        android:id="@+id/chartFirst" android:text="@string/legend_sales"
                         android:textColor="@color/primary_text_color"
                         android:textSize="11sp"
                         android:textStyle="bold" />
@@ -593,7 +593,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="@string/legend_profit"
+                        android:id="@+id/chartSecond" android:text="@string/legend_profit"
                         android:textColor="@color/primary_text_color"
                         android:textSize="11sp"
                         android:textStyle="bold" />
