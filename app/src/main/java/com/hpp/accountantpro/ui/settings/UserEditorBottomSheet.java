@@ -598,6 +598,16 @@ public class UserEditorBottomSheet extends ExpressiveBottomSheetDialogFragment {
                 return;
             }
 
+            try {
+                com.hpp.accountantpro.utils.DrawerPolicy.provision(AppDatabase.getDatabase(appCtx), tempUser);
+            } catch (RuntimeException error) {
+                new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+                    if (!isAdded()) return;
+                    btnSaveUser.setEnabled(true);
+                    android.widget.Toast.makeText(appCtx, error.getMessage(), android.widget.Toast.LENGTH_LONG).show();
+                });
+                return;
+            }
             if (tempUser.isSuperAdmin) {
                 if (isEditMode) dao.update(tempUser); else dao.insert(tempUser);
                 finishSaveOnUi(appCtx, isEditMode ? R.string.msg_user_updated_successfully : R.string.msg_user_added_successfully, null);
@@ -650,6 +660,7 @@ public class UserEditorBottomSheet extends ExpressiveBottomSheetDialogFragment {
                         com.hpp.accountantpro.utils.UsageLimitGuard.recordEmployeeAdded(appCtx,
                                 tempUser.roleCode != null ? tempUser.roleCode : com.hpp.accountantpro.utils.RoleManager.ROLE_CASHIER);
                     }
+                    com.hpp.accountantpro.sync.SyncManager.triggerSync(appCtx);
                     if (code == CloudEmployeeRepository.SAVE_OK) {
                         finishSaveOnUi(appCtx, R.string.msg_employee_synced_cloud, null);
                     } else if (code == CloudEmployeeRepository.SAVE_ERROR && errMsg != null) {
