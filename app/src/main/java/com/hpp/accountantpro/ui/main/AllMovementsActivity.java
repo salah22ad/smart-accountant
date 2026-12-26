@@ -21,7 +21,8 @@ public class AllMovementsActivity extends BasicActivity implements SearchView.On
         super.onCreate(state);
         var session = SessionManager.getInstance(this);
         var user = session.getCurrentUser();
-        if (!session.isLoggedIn() || user == null || StaffReports.category(user) != 0) {
+        if (!session.isLoggedIn() || user == null || (StaffReports.category(user)!=0
+                && (!StaffReports.allowed(user) || (StaffReports.category(user)!=3 && !"CASHIER".equals(user.roleCode))))) {
             finish();
             return;
         }
@@ -34,6 +35,8 @@ public class AllMovementsActivity extends BasicActivity implements SearchView.On
         adapter.setPrivacyMode(privacy);
         binding.list.setLayoutManager(new LinearLayoutManager(this));
         binding.list.setAdapter(adapter);
+        if (StaffReports.category(user)==3) binding.categories.setVisibility(android.view.View.GONE);
+        if ("CASHIER".equals(user.roleCode)) binding.purchases.setVisibility(android.view.View.GONE);
         binding.search.setOnQueryTextListener(this);
         binding.categories.setOnCheckedStateChangeListener((group, ids) ->
                 onQueryTextChange(binding.search.getQuery().toString()));

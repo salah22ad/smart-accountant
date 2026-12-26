@@ -1,0 +1,23 @@
+<resources>
+    <string name="dock_close_shift">Close shift</string>
+    <string name="no_current_shift">No open shift</string>
+    <string name="ops_shifts">Employee shifts</string>
+    <string name="ops_handovers">Handovers</string>
+    <string name="ops_users">User activity</string>
+    <string name="ops_sales">Sales invoice</string>
+    <string name="ops_purchase">Purchase invoice</string>
+    <string name="ops_sr">Sales return</string>
+    <string name="ops_pr">Purchase return</string>
+    <string name="ops_receipt">Receipt</string>
+    <string name="ops_payment">Payment</string>
+    <string name="ops_opening">Opening balance</string>
+    <string name="ops_stock">Stock movement</string>
+    <string name="ops_other">Other activity</string>
+    <string name="ops_user">User</string>
+    <string name="ops_shift">Shift</string>
+    <string name="ops_audit">Stocktake</string>
+    <string name="ops_transfer">Transfer</string>
+    <string name="ops_entry">Journal entry</string>
+    <string name="ops_in">Stock in</string>
+    <string name="ops_out">Stock out</string>
+</resources>

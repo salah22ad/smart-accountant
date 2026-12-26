@@ -497,3 +497,9 @@
 يتوافق مع safi-firebase مرحلة 38، يبقى الضيف محلياً دون مصادقة مجهولة، فلا ترسل بيانات الجهاز بمعرف غير مصادق. طابقت القواعد ونُفذت اختبارات المحاكي. لا تغيير على حسابات المنشأة.
 
 الملفات: CloudAuthRepository.java firestore.rules. فحص الفروق النصية ناجح.
+
+### 2026-12-27 — 39 Scope staff navigation and dashboard to role and shift
+
+تغيير أزرار الكاشير وأمين المخزن وفحص الوردية قبل الفتح وتحديث النشاط والرسم وإخفاء تقارير الإدارة حتى إضافة موظف. نجح بناء الاختبار واختبار JVM وSQL دون تشغيل جهاز.
+
+الملفات: DashboardDao.java UserDao.java AllMovementsActivity.java MainActivity.java MainViewModel.java ReportListFragment.java strings_operations.xml strings_operations.xml ledger_reports.py. فحص الفروق النصية ناجح.

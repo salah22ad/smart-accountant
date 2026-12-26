@@ -161,6 +161,8 @@ public class MainViewModel extends AndroidViewModel {
     public void refreshAllRealData() {
         if (com.hpp.accountantpro.utils.StaffReports.category(currentUser) != 0) {
             loadRealChartData();
+            if (com.hpp.accountantpro.utils.StaffReports.allowed(currentUser))
+                executor.execute(() -> recentActivities.postValue(buildActivities(0,10)));
             return;
         }
         loadPeriodComparisonMetrics();
@@ -335,9 +337,25 @@ public class MainViewModel extends AndroidViewModel {
         android.content.Context app = localizedContext();
         List<ActivityItem> combined = new ArrayList<>();
 
-        List<RecentInvoiceRow> invoices = dashboardDao.getRecentInvoicesSync(limit);
+        int category = com.hpp.accountantpro.utils.StaffReports.category(currentUser);
+        boolean own = category != 0;
+        boolean openOnly = own && currentUser.requireShiftOpening && limit>0;
+        if (category==3) {
+            String store = currentUser.defaultStoreId;
+            for (var stock : dashboardDao.recentStock(currentUser.id,
+                    store==null || store.trim().isEmpty()?null:store,openOnly,limit)) {
+                String name = app.getString(stock.amount<0 ? R.string.ops_out : R.string.ops_in)+" · "+stock.name;
+                combined.add(new ActivityItem(null,ActivityItem.TYPE_STOCK,name,
+                        stock.document==null?app.getString(R.string.ops_stock):stock.document,stock.atMs,stock.amount));
+            }
+            return combined;
+        }
+        if (own && !"CASHIER".equals(currentUser.roleCode)) return combined;
+        List<RecentInvoiceRow> invoices = own ? dashboardDao.getOwnRecentInvoicesSync(limit,currentUser.id,openOnly)
+                : dashboardDao.getRecentInvoicesSync(limit);
         if (invoices != null) {
             for (RecentInvoiceRow inv : invoices) {
+                if (own && !"SALES".equals(inv.type) && !"SALES_RETURN".equals(inv.type)) continue;
                 if (shiftFloorMillis > 0L && inv.date < shiftFloorMillis) continue;
                 String num = inv.invoiceNumber != null ? inv.invoiceNumber : "";
                 String title;
@@ -375,7 +393,8 @@ public class MainViewModel extends AndroidViewModel {
             }
         }
 
-        List<RecentVoucherRow> vouchers = dashboardDao.getRecentVouchersSync(limit);
+        List<RecentVoucherRow> vouchers = own ? dashboardDao.getOwnRecentVouchersSync(limit,currentUser.id,openOnly)
+                : dashboardDao.getRecentVouchersSync(limit);
         if (vouchers != null) {
             for (RecentVoucherRow v : vouchers) {
                 if (shiftFloorMillis > 0L && v.date < shiftFloorMillis) continue;
@@ -401,7 +420,7 @@ public class MainViewModel extends AndroidViewModel {
         }
 
         Collections.sort(combined, (a, b) -> Long.compare(b.timestamp, a.timestamp));
-        return combined;
+        return limit>0 && combined.size()>limit ? new ArrayList<>(combined.subList(0,limit)) : combined;
     }
 
     public void setChartPeriod(int period) {
@@ -511,6 +530,7 @@ public class MainViewModel extends AndroidViewModel {
         public static final int TYPE_PAYMENT = 2;
         public static final int TYPE_PURCHASE = 3;
         public static final int TYPE_RECEIPT = 4;
+        public static final int TYPE_STOCK = 5;
 
         public static final int STATUS_COMPLETED = 1;
         public static final int STATUS_PENDING = 2;
@@ -540,6 +560,7 @@ public class MainViewModel extends AndroidViewModel {
 
         public int getIconResource() {
             switch (type) {
+                case TYPE_STOCK: return R.drawable.ic_inventory;
                 case TYPE_INVOICE:
                     return R.drawable.ic_receipt;
                 case TYPE_PURCHASE:

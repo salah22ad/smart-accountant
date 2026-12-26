@@ -1,0 +1,23 @@
+<resources>
+    <string name="dock_close_shift">إغلاق الوردية</string>
+    <string name="no_current_shift">لا توجد وردية مفتوحة</string>
+    <string name="ops_shifts">ورديات الموظفين</string>
+    <string name="ops_handovers">التسليمات</string>
+    <string name="ops_users">نشاط المستخدمين</string>
+    <string name="ops_sales">فاتورة مبيعات</string>
+    <string name="ops_purchase">فاتورة مشتريات</string>
+    <string name="ops_sr">مرتجع مبيعات</string>
+    <string name="ops_pr">مرتجع مشتريات</string>
+    <string name="ops_receipt">سند قبض</string>
+    <string name="ops_payment">سند صرف</string>
+    <string name="ops_opening">رصيد افتتاحي</string>
+    <string name="ops_stock">حركة مخزون</string>
+    <string name="ops_other">نشاط آخر</string>
+    <string name="ops_user">مستخدم</string>
+    <string name="ops_shift">وردية</string>
+    <string name="ops_audit">جرد</string>
+    <string name="ops_transfer">تحويل</string>
+    <string name="ops_entry">قيد يومية</string>
+    <string name="ops_in">وارد</string>
+    <string name="ops_out">صادر</string>
+</resources>

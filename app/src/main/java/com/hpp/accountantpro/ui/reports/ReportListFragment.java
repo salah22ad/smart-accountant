@@ -37,6 +37,7 @@ public class ReportListFragment extends Fragment {
     private ReportAdapter adapter;
 
     private com.hpp.accountantpro.data.entities.User user;
+    private boolean hasStaff;
     private int personal;
     private long fromDate;
     private long toDate;
@@ -67,6 +68,16 @@ public class ReportListFragment extends Fragment {
         if (personal == 3) ((View)binding.tvTotalAmount.getParent()).setVisibility(View.GONE);
         initDefaultDates();
         setupRecyclerView();
+        if (categoryIndex==0 && com.hpp.accountantpro.sync.ShiftSync.supervisor(user)) {
+            com.hpp.accountantpro.data.AppDatabase.getDatabase(requireContext()).userDao()
+                    .hasStaff(user.isSuperAdmin ? user.id : "").observe(getViewLifecycleOwner(),present -> {
+                if (hasStaff==Boolean.TRUE.equals(present)) return;
+                hasStaff = Boolean.TRUE.equals(present);
+                setupRecyclerView();
+                adapter.filter(binding.etSearchReport.getText().toString());
+                checkEmptyState();
+            });
+        }
         setupListeners();
         setupSummaryObservers();
 
@@ -235,11 +246,6 @@ public class ReportListFragment extends Fragment {
             return list;
         }
         if (index == 0) {
-            if (com.hpp.accountantpro.sync.ShiftSync.supervisor(user)) {
-                list.add(new ReportItem("ورديات الموظفين","الفتح والإغلاق والفروقات وقيود كل وردية",R.drawable.ic_assignment,"SHIFTS"));
-                list.add(new ReportItem("التسليمات","التسليم المباشر والعهد المعلقة والمعتمدة",R.drawable.ic_receipt,"HANDOVERS"));
-                list.add(new ReportItem("نشاط المستخدمين","المستندات وحركة المخزون وسجل النشاط",R.drawable.ic_person,"USERS"));
-            }
             boolean advanced = com.hpp.accountantpro.ui.base.BasicActivity.isAdvancedMode(requireContext());
             list.add(new ReportItem(getString(R.string.report_income_statement_title), getString(R.string.report_income_statement_desc), R.drawable.ic_trending_up, "INCOME_STATEMENT"));
             list.add(new ReportItem(getString(R.string.account_statement), getString(R.string.report_account_statement_desc), R.drawable.ic_receipt, "OPEN_STATEMENT"));
@@ -253,6 +259,11 @@ public class ReportListFragment extends Fragment {
             list.add(new ReportItem(getString(R.string.fr_report_pf_title), getString(R.string.fr_report_pf_desc), R.drawable.ic_assignment, "PROFITS"));
             list.add(new ReportItem(getString(R.string.fr_report_exp_title), getString(R.string.fr_report_exp_desc), R.drawable.ic_assignment, "EXPENSES"));
             list.add(new ReportItem(getString(R.string.fr_report_pp_title), getString(R.string.fr_report_pp_desc), R.drawable.ic_trending_up, "PRODUCT_PROFIT"));
+            if (hasStaff && com.hpp.accountantpro.sync.ShiftSync.supervisor(user)) {
+                list.add(new ReportItem(getString(R.string.ops_shifts),"الفتح والإغلاق والفروقات وقيود كل وردية",R.drawable.ic_assignment,"SHIFTS"));
+                list.add(new ReportItem(getString(R.string.ops_handovers),"التسليم المباشر والعهد المعلقة والمعتمدة",R.drawable.ic_receipt,"HANDOVERS"));
+                list.add(new ReportItem(getString(R.string.ops_users),"المستندات وحركة المخزون وسجل النشاط",R.drawable.ic_person,"USERS"));
+            }
         } else if (index == 1) {
             list.add(new ReportItem(getString(R.string.report_sales_by_customer_title), getString(R.string.report_sales_by_customer_desc), R.drawable.ic_person, "SALES_CUSTOMER"));
             list.add(new ReportItem(getString(R.string.report_sales_by_item_title), getString(R.string.report_sales_by_item_desc), R.drawable.ic_shopping_bag, "SALES_ITEM"));

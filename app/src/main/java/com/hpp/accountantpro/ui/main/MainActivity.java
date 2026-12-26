@@ -115,6 +115,12 @@ public class MainActivity extends BasicActivity {
         );
         setupFloatingTopBar();
         setupCustomDrawer();
+        if (com.hpp.accountantpro.sync.ShiftSync.supervisor(currentUser))
+            com.hpp.accountantpro.data.AppDatabase.getDatabase(this).userDao().hasStaff(
+                    currentUser.isSuperAdmin ? currentUser.id : "").observe(this, present -> {
+                hasStaff = Boolean.TRUE.equals(present);
+                setupCustomDrawer();
+            });
         setupFloatingBottomDock();
         setupQuickActions();
         if (isStaffHome()) setupStaffHome();
@@ -206,6 +212,8 @@ public class MainActivity extends BasicActivity {
         binding.btnPrivacyToggle.setImageResource(isPrivacyMode ? R.drawable.ic_visibility_off : R.drawable.ic_visibility);
     }
 
+    private boolean hasStaff, checkingShift;
+
     private void setupCustomDrawer() {
         List<NavMenuItem> menuItems = buildMenuBasedOnPermissions();
         ExpandableDrawerAdapter adapter = new ExpandableDrawerAdapter(this, menuItems, item -> {
@@ -248,7 +256,7 @@ public class MainActivity extends BasicActivity {
         }
 
 
-        if (com.hpp.accountantpro.sync.ShiftSync.supervisor(currentUser)) {
+        if (hasStaff && com.hpp.accountantpro.sync.ShiftSync.supervisor(currentUser)) {
             list.add(new NavMenuItem("الورديات والتسليمات", R.drawable.ic_assessment,
                     R.color.icon_reports, R.color.pastel_indigo_bg, "ACT_HANDOVERS"));
         }
@@ -506,9 +514,11 @@ public class MainActivity extends BasicActivity {
             c.ownerHero.setVisibility(View.GONE);
             c.ownerChart.setVisibility(View.GONE);
         }
-        c.ownerRecent.setVisibility(View.GONE);
+        boolean recent = (category == 3 || "CASHIER".equals(currentUser.roleCode)) && StaffReports.allowed(currentUser);
+        c.ownerRecent.setVisibility(recent ? View.VISIBLE : View.GONE);
         c.rvStatsCards.setVisibility(View.GONE);
         c.rvRecentActivities.setVisibility(View.GONE);
+        if (recent) setupRecentActivities();
         if (!currentUser.canOpenPOS) c.cardQuickSale.setVisibility(View.GONE);
         if (!currentUser.canAccessPurchases) c.cardQuickPurchase.setVisibility(View.GONE);
         if (!currentUser.canAddExpense) c.cardQuickExpense.setVisibility(View.GONE);
@@ -521,7 +531,7 @@ public class MainActivity extends BasicActivity {
         ((TextView)summary.findViewById(R.id.tvReportDescription)).setText(currentUser.roleTitle);
         summary.findViewById(R.id.layoutRecordCount).setVisibility(View.GONE);
         summary.findViewById(R.id.tvLastUpdated).setVisibility(View.GONE);
-        if (currentUser.canCloseShift) {
+        if (currentUser.canCloseShift && !"CASHIER".equals(currentUser.roleCode)) {
             var close = new com.google.android.material.button.MaterialButton(this);
             close.setText(R.string.menu_shift_closing);
             close.setOnClickListener(v -> openShiftClosingSheet());
@@ -877,10 +887,31 @@ public class MainActivity extends BasicActivity {
             Toast.makeText(this, getString(R.string.err_no_close_shift_permission), Toast.LENGTH_SHORT).show();
             return;
         }
+        if (currentUser != null && currentUser.requireShiftOpening) {
+            if (checkingShift) return;
+            checkingShift = true;
+            AppExecutors.get().io().execute(() -> {
+                boolean open = com.hpp.accountantpro.data.AppDatabase.getDatabase(this).shiftDao()
+                        .getOpenShiftForUserSync(currentUser.id) != null;
+                runOnUiThread(() -> {
+                    checkingShift = false;
+                    if (isDestroyed() || isFinishing() || getSupportFragmentManager().isStateSaved()) return;
+                    if (open) showClosingSheet();
+                    else Toast.makeText(this,R.string.no_current_shift,Toast.LENGTH_SHORT).show();
+                });
+            });
+        } else showClosingSheet();
+    }
+
+    private void showClosingSheet() {
+        if (getSupportFragmentManager().findFragmentByTag("sheet_shift_closing") != null) return;
         com.hpp.accountantpro.ui.vouchers.ShiftClosingBottomSheet sheet =
                 com.hpp.accountantpro.ui.vouchers.ShiftClosingBottomSheet.newInstance();
         sheet.setOnShiftClosedListener(() -> {
-            if (viewModel != null) viewModel.refreshCurrentFilter();
+            if (viewModel != null) {
+                if (isStaffHome()) binding.content.btnPeriodToday.performClick();
+                viewModel.refreshCurrentFilter();
+            }
         });
         sheet.show(getSupportFragmentManager(), "sheet_shift_closing");
     }
@@ -915,7 +946,18 @@ public class MainActivity extends BasicActivity {
             binding.mainScrollView.smoothScrollTo(0, 0);
         });
 
+        boolean warehouse = StaffReports.category(currentUser)==3;
+        boolean cashier = currentUser!=null && "CASHIER".equals(currentUser.roleCode);
+        if (warehouse) {
+            binding.ivDockSales.setImageResource(R.drawable.ic_shopping_cart);
+            binding.tvDockSales.setText(R.string.purchases);
+        }
+        if (cashier) {
+            binding.ivDockProducts.setImageResource(R.drawable.ic_assignment);
+            binding.tvDockProducts.setText(R.string.dock_close_shift);
+        }
         binding.dockSales.setOnClickListener(v -> {
+            if (warehouse) { binding.content.cardQuickPurchase.performClick(); return; }
             if (currentUser.canOpenPOS || currentUser.isSuperAdmin) {
                 startActivity(new Intent(this, SalesActivity.class));
             } else {
@@ -924,6 +966,7 @@ public class MainActivity extends BasicActivity {
         });
 
         binding.dockProducts.setOnClickListener(v -> {
+            if (cashier) { openShiftClosingSheet(); return; }
             if (currentUser.canAccessInventory || currentUser.isSuperAdmin) {
                 startActivity(new Intent(this, ProductListActivity.class));
             } else {

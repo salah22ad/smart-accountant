@@ -11,6 +11,10 @@ import java.util.List;
 
 @Dao
 public interface UserDao {
+    @Query("SELECT EXISTS(SELECT 1 FROM users WHERE is_deleted=0 AND is_super_admin=0 " +
+            "AND COALESCE(role_code,'') NOT IN ('OWNER','GUEST') AND id<>:owner)")
+    LiveData<Boolean> hasStaff(String owner);
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     void insert(User user);
 

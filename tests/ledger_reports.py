@@ -129,3 +129,19 @@ assert 'cancel' not in {r[0] for r in db.execute(sql('Journal','getReversedVouch
 db.execute(sql('Journal','cashReplayLines'))
 db.execute(sql('Journal','cashReferences'))
 print('PASS append-only reversal projection, orphan exclusion and replay queries')
+def owned(method,uid,live):
+    return db.execute(sql('Dashboard',method),dict(uid=uid,openOnly=live,limit=10)).fetchall()
+assert not owned('getOwnRecentInvoicesSync','a',1)
+assert len(owned('getOwnRecentInvoicesSync','a',0))==2
+assert not owned('getOwnRecentVouchersSync','a',1)
+insert('products',id='item',name='A')
+db.execute("UPDATE stock_movements SET shift_id='next', product_id='item' WHERE id='m'")
+def personalStock(store):
+    return db.execute(sql('Dashboard','recentStock'),dict(uid='a',store=store,openOnly=1,limit=10)).fetchall()
+assert len(personalStock('first'))==1 and not personalStock('other')
+db.execute("UPDATE cash_shifts SET status='CLOSED' WHERE id='next'")
+assert not personalStock('first')
+assert db.execute(sql('User','hasStaff'),dict(owner='boss')).fetchone()[0]==0
+insert('users',id='cash',role_code='CASHIER')
+assert db.execute(sql('User','hasStaff'),dict(owner='boss')).fetchone()[0]==1
+print('PASS staff-only menu, personal cashier and stock activity and shift reset')

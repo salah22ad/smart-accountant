@@ -97,6 +97,43 @@ public interface DashboardDao {
             "ORDER BY COALESCE(v.date, v.created_at) DESC LIMIT :limit")
     List<RecentVoucherRow> getRecentVouchersSync(int limit);
 
+    @Query("SELECT h.id AS id, h.invoice_number AS invoiceNumber, h.type AS type, h.status AS status, " +
+            "COALESCE(h.date, h.created_at) AS date, h.net_amount AS netAmount, p.name AS partnerName " +
+            "FROM invoice_headers h " +
+            "LEFT JOIN partners p ON h.partner_id = p.id " +
+            "WHERE h.status = 'POSTED' AND h.is_deleted = 0 " +
+            "AND h.user_id=:uid AND (:openOnly=0 OR h.shift_id IN (SELECT id FROM cash_shifts WHERE user_id=:uid AND status='OPEN')) " +
+            "ORDER BY COALESCE(h.date, h.created_at) DESC LIMIT :limit")
+    List<RecentInvoiceRow> getOwnRecentInvoicesSync(int limit,String uid,boolean openOnly);
+
+    @Query("SELECT v.id AS id, v.voucher_number AS voucherNumber, v.type AS type, " +
+            "COALESCE(v.date, v.created_at) AS date, v.amount AS amount, v.description AS description, " +
+            "p.name AS partnerName, a.name AS accountName " +
+            "FROM vouchers v " +
+            "LEFT JOIN partners p ON v.partner_id = p.id " +
+            "LEFT JOIN accounts a ON v.account_id = a.id " +
+            "WHERE v.is_deleted = 0 " +
+            "AND NOT EXISTS (SELECT 1 FROM journal_entries je " +
+            "WHERE je.reference_id = v.id AND je.status = 'REVERSED' AND je.is_deleted = 0 " +
+            "AND je.reference_type IN ('RECEIPT', 'PAYMENT')) " +
+            "AND v.user_id=:uid AND (:openOnly=0 OR v.shift_id IN (SELECT id FROM cash_shifts WHERE user_id=:uid AND status='OPEN')) " +
+            "ORDER BY COALESCE(v.date, v.created_at) DESC LIMIT :limit")
+    List<RecentVoucherRow> getOwnRecentVouchersSync(int limit,String uid,boolean openOnly);
+
+    class StockActivity {
+        public String name,document;
+        public long atMs;
+        public double amount;
+    }
+
+    @Query("SELECT p.name AS name,h.invoice_number AS document,m.movement_date AS atMs,m.quantity_in-m.quantity_out AS amount " +
+            "FROM stock_movements m JOIN products p ON p.id=m.product_id LEFT JOIN invoice_headers h ON h.id=m.reference_id " +
+            "WHERE m.user_id=:uid AND m.is_deleted=0 AND (:store IS NULL OR m.store_id=:store) " +
+            "AND (:openOnly=0 OR m.shift_id IN (SELECT id FROM cash_shifts WHERE user_id=:uid AND status='OPEN')) " +
+            "ORDER BY m.movement_date DESC,m.created_at DESC LIMIT :limit")
+    List<StockActivity> recentStock(String uid,String store,boolean openOnly,int limit);
+
+
     @Query("SELECT COALESCE(SUM(paid_amount), 0.0) FROM invoice_headers WHERE type = 'SALES' AND status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :start AND :end")
     double getShiftSalesCashSync(long start, long end);
 
