@@ -47,6 +47,7 @@ public class ExecutiveFinancialReportActivity extends BasicActivity {
     private static final String STATE_END_MS = "state_end_ms";
 
     private ActivityExecutiveFinancialReportBinding binding;
+    private String operation;
     private ReportType reportType = ReportType.INCOME_STATEMENT;
     private DatePreset currentPreset = DatePreset.TODAY;
     private long startMs = 0L;
@@ -121,6 +122,18 @@ public class ExecutiveFinancialReportActivity extends BasicActivity {
             endMs = r[1];
         }
 
+        operation = getIntent().getStringExtra("operations");
+        if (operation != null) {
+            var user = com.hpp.accountantpro.utils.SessionManager.getInstance(this).getCurrentUser();
+            if (!OperationsReport.allowed(operation, user)) { finish(); return; }
+            if (!user.isSuperAdmin && !user.canExportReports) {
+                binding.btnTopPdf.setVisibility(View.GONE);
+                binding.btnTopExcel.setVisibility(View.GONE);
+                binding.btnTopShare.setVisibility(View.GONE);
+                binding.btnTopPrint.setVisibility(View.GONE);
+                binding.bottomActionBar.setVisibility(View.GONE);
+            }
+        }
         bindClicks();
         updateDateChipsUI();
         reloadReport();
@@ -253,9 +266,22 @@ public class ExecutiveFinancialReportActivity extends BasicActivity {
         binding.progressBar.setVisibility(View.VISIBLE);
         AppExecutors.get().io().execute(() -> {
             ExecutiveReportBridge.FinancialDataProvider provider = ExecutiveReportBridge.getFinancialDataProvider();
-            FinancialReportPayload payload = (provider != null)
+            final FinancialReportPayload payload;
+            try {
+                payload = operation != null
+                    ? OperationsReport.load(appCtx, operation, getIntent().getStringExtra("heading"), reqStart, reqEnd)
+                    : (provider != null)
                     ? provider.load(appCtx, reqType, reqStart, reqEnd, reqPreset)
                     : null;
+            } catch (RuntimeException error) {
+                android.util.Log.e("Reports", "Report load failed", error);
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed() || token != loadGen.get()) return;
+                    android.widget.Toast.makeText(this, "تعذر تحميل التقرير", android.widget.Toast.LENGTH_LONG).show();
+                    finish();
+                });
+                return;
+            }
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed() || token != loadGen.get()) return;
                 binding.progressBar.setVisibility(View.GONE);

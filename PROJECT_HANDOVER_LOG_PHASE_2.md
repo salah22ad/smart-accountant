@@ -413,3 +413,9 @@
 أضيفت فلاتر الكل والمبيعات والمشتريات والسندات والمرتجعات مع البحث. يعتمد التصنيف على نوع المستند مع الحفاظ على المظهر والمعاينة. اختبار الجهاز معلق.
 
 الملفات: AllMovementsActivity.java MainViewModel.java activity_all_movements.xml. فحص الفروق النصية ناجح.
+
+### 2026-12-26 — 25 Show staff operations and management reports in the executive viewer
+
+استبدلت بطاقات الملخص الفرعية بتقارير تنفيذية للفترة مع مستندات الموظف وتفاصيل المخزن والورديات والتسليمات ونشاط المستخدمين، والنقر على الوردية يعرض قيودها للقراءة. مصدر النشاط المستندات المتاحة وسجل التدقيق المحلي، ولا تعديلات على الترحيل. نجحت اختبارات SQL بما فيها العزل والسند المعكوس، وبناء Debug مع فلاتر المرحلة 24، وبقيت 8 اختبارات سابقة فاشلة من 46. لا ترحيل. اختبار الجهاز والتصدير معلق.
+
+الملفات: DailyMovementSheet.java ReportListFragment.java ExecutiveFinancialReportActivity.java ExecutiveGroupViewBinder.java ExecutiveReportModels.java OperationsReport.java ledger_reports.py. فحص الفروق النصية ناجح.

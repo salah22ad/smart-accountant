@@ -71,3 +71,21 @@ for i in range(60):
 assert len(db.execute(sql('Dashboard','getRecentInvoicesSync'),dict(limit=-1)).fetchall())>=60
 db.execute(sql('Dashboard','getRecentVouchersSync'),dict(limit=-1))
 print('PASS complete movement history beyond 50 documents')
+
+ops=dict(re.findall(r'private static final String (\w+) = "([^"]*)";',(src/'ui/reports/executive/OperationsReport.java').read_text()))
+def rows(key,*args):
+    return db.execute(ops[key],args).fetchall()
+assert sum(r[4] for r in rows('INVOICES','a',0,20,'SALES','SALES_RETURN'))==4599
+assert not rows('INVOICES','a',11,20,'SALES','SALES_RETURN')
+insert('stock_movements',id='m',user_id='a',movement_date=10,quantity_in=2)
+assert len(rows('STOCK','a',0,20))==1 and not rows('STOCK','b',0,20)
+assert len(rows('USERS',0,20))>=4
+db.execute("UPDATE cash_shifts SET closed_at=11 WHERE id='s'")
+for key,args,n in [('CLOSED',(0,20),1),('OVERLAP',(20,0),2)]:
+    assert len(db.execute(ops['SHIFTS']+ops[key],args).fetchall())==n
+assert not db.execute(ops['SHIFTS']+ops['CLOSED']+' AND s.user_id=?',(0,20,'b')).fetchall()
+insert('vouchers',id='cancel',type='PAYMENT',date=10,user_id='a',amount=41)
+assert any(r[4]==41 for r in rows('CASH','a',0,20))
+insert('journal_entries',id='void',reference_id='cancel',reference_type='PAYMENT',status='REVERSED')
+assert not any(r[4]==41 for r in rows('CASH','a',0,20))
+print('PASS operational report SQL, periods, staff isolation and reversed payments')

@@ -176,12 +176,12 @@ public class ReportListFragment extends Fragment {
 
     private void openReportDetails(ReportItem item) {
         if (item == null || item.reportType == null) return;
-        if (personal != 0) {
+        if (personal != 0 || com.hpp.accountantpro.ui.reports.executive.OperationsReport.managerMode(item.reportType)) {
             if ("X".equals(item.reportType)) {
                 JournalEntriesActivity.openShift(requireContext(),null,item.title);
                 return;
             }
-            DailyMovementSheet.details(item, fromDate, toDate).show(getParentFragmentManager(), "personal");
+            com.hpp.accountantpro.ui.reports.executive.OperationsReport.open(requireContext(), item, fromDate, toDate);
             return;
         }
         if ("OPEN_STATEMENT".equals(item.reportType)) {
@@ -235,6 +235,11 @@ public class ReportListFragment extends Fragment {
             return list;
         }
         if (index == 0) {
+            if (com.hpp.accountantpro.sync.ShiftSync.supervisor(user)) {
+                list.add(new ReportItem("ورديات الموظفين","الفتح والإغلاق والفروقات وقيود كل وردية",R.drawable.ic_assignment,"SHIFTS"));
+                list.add(new ReportItem("التسليمات","التسليم المباشر والعهد المعلقة والمعتمدة",R.drawable.ic_receipt,"HANDOVERS"));
+                list.add(new ReportItem("نشاط المستخدمين","المستندات وحركة المخزون وسجل النشاط",R.drawable.ic_person,"USERS"));
+            }
             boolean advanced = com.hpp.accountantpro.ui.base.BasicActivity.isAdvancedMode(requireContext());
             list.add(new ReportItem(getString(R.string.report_income_statement_title), getString(R.string.report_income_statement_desc), R.drawable.ic_trending_up, "INCOME_STATEMENT"));
             list.add(new ReportItem(getString(R.string.account_statement), getString(R.string.report_account_statement_desc), R.drawable.ic_receipt, "OPEN_STATEMENT"));

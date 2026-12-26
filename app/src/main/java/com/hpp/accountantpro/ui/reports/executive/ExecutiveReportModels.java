@@ -94,6 +94,7 @@ public final class ExecutiveReportModels {
     }
 
     public static class ReportLineItem {
+        @Nullable public String shiftId;
         public static final int TONE_NONE = 0;
         public static final int TONE_DEBIT = 1;
         public static final int TONE_CREDIT = 2;

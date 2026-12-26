@@ -49,6 +49,10 @@ public final class ExecutiveGroupViewBinder {
                 ReportLineItem line = group.items.get(i);
                 ItemExecReportLineBinding lb = ItemExecReportLineBinding.inflate(inflater, gb.llGroupItems, false);
                 lb.tvLineLabel.setText(line.label);
+                if (line.shiftId != null) {
+                    lb.getRoot().setOnClickListener(v ->
+                            com.hpp.accountantpro.ui.reports.JournalEntriesActivity.openShift(context, line.shiftId, line.label));
+                }
                 if (line.subtitle != null && !line.subtitle.trim().isEmpty()) {
                     lb.tvLineSubtitle.setText(line.subtitle);
                     lb.tvLineSubtitle.setVisibility(View.VISIBLE);
