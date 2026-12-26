@@ -365,6 +365,7 @@ public final class CloudSyncEngine {
                 m.put("unitName", safeStr(p.unitName));
                 m.put("categoryName", safeStr(p.categoryName));
                 m.put("minStockAlert", p.minStockAlert);
+                m.put("minStockAlertUnitId", p.minStockAlertUnitId);
                 m.put("expiryDate", p.expiryDate);
                 m.put("defaultStoreId", p.defaultStoreId);
                 m.put("defaultSupplierId", p.defaultSupplierId);
@@ -1154,6 +1155,7 @@ public final class CloudSyncEngine {
                     p.unitName = safeStr(doc.getString("unitName"));
                     p.categoryName = safeStr(doc.getString("categoryName"));
                     p.minStockAlert = readDouble(doc, "minStockAlert", 0.0);
+                    if (doc.contains("minStockAlertUnitId")) p.minStockAlertUnitId = doc.getString("minStockAlertUnitId");
                     p.expiryDate = doc.getLong("expiryDate");
                     p.defaultStoreId = resolveValidStoreId(doc.getString("defaultStoreId"), storeIdRemap, roomDb);
                     String supId = doc.getString("defaultSupplierId");

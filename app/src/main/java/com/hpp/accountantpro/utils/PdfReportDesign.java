@@ -97,7 +97,16 @@ public final class PdfReportDesign {
         List<KpiItem> kpis = new ArrayList<>(); KpiItem highlight = null;
         boolean showPercent = !p.operational && p.reportType == ExecutiveReportModels.ReportType.INCOME_STATEMENT;
         String cur = p.currencySymbol;
-        if (p.reportType == ExecutiveReportModels.ReportType.TRIAL_BALANCE){
+        if (p.reportType == ExecutiveReportModels.ReportType.STOCK_LOW) {
+            cols.add(new Col(p.exportHeaders[0],.50f,1));
+            cols.add(new Col(p.exportHeaders[1],.25f,1));
+            cols.add(new Col(p.exportHeaders[2],.25f,1));
+            java.text.DecimalFormat qty = new java.text.DecimalFormat("#,##0.####", java.text.DecimalFormatSymbols.getInstance(Locale.US));
+            for (ReportsDao.ReportRow row : p.exportRows)
+                rows.add(new Row(NORMAL,new String[]{row.name,qty.format(row.count),qty.format(row.total)},null));
+            rows.add(new Row(GRAND,new String[]{p.finalTotalLabel,qty.format(p.finalTotalAmount),""},null));
+            kpis.add(p.kpi1); kpis.add(p.kpi2); kpis.add(p.kpi3); kpis.add(p.kpi4); highlight=p.kpi1;
+        } else if (p.reportType == ExecutiveReportModels.ReportType.TRIAL_BALANCE){
             cols.add(new Col(c.getString(R.string.pdf2_col_code), .13f, 1));
             cols.add(new Col(c.getString(R.string.pdf2_col_account), .35f, 1));
             cols.add(new Col(c.getString(R.string.pdf2_col_move_dr), .13f, 1));

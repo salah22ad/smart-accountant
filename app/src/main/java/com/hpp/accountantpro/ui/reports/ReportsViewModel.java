@@ -248,7 +248,7 @@ public class ReportsViewModel extends AndroidViewModel {
             case "PURCHASE_SUPPLIER": return dao.getPurchasesBySupplier(from, to);
             case "PURCHASE_ITEM": return dao.getPurchasesByProduct(from, to);
             case "STOCK_VALUATION": return dao.getInventoryValuation();
-            case "STOCK_LOW": return dao.getLowStockItems();
+            case "STOCK_LOW": return new java.util.ArrayList<>(dao.getLowStockItems());
             case "TRIAL_BALANCE": return buildTrialBalanceReportRows(from, to);
             case "PRODUCT_PROFIT": return dao.getProductProfit(from, to);
             case "EXPENSES": return buildExpenseReportRows(from, to);

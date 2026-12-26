@@ -89,3 +89,19 @@ assert any(r[4]==41 for r in rows('CASH','a',0,20))
 insert('journal_entries',id='void',reference_id='cancel',reference_type='PAYMENT',status='REVERSED')
 assert not any(r[4]==41 for r in rows('CASH','a',0,20))
 print('PASS operational report SQL, periods, staff isolation and reversed payments')
+
+insert('products',id='pack',name='packed',is_active=1,unit_name='piece',min_stock_alert_unit_id='box',min_stock_alert=60)
+insert('product_units',id='box',product_id='pack',conversion_factor=12,unit_name='box')
+insert('products',id='base',name='single',is_active=1,unit_name='piece',min_stock_alert=5)
+for product,store,qty in [('pack','one',12),('pack','two',24),('base','one',3)]:
+    insert('stock_balances',product_id=product,store_id=store,quantity=qty)
+def low():
+    return {r[0]:tuple(r[1:]) for r in db.execute(sql('Reports','getLowStockItems'))}
+assert low()=={'packed':('box',3,5),'single':('piece',3,5)},low()
+db.execute("UPDATE stock_balances SET quantity=30 WHERE product_id='pack' AND store_id='two'")
+assert low()['packed']==('box',3.5,5)
+db.execute("UPDATE product_units SET conversion_factor=0")
+assert low()['packed']==('piece',42,60)
+db.execute("UPDATE stock_balances SET quantity=50 WHERE product_id='pack'")
+assert 'packed' not in low()
+print('PASS stock alert units, fractional packs, multi-store sums, invalid factor and replenishment')

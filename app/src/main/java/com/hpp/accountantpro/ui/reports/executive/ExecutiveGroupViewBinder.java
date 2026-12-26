@@ -59,7 +59,8 @@ public final class ExecutiveGroupViewBinder {
                 } else {
                     lb.tvLineSubtitle.setVisibility(View.GONE);
                 }
-                lb.tvLineAmount.setText(ExecutiveReportModels.formatCurrency(line.amount, currencySymbol));
+                lb.tvLineAmount.setText(line.quantityText != null ? line.quantityText
+                        : ExecutiveReportModels.formatCurrency(line.amount, currencySymbol));
                 lb.tvLineAmount.setTextColor((line.isDeduction || line.amount < 0) ? textNegative : textPrimary);
 
                 if (line.badgeText != null && !line.badgeText.isEmpty() && line.badgeTone != ReportLineItem.TONE_NONE) {

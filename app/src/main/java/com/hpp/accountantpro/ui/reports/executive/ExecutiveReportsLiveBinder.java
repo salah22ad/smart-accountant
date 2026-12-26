@@ -1030,23 +1030,34 @@ public final class ExecutiveReportsLiveBinder {
                 ctx.getString(R.string.exec_rep_unit_min, "")
         };
 
-        List<ReportsDao.ReportRow> rows = reportsDao.getLowStockItems();
+        p.countsOnly = true;
+        p.currencySymbol = "";
         List<ReportLineItem> items = new ArrayList<>();
-        double totalCurrent = 0.0;
-        if (rows != null) {
-            for (ReportsDao.ReportRow r : rows) {
-                if (r == null) continue;
-                String sub = ctx.getString(R.string.exec_rep_unit_qty, ExecutiveReportModels.formatQty(r.count))
-                        + "  |  " + ctx.getString(R.string.exec_rep_unit_min, ExecutiveReportModels.formatQty(r.total));
-                items.add(new ReportLineItem(r.name != null ? r.name : "-", sub, r.count, r.count <= 0));
-                p.exportRows.add(makeExportRow(r.name != null ? r.name : "-", r.count, r.total));
-                totalCurrent += r.count;
-            }
+        java.util.Set<String> units = new java.util.HashSet<>();
+        java.text.DecimalFormat qty = new java.text.DecimalFormat("#,##0.####",
+                java.text.DecimalFormatSymbols.getInstance(java.util.Locale.US));
+        int depleted = 0;
+        double current = 0;
+        for (ReportsDao.LowStockRow row : reportsDao.getLowStockItems()) {
+            String unit = row.alertUnit.trim();
+            units.add(unit);
+            String min = (qty.format(row.total)+" "+unit).trim();
+            String available = (qty.format(row.count)+" "+unit).trim();
+            String name = row.name == null ? "-" : row.name;
+            ReportLineItem item = new ReportLineItem(name,ctx.getString(R.string.exec_rep_unit_min,min),
+                    row.count,row.count<=0);
+            item.quantityText = available;
+            items.add(item);
+            p.exportRows.add(makeExportRow(unit.isEmpty()?name:name+" ("+unit+")",row.count,row.total));
+            if (row.count<=0) depleted++;
+            current+=row.count;
         }
         p.kpi1 = new KpiItem(ctx.getString(R.string.exec_rep_kpi_low_count), String.valueOf(items.size()), null);
-        p.kpi2 = new KpiItem(ctx.getString(R.string.exec_rep_kpi_total_qty), ExecutiveReportModels.formatQty(totalCurrent), null);
-        p.kpi3 = new KpiItem(ctx.getString(R.string.exec_rep_kpi_records_count), String.valueOf(items.size()), null);
-        p.kpi4 = new KpiItem(ctx.getString(R.string.exec_rep_kpi_stock_value), "-", null);
+        String total = units.size()==1 ? (qty.format(current)+" "+units.iterator().next()).trim()
+                : units.isEmpty() ? "0" : ctx.getString(R.string.low_mixed_units);
+        p.kpi2 = new KpiItem(ctx.getString(R.string.exec_rep_kpi_total_qty),total,null);
+        p.kpi3 = new KpiItem(ctx.getString(R.string.low_depleted),String.valueOf(depleted),null);
+        p.kpi4 = new KpiItem(ctx.getString(R.string.low_units),String.valueOf(units.size()),null);
 
         if (!items.isEmpty()) {
             p.groups.add(new ReportGroup(ctx.getString(R.string.exec_rep_grp_low_items),
@@ -1567,7 +1578,8 @@ public final class ExecutiveReportsLiveBinder {
                     sb.append("  - ").append(li.label);
                     if (p.operational && li.subtitle != null) sb.append(" · ").append(li.subtitle);
                     if (li.badgeText != null && !li.badgeText.isEmpty()) sb.append(" [").append(li.badgeText).append("]");
-                    sb.append(": ").append(ExecutiveReportModels.formatCurrency(li.amount, p.currencySymbol)).append("\n");
+                    if (li.quantityText != null) sb.append(" · ").append(li.subtitle);
+                    sb.append(": ").append(li.quantityText != null ? li.quantityText : ExecutiveReportModels.formatCurrency(li.amount, p.currencySymbol)).append("\n");
                 }
                 sb.append("  = ").append(g.totalLabel).append(": ")
                         .append(ExecutiveReportModels.formatCurrency(g.totalAmount, p.currencySymbol)).append("\n");

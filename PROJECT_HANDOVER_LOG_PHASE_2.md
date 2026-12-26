@@ -431,3 +431,9 @@
 كان مولد PDF يعيد طلب تقرير مالي افتراضي، فصار يستخدم بيانات تقرير الموظف المقيد نفسها في التصدير دون نسب دخل أو عملة للأعداد. لا أثر على الأرصدة أو المزامنة، التحقق المرئي والطباعة الفعلية معلقان.
 
 الملفات: ExecutiveFinancialReportActivity.java ExecutiveReportModels.java ExecutiveReportsLiveBinder.java OperationsReport.java PdfReportDesign.java. فحص الفروق النصية ناجح.
+
+### 2026-12-26 — 28 Display shortage quantities in each configured alert unit
+
+كان تقرير النواقص يعرض ريالاً ويتجاهل وحدة التنبيه. تتم المقارنة بالأساس كما كانت، وتحويل الرصيد والحد بعد جمع المخازن وعرض الوحدة في الشاشة والتصدير. لا تتغير حركة المخزون أو قيمته. تزامن minStockAlertUnitId عند حفظ الصنف، والقديم يعود للأساس إذا تعذر تحديد الوحدة، ويلزم إعادة حفظه من الجهاز الأصلي لنقل الوحدة. نجحت اختبارات SQL للوحدتين والكسور والمعامل غير الصالح والتوريد وبناء Debug مع المرحلة 27. إخفاقات 8 من 46 مطابقة للأساس. لم يختبر الهاتف والطباعة.
+
+الملفات: ReportsDao.java CloudSyncEngine.java ReportsViewModel.java ExecutiveGroupViewBinder.java ExecutiveReportModels.java ExecutiveReportsLiveBinder.java PdfReportDesign.java strings_reports_executive.xml strings_reports_executive.xml ledger_reports.py. فحص الفروق النصية ناجح.

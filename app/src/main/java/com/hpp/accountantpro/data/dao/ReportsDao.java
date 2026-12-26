@@ -81,12 +81,21 @@ public interface ReportsDao {
     List<ReportRow> getInventoryValuation();
 
     // النواقص (تحت حد الطلب)
-    @Query("SELECT p.name as name, COALESCE(SUM(s.quantity), 0.0) as count, p.min_stock_alert as total " +
+    class LowStockRow extends ReportRow {
+        public String alertUnit;
+    }
+
+    // Compare in base units, convert both columns only after summing all stores.
+    @Query("SELECT p.name AS name, COALESCE(u.unit_name,p.unit_name,'') AS alertUnit, " +
+            "ROUND(COALESCE(SUM(s.quantity),0.0)*1.0/COALESCE(u.conversion_factor,1),4) AS count, " +
+            "ROUND(p.min_stock_alert*1.0/COALESCE(u.conversion_factor,1),4) AS total " +
             "FROM products p LEFT JOIN stock_balances s ON p.id = s.product_id " +
+            "LEFT JOIN product_units u ON u.product_id=p.id AND u.id=p.min_stock_alert_unit_id " +
+            "AND u.is_deleted=0 AND u.conversion_factor>0 AND TRIM(u.unit_name)<>'' " +
             "WHERE p.is_deleted = 0 AND p.is_active = 1 AND (p.type IS NULL OR p.type != 'SERVICE') " +
             "GROUP BY p.id HAVING (p.min_stock_alert > 0 AND COALESCE(SUM(s.quantity), 0.0) <= p.min_stock_alert) OR COALESCE(SUM(s.quantity), 0.0) < 0 " +
             "ORDER BY COALESCE(SUM(s.quantity), 0.0) ASC")
-    List<ReportRow> getLowStockItems();
+    List<LowStockRow> getLowStockItems();
 
     // ============================================================
     // 4. كشف الحساب (Account Statement) - تم التحديث لـ String UUID
