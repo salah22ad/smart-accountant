@@ -448,6 +448,8 @@ public class CloudEmployeeRepository {
                 doc.get("employeeCode") != null ? String.valueOf(doc.get("employeeCode")) : null, "EMP");
         u.roleTitle = doc.get("roleTitle") != null ? String.valueOf(doc.get("roleTitle")) : null;
         String jd = doc.get("jobDescription") != null ? String.valueOf(doc.get("jobDescription")) : null;
+        if (doc.get("employeeAccountId") instanceof String)
+            u.employeeAccountId=(String)doc.get("employeeAccountId");
         String eid = doc.get("employeeId") != null ? String.valueOf(doc.get("employeeId")) : null;
         u.jobDescription = (jd != null && !jd.trim().isEmpty()) ? jd.trim() : null;
         u.employeeId = (eid != null && !eid.trim().isEmpty()) ? eid.trim() : null;

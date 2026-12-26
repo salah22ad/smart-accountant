@@ -515,3 +515,9 @@
 إعادة قراءة تاريخ الورديات عند التحديث ومعالجة تواريخ الخادم دون انعكاس Java وعرض القيود غير المرتبطة خارج إجماليات الإغلاق بلا اعتماد تلقائي. نجح SQL وبناء أولي، يلزم تحقق جهازين.
 
 الملفات: JournalDao.java ShiftDao.java CloudSyncEngine.java ShiftSync.java SyncScopeHelper.java HandoverSheet.java ExecutiveFinancialReportActivity.java OperationsReport.java. فحص الفروق النصية ناجح.
+
+### 2026-12-27 — 42 Charge till shortages to employee and review by counter-entry
+
+العجز عند الإغلاق والاستلام على حساب الموظف المرتبط حصرا، وعند غيابه يتوقف القيد. تحويل إداري بقيد مقابل دون إعادة كتابة التاريخ. اختبارات SQL لمبلغ 600 والتوازن وتكرار القرار ونجاح بناء debug. يتطلب مزامنة المالك ودخولا جديدا بعد نشر الدالة.
+
+الملفات: ShiftAccountingHelper.java CloudEmployeeRepository.java DeviceSessionWatcher.java ShiftDao.java User.java HandoverSheet.java UserEditorBottomSheet.java ledger_reports.py. فحص الفروق النصية ناجح.

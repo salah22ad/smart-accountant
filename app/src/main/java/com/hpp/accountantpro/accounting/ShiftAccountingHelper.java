@@ -101,10 +101,7 @@ public final class ShiftAccountingHelper {
                 if (variance < 0) {
                     double shortage = round2(Math.abs(variance));
                     Account debitAcc = resolveEmployeeReceivableAccount(db, cashier);
-                    if (debitAcc == null) {
-                        debitAcc = findLeafByCode(db, AccountConstants.CODE_CASH_SHORTAGE);
-                    }
-                    if (debitAcc == null) throw new IllegalStateException("حساب فرق الجرد غير موجود");
+                    if (debitAcc == null) throw new IllegalStateException("راجع ربط الموظف بحساب ذمته ثم زامن وسجّل الدخول مجدداً");
                     {
                         createBalancedEntry(
                                 db, now, "SHIFT_SHORTAGE", shift.id,
@@ -212,10 +209,7 @@ public final class ShiftAccountingHelper {
                 if (diff < 0) {
                     User cashier = shift.userId != null ? db.userDao().getUserByIdSync(shift.userId) : null;
                     Account debitAcc = cashier != null ? resolveEmployeeReceivableAccount(db, cashier) : null;
-                    if (debitAcc == null) {
-                        debitAcc = findLeafByCode(db, AccountConstants.CODE_CASH_SHORTAGE);
-                    }
-                    if (debitAcc == null) throw new IllegalStateException("حساب فرق الجرد غير موجود");
+                    if (debitAcc == null) throw new IllegalStateException("راجع ربط الموظف بحساب ذمته ثم زامن وسجّل الدخول مجدداً");
                     {
                         createBalancedEntry(
                                 db, now, "SHIFT_HANDOVER_SHORTAGE", shift.id,
@@ -249,9 +243,11 @@ public final class ShiftAccountingHelper {
     private static Account resolveEmployeeReceivableAccount(@NonNull AppDatabase db, @NonNull User cashier) {
         if (cashier.employeeId != null && !cashier.employeeId.trim().isEmpty()) {
             Employee emp = db.employeeDao().getEmployeeByIdSync(cashier.employeeId.trim());
-            if (emp != null && emp.accountId != null && !emp.accountId.trim().isEmpty()) {
-                return db.accountDao().getAccountByIdSync(emp.accountId.trim());
-            }
+            if (emp!=null && emp.isDeleted) return null;
+            String id=emp==null?cashier.employeeAccountId:emp.accountId;
+            Account account=id==null?null:db.accountDao().getAccountByIdSync(id);
+            if (account!=null && account.isLeaf && account.code!=null && account.code.startsWith(AccountConstants.CODE_EMPLOYEES))
+                return account;
         }
         return null;
     }
@@ -270,6 +266,38 @@ public final class ShiftAccountingHelper {
         return child != null ? child : acc;
     }
 
+    public static void transferShortage(AppDatabase db,User manager,String sourceId,boolean toExpense) {
+        if (!com.hpp.accountantpro.sync.ShiftSync.supervisor(manager)) throw new SecurityException();
+        db.runInTransaction(() -> {
+            JournalEntry source=db.journalDao().getEntryByIdSync(sourceId);
+            if (source==null || source.isDeleted || !"POSTED".equals(source.status)
+                    || !("SHIFT_SHORTAGE".equals(source.referenceType) || "SHIFT_HANDOVER_SHORTAGE".equals(source.referenceType)))
+                throw new IllegalStateException("تعذر التحقق من القيد");
+            CashShift shift=db.shiftDao().getByIdSync(source.referenceId);
+            String staffId=shift!=null?shift.userId:"SHIFT_SHORTAGE".equals(source.referenceType)?source.userId:null;
+            User staff=staffId==null?null:db.userDao().getUserByIdSync(staffId);
+            Account employee=staff==null?null:resolveEmployeeReceivableAccount(db,staff);
+            Account expense=findLeafByCode(db,AccountConstants.CODE_CASH_SHORTAGE);
+            if (employee==null || expense==null || manager.id.equals(staffId))
+                throw new IllegalStateException("راجع ربط الموظف بحسابه وصلاحية الاعتماد");
+            String type="SHIFT_REALLOC_"+source.referenceType;
+            for (JournalEntry e:db.journalDao().getEntriesByReferenceSync(source.referenceId))
+                if (type.equals(e.referenceType)) throw new IllegalStateException("سبق تحويل العجز");
+            Account from=toExpense?employee:expense, to=toExpense?expense:employee;
+            var lines=db.journalDao().getLinesByEntryIdSync(sourceId);
+            if (lines.size()!=2 || Math.abs(source.totalDebit-source.totalCredit)>=0.005)
+                throw new IllegalStateException("راجع توازن القيد");
+            for (JournalEntryLine l:lines) {
+                if (!l.isDeleted && from.id.equals(l.accountId) && l.debit>0 && Math.abs(l.debit-source.totalDebit)<0.005) {
+                    createBalancedEntry(db,System.currentTimeMillis(),type,source.referenceId,
+                        "تحويل عجز "+source.entryNumber+" · "+staff.fullName,manager.id,to,from,l.debit);
+                    return;
+                }
+            }
+            throw new IllegalStateException("لم يُنشأ قيد جديد. تحقق من الحساب الحالي للعجز");
+        });
+    }
+
     private static void createBalancedEntry(@NonNull AppDatabase db,
                                             long now,
                                             @NonNull String refType,
@@ -283,7 +311,9 @@ public final class ShiftAccountingHelper {
                 || !creditAcc.isActive || debitAcc.id.equals(creditAcc.id) || !debitAcc.isLeaf || !creditAcc.isLeaf || !(amount > 0))
             throw new IllegalStateException("راجع حسابات ترحيل الوردية");
         JournalEntry entry = new JournalEntry();
-        entry.id = UUID.randomUUID().toString();
+        entry.id = refType.startsWith("SHIFT_REALLOC_")
+                ? UUID.nameUUIDFromBytes((refType+":"+refId).getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString()
+                : UUID.randomUUID().toString();
         entry.entryNumber = "JV-" + new SimpleDateFormat("yyMMddHHmmss", Locale.US).format(new Date(now))
                 + "-" + entry.id.substring(0, 4).toUpperCase(Locale.US);
         entry.entryDate = now;

@@ -13,6 +13,12 @@ import java.util.List;
 
 @Dao
 public interface ShiftDao {
+    @Query("SELECT * FROM journal_entries j WHERE j.is_deleted=0 AND j.status='POSTED' " +
+           "AND j.reference_type IN ('SHIFT_SHORTAGE','SHIFT_HANDOVER_SHORTAGE') " +
+           "AND NOT EXISTS (SELECT 1 FROM journal_entries a WHERE a.reference_id=j.reference_id " +
+           "AND a.reference_type=('SHIFT_REALLOC_'||j.reference_type) AND a.is_deleted=0) ORDER BY j.entry_date DESC")
+    LiveData<List<com.hpp.accountantpro.data.entities.JournalEntry>> shortages();
+
     @Query("SELECT * FROM journal_entries j WHERE j.is_deleted=0 AND j.status='POSTED' AND j.reference_type GLOB 'SHIFT_*' " +
            "AND NOT EXISTS(SELECT 1 FROM cash_shifts s WHERE s.id=j.reference_id) ORDER BY j.entry_date DESC")
     LiveData<List<com.hpp.accountantpro.data.entities.JournalEntry>> missingShiftEntries();

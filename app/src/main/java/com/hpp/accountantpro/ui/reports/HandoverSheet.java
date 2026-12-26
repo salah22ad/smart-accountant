@@ -62,7 +62,42 @@ public class HandoverSheet extends ExpressiveBottomSheetDialogFragment {
             loaded[1]=true;
             refresh.run();
         });
+        LinearLayout decisions=new LinearLayout(requireContext());
+        decisions.setOrientation(LinearLayout.VERTICAL);
+        ((LinearLayout)items.getParent()).addView(decisions);
+        db.shiftDao().shortages().observe(getViewLifecycleOwner(), entries -> {
+            decisions.removeAllViews();
+            for (JournalEntry e:entries) {
+                var button=new com.google.android.material.button.MaterialButton(requireContext());
+                button.setText("مراجعة العجز · "+e.entryNumber+" · "+UIHelper.formatSmartAmount(e.totalDebit));
+                button.setOnClickListener(x -> review(db,e));
+                decisions.addView(button);
+            }
+        });
         SyncManager.triggerSync(requireContext());
+    }
+
+    private void review(AppDatabase db,JournalEntry entry) {
+        var ctx=requireContext().getApplicationContext();
+        android.content.DialogInterface.OnClickListener choose=(dialog,which)-> {
+            boolean expense=which==android.content.DialogInterface.BUTTON_POSITIVE;
+            AppExecutors.get().io().execute(()->{
+                String message;
+                try {
+                    ShiftAccountingHelper.transferShortage(db,SessionManager.getInstance(ctx).getCurrentUser(),entry.id,expense);
+                    SyncManager.triggerSync(ctx);
+                    message="تم ترحيل قيد التحويل";
+                } catch (IllegalStateException e) { message=e.getMessage(); }
+                catch (RuntimeException e) { message="تعذر ترحيل التحويل"; }
+                String result=message;
+                new android.os.Handler(android.os.Looper.getMainLooper()).post(() ->
+                    Toast.makeText(ctx,result,Toast.LENGTH_LONG).show());
+            });
+        };
+        new MaterialAlertDialogBuilder(requireContext()).setTitle("مراجعة العجز · "+UIHelper.formatSmartAmount(entry.totalDebit))
+            .setMessage(entry.description+"\nينشئ التحويل قيداً مقابلاً مرة واحدة مع حفظ القيد الأصلي.")
+            .setPositiveButton("إلى عجز الصندوق",choose).setNegativeButton("إلى ذمة الموظف",choose)
+            .setNeutralButton("إبقاء القيد",null).show();
     }
 
     private void approve(AppDatabase db,CashShift s,User u) {

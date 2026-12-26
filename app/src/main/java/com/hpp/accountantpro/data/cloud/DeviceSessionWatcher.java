@@ -105,6 +105,8 @@ public class DeviceSessionWatcher {
             User oldUser = SessionManager.getInstance(appCtx).getCurrentUser();
             if (!memberId.isEmpty() && snapshot.getId().equals(memberId)) {
                 User updated = CloudEmployeeRepository.mapMemberDocToUser(snapshot, memberId, serverMax);
+                if (oldUser!=null && updated.id.equals(oldUser.id) && updated.employeeId!=null
+                        && updated.employeeId.equals(oldUser.employeeId)) updated.employeeAccountId=oldUser.employeeAccountId;
                 if (oldUser != null && (updated.passwordHash == null || updated.passwordHash.isEmpty())) {
                     updated.passwordHash = oldUser.passwordHash;
                 }

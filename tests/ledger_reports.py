@@ -145,3 +145,22 @@ assert db.execute(sql('User','hasStaff'),dict(owner='boss')).fetchone()[0]==0
 insert('users',id='cash',role_code='CASHIER')
 assert db.execute(sql('User','hasStaff'),dict(owner='boss')).fetchone()[0]==1
 print('PASS staff-only menu, personal cashier and stock activity and shift reset')
+
+# A shortage without its staff shift must remain readable only to management.
+insert('accounts',id='loss',code='520601',nature='DEBIT',is_leaf=1)
+def current():
+    return {r['id']:r['current_balance'] for r in db.execute(sql('Account','observeLedgerTree'))}
+before=current()
+post('short','employee','cash',600,ref='offline',kind='SHIFT_SHORTAGE')
+assert current()['employee']==before['employee']-600
+assert entries('boss','offline',True)=={'short'} and not entries('b','offline')
+assert any(r[0]=='offline' for r in rows('UNLINKED',0,20,1))
+assert [r['id'] for r in db.execute(sql('Shift','shortages')) if r['id']=='short']==['short']
+post('review','loss','employee',600,ref='offline',kind='SHIFT_REALLOC_SHIFT_SHORTAGE')
+assert current()['employee']==before['employee'] and current()['loss']==600
+assert not any(r['id']=='short' for r in db.execute(sql('Shift','shortages')))
+insert('cash_shifts',id='offline',user_id='a',status='CLOSED',opened_at=3,closed_at=12)
+assert not any(r[0]=='offline' for r in rows('UNLINKED',0,20,1))
+trial=list(db.execute(sql('Journal','getTrialBalanceSync'),dict(fromDate=0,toDate=20)))
+assert abs(sum(r['total_debit']-r['total_credit'] for r in trial))<0.005
+print('PASS missing shift, employee shortage, balanced reallocation and single review')

@@ -617,7 +617,7 @@ public class UserEditorBottomSheet extends ExpressiveBottomSheetDialogFragment {
             }
 
             // ربط أو إنشاء سجل موظف جديد تلقائياً في قسم الموظفين والأستاذ العام (2103)
-            if (createNewEmployeeOnSave && (tempUser.employeeId == null || tempUser.employeeId.trim().isEmpty())) {
+            if ((createNewEmployeeOnSave || tempUser.requireShiftOpening || "CASHIER".equals(tempUser.roleCode)) && (tempUser.employeeId == null || tempUser.employeeId.trim().isEmpty())) {
                 Employee newEmp = new Employee();
                 newEmp.fullName = tempUser.fullName;
                 newEmp.phone = tempUser.phone;
