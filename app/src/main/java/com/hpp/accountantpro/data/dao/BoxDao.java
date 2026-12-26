@@ -18,8 +18,12 @@ public interface BoxDao {
             "AND NOT EXISTS (SELECT 1 FROM boxes other WHERE other.account_id=a.id AND other.is_deleted=0 AND other.id<>b.id) " +
             "AND NOT EXISTS (SELECT 1 FROM journal_entries j WHERE j.reference_type='OPENING' AND j.reference_id=a.id AND j.is_deleted=0) " +
             "AND NOT EXISTS (SELECT 1 FROM journal_entry_lines l JOIN journal_entries j ON j.id=l.journal_entry_id " +
-            "WHERE l.account_id=a.id AND l.is_deleted=0 AND j.is_deleted=0 AND j.status IN ('POSTED','REVERSED') " +
-            "GROUP BY l.account_id HAVING SUM(ROUND(l.debit*100)-ROUND(l.credit*100))<>0 OR MAX(j.reference_type='OPENING')=1)";
+            "WHERE l.account_id=a.id AND l.is_deleted=0 AND j.is_deleted=0 AND j.status IN ('POSTED','REVERSED')) " +
+            "AND NOT EXISTS (SELECT 1 FROM vouchers v WHERE (v.box_id=b.id OR v.account_id=a.id) AND v.is_deleted=0) " +
+            "AND NOT EXISTS (SELECT 1 FROM invoice_headers h WHERE h.box_id=b.id AND h.is_deleted=0 " +
+            "AND h.status IN ('POSTED','REVERSED') AND h.paid_amount<>0) " +
+            "AND NOT EXISTS (SELECT 1 FROM cash_shifts s WHERE s.box_id=b.id AND " +
+            "(s.opening_balance<>0 OR s.actual_closing_balance<>0 OR s.transit_amount<>0 OR s.variance<>0))";
 
     @Query(ELIGIBLE)
     LiveData<List<String>> eligibleOpenings();

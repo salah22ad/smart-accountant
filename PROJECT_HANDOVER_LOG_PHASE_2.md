@@ -563,3 +563,9 @@
 تصحيح عرض إشارة مرتجعات المبيعات في الأرباح والميزانية مع إبقاء رصيد الدليل بطبيعته. نجحت سيناريوهات مدير وكاشير ومحاسب في SQLite واختبارات JVM وبناء Debug. لا تعديل للقيود القديمة.
 
 الملفات: TrialBalanceRow.java ReportsViewModel.java ExecutiveReportsLiveBinder.java OpeningAndShiftTest.java ledger_reports.py. فحص الفروق النصية ناجح.
+
+### 2026-12-27 — 50 Require unused cash or bank account with zero balance, without age limits
+
+اعتماد قرار المالك النهائي بلا مدة. حجب الافتتاحي عند وجود حركة ولو عاد الصافي صفراً. اختبار سند وفاتورة مسددة ووردية وتحويلين متعاكسين، وقبول حساب قديم غير مستخدم. نجح البناء والاختبار.
+
+الملفات: BoxDao.java ledger_reports.py. فحص الفروق النصية ناجح.
