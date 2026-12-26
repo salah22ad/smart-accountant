@@ -1024,6 +1024,7 @@ public class CountryCurrencyResolver {
                 dao.update(base);
             } else {
                 Currency c = new Currency();
+                c.id = "cur_base";
                 c.name = name;
                 c.code = code;
                 c.symbol = symbol;
@@ -1039,6 +1040,7 @@ public class CountryCurrencyResolver {
                 Currency usdExisting = dao.getCurrencyByCodeSync("USD");
                 if (usdExisting == null) {
                     Currency usd = new Currency();
+                    usd.id = "cur_usd";
                     usd.name = isArabic(ctx) ? "دولار أمريكي" : "US Dollar";
                     usd.code = "USD";
                     usd.symbol = "$";

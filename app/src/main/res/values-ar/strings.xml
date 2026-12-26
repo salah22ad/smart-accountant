@@ -1325,6 +1325,7 @@
     <string name="err_employee_cloud_sync_failed">تم الحفظ محلياً، تعذرت المزامنة السحابية: %s</string>
     <string name="msg_employee_synced_cloud">تم حفظ الموظف ومزامنته سحابياً بنجاح</string>
     <string name="msg_employee_checking_cloud">جاري التحقق من بيانات الموظف...</string>
+    <string name="err_employee_cloud_auth">تعذر تسجيل دخول الموظف. رمز الخطأ ‎%1$s‎</string>
     <string name="err_employee_login_offline_not_found">تعذر الاتصال بالسحابة ولم يتم العثور على الموظف محلياً على هذا الجهاز</string>
 
     <!-- المرحلة S.4: المحرك العام للصور والرفع السحابي -->
@@ -1769,4 +1770,8 @@
 <string name="shift_credited_surplus">فائض مرحّل لحسابات العملاء</string>
 <string name="pdf2_jrn_fx_prefix">عملة أجنبية:</string>
 
+    <string name="perm_fin_require_shift_open_label">إلزام فتح الوردية قبل الإدخال</string>
+    <string name="perm_fin_transit_shift_close_label">اعتماد الحساب الوسيط عند إغلاق الوردية</string>
+    <string name="staff_daily">حركة اليوم</string>
+    <string name="role_purchase_rep">مندوب المشتريات</string>
 </resources>

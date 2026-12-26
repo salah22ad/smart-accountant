@@ -116,7 +116,7 @@ public final class CloudSyncEngine {
             SyncScopeHelper.SyncScope scope = SyncScopeHelper.resolve(currentUser, actorId);
             SyncScopeHelper.handleScopeTransition(prefs, scope);
 
-            boolean isSignedInOwner = FirebaseAuth.getInstance().getCurrentUser() != null;
+            boolean isSignedInOwner = !"EMPLOYEE".equals(authType) && FirebaseAuth.getInstance().getCurrentUser() != null;
             DocumentReference compRef = fs.collection(COL_COMPANIES).document(companyId);
 
             int passes = 0;
@@ -125,6 +125,12 @@ public final class CloudSyncEngine {
                 PENDING_RESYNC.set(false);
                 passes++;
                 int pushedCount = pushAllUnsyncedSync(appCtx, fs, compRef, roomDb, deviceId, branchId, actorId, isSignedInOwner);
+                try {
+                    ShiftSync.exchange(appCtx, roomDb, compRef, deviceId);
+                } catch (Exception failure) {
+                    anyError = true;
+                    Log.w(TAG,"Shift sync pending",failure);
+                }
                 PullOutcome outcome = pullFromCloudSync(appCtx, fs, prefs, compRef, roomDb, deviceId, scope, isSignedInOwner);
                 if (outcome.hadPartialError) {
                     anyError = true;
@@ -183,7 +189,7 @@ public final class CloudSyncEngine {
 
         // 1. العملات
         List<Currency> unsyncedCurs = roomDb.currencyDao().getUnsyncedCurrenciesSync();
-        if (unsyncedCurs != null && !unsyncedCurs.isEmpty()) {
+        if (isSignedInOwner && unsyncedCurs != null && !unsyncedCurs.isEmpty()) {
             List<PendingWrite> writes = new ArrayList<>();
             for (Currency c : unsyncedCurs) {
                 Map<String, Object> m = baseCloudMap(c.id, c.createdAt, c.updatedAt, c.isDeleted, deviceId, actorId);
@@ -254,7 +260,7 @@ public final class CloudSyncEngine {
 
         // 4. الصناديق
         List<Box> unsyncedBoxes = roomDb.boxDao().getUnsyncedBoxesSync();
-        if (unsyncedBoxes != null && !unsyncedBoxes.isEmpty()) {
+        if (isSignedInOwner && unsyncedBoxes != null && !unsyncedBoxes.isEmpty()) {
             List<PendingWrite> writes = new ArrayList<>();
             for (Box b : unsyncedBoxes) {
                 Map<String, Object> m = baseCloudMap(b.id, b.createdAt, b.updatedAt, b.isDeleted, deviceId, actorId);
@@ -304,7 +310,7 @@ public final class CloudSyncEngine {
 
         // 5.ب الموظفون (employees المربوطون بالأستاذ العام 2103)
         List<Employee> unsyncedEmps = roomDb.employeeDao().getUnsyncedEmployeesSync();
-        if (unsyncedEmps != null && !unsyncedEmps.isEmpty()) {
+        if (isSignedInOwner && unsyncedEmps != null && !unsyncedEmps.isEmpty()) {
             List<PendingWrite> writes = new ArrayList<>();
             for (Employee e : unsyncedEmps) {
                 Map<String, Object> m = baseCloudMap(e.id, e.createdAt, e.updatedAt, e.isDeleted, deviceId, actorId);
@@ -425,6 +431,7 @@ public final class CloudSyncEngine {
 
                 Map<String, Object> m = baseCloudMap(h.id, h.createdAt, h.updatedAt, h.isDeleted, deviceId, actorId);
                 m.put("branchId", branchId);
+                m.put("shiftId", h.shiftId);
                 m.put("invoiceNumber", safeStr(h.invoiceNumber));
                 m.put("date", h.date != null ? h.date : System.currentTimeMillis());
                 m.put("type", safeStr(h.type));
@@ -491,6 +498,7 @@ public final class CloudSyncEngine {
 
                 Map<String, Object> m = baseCloudMap(v.id, v.createdAt, v.updatedAt, v.isDeleted, deviceId, actorId);
                 m.put("branchId", branchId);
+                m.put("shiftId", v.shiftId);
                 m.put("voucherNumber", safeStr(v.voucherNumber));
                 m.put("type", safeStr(v.type));
                 m.put("amount", v.amount);
@@ -627,6 +635,7 @@ public final class CloudSyncEngine {
                 String effUserId = (sm.userId != null && !sm.userId.trim().isEmpty()) ? sm.userId.trim() : actorId;
                 Map<String, Object> m = baseCloudMap(sm.id, sm.createdAt, sm.updatedAt, sm.isDeleted, deviceId, actorId);
                 m.put("branchId", branchId);
+                m.put("shiftId", sm.shiftId);
                 m.put("movementDate", sm.movementDate);
                 m.put("productId", sm.productId);
                 m.put("storeId", sm.storeId);
@@ -977,7 +986,19 @@ public final class CloudSyncEngine {
                 long c = prefs.getLong(k, 0L);
                 long[] maxMs = new long[]{c};
                 boolean[] err = new boolean[]{false};
-                List<DocumentSnapshot> boxDocs = fetchCollectionSafe(compRef.collection("boxes"), overlap(c), null, maxMs, err, "boxes");
+                List<DocumentSnapshot> boxDocs = new ArrayList<>();
+                User operator = SessionManager.getInstance(appCtx).getCurrentUser();
+                if (com.hpp.accountantpro.utils.DrawerPolicy.dedicated(operator)) {
+                    try {
+                        DocumentSnapshot own = Tasks.await(compRef.collection("boxes")
+                                .document(com.hpp.accountantpro.utils.DrawerPolicy.id(operator)).get(),
+                                IO_TIMEOUT_SEC, TimeUnit.SECONDS);
+                        if (own.exists()) boxDocs.add(own);
+                        else err[0] = true;
+                    } catch (Exception unavailable) { err[0] = true; }
+                } else {
+                    boxDocs = fetchCollectionSafe(compRef.collection("boxes"), overlap(c), null, maxMs, err, "boxes");
+                }
                 for (DocumentSnapshot doc : boxDocs) {
                     String remoteId = doc.getId();
                     String name = safeStr(doc.getString("name"));
@@ -997,19 +1018,7 @@ public final class CloudSyncEngine {
                         roomDb.boxDao().update(existing);
                         boxIdRemap.put(remoteId, existing.id);
                     } else {
-                        List<Box> localBoxes = roomDb.boxDao().getAllBoxesSync();
-                        if (localBoxes != null) {
-                            for (Box lb : localBoxes) {
-                                if (lb.name != null && lb.name.equalsIgnoreCase(name)
-                                        && !lb.id.equals(remoteId)
-                                        && Math.abs(lb.balance) < 0.005
-                                        && roomDb.voucherDao().countVouchersByBoxSync(lb.id) == 0
-                                        && roomDb.invoiceDao().countInvoicesByBoxSync(lb.id) == 0) {
-                                    roomDb.boxDao().deleteBoxByIdSync(lb.id);
-                                    break;
-                                }
-                            }
-                        }
+                        // Never delete a historical drawer based on a display name.
                         Box created = new Box();
                         created.id = remoteId;
                         created.name = name;
@@ -1254,6 +1263,7 @@ public final class CloudSyncEngine {
                     v.partnerId = (pId != null && roomDb.partnerDao().getPartnerByIdSync(pId) != null) ? pId : null;
                     v.accountId = resolveAccountId(doc.getString("accountId"), doc.getString("accountCode"), accountIdRemap, roomDb, null);
                     String uId = doc.getString("userId");
+                    v.shiftId = doc.getString("shiftId");
                     v.userId = (uId != null && roomDb.userDao().getUserByIdSync(uId) != null) ? uId : null;
                     v.description = doc.getString("description");
                     v.date = readLong(doc, "date", System.currentTimeMillis());
@@ -1310,6 +1320,7 @@ public final class CloudSyncEngine {
                     sm.referenceType = doc.getString("referenceType");
                     sm.referenceId = doc.getString("referenceId");
                     sm.notes = doc.getString("notes");
+                    sm.shiftId = doc.getString("shiftId");
                     sm.userId = doc.getString("userId");
                     sm.isDeleted = Boolean.TRUE.equals(doc.getBoolean("isDeleted"));
                     sm.isSynced = true;
@@ -1565,6 +1576,7 @@ public final class CloudSyncEngine {
         String pId = doc.getString("partnerId");
         h.partnerId = (pId != null && roomDb.partnerDao().getPartnerByIdSync(pId) != null) ? pId : null;
         String uId = doc.getString("userId");
+        h.shiftId = doc.getString("shiftId");
         h.userId = (uId != null && roomDb.userDao().getUserByIdSync(uId) != null) ? uId : null;
         h.boxId = resolveValidBoxId(doc.getString("boxId"), boxIdRemap, roomDb);
         h.currencyId = resolveCurrencyId(doc.getString("currencyId"), null, currencyIdRemap, roomDb);

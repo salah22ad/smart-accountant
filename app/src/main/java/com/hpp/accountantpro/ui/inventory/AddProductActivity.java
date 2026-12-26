@@ -84,15 +84,20 @@ public class AddProductActivity extends BasicActivity {
     private int selectedMinStockUnitIndex = 0;
     private boolean minStockUnitManuallySelected = false;
     private boolean minStockEditInitialized = false;
+    private boolean suppressExtraUnitsToggle = false;
 
     private static class UnitOption {
+        final String unitId;
         final String shortName;
         final String label;
         final double factorToBase;
-        UnitOption(String shortName, String label, double factorToBase) {
+        final int unitRowIndex;
+        UnitOption(String unitId, String shortName, String label, double factorToBase, int unitRowIndex) {
+            this.unitId = unitId;
             this.shortName = shortName;
             this.label = label;
             this.factorToBase = factorToBase;
+            this.unitRowIndex = unitRowIndex;
         }
     }
 
@@ -224,7 +229,9 @@ public class AddProductActivity extends BasicActivity {
             if (existingUnitsLoaded) return;
             existingUnitsLoaded = true;
             if (units != null && !units.isEmpty()) {
+                suppressExtraUnitsToggle = true;
                 binding.swHasExtraUnits.setChecked(true);
+                suppressExtraUnitsToggle = false;
                 binding.layoutExtraUnitsSection.setVisibility(View.VISIBLE);
                 binding.containerPackagingUnits.removeAllViews();
                 unitRows.clear();
@@ -232,6 +239,8 @@ public class AddProductActivity extends BasicActivity {
                     addPackagingUnitRow(u);
                 }
                 refreshAllUnitRowsUI();
+            } else {
+                minStockEditInitialized = true;
             }
         });
     }
@@ -321,6 +330,7 @@ public class AddProductActivity extends BasicActivity {
         });
 
         binding.swHasExtraUnits.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            if (suppressExtraUnitsToggle) return;
             binding.layoutExtraUnitsSection.setVisibility(isChecked ? View.VISIBLE : View.GONE);
             if (isChecked && unitRows.isEmpty()) {
                 addPackagingUnitRow(null);
@@ -487,12 +497,62 @@ public class AddProductActivity extends BasicActivity {
         }
 
         row.btnRemove.setOnClickListener(v -> {
+            int remIdx = unitRows.indexOf(row);
+            if (remIdx < 0) return;
+
+            int costRowIdx = (selectedCostUnitIndex > 0 && selectedCostUnitIndex < entryUnitOptions.size())
+                    ? entryUnitOptions.get(selectedCostUnitIndex).unitRowIndex : -1;
+            int minRowIdx = (selectedMinStockUnitIndex > 0 && selectedMinStockUnitIndex < entryUnitOptions.size())
+                    ? entryUnitOptions.get(selectedMinStockUnitIndex).unitRowIndex : -1;
+            int openRowIdx = (selectedOpeningUnitIndex > 0 && selectedOpeningUnitIndex < entryUnitOptions.size())
+                    ? entryUnitOptions.get(selectedOpeningUnitIndex).unitRowIndex : -1;
+
+            if (costRowIdx == remIdx) {
+                UnitOption curCostOpt = entryUnitOptions.get(selectedCostUnitIndex);
+                double curCost = parseDoubleSafe(binding.etCostPrice.getText() != null ? binding.etCostPrice.getText().toString() : "", 0.0);
+                double baseCostVal = curCostOpt.factorToBase > 1.0
+                        ? UnitConversionHelper.calculateBaseUnitCost(curCost, curCostOpt.factorToBase) : curCost;
+                binding.etCostPrice.setText(baseCostVal > 0.0 ? String.format(Locale.US, "%.2f", baseCostVal) : "");
+                selectedCostUnitIndex = 0;
+            }
+            if (minRowIdx == remIdx) {
+                UnitOption curMinOpt = entryUnitOptions.get(selectedMinStockUnitIndex);
+                double curMin = parseDoubleSafe(binding.etMinStock.getText() != null ? binding.etMinStock.getText().toString() : "", 0.0);
+                double baseMinVal = UnitConversionHelper.toBaseQuantity(curMin, curMinOpt.factorToBase);
+                binding.etMinStock.setText(UnitConversionHelper.formatQty(baseMinVal));
+                selectedMinStockUnitIndex = 0;
+                minStockUnitManuallySelected = true;
+            }
+            if (openRowIdx == remIdx) {
+                selectedOpeningUnitIndex = 0;
+            }
+
+            int newCostRowIdx = (costRowIdx > remIdx) ? (costRowIdx - 1) : ((costRowIdx == remIdx) ? -1 : costRowIdx);
+            int newMinRowIdx = (minRowIdx > remIdx) ? (minRowIdx - 1) : ((minRowIdx == remIdx) ? -1 : minRowIdx);
+            int newOpenRowIdx = (openRowIdx > remIdx) ? (openRowIdx - 1) : ((openRowIdx == remIdx) ? -1 : openRowIdx);
+
             binding.containerPackagingUnits.removeView(row.rootView);
             unitRows.remove(row);
+            for (PackagingUnitRow other : unitRows) {
+                if (other.containsParentIndex == remIdx + 1) {
+                    other.containsParentIndex = 0;
+                } else if (other.containsParentIndex > remIdx + 1) {
+                    other.containsParentIndex -= 1;
+                }
+            }
             if (unitRows.isEmpty()) {
+                suppressExtraUnitsToggle = true;
                 binding.swHasExtraUnits.setChecked(false);
+                binding.layoutExtraUnitsSection.setVisibility(View.GONE);
+                suppressExtraUnitsToggle = false;
             }
             refreshAllUnitRowsUI();
+            if (newCostRowIdx >= 0) selectedCostUnitIndex = findOptionIndexByRow(newCostRowIdx, 0);
+            if (newMinRowIdx >= 0) selectedMinStockUnitIndex = findOptionIndexByRow(newMinRowIdx, selectedMinStockUnitIndex);
+            if (newOpenRowIdx >= 0) selectedOpeningUnitIndex = findOptionIndexByRow(newOpenRowIdx, 0);
+            if (newCostRowIdx >= 0 || newMinRowIdx >= 0 || newOpenRowIdx >= 0) {
+                refreshCostAndOpeningUnitPickers();
+            }
         });
 
         row.cbDefaultPurchase.setOnCheckedChangeListener((buttonView, isChecked) -> {
@@ -628,10 +688,19 @@ public class AddProductActivity extends BasicActivity {
         }
     }
 
+    private int findOptionIndexByRow(int targetRowIndex, int fallbackIndex) {
+        for (int i = 1; i < entryUnitOptions.size(); i++) {
+            if (entryUnitOptions.get(i).unitRowIndex == targetRowIndex) {
+                return i;
+            }
+        }
+        return fallbackIndex;
+    }
+
     private void refreshCostAndOpeningUnitPickers() {
         entryUnitOptions.clear();
         String baseUnit = getBaseUnitName();
-        entryUnitOptions.add(new UnitOption(baseUnit, baseUnit, 1.0));
+        entryUnitOptions.add(new UnitOption(null, baseUnit, baseUnit, 1.0, -1));
 
         if (binding.swHasExtraUnits.isChecked()) {
             for (int i = 0; i < unitRows.size(); i++) {
@@ -641,9 +710,11 @@ public class AddProductActivity extends BasicActivity {
                 double totalFactor = resolveTotalFactorToBase(i);
                 if (!name.isEmpty() && UnitConversionHelper.isValidDirectFactor(direct) && totalFactor > 1.0) {
                     entryUnitOptions.add(new UnitOption(
+                            row.existingId,
                             name,
                             name + " (" + UnitConversionHelper.formatQty(totalFactor) + " " + baseUnit + ")",
-                            totalFactor
+                            totalFactor,
+                            i
                     ));
                 }
             }
@@ -674,7 +745,25 @@ public class AddProductActivity extends BasicActivity {
         if (isEditMode && !minStockEditInitialized && currentProduct != null && existingUnitsLoaded) {
             minStockEditInitialized = true;
             double savedMinBase = currentProduct.minStockAlert;
-            if (savedMinBase <= 0.0) {
+            String savedUnitId = currentProduct.minStockAlertUnitId;
+            int matchedSavedIdx = -1;
+            if (savedUnitId != null && !savedUnitId.trim().isEmpty()) {
+                for (int i = 1; i < entryUnitOptions.size(); i++) {
+                    String optId = entryUnitOptions.get(i).unitId;
+                    if (optId != null && savedUnitId.trim().equals(optId.trim())) {
+                        matchedSavedIdx = i;
+                        break;
+                    }
+                }
+            }
+            if (matchedSavedIdx >= 1) {
+                selectedMinStockUnitIndex = matchedSavedIdx;
+                minStockUnitManuallySelected = true;
+                if (savedMinBase > 0.0) {
+                    double f = entryUnitOptions.get(matchedSavedIdx).factorToBase;
+                    binding.etMinStock.setText(UnitConversionHelper.formatQty(savedMinBase / f));
+                }
+            } else if (savedMinBase <= 0.0) {
                 selectedMinStockUnitIndex = largestIdx;
             } else {
                 int bestIdx = 0;
@@ -794,19 +883,24 @@ public class AddProductActivity extends BasicActivity {
         });
 
         viewModel.getAllSuppliers().observe(this, suppliers -> {
+            List<Partner> supplierSnapshot = (suppliers != null) ? new ArrayList<>(suppliers) : new ArrayList<>();
             List<String> names = new ArrayList<>();
-            for (Partner p : suppliers) names.add(p.name);
+            for (Partner p : supplierSnapshot) names.add(p.name);
             ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line, names);
             binding.actSupplier.setAdapter(adapter);
             if (selectedSupplierId != null) {
-                for (Partner p : suppliers) {
+                for (Partner p : supplierSnapshot) {
                     if (selectedSupplierId.equals(p.id)) {
                         binding.actSupplier.setText(p.name, false);
                         break;
                     }
                 }
             }
-            binding.actSupplier.setOnItemClickListener((parent, v, pos, id) -> selectedSupplierId = suppliers.get(pos).id);
+            binding.actSupplier.setOnItemClickListener((parent, v, pos, id) -> {
+                if (pos >= 0 && pos < supplierSnapshot.size()) {
+                    selectedSupplierId = supplierSnapshot.get(pos).id;
+                }
+            });
         });
     }
 
@@ -879,15 +973,15 @@ public class AddProductActivity extends BasicActivity {
     }
     private void generateUniqueBarcodeForField(TextInputEditText targetField) {
         if (targetField == null) return;
+        final java.util.HashSet<String> inForm = new java.util.HashSet<>();
+        String mainBc = binding.etBarcode.getText() != null ? binding.etBarcode.getText().toString().trim() : "";
+        if (!mainBc.isEmpty()) inForm.add(mainBc);
+        for (PackagingUnitRow r : unitRows) {
+            String ubc = r.etBarcode.getText() != null ? r.etBarcode.getText().toString().trim() : "";
+            if (!ubc.isEmpty()) inForm.add(ubc);
+        }
         AppExecutors.get().io().execute(() -> {
             AppDatabase db = AppDatabase.getDatabase(getApplicationContext());
-            java.util.HashSet<String> inForm = new java.util.HashSet<>();
-            String mainBc = binding.etBarcode.getText() != null ? binding.etBarcode.getText().toString().trim() : "";
-            if (!mainBc.isEmpty()) inForm.add(mainBc);
-            for (PackagingUnitRow r : unitRows) {
-                String ubc = r.etBarcode.getText() != null ? r.etBarcode.getText().toString().trim() : "";
-                if (!ubc.isEmpty()) inForm.add(ubc);
-            }
             String generated = com.hpp.accountantpro.utils.BarcodeGenerator.generateInternalEan13();
             for (int attempt = 0; attempt < 25; attempt++) {
                 boolean dupLocal = inForm.contains(generated);
@@ -949,8 +1043,8 @@ public class AddProductActivity extends BasicActivity {
         String cleaned = raw.trim().replace(",", "");
         if (cleaned.isEmpty()) return defVal;
         try {
-            return Double.parseDouble(cleaned);
-        } catch (NumberFormatException e) {
+            return com.hpp.accountantpro.utils.NumericInputHelper.parseDouble(cleaned, defVal);
+        } catch (Exception e) {
             return defVal;
         }
     }
@@ -969,10 +1063,38 @@ public class AddProductActivity extends BasicActivity {
             return;
         }
 
-        double sellPrice = parseDoubleSafe(priceStr, -1.0);
-        if (sellPrice < 0.0) {
+        double sellPrice = parseDoubleSafe(priceStr, Double.NaN);
+        if (!Double.isFinite(sellPrice) || sellPrice < 0.0) {
             binding.etSellPrice.setError(getString(R.string.err_invalid_amount));
             return;
+        }
+        if (!costStr.isEmpty()) {
+            double chkCost = parseDoubleSafe(costStr, Double.NaN);
+            if (!Double.isFinite(chkCost) || chkCost < 0.0) {
+                binding.etCostPrice.setError(getString(R.string.err_invalid_amount));
+                return;
+            }
+        }
+        if (!wholesaleStr.isEmpty()) {
+            double chkWs = parseDoubleSafe(wholesaleStr, Double.NaN);
+            if (!Double.isFinite(chkWs) || chkWs < 0.0) {
+                binding.etWholesalePrice.setError(getString(R.string.err_invalid_amount));
+                return;
+            }
+        }
+        if (!isEditMode && !stockStr.isEmpty()) {
+            double chkStock = parseDoubleSafe(stockStr, Double.NaN);
+            if (!Double.isFinite(chkStock) || chkStock < 0.0) {
+                binding.etOpeningStock.setError(getString(R.string.err_invalid_amount));
+                return;
+            }
+        }
+        if (!minStockStr.isEmpty()) {
+            double chkMin = parseDoubleSafe(minStockStr, Double.NaN);
+            if (!Double.isFinite(chkMin) || chkMin < 0.0) {
+                binding.etMinStock.setError(getString(R.string.err_invalid_amount));
+                return;
+            }
         }
 
         String baseUnit = getBaseUnitName();
@@ -1002,7 +1124,7 @@ public class AddProductActivity extends BasicActivity {
                 double uSellPrice = uPriceStr.isEmpty()
                         ? UnitConversionHelper.suggestUnitPrice(sellPrice, totalFactor)
                         : parseDoubleSafe(uPriceStr, -1.0);
-                if (uSellPrice < 0.0) {
+                if (!Double.isFinite(uSellPrice) || uSellPrice < 0.0) {
                     row.tilSellPrice.setError(getString(R.string.err_unit_invalid_price));
                     Toast.makeText(this, R.string.err_unit_invalid_price, Toast.LENGTH_SHORT).show();
                     row.etSellPrice.requestFocus();
@@ -1076,9 +1198,19 @@ public class AddProductActivity extends BasicActivity {
         currentProduct.imageHash = selectedImageHash;
         currentProduct.expiryDate = selectedExpiryDate;
         double enteredMinStock = parseDoubleSafe(minStockStr, 0.0);
-        double minStockFactor = (selectedMinStockUnitIndex >= 0 && selectedMinStockUnitIndex < entryUnitOptions.size())
-                ? entryUnitOptions.get(selectedMinStockUnitIndex).factorToBase : 1.0;
+        UnitOption minOpt = (selectedMinStockUnitIndex >= 0 && selectedMinStockUnitIndex < entryUnitOptions.size())
+                ? entryUnitOptions.get(selectedMinStockUnitIndex) : null;
+        double minStockFactor = (minOpt != null) ? minOpt.factorToBase : 1.0;
         currentProduct.minStockAlert = UnitConversionHelper.toBaseQuantity(enteredMinStock, minStockFactor);
+        if (minOpt != null && minOpt.unitRowIndex >= 0 && minOpt.unitRowIndex < entityUnits.size()) {
+            ProductUnit chosenUnit = entityUnits.get(minOpt.unitRowIndex);
+            if (chosenUnit.id == null || chosenUnit.id.trim().isEmpty()) {
+                chosenUnit.id = java.util.UUID.randomUUID().toString();
+            }
+            currentProduct.minStockAlertUnitId = chosenUnit.id;
+        } else {
+            currentProduct.minStockAlertUnitId = null;
+        }
         currentProduct.defaultStoreId = normalizeNullableId(selectedStoreId);
         currentProduct.defaultSupplierId = normalizeNullableId(selectedSupplierId);
 

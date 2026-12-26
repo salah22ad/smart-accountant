@@ -221,7 +221,7 @@ public class QuickVoucherBottomSheet extends ExpressiveBottomSheetDialogFragment
 
         observeData();
 
-        btnPostVoucher.setOnClickListener(v -> submitVoucher());
+        btnPostVoucher.setOnClickListener(v -> com.hpp.accountantpro.utils.ShiftGuard.ensureOpenShift(requireActivity(), this::submitVoucher));
     }
 
     private void applyTypeStyling() {
@@ -282,13 +282,13 @@ public class QuickVoucherBottomSheet extends ExpressiveBottomSheetDialogFragment
                 selectedCurrency = currenciesCache.get(pos);
                 double rate = selectedCurrency.isBaseCurrency ? 1.0 : selectedCurrency.exchangeRate;
                 etExchangeRate.setText(formatRate(rate));
-                etExchangeRate.setEnabled(!selectedCurrency.isBaseCurrency);
+                etExchangeRate.setEnabled(!com.hpp.accountantpro.utils.DrawerPolicy.dedicated(currentUser) && !selectedCurrency.isBaseCurrency);
                 updateLocalEquivalentPreview();
             }
         });
 
         vm.getAllBoxes().observe(getViewLifecycleOwner(), boxes -> {
-            boxesCache = boxes != null ? boxes : new ArrayList<>();
+            boxesCache = com.hpp.accountantpro.utils.DrawerPolicy.visible(currentUser, boxes);
             List<String> names = new ArrayList<>();
             for (Box b : boxesCache) names.add(b.name);
             actBox.setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_dropdown_item_1line, names));
@@ -345,7 +345,7 @@ public class QuickVoucherBottomSheet extends ExpressiveBottomSheetDialogFragment
                 actCurrency.setText(labels.get(baseIdx), false);
                 double rate = selectedCurrency.isBaseCurrency ? 1.0 : selectedCurrency.exchangeRate;
                 etExchangeRate.setText(formatRate(rate));
-                etExchangeRate.setEnabled(!selectedCurrency.isBaseCurrency);
+                etExchangeRate.setEnabled(!com.hpp.accountantpro.utils.DrawerPolicy.dedicated(currentUser) && !selectedCurrency.isBaseCurrency);
             }
 
             Box selBox = findBoxById(selectedBoxId);
@@ -445,7 +445,7 @@ public class QuickVoucherBottomSheet extends ExpressiveBottomSheetDialogFragment
                 actCurrency.setText(c.name + " (" + sym + ")", false);
                 double effRate = c.isBaseCurrency ? 1.0 : c.exchangeRate;
                 etExchangeRate.setText(formatRate(effRate));
-                etExchangeRate.setEnabled(!c.isBaseCurrency);
+                etExchangeRate.setEnabled(!com.hpp.accountantpro.utils.DrawerPolicy.dedicated(currentUser) && !c.isBaseCurrency);
                 updateLocalEquivalentPreview();
                 return true;
             }

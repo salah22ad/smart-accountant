@@ -23,6 +23,8 @@ public class ProductListActivity extends BasicActivity {
     private ProductViewModel viewModel;
     private ProductListAdapter adapter;
     private LiveData<List<ProductWithStock>> currentProductsLive;
+    private final android.os.Handler searchHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private Runnable pendingSearch;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -63,12 +65,15 @@ public class ProductListActivity extends BasicActivity {
         binding.etSearch.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
-                loadProducts(s != null ? s.toString() : "");
+                final String q = s != null ? s.toString() : "";
+                if (pendingSearch != null) searchHandler.removeCallbacks(pendingSearch);
+                pendingSearch = () -> {
+                    if (!isFinishing() && !isDestroyed()) loadProducts(q);
+                };
+                searchHandler.postDelayed(pendingSearch, 200L);
             }
             @Override public void afterTextChanged(Editable s) {}
         });
-
-        refreshUnitsAndProducts("");
     }
 
     private void setupToolbar() {
@@ -87,7 +92,9 @@ public class ProductListActivity extends BasicActivity {
     }
 
     private void refreshUnitsAndProducts(String query) {
-        viewModel.loadAllUnitsMapAsync(map -> runOnUiThread(() -> adapter.setUnitsMap(map)));
+        viewModel.loadAllUnitsMapAsync(map -> runOnUiThread(() -> {
+            if (!isFinishing() && !isDestroyed()) adapter.setUnitsMap(map);
+        }));
         loadProducts(query);
     }
 
@@ -104,5 +111,14 @@ public class ProductListActivity extends BasicActivity {
         super.onResume();
         String q = binding.etSearch.getText() != null ? binding.etSearch.getText().toString() : "";
         refreshUnitsAndProducts(q);
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (pendingSearch != null) {
+            searchHandler.removeCallbacks(pendingSearch);
+            pendingSearch = null;
+        }
+        super.onDestroy();
     }
 }

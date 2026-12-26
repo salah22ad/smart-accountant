@@ -10,6 +10,7 @@ public class RoleManager {
     public static final String ROLE_ACCOUNTANT = "ACCOUNTANT";
     public static final String ROLE_CASHIER = "CASHIER";
     public static final String ROLE_STORE_KEEPER = "STORE_KEEPER";
+    public static final String ROLE_PURCHASE_REP = "PURCHASE_REP";
     public static final String ROLE_SALES_REP = "SALES_REP";
     public static final String ROLE_AUDITOR = "AUDITOR";
 
@@ -35,6 +36,7 @@ public class RoleManager {
 
         switch (roleType) {
             case ROLE_CASHIER:
+                user.requireShiftOpening = true;
                 user.roleTitle = context != null ? context.getString(R.string.role_cashier) : "Cashier";
                 user.canOpenPOS = true;
                 user.canApplyDiscount = true;
@@ -52,6 +54,15 @@ public class RoleManager {
                 user.canViewMySales = true;
                 user.canCreateReceipt = true;
                 user.canDoReturn = true;
+                break;
+
+            case ROLE_PURCHASE_REP:
+                user.roleTitle = context != null ? context.getString(R.string.role_purchase_rep) : "Purchasing representative";
+                user.canAccessPurchases = true;
+                user.canAddPurchaseInvoice = true;
+                user.canDoPurchaseReturn = true;
+                user.canCreatePayment = true;
+                user.canCloseShift = true;
                 break;
 
             case ROLE_STORE_KEEPER:
@@ -130,6 +141,8 @@ public class RoleManager {
         user.canCreatePayment = false;
         user.canTransferBoxes = false;
         user.canCloseShift = false;
+        user.requireShiftOpening = false;
+        user.useTransitAccountOnShiftClose = false;
         user.canManageAccounts = false;
         user.canManageJournals = false;
         user.canExportReports = false;

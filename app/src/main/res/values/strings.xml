@@ -1327,6 +1327,7 @@ Invoice</string>
     <string name="err_employee_cloud_sync_failed">Saved locally, cloud sync failed: %s</string>
     <string name="msg_employee_synced_cloud">Employee saved and synced to cloud</string>
     <string name="msg_employee_checking_cloud">Verifying employee credentials...</string>
+    <string name="err_employee_cloud_auth">Employee sign-in failed (%1$s).</string>
     <string name="err_employee_login_offline_not_found">No internet connection and employee not found locally on this device</string>
 
     <!-- Phase S.4: General Image Media Engine & Cloud Sync -->
@@ -1772,4 +1773,8 @@ Invoice</string>
 <string name="pdf2_jrn_fx_prefix">FX:</string>
 
 
+    <string name="perm_fin_require_shift_open_label">Require opening a shift before entry</string>
+    <string name="perm_fin_transit_shift_close_label">Use cash-in-transit account on shift close</string>
+    <string name="staff_daily">Daily activity</string>
+    <string name="role_purchase_rep">Purchasing representative</string>
 </resources>

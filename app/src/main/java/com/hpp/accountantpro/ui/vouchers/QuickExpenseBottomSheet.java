@@ -168,7 +168,7 @@ public class QuickExpenseBottomSheet extends ExpressiveBottomSheetDialogFragment
             }
         });
         observeBoxesAndExpenseAccounts();
-        btnSaveExpense.setOnClickListener(v -> submitExpense());
+        btnSaveExpense.setOnClickListener(v -> com.hpp.accountantpro.utils.ShiftGuard.ensureOpenShift(requireActivity(), this::submitExpense));
     }
 
     private void selectCategory(String code) {
@@ -210,7 +210,7 @@ public class QuickExpenseBottomSheet extends ExpressiveBottomSheetDialogFragment
                 });
 
         db.boxDao().getAllBoxes().observe(getViewLifecycleOwner(), boxes -> {
-            boxesCache = boxes != null ? boxes : new ArrayList<>();
+            boxesCache = com.hpp.accountantpro.utils.DrawerPolicy.visible(currentUser, boxes);
             refreshExpenseBoxesDropdown();
             actExpenseBox.setOnItemClickListener((parent, v, pos, id) -> {
                 if (pos >= 0 && pos < boxesCache.size()) {

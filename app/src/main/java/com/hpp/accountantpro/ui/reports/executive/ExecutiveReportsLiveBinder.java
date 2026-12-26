@@ -376,19 +376,29 @@ public final class ExecutiveReportsLiveBinder {
         }
 
         if (isProfitMode) {
+            boolean hasLedgerGroups = !p.groups.isEmpty();
             List<FinancialReports.SheetRow> vatRows = fr.vatReport(startMs, endMs);
             if (vatRows != null && !vatRows.isEmpty()) {
                 List<ReportLineItem> vLines = new ArrayList<>();
                 double vTotal = 0.0;
                 for (FinancialReports.SheetRow sr : vatRows) {
+                    if (sr.total) {
+                        vTotal = sr.amount;
+                        continue;
+                    }
                     vLines.add(new ReportLineItem(sr.label, null, sr.amount, sr.amount < 0));
                     vTotal = sr.amount;
+                }
+                if (vLines.isEmpty()) {
+                    for (FinancialReports.SheetRow sr : vatRows) {
+                        vLines.add(new ReportLineItem(sr.label, null, sr.amount, sr.amount < 0));
+                    }
                 }
                 p.groups.add(new ReportGroup(ctx.getString(R.string.exec_rep_grp_vat_details),
                         ctx.getString(R.string.exec_rep_net_vat), vTotal,
                         vLines, false, null, null));
             }
-            if (p.groups.isEmpty()) {
+            if (!hasLedgerGroups) {
                 List<FinancialReports.SheetRow> profRows = fr.profits(startMs, endMs);
                 if (profRows != null && !profRows.isEmpty()) {
                     List<ReportLineItem> pfLines = new ArrayList<>();
@@ -1273,7 +1283,7 @@ public final class ExecutiveReportsLiveBinder {
             }
             switch (action) {
                 case PDF:
-                    pickPaperThen(context, size -> execFinancialPdfLocalized(context, p, startMs, endMs, size));
+                    pickPaperThen(context, (execCtx, size) -> execFinancialPdfLocalized(execCtx, p, startMs, endMs, size));
                     break;
                 case EXCEL:
                     exportFinancialCsv(context, p, startMs, endMs);
@@ -1284,7 +1294,7 @@ public final class ExecutiveReportsLiveBinder {
                 case SHARE:
                     showShareChooser(context,
                             () -> shareText(context, p.title, buildFinancialSummaryText(context, p, startMs, endMs)),
-                            () -> pickPaperThen(context, size -> execFinancialPdfLocalized(context, p, startMs, endMs, size)),
+                            () -> pickPaperThen(context, (execCtx, size) -> execFinancialPdfLocalized(execCtx, p, startMs, endMs, size)),
                             () -> exportFinancialCsv(context, p, startMs, endMs));
                     break;
             }
@@ -1304,7 +1314,7 @@ public final class ExecutiveReportsLiveBinder {
             }
             switch (action) {
                 case PDF:
-                    pickPaperThen(context, size -> new PdfReportManager(context).createExecutiveStatementPdf(p, startMs, endMs, size));
+                    pickPaperThen(context, (execCtx, size) -> new PdfReportManager(execCtx).createExecutiveStatementPdf(p, startMs, endMs, size));
                     break;
                 case EXCEL:
                     exportStatementCsv(context, p);
@@ -1342,15 +1352,33 @@ public final class ExecutiveReportsLiveBinder {
             try { lp = ExecutiveReportBridge.getFinancialDataProvider().load(c, p.reportType, from, to, DatePreset.CUSTOM); } catch (Throwable ignored) {}
             return new PdfReportManager(c).createExecutiveFinancialPdf(lp != null ? lp : p, from, to, size);
         }
-        private interface PaperPick { File pick(PdfReportManager.PaperSize s); }
+        private interface PaperPick { File pick(Context execCtx, PdfReportManager.PaperSize s); }
         private void pickPaperThen(Context c, PaperPick cb){
-            PdfReportManager.PaperSize s = "A5".equalsIgnoreCase(com.hpp.accountantpro.utils.PrefsManager.getInstance(c).getPdfPaperSize())
+            final Context appCtx = loc(c.getApplicationContext());
+            final PdfReportManager.PaperSize s = "A5".equalsIgnoreCase(com.hpp.accountantpro.utils.PrefsManager.getInstance(appCtx).getPdfPaperSize())
                     ? PdfReportManager.PaperSize.A5 : PdfReportManager.PaperSize.A4;
-            File f = null;
-            try { f = cb.pick(s); }
-            catch (Throwable t) { Toast.makeText(c, c.getString(R.string.exec_rep_export_failed, String.valueOf(t.getMessage())), Toast.LENGTH_LONG).show(); return; }
-            if (f == null || !f.exists()) { Toast.makeText(c, c.getString(R.string.exec_rep_export_failed, "PDF"), Toast.LENGTH_LONG).show(); return; }
-            openOrShareFile(c, f, "application/pdf", Intent.ACTION_VIEW);
+            AppExecutors.get().io().execute(() -> {
+                File f = null;
+                Throwable err = null;
+                try {
+                    f = cb.pick(appCtx, s);
+                } catch (Throwable t) {
+                    err = t;
+                }
+                final File finalFile = f;
+                final Throwable finalErr = err;
+                mainHandler.post(() -> {
+                    if (finalErr != null) {
+                        Toast.makeText(appCtx, appCtx.getString(R.string.exec_rep_export_failed, String.valueOf(finalErr.getMessage())), Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    if (finalFile == null || !finalFile.exists()) {
+                        Toast.makeText(appCtx, appCtx.getString(R.string.exec_rep_export_failed, "PDF"), Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    openOrShareFile(c, finalFile, "application/pdf", Intent.ACTION_VIEW);
+                });
+            });
         }
         private void exportPdfWithPaperPicker(@NonNull Context context, @NonNull String title,
                                               @NonNull String[] headers, @NonNull List<ReportsDao.ReportRow> rows) {
@@ -1513,8 +1541,12 @@ public final class ExecutiveReportsLiveBinder {
                 } else {
                     intent.setDataAndType(uri, mime);
                 }
-                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
-                context.startActivity(Intent.createChooser(intent, context.getString(R.string.title_open_report)));
+                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                Intent chooser = Intent.createChooser(intent, context.getString(R.string.title_open_report));
+                if (!(context instanceof android.app.Activity)) {
+                    chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                }
+                context.startActivity(chooser);
             } catch (Exception e) {
                 Toast.makeText(context, context.getString(R.string.exec_rep_export_failed, e.getMessage()), Toast.LENGTH_LONG).show();
             }

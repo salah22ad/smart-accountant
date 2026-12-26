@@ -50,7 +50,10 @@ public class InvoiceHeader extends BaseEntity {
 
     @ColumnInfo(name = "user_id")
     @SerializedName("user_id")
-    public String userId; // UUID
+    public String userId;
+
+    @ColumnInfo(name = "shift_id")
+    public String shiftId; // UUID
 
     @ColumnInfo(name = "box_id")
     @SerializedName("box_id")

@@ -127,6 +127,7 @@ public class CloudAuthRepository {
 
         userRef.get()
                 .addOnSuccessListener(snapshot -> {
+                    if (dispatched.get()) return;
                     boolean docExists = (snapshot != null && snapshot.exists());
 
                     if (docExists) {
@@ -160,7 +161,7 @@ public class CloudAuthRepository {
 
                     String existingCompanyId = docExists ? snapshot.getString("activeCompanyId") : null;
                     boolean hasCompletedSetup = docExists && existingCompanyId != null && !existingCompanyId.trim().isEmpty();
-                    boolean isNewAccount = hintIsNewUser || !hasCompletedSetup;
+                    boolean isNewAccount = !hasCompletedSetup;
 
                     // خريطة واحدة فقط: devices.{deviceId}
                     Map<String, Object> devicesMap = new HashMap<>();
@@ -191,7 +192,7 @@ public class CloudAuthRepository {
 
                     if (!isNewAccount) {
                         // مستخدم قديم -> استيراد بيانات الشركة والعملات من Firestore محلياً قبل الدخول للرئيسية
-                        restoreCompanyProfileFromCloud(appCtx, db, existingCompanyId, () -> {
+                        restoreCompanyProfileFromCloud(appCtx, db, existingCompanyId.trim(), () -> {
                             mainHandler.removeCallbacks(timeoutFallback);
                             if (dispatched.compareAndSet(false, true)) {
                                 prefs.saveBoolean(PrefsManager.KEY_ONBOARDING_DONE, true);
@@ -212,6 +213,7 @@ public class CloudAuthRepository {
                     }
                 })
                 .addOnFailureListener(e -> {
+                    if (dispatched.get()) return;
                     Log.w(TAG, "Failed reading users/" + uid, e);
                     mainHandler.removeCallbacks(timeoutFallback);
                     if (dispatched.compareAndSet(false, true)) {
@@ -235,6 +237,7 @@ public class CloudAuthRepository {
         DocumentReference compRef = db.collection(COLLECTION_COMPANIES).document(companyId);
         compRef.get()
                 .addOnSuccessListener(compDoc -> {
+                    final CountryCurrencyResolver.CurrencySpec[] restoredSpecHolder = new CountryCurrencyResolver.CurrencySpec[1];
                     if (compDoc != null && compDoc.exists()) {
                         String shopName = compDoc.getString("name");
                         String phone = compDoc.getString("phone");
@@ -277,49 +280,25 @@ public class CloudAuthRepository {
                         if (curName != null && !curName.trim().isEmpty()) {
                             final String safeCode = (curCode != null && !curCode.isEmpty()) ? curCode : curName;
                             final String safeSym = (curSymbol != null && !curSymbol.isEmpty()) ? curSymbol : safeCode;
-                            final CountryCurrencyResolver.CurrencySpec restoredSpec =
+                            restoredSpecHolder[0] =
                                     new CountryCurrencyResolver.CurrencySpec(curName, curName, safeCode, safeCode, safeSym, false);
-                            AppExecutors.get().io().execute(() ->
-                                    CountryCurrencyResolver.applyBaseCurrencySync(appCtx, restoredSpec));
                         }
                     }
 
-                    // استيراد العملات الإضافية للمنشأة (إن وُجدت) بدون تعطيل الدخول
+                    // استيراد العملات الإضافية للمنشأة بشكل متسلسل قبل إطلاق onFinished
                     compRef.collection("currencies").get()
-                            .addOnSuccessListener(curSnaps -> {
-                                if (curSnaps != null && !curSnaps.isEmpty()) {
-                                    AppExecutors.get().io().execute(() -> {
-                                        try {
-                                            AppDatabase roomDb = AppDatabase.getDatabase(appCtx);
-                                            CurrencyDao dao = roomDb.currencyDao();
-                                            for (DocumentSnapshot doc : curSnaps.getDocuments()) {
-                                                Boolean deleted = doc.getBoolean("isDeleted");
-                                                if (Boolean.TRUE.equals(deleted)) continue;
-                                                String code = doc.getString("code");
-                                                String name = doc.getString("name");
-                                                String symbol = doc.getString("symbol");
-                                                Double rate = doc.getDouble("exchangeRate");
-                                                Boolean isBase = doc.getBoolean("isBaseCurrency");
-                                                if (code == null || code.trim().isEmpty()) continue;
-                                                Currency existing = dao.getCurrencyByCodeSync(code);
-                                                if (existing == null) {
-                                                    Currency c = new Currency();
-                                                    c.name = name != null ? name : code;
-                                                    c.code = code;
-                                                    c.symbol = symbol != null ? symbol : code;
-                                                    c.exchangeRate = (rate != null && rate > 0) ? rate : 1.0;
-                                                    c.isBaseCurrency = Boolean.TRUE.equals(isBase);
-                                                    dao.insert(c);
-                                                }
-                                            }
-                                        } catch (Throwable t) {
-                                            Log.w(TAG, "Currency restore warning: " + t.getMessage());
-                                        }
-                                    });
-                                }
-                                onFinished.run();
-                            })
-                            .addOnFailureListener(e -> onFinished.run());
+                            .addOnSuccessListener(curSnaps -> finishRestoreAsync(
+                                    appCtx,
+                                    restoredSpecHolder[0],
+                                    curSnaps != null ? curSnaps.getDocuments() : Collections.emptyList(),
+                                    onFinished
+                            ))
+                            .addOnFailureListener(e -> finishRestoreAsync(
+                                    appCtx,
+                                    restoredSpecHolder[0],
+                                    Collections.emptyList(),
+                                    onFinished
+                            ));
                 })
                 .addOnFailureListener(e -> onFinished.run());
     }
@@ -562,11 +541,55 @@ public class CloudAuthRepository {
         return map;
     }
 
+    private static void finishRestoreAsync(@NonNull Context appCtx,
+                                           @Nullable CountryCurrencyResolver.CurrencySpec restoredSpec,
+                                           @Nullable List<DocumentSnapshot> curDocs,
+                                           @NonNull Runnable onFinished) {
+        final Handler mainHandler = new Handler(Looper.getMainLooper());
+        AppExecutors.get().io().execute(() -> {
+            try {
+                if (restoredSpec != null) {
+                    CountryCurrencyResolver.applyBaseCurrencySync(appCtx, restoredSpec);
+                }
+                if (curDocs != null && !curDocs.isEmpty()) {
+                    AppDatabase roomDb = AppDatabase.getDatabase(appCtx);
+                    CurrencyDao dao = roomDb.currencyDao();
+                    for (DocumentSnapshot doc : curDocs) {
+                        if (Boolean.TRUE.equals(doc.getBoolean("isDeleted"))) continue;
+                        String code = doc.getString("code");
+                        String name = doc.getString("name");
+                        String symbol = doc.getString("symbol");
+                        Object rateObj = doc.get("exchangeRate");
+                        double rate = (rateObj instanceof Number) ? ((Number) rateObj).doubleValue() : 0.0;
+                        Boolean isBase = doc.getBoolean("isBaseCurrency");
+                        if (code == null || code.trim().isEmpty()) continue;
+                        Currency existing = dao.getCurrencyByCodeSync(code);
+                        if (existing == null) {
+                            Currency c = new Currency();
+                            c.id = doc.getId();
+                            c.name = name != null ? name : code;
+                            c.code = code;
+                            c.symbol = symbol != null ? symbol : code;
+                            c.exchangeRate = (Double.isFinite(rate) && rate > 0.0) ? rate : 1.0;
+                            c.isBaseCurrency = Boolean.TRUE.equals(isBase) && dao.getBaseCurrencySync() == null;
+                            dao.insert(c);
+                        }
+                    }
+                }
+            } catch (Throwable t) {
+                Log.w(TAG, "Currency restore warning: " + t.getMessage());
+            } finally {
+                mainHandler.post(onFinished);
+            }
+        });
+    }
+
     public static int extractMaxDevices(@Nullable DocumentSnapshot snapshot) {
         if (snapshot == null || !snapshot.exists()) return 1;
-        Long val = snapshot.getLong("max_devices");
-        if (val == null || val < 1L) return 1;
-        return val.intValue();
+        Object raw = snapshot.get("max_devices");
+        if (!(raw instanceof Number)) return 1;
+        int val = ((Number) raw).intValue();
+        return Math.max(1, val);
     }
 
     @NonNull
@@ -691,32 +714,49 @@ public class CloudAuthRepository {
      * يُحدّث userId/createdBy في جميع السجلات ويُعلّمها على أنها غير مزامنة.
      */
     public static void migrateGuestDataToOfficialOwner(Context context, String newOwnerId, String newCompanyId) {
+        if (context == null || newOwnerId == null || newOwnerId.trim().isEmpty()
+                || newCompanyId == null || newCompanyId.trim().isEmpty()) {
+            Log.w(TAG, "migrateGuestDataToOfficialOwner skipped: missing context/owner/company");
+            return;
+        }
+        final Context appCtx = context.getApplicationContext();
+        final String ownerId = newOwnerId.trim();
+        final String companyId = newCompanyId.trim();
         AppExecutors.get().io().execute(() -> {
-            AppDatabase db = AppDatabase.getDatabase(context);
-            long now = System.currentTimeMillis();
-            
-            db.runInTransaction(() -> {
-                // تحديث جميع الفواتير
-                db.invoiceDao().updateAllInvoicesOwnerSync(newOwnerId, now);
-                // تحديث جميع السندات
-                db.voucherDao().updateAllVouchersOwnerSync(newOwnerId, now);
-                // تحديث جميع القيود
-                db.journalDao().updateAllJournalsOwnerSync(newOwnerId, now);
-                // تحديث جميع الأصناف
-                db.productDao().markAllProductsUnsyncedSync(now);
-                // تحديث جميع الشركاء
-                db.partnerDao().markAllPartnersUnsyncedSync(now);
-            });
-            
-            // تحديث PrefsManager
-            PrefsManager prefs = PrefsManager.getInstance(context);
-            prefs.saveString(PrefsManager.KEY_ACTIVE_COMPANY_ID, newCompanyId);
-            prefs.saveString(PrefsManager.KEY_ACTIVE_MEMBER_ID, newOwnerId);
-            
-            // إطلاق المزامنة
-            com.hpp.accountantpro.sync.SyncManager.triggerSyncNow(context);
-            
-            android.util.Log.i("CloudAuthRepository", "Guest data migrated to owner: " + newOwnerId);
+            try {
+                AppDatabase db = AppDatabase.getDatabase(appCtx);
+                long now = System.currentTimeMillis();
+
+                db.runInTransaction(() -> {
+                    // تحديث جميع الفواتير
+                    db.invoiceDao().updateAllInvoicesOwnerSync(ownerId, now);
+                    // تحديث جميع السندات
+                    db.voucherDao().updateAllVouchersOwnerSync(ownerId, now);
+                    // تحديث جميع القيود
+                    db.journalDao().updateAllJournalsOwnerSync(ownerId, now);
+                    // تحديث جميع الأصناف ووحداتها
+                    db.productDao().markAllProductsUnsyncedSync(now);
+                    db.productUnitDao().markAllProductUnitsUnsyncedSync(now);
+                    // تحديث جميع الشركاء
+                    db.partnerDao().markAllPartnersUnsyncedSync(now);
+                    // تحديث الصناديق والمخازن والعملات
+                    db.boxDao().markAllBoxesUnsyncedSync(now);
+                    db.storeDao().markAllStoresUnsyncedSync(now);
+                    db.currencyDao().markAllCurrenciesUnsyncedSync(now);
+                });
+
+                // تحديث PrefsManager بعد نجاح الترحيل فقط
+                PrefsManager prefs = PrefsManager.getInstance(appCtx);
+                prefs.saveString(PrefsManager.KEY_ACTIVE_COMPANY_ID, companyId);
+                prefs.saveString(PrefsManager.KEY_ACTIVE_MEMBER_ID, ownerId);
+
+                // إطلاق المزامنة
+                com.hpp.accountantpro.sync.SyncManager.triggerSyncNow(appCtx);
+
+                Log.i(TAG, "Guest data migrated to owner: " + ownerId);
+            } catch (Throwable t) {
+                Log.e(TAG, "Guest data migration failed", t);
+            }
         });
     }
 
@@ -724,21 +764,27 @@ public class CloudAuthRepository {
      * يُفرغ قاعدة البيانات المحلية استعداداً لتحميل بيانات الحساب القديم من السحابة.
      */
     public static void clearGuestDataAndPrepareSync(Context context) {
+        if (context == null) return;
+        final Context appCtx = context.getApplicationContext();
         AppExecutors.get().io().execute(() -> {
-            AppDatabase db = AppDatabase.getDatabase(context);
-            
-            db.runInTransaction(() -> {
-                db.invoiceDao().deleteAllInvoicesSync();
-                db.voucherDao().deleteAllVouchersSync();
-                db.journalDao().deleteAllJournalsSync();
-                db.stockMovementDao().deleteAllMovementsSync();
-            });
-            
-            // إعادة تعيين حالة المزامنة
-            PrefsManager prefs = PrefsManager.getInstance(context);
-            com.hpp.accountantpro.sync.SyncScopeHelper.resetAllSyncState(prefs);
-            
-            android.util.Log.i("CloudAuthRepository", "Guest data cleared, ready for cloud sync");
+            try {
+                AppDatabase db = AppDatabase.getDatabase(appCtx);
+
+                db.runInTransaction(() -> {
+                    db.invoiceDao().deleteAllInvoicesSync();
+                    db.voucherDao().deleteAllVouchersSync();
+                    db.journalDao().deleteAllJournalsSync();
+                    db.stockMovementDao().deleteAllMovementsSync();
+                });
+
+                // إعادة تعيين حالة المزامنة
+                PrefsManager prefs = PrefsManager.getInstance(appCtx);
+                com.hpp.accountantpro.sync.SyncScopeHelper.resetAllSyncState(prefs);
+
+                Log.i(TAG, "Guest data cleared, ready for cloud sync");
+            } catch (Throwable t) {
+                Log.e(TAG, "clearGuestDataAndPrepareSync failed", t);
+            }
         });
     }
 }

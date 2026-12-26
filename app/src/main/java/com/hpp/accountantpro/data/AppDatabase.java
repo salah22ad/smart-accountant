@@ -40,8 +40,9 @@ import java.util.concurrent.Executors;
         StockMovement.class,
         DocumentSequence.class,
         ProductUnit.class,
-        Employee.class
-}, version = 8, exportSchema = true)
+        Employee.class,
+        CashShift.class
+}, version = 11, exportSchema = true)
 public abstract class AppDatabase extends RoomDatabase {
 
     public abstract UserDao userDao();
@@ -65,6 +66,7 @@ public abstract class AppDatabase extends RoomDatabase {
     public abstract SequenceDao sequenceDao();
     public abstract ProductUnitDao productUnitDao();
     public abstract EmployeeDao employeeDao();
+    public abstract ShiftDao shiftDao();
 
     private static volatile AppDatabase INSTANCE;
     private static final Object SEED_LOCK = new Object();
@@ -314,13 +316,59 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
 
+    public static final Migration MIGRATION_8_9 = new Migration(8, 9) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("ALTER TABLE `products` ADD COLUMN `min_stock_alert_unit_id` TEXT");
+        }
+    };
+
+    public static final Migration MIGRATION_10_11 = new Migration(10, 11) {
+        @Override public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("ALTER TABLE invoice_headers ADD COLUMN shift_id TEXT");
+            db.execSQL("ALTER TABLE vouchers ADD COLUMN shift_id TEXT");
+            db.execSQL("ALTER TABLE stock_movements ADD COLUMN shift_id TEXT");
+        }
+    };
+
+    public static final Migration MIGRATION_9_10 = new Migration(9, 10) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("ALTER TABLE `users` ADD COLUMN `require_shift_opening` INTEGER NOT NULL DEFAULT 0");
+            db.execSQL("ALTER TABLE `users` ADD COLUMN `use_transit_account_on_shift_close` INTEGER NOT NULL DEFAULT 0");
+            db.execSQL("UPDATE `users` SET `require_shift_opening` = 1 WHERE `role_code` = 'CASHIER'");
+            db.execSQL("CREATE TABLE IF NOT EXISTS `cash_shifts` (" +
+                    "`id` TEXT NOT NULL, " +
+                    "`shift_number` TEXT, " +
+                    "`user_id` TEXT, " +
+                    "`user_name` TEXT, " +
+                    "`box_id` TEXT, " +
+                    "`opening_balance` REAL NOT NULL DEFAULT 0.0, " +
+                    "`expected_closing_balance` REAL NOT NULL DEFAULT 0.0, " +
+                    "`actual_closing_balance` REAL NOT NULL DEFAULT 0.0, " +
+                    "`variance` REAL NOT NULL DEFAULT 0.0, " +
+                    "`transit_amount` REAL NOT NULL DEFAULT 0.0, " +
+                    "`status` TEXT NOT NULL DEFAULT 'OPEN', " +
+                    "`opened_at` INTEGER NOT NULL DEFAULT 0, " +
+                    "`closed_at` INTEGER, " +
+                    "`approved_by` TEXT, " +
+                    "`approved_at` INTEGER, " +
+                    "`notes` TEXT, " +
+                    "`is_synced` INTEGER NOT NULL DEFAULT 0, " +
+                    "`updated_at` INTEGER NOT NULL DEFAULT 0, " +
+                    "PRIMARY KEY(`id`))");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_cash_shifts_user_id_status` ON `cash_shifts` (`user_id`, `status`)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_cash_shifts_box_id_status` ON `cash_shifts` (`box_id`, `status`)");
+        }
+    };
+
     public static AppDatabase getDatabase(final Context context) {
         if (INSTANCE == null) {
             synchronized (AppDatabase.class) {
                 if (INSTANCE == null) {
                     INSTANCE = Room.databaseBuilder(context.getApplicationContext(),
                                     AppDatabase.class, "accountant_pro_db")
-                            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+                            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)
                             .addCallback(createCallback(context.getApplicationContext()))
                             .build();
                 }
@@ -338,6 +386,7 @@ public abstract class AppDatabase extends RoomDatabase {
                     synchronized (SEED_LOCK) {
                         if (INSTANCE != null) {
                             seedInitialData(appContext);
+                            ensureSystemAccountsAndBoxLink(appContext);
                             ensureRank4HierarchyAndReconcile(INSTANCE);
                         }
                     }
@@ -442,6 +491,7 @@ public abstract class AppDatabase extends RoomDatabase {
         Currency currency = currencyDao.getBaseCurrencySync();
         if (currency == null) {
             currency = new Currency();
+            currency.id = "cur_base";
             currency.name = appContext.getString(R.string.seed_currency_name);
             currency.code = "YER";
             currency.symbol = com.hpp.accountantpro.utils.CurrencySubunitHelper.RIAL_UNICODE_SYMBOL;
@@ -464,6 +514,7 @@ public abstract class AppDatabase extends RoomDatabase {
         BoxDao boxDao = INSTANCE.boxDao();
         if (boxDao.getAllBoxesSync().isEmpty()) {
             Box mainBox = new Box();
+            mainBox.id = "box_main";
             mainBox.name = appContext.getString(R.string.seed_main_box_name);
             mainBox.currencyId = currency.id;
             mainBox.accountId = cashBoxesAccount != null ? cashBoxesAccount.id : null;
@@ -581,13 +632,16 @@ public abstract class AppDatabase extends RoomDatabase {
         AccountDao accountDao = INSTANCE.accountDao();
         if (accountDao.getCount() == 0) return;
 
+        boolean insertedMissing = false;
         Account currentLiab = accountDao.getAccountByCodeSync("21");
         if (currentLiab != null) {
             if (accountDao.getAccountByCodeSync(AccountConstants.CODE_VAT_OUTPUT) == null) {
                 accountDao.insert(new Account(appContext.getString(R.string.seed_acc_vat_output), AccountConstants.CODE_VAT_OUTPUT, AccountType.LIABILITY.name(), AccountNature.CREDIT.name(), 3, true, currentLiab.id));
+                insertedMissing = true;
             }
             if (accountDao.getAccountByCodeSync(AccountConstants.CODE_EMPLOYEES) == null) {
                 accountDao.insert(new Account(appContext.getString(R.string.seed_acc_employees), AccountConstants.CODE_EMPLOYEES, AccountType.LIABILITY.name(), AccountNature.CREDIT.name(), 3, false, currentLiab.id));
+                insertedMissing = true;
             }
         }
 
@@ -595,19 +649,51 @@ public abstract class AppDatabase extends RoomDatabase {
         if (revenue != null) {
             if (accountDao.getAccountByCodeSync(AccountConstants.CODE_SALES_RETURNS) == null) {
                 accountDao.insert(new Account(appContext.getString(R.string.seed_acc_sales_returns), AccountConstants.CODE_SALES_RETURNS, AccountType.REVENUE.name(), AccountNature.DEBIT.name(), 3, true, revenue.id));
+                insertedMissing = true;
             }
             if (accountDao.getAccountByCodeSync(AccountConstants.CODE_SALES_DISCOUNT) == null) {
                 accountDao.insert(new Account(appContext.getString(R.string.seed_acc_sales_discount), AccountConstants.CODE_SALES_DISCOUNT, AccountType.REVENUE.name(), AccountNature.DEBIT.name(), 3, true, revenue.id));
+                insertedMissing = true;
             }
         }
 
         Account expenses = accountDao.getAccountByCodeSync(AccountConstants.CODE_EXPENSES);
         if (expenses != null && accountDao.getAccountByCodeSync(AccountConstants.CODE_INVENTORY_ADJUSTMENTS) == null) {
             accountDao.insert(new Account(appContext.getString(R.string.seed_acc_inventory_adjustments), AccountConstants.CODE_INVENTORY_ADJUSTMENTS, AccountType.EXPENSE.name(), AccountNature.DEBIT.name(), 3, true, expenses.id));
+            insertedMissing = true;
         }
 
         // تأكيد حماية كل الحسابات الأساسية المزروعة مع النظام
+        if (accountDao.getAccountByCodeSync(AccountConstants.CODE_CASH_IN_TRANSIT) == null) {
+            Account cashBoxesGroup = accountDao.getAccountByCodeSync(AccountConstants.CODE_CASH_BOXES);
+            String parentId = cashBoxesGroup != null ? cashBoxesGroup.id : null;
+            int level = cashBoxesGroup != null ? Math.max(4, cashBoxesGroup.level + 1) : 4;
+            if (cashBoxesGroup != null && cashBoxesGroup.isLeaf) {
+                cashBoxesGroup.isLeaf = false;
+                cashBoxesGroup.updatedAt = System.currentTimeMillis();
+                cashBoxesGroup.isSynced = false;
+                accountDao.update(cashBoxesGroup);
+            }
+            Account transitAcc = new Account(
+                    "نقدية تحت التسليم (حساب وسيط)",
+                    AccountConstants.CODE_CASH_IN_TRANSIT,
+                    AccountType.ASSET.name(),
+                    AccountNature.DEBIT.name(),
+                    level,
+                    true,
+                    parentId
+            );
+            transitAcc.isSystem = true;
+            transitAcc.isActive = true;
+            transitAcc.isSynced = false;
+            accountDao.insert(transitAcc);
+            insertedMissing = true;
+        }
+
         accountDao.markSystemAccountsByCodesSync(AccountConstants.getSystemAccountCodes());
+        if (insertedMissing) {
+            ensureRank4HierarchyAndReconcile(INSTANCE);
+        }
 
         // ترحيل رمز الريال القديم (ر.ي) إلى الرمز البرمجي ﷼ وتعبئة الفكة التلقائية للعملات القائمة
         try {

@@ -42,4 +42,8 @@ public interface StoreDao {
 
     @Query("DELETE FROM stores WHERE id = :id")
     void deleteStoreByIdSync(String id);
+
+    // ===== Guest Migration (Phase 2.2) =====
+    @Query("UPDATE stores SET is_synced = 0, updated_at = :now WHERE is_deleted = 0")
+    void markAllStoresUnsyncedSync(long now);
 }

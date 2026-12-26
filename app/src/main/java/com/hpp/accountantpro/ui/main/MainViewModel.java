@@ -303,9 +303,17 @@ public class MainViewModel extends AndroidViewModel {
             android.content.Context app = localizedContext();
             List<ActivityItem> combined = new ArrayList<>();
 
-            List<RecentInvoiceRow> invoices = dashboardDao.getRecentInvoicesSync(10);
+            long shiftFloorMillis = 0L;
+            if (activeFilterType == 0) {
+                long todayStart = getStartOfTodayMillis();
+                long lastClose = prefsManager.getLong(PrefsManager.KEY_LAST_SHIFT_CLOSE_TIME, 0L);
+                long now = System.currentTimeMillis();
+                shiftFloorMillis = (lastClose > todayStart && lastClose <= now) ? lastClose : todayStart;
+            }
+            List<RecentInvoiceRow> invoices = dashboardDao.getRecentInvoicesSync(50);
             if (invoices != null) {
                 for (RecentInvoiceRow inv : invoices) {
+                    if (shiftFloorMillis > 0L && inv.date < shiftFloorMillis) continue;
                     String num = inv.invoiceNumber != null ? inv.invoiceNumber : "";
                     String title;
                     int type;
@@ -329,17 +337,21 @@ public class MainViewModel extends AndroidViewModel {
                         signedAmount = Math.abs(inv.netAmount);
                     }
 
+                    int fallbackPartnerRes = ("PURCHASE".equals(inv.type) || "PURCHASE_RETURN".equals(inv.type))
+                            ? R.string.cash_supplier
+                            : R.string.cash_customer;
                     String partnerLabel = (inv.partnerName != null && !inv.partnerName.trim().isEmpty())
                             ? app.getString(R.string.activity_partner_prefix, inv.partnerName)
-                            : app.getString(R.string.cash_customer);
+                            : app.getString(fallbackPartnerRes);
 
                     combined.add(new ActivityItem(inv.id, type, title, partnerLabel, inv.date, signedAmount, ActivityItem.STATUS_COMPLETED));
                 }
             }
 
-            List<RecentVoucherRow> vouchers = dashboardDao.getRecentVouchersSync(10);
+            List<RecentVoucherRow> vouchers = dashboardDao.getRecentVouchersSync(50);
             if (vouchers != null) {
                 for (RecentVoucherRow v : vouchers) {
+                    if (shiftFloorMillis > 0L && v.date < shiftFloorMillis) continue;
                     String num = v.voucherNumber != null ? v.voucherNumber : "";
                     boolean isReceipt = "RECEIPT".equals(v.type);
                     String title = app.getString(isReceipt ? R.string.activity_receipt_voucher : R.string.activity_payment_voucher, num);

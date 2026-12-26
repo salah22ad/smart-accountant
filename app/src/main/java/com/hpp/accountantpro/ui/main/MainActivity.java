@@ -115,9 +115,12 @@ public class MainActivity extends BasicActivity {
         setupFloatingTopBar();
         setupCustomDrawer();
         setupFloatingBottomDock();
-        setupEnhancedDashboard();
-        setupDashboard();
         setupQuickActions();
+        if (isStaffHome()) setupStaffHome();
+        else {
+            setupEnhancedDashboard();
+            setupDashboard();
+        }
         setupDemoBanner();
 
 
@@ -244,6 +247,10 @@ public class MainActivity extends BasicActivity {
         }
 
 
+        if (com.hpp.accountantpro.sync.ShiftSync.supervisor(currentUser)) {
+            list.add(new NavMenuItem("الورديات والتسليمات", R.drawable.ic_assessment,
+                    R.color.icon_reports, R.color.pastel_indigo_bg, "ACT_HANDOVERS"));
+        }
         NavMenuItem accounts = new NavMenuItem(getString(R.string.menu_accounts), R.drawable.ic_account_tree, R.color.icon_accounts, R.color.pastel_indigo_bg);
         if (com.hpp.accountantpro.utils.RoleManager.canAccessChartOfAccounts(currentUser)) {
             accounts.children.add(new NavMenuItem(getString(R.string.accounts_chart), "ACT_ACCOUNTS"));
@@ -295,7 +302,7 @@ public class MainActivity extends BasicActivity {
             if (currentUser.isSuperAdmin || currentUser.canTransferBoxes || currentUser.canManageAccounts || currentUser.canAccessSettings) {
                 finance.children.add(new NavMenuItem(getString(R.string.boxes_banks_title), "ACT_BOXES_BANKS"));
             }
-            finance.children.add(new NavMenuItem(getString(R.string.menu_currencies_rates), "ACT_CURRENCIES"));
+            if (!isStaffHome()) finance.children.add(new NavMenuItem(getString(R.string.menu_currencies_rates), "ACT_CURRENCIES"));
             if (com.hpp.accountantpro.utils.RoleManager.canAccessChartOfAccounts(currentUser)) {
                 finance.children.add(new NavMenuItem(getString(R.string.accounts_chart), "ACT_ACCOUNTS"));
             }
@@ -330,6 +337,9 @@ public class MainActivity extends BasicActivity {
                 loginIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
                 startActivity(loginIntent);
                 finish();
+                return;
+            case "ACT_HANDOVERS":
+                new com.hpp.accountantpro.ui.reports.HandoverSheet().show(getSupportFragmentManager(), "handover");
                 return;
             case "ACT_POS":
             case "ACT_SALES_LIST":
@@ -465,6 +475,48 @@ public class MainActivity extends BasicActivity {
             GuidedTourHelper.showIfNeeded(this);
         });
         sheet.show(getSupportFragmentManager(), TAG_ONBOARDING_SHEET);
+    }
+
+    private boolean isStaffHome() {
+        return currentUser != null && !currentUser.isSuperAdmin &&
+                ("CASHIER".equals(currentUser.roleCode) || "SALES_REP".equals(currentUser.roleCode)
+                        || "PURCHASE_REP".equals(currentUser.roleCode) || "STORE_KEEPER".equals(currentUser.roleCode));
+    }
+
+    private void setupStaffHome() {
+        var c = binding.content;
+        c.ownerHero.setVisibility(View.GONE);
+        c.ownerChart.setVisibility(View.GONE);
+        c.ownerRecent.setVisibility(View.GONE);
+        c.rvStatsCards.setVisibility(View.GONE);
+        c.rvRecentActivities.setVisibility(View.GONE);
+        if (!currentUser.canOpenPOS) c.cardQuickSale.setVisibility(View.GONE);
+        if (!currentUser.canAccessPurchases) c.cardQuickPurchase.setVisibility(View.GONE);
+        if (!currentUser.canAddExpense) c.cardQuickExpense.setVisibility(View.GONE);
+        if (!currentUser.canCreateReceipt && !currentUser.canCreatePayment)
+            c.cardQuickVoucher.setVisibility(View.GONE);
+        c.staffPanel.setVisibility(View.VISIBLE);
+        var summary = getLayoutInflater().inflate(R.layout.item_report_card, c.staffPanel, false);
+        c.staffPanel.addView(summary);
+        ((TextView)summary.findViewById(R.id.tvReportTitle)).setText(currentUser.fullName);
+        ((TextView)summary.findViewById(R.id.tvReportDescription)).setText(currentUser.roleTitle);
+        summary.findViewById(R.id.layoutRecordCount).setVisibility(View.GONE);
+        summary.findViewById(R.id.tvLastUpdated).setVisibility(View.GONE);
+        if (currentUser.canCloseShift) {
+            var close = new com.google.android.material.button.MaterialButton(this);
+            close.setText(R.string.menu_shift_closing);
+            close.setOnClickListener(v -> openShiftClosingSheet());
+            c.staffPanel.addView(close);
+        }
+        if ((("CASHIER".equals(currentUser.roleCode) || "SALES_REP".equals(currentUser.roleCode)) && currentUser.canViewMySales)
+                || ("PURCHASE_REP".equals(currentUser.roleCode) && currentUser.canAccessPurchases)
+                || ("STORE_KEEPER".equals(currentUser.roleCode) && currentUser.canAccessInventory)) {
+            ((TextView)summary.findViewById(R.id.tvReportDescription)).setText(R.string.staff_daily);
+            View.OnClickListener daily = v -> new com.hpp.accountantpro.ui.reports.DailyMovementSheet()
+                    .show(getSupportFragmentManager(), "daily");
+            summary.setOnClickListener(daily);
+            binding.dockReports.setOnClickListener(daily);
+        }
     }
 
     private void setupDashboard() {
@@ -726,7 +778,7 @@ public class MainActivity extends BasicActivity {
         }
         com.hpp.accountantpro.ui.reports.executive.ExecutiveReportModels.ReportType type;
         switch (cardId == null ? "" : cardId) {
-            case "sales":   type = com.hpp.accountantpro.ui.reports.executive.ExecutiveReportModels.ReportType.SALES_CUSTOMER; break;
+            case "sales":   type = com.hpp.accountantpro.ui.reports.executive.ExecutiveReportModels.ReportType.SALES_SUMMARY; break;
             case "orders":  type = com.hpp.accountantpro.ui.reports.executive.ExecutiveReportModels.ReportType.SALES_SUMMARY; break;
             case "profit":  type = com.hpp.accountantpro.ui.reports.executive.ExecutiveReportModels.ReportType.INCOME_STATEMENT; break;
             case "cash":    type = com.hpp.accountantpro.ui.reports.executive.ExecutiveReportModels.ReportType.CASHFLOW_IN_OUT; break;

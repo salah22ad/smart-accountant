@@ -14,18 +14,18 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.hpp.accountantpro.R;
 import com.hpp.accountantpro.data.AppDatabase;
+import com.hpp.accountantpro.data.cloud.CloudEmployeeRepository;
 import com.hpp.accountantpro.data.entities.User;
 import com.hpp.accountantpro.databinding.ActivityUsersListBinding;
 import com.hpp.accountantpro.databinding.ItemUserCardBinding;
 import com.hpp.accountantpro.ui.base.BasicActivity;
+import com.hpp.accountantpro.utils.AppExecutors;
 import com.hpp.accountantpro.utils.AppFontHelper;
 import com.hpp.accountantpro.utils.SessionManager;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 public class UsersActivity extends BasicActivity {
 
@@ -33,7 +33,7 @@ public class UsersActivity extends BasicActivity {
     private UsersAdapter adapter;
     private User currentUser;
     private boolean canManage = false;
-    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private boolean isViewerSuperAdmin = false;
 
     private List<User> allUsers = new ArrayList<>();
     private String searchQuery = "";
@@ -49,7 +49,8 @@ public class UsersActivity extends BasicActivity {
                 getString(R.string.users_management), R.drawable.ic_back_arrow, null);
 
         currentUser = SessionManager.getInstance(this).getCurrentUser();
-        canManage = (currentUser == null || currentUser.isSuperAdmin || currentUser.canManageUsers);
+        isViewerSuperAdmin = (currentUser != null && currentUser.isSuperAdmin);
+        canManage = (currentUser != null && (currentUser.isSuperAdmin || currentUser.canManageUsers));
 
         binding.fabAddUser.setVisibility(canManage ? View.VISIBLE : View.GONE);
         binding.fabAddUser.setOnClickListener(v -> {
@@ -75,7 +76,7 @@ public class UsersActivity extends BasicActivity {
         adapter = new UsersAdapter(new UsersAdapter.UserActionListener() {
             @Override
             public void onEdit(User user) {
-                if (!canManage) {
+                if (!canManage || (user.isSuperAdmin && !isViewerSuperAdmin)) {
                     Toast.makeText(UsersActivity.this, getString(R.string.err_no_permission), Toast.LENGTH_SHORT).show();
                     return;
                 }
@@ -85,24 +86,55 @@ public class UsersActivity extends BasicActivity {
 
             @Override
             public void onToggleActive(User user, boolean newActiveState) {
-                if (!canManage) return;
-                if (currentUser != null && user.id.equals(currentUser.id) && !newActiveState) {
+                if (!canManage || (user.isSuperAdmin && !isViewerSuperAdmin)) {
+                    Toast.makeText(UsersActivity.this, getString(R.string.err_no_permission), Toast.LENGTH_SHORT).show();
+                    applyFilter();
+                    return;
+                }
+                if (currentUser != null && user.id != null && user.id.equals(currentUser.id) && !newActiveState) {
                     Toast.makeText(UsersActivity.this, getString(R.string.err_cannot_disable_self), Toast.LENGTH_LONG).show();
                     applyFilter();
                     return;
                 }
-                executor.execute(() -> {
-                    AppDatabase.getDatabase(UsersActivity.this).userDao()
-                            .setUserActiveSync(user.id, newActiveState, System.currentTimeMillis());
-                    runOnUiThread(() -> Toast.makeText(UsersActivity.this,
-                            getString(newActiveState ? R.string.msg_user_status_active : R.string.msg_user_status_suspended),
-                            Toast.LENGTH_SHORT).show());
+                final long now = System.currentTimeMillis();
+                AppExecutors.get().io().execute(() -> {
+                    AppDatabase.getDatabase(getApplicationContext()).userDao()
+                            .setUserActiveSync(user.id, newActiveState, now);
+                    user.isActive = newActiveState;
+                    user.updatedAt = now;
+                    if (!user.isSuperAdmin) {
+                        CloudEmployeeRepository.saveEmployeeToCloud(
+                                getApplicationContext(), user, user.email, user.phone, true,
+                                (statusCode, errorMsg) -> runOnUiThread(() -> {
+                                    if (isFinishing() || isDestroyed()) return;
+                                    if (statusCode == CloudEmployeeRepository.SAVE_OK
+                                            || statusCode == CloudEmployeeRepository.SAVE_SKIPPED_OFFLINE_OR_GUEST) {
+                                        Toast.makeText(UsersActivity.this,
+                                                getString(newActiveState ? R.string.msg_user_status_active : R.string.msg_user_status_suspended),
+                                                Toast.LENGTH_SHORT).show();
+                                    } else {
+                                        Toast.makeText(UsersActivity.this,
+                                                errorMsg != null && !errorMsg.isEmpty() ? errorMsg : getString(R.string.err_no_permission),
+                                                Toast.LENGTH_LONG).show();
+                                    }
+                                }));
+                    } else {
+                        runOnUiThread(() -> {
+                            if (isFinishing() || isDestroyed()) return;
+                            Toast.makeText(UsersActivity.this,
+                                    getString(newActiveState ? R.string.msg_user_status_active : R.string.msg_user_status_suspended),
+                                    Toast.LENGTH_SHORT).show();
+                        });
+                    }
                 });
             }
 
             @Override
             public void onResetPassword(User user) {
-                if (!canManage) return;
+                if (!canManage || (user.isSuperAdmin && !isViewerSuperAdmin)) {
+                    Toast.makeText(UsersActivity.this, getString(R.string.err_no_permission), Toast.LENGTH_SHORT).show();
+                    return;
+                }
                 String displayName = (user.fullName != null && !user.fullName.isEmpty()) ? user.fullName : user.username;
                 ResetPasswordBottomSheet.newInstance(user.id, displayName)
                         .show(getSupportFragmentManager(), "sheet_reset_password");
@@ -110,6 +142,11 @@ public class UsersActivity extends BasicActivity {
 
             @Override
             public void onViewAuditLog(User user) {
+                boolean isSelf = currentUser != null && user.id != null && user.id.equals(currentUser.id);
+                if (!canManage && !isSelf) {
+                    Toast.makeText(UsersActivity.this, getString(R.string.err_no_permission), Toast.LENGTH_SHORT).show();
+                    return;
+                }
                 String displayName = (user.fullName != null && !user.fullName.isEmpty()) ? user.fullName : user.username;
                 UserAuditLogBottomSheet.newInstance(user.id, displayName)
                         .show(getSupportFragmentManager(), "sheet_user_audit_log");
@@ -131,7 +168,11 @@ public class UsersActivity extends BasicActivity {
         });
 
         binding.chipGroupRoles.setOnCheckedStateChangeListener((group, checkedIds) -> {
-            if (checkedIds.isEmpty()) return;
+            if (checkedIds.isEmpty()) {
+                statusFilter = 0;
+                applyFilter();
+                return;
+            }
             int id = checkedIds.get(0);
             if (id == R.id.chipUsersActive) statusFilter = 1;
             else if (id == R.id.chipUsersSuspended) statusFilter = 2;
@@ -167,7 +208,7 @@ public class UsersActivity extends BasicActivity {
             }
             filtered.add(u);
         }
-        adapter.setUsers(filtered, currentUser != null ? currentUser.id : "", canManage);
+        adapter.setUsers(filtered, currentUser != null ? currentUser.id : "", canManage, isViewerSuperAdmin);
         boolean empty = filtered.isEmpty();
         binding.rvUsers.setVisibility(empty ? View.GONE : View.VISIBLE);
         binding.layoutEmptyUsers.setVisibility(empty ? View.VISIBLE : View.GONE);
@@ -184,16 +225,18 @@ public class UsersActivity extends BasicActivity {
         private List<User> list = new ArrayList<>();
         private String selfId = "";
         private boolean canManage = false;
+        private boolean viewerIsSuperAdmin = false;
         private final UserActionListener listener;
 
         UsersAdapter(UserActionListener listener) {
             this.listener = listener;
         }
 
-        void setUsers(List<User> users, String selfId, boolean canManage) {
+        void setUsers(List<User> users, String selfId, boolean canManage, boolean viewerIsSuperAdmin) {
             this.list = users != null ? users : new ArrayList<>();
             this.selfId = selfId != null ? selfId : "";
             this.canManage = canManage;
+            this.viewerIsSuperAdmin = viewerIsSuperAdmin;
             notifyDataSetChanged();
         }
 
@@ -225,17 +268,21 @@ public class UsersActivity extends BasicActivity {
             holder.b.tvUserRoleBadge.append(" · " + u.employeeCode.trim());
         }
 
-            String cap = String.format(Locale.US, "%.0f", u.maxDiscountPercent);
+            String cap = (Math.abs(u.maxDiscountPercent - Math.rint(u.maxDiscountPercent)) < 0.001)
+                    ? String.format(Locale.US, "%.0f", u.maxDiscountPercent)
+                    : String.format(Locale.US, "%.1f", u.maxDiscountPercent);
             holder.b.tvUserLimits.setText(holder.itemView.getContext().getString(R.string.discount_cap_badge, cap));
 
             boolean isSelf = u.id != null && u.id.equals(selfId);
+            boolean canModifyTarget = canManage && (!u.isSuperAdmin || viewerIsSuperAdmin);
             holder.b.swUserActive.setOnCheckedChangeListener(null);
             holder.b.swUserActive.setChecked(u.isActive);
-            holder.b.swUserActive.setEnabled(canManage && !isSelf);
+            holder.b.swUserActive.setEnabled(canModifyTarget && !isSelf);
             holder.b.swUserActive.setOnCheckedChangeListener((btn, checked) -> listener.onToggleActive(u, checked));
 
-            holder.b.btnEditUser.setVisibility(canManage ? View.VISIBLE : View.GONE);
-            holder.b.btnResetPassword.setVisibility(canManage ? View.VISIBLE : View.GONE);
+            holder.b.btnEditUser.setVisibility(canModifyTarget ? View.VISIBLE : View.GONE);
+            holder.b.btnResetPassword.setVisibility(canModifyTarget ? View.VISIBLE : View.GONE);
+            holder.b.btnAuditLog.setVisibility((canManage || isSelf) ? View.VISIBLE : View.GONE);
 
             holder.b.getRoot().setOnClickListener(v -> listener.onEdit(u));
             holder.b.btnEditUser.setOnClickListener(v -> listener.onEdit(u));

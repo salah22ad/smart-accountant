@@ -59,6 +59,7 @@ public class UserEditorBottomSheet extends ExpressiveBottomSheetDialogFragment {
     private final String[] rolesCodes = {
             RoleManager.ROLE_CASHIER,
             RoleManager.ROLE_SALES_REP,
+            RoleManager.ROLE_PURCHASE_REP,
             RoleManager.ROLE_STORE_KEEPER,
             RoleManager.ROLE_ACCOUNTANT,
             RoleManager.ROLE_AUDITOR,
@@ -158,6 +159,7 @@ public class UserEditorBottomSheet extends ExpressiveBottomSheetDialogFragment {
         rolesDisplay = new String[]{
                 getString(R.string.role_cashier),
                 getString(R.string.role_sales_rep),
+                getString(R.string.role_purchase_rep),
                 getString(R.string.role_store_keeper),
                 getString(R.string.role_accountant),
                 getString(R.string.role_auditor),
@@ -342,7 +344,9 @@ public class UserEditorBottomSheet extends ExpressiveBottomSheetDialogFragment {
                         {"FIN_PAYMENT", String.valueOf(R.string.perm_fin_payment_label)},
                         {"FIN_EXPENSE", String.valueOf(R.string.perm_fin_expense_label)},
                         {"FIN_TRANSFER", String.valueOf(R.string.perm_fin_transfer_label)},
-                        {"FIN_CLOSE_SHIFT", String.valueOf(R.string.perm_fin_close_shift_label)}
+                        {"FIN_CLOSE_SHIFT", String.valueOf(R.string.perm_fin_close_shift_label)},
+            {"FIN_REQUIRE_SHIFT_OPEN", String.valueOf(R.string.perm_fin_require_shift_open_label)},
+            {"FIN_TRANSIT_SHIFT_CLOSE", String.valueOf(R.string.perm_fin_transit_shift_close_label)}
                 });
 
         populateGroup(root.findViewById(R.id.groupAccounting), R.string.perm_group_accounting, R.drawable.ic_account_tree,
@@ -435,6 +439,8 @@ public class UserEditorBottomSheet extends ExpressiveBottomSheetDialogFragment {
         setBox("FIN_EXPENSE", tempUser.canAddExpense);
         setBox("FIN_TRANSFER", tempUser.canTransferBoxes);
         setBox("FIN_CLOSE_SHIFT", tempUser.canCloseShift);
+        setBox("FIN_REQUIRE_SHIFT_OPEN", tempUser.requireShiftOpening);
+        setBox("FIN_TRANSIT_SHIFT_CLOSE", tempUser.useTransitAccountOnShiftClose);
 
         setBox("ACC_CHART", tempUser.canManageAccounts);
         setBox("ACC_JOURNAL", tempUser.canManageJournals);
@@ -557,6 +563,8 @@ public class UserEditorBottomSheet extends ExpressiveBottomSheetDialogFragment {
         tempUser.canAddExpense = isBoxChecked("FIN_EXPENSE");
         tempUser.canTransferBoxes = isBoxChecked("FIN_TRANSFER");
         tempUser.canCloseShift = isBoxChecked("FIN_CLOSE_SHIFT");
+        tempUser.requireShiftOpening = isBoxChecked("FIN_REQUIRE_SHIFT_OPEN");
+        tempUser.useTransitAccountOnShiftClose = isBoxChecked("FIN_TRANSIT_SHIFT_CLOSE");
 
         tempUser.canManageAccounts = isBoxChecked("ACC_CHART");
         tempUser.canManageJournals = isBoxChecked("ACC_JOURNAL");
@@ -592,6 +600,16 @@ public class UserEditorBottomSheet extends ExpressiveBottomSheetDialogFragment {
                 return;
             }
 
+            try {
+                com.hpp.accountantpro.utils.DrawerPolicy.provision(AppDatabase.getDatabase(appCtx), tempUser);
+            } catch (RuntimeException error) {
+                new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+                    if (!isAdded()) return;
+                    btnSaveUser.setEnabled(true);
+                    android.widget.Toast.makeText(appCtx, error.getMessage(), android.widget.Toast.LENGTH_LONG).show();
+                });
+                return;
+            }
             if (tempUser.isSuperAdmin) {
                 if (isEditMode) dao.update(tempUser); else dao.insert(tempUser);
                 finishSaveOnUi(appCtx, isEditMode ? R.string.msg_user_updated_successfully : R.string.msg_user_added_successfully, null);
@@ -644,6 +662,7 @@ public class UserEditorBottomSheet extends ExpressiveBottomSheetDialogFragment {
                         com.hpp.accountantpro.utils.UsageLimitGuard.recordEmployeeAdded(appCtx,
                                 tempUser.roleCode != null ? tempUser.roleCode : com.hpp.accountantpro.utils.RoleManager.ROLE_CASHIER);
                     }
+                    com.hpp.accountantpro.sync.SyncManager.triggerSync(appCtx);
                     if (code == CloudEmployeeRepository.SAVE_OK) {
                         finishSaveOnUi(appCtx, R.string.msg_employee_synced_cloud, null);
                     } else if (code == CloudEmployeeRepository.SAVE_ERROR && errMsg != null) {

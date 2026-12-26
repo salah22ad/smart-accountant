@@ -18,6 +18,7 @@ public class AccountConstants {
     // --- حسابات الرقابة التي يُمنع التفريع اليدوي تحتها من دليل الحسابات (SAP Reconciliation Accounts) ---
     public static final String CODE_CASH_BOXES = "1101";           // النقدية بالصناديق
     public static final String CODE_BANKS = "1102";                // البنوك
+    public static final String CODE_CASH_IN_TRANSIT = "110199"; // نقدية تحت التسليم (حساب وسيط)
     public static final String CODE_CUSTOMERS = "1103";            // العملاء
     public static final String CODE_SUPPLIERS = "2101";            // الموردين
     public static final String CODE_EMPLOYEES = "2103";            // ذمم ومستحقات الموظفين
@@ -37,7 +38,7 @@ public class AccountConstants {
     public static final String CODE_CASH_SURPLUS = "4201";         // فائض الصندوق
 
     private static final List<String> SYSTEM_CODES_LIST = Collections.unmodifiableList(Arrays.asList(
-            CODE_ASSETS, "11", CODE_CASH_BOXES, CODE_BANKS, CODE_CUSTOMERS, CODE_INVENTORY, "12", "1201",
+            CODE_ASSETS, "11", CODE_CASH_BOXES, CODE_CASH_IN_TRANSIT, CODE_BANKS, CODE_CUSTOMERS, CODE_INVENTORY, "12", "1201",
             CODE_LIABILITIES, "21", CODE_SUPPLIERS, CODE_VAT_OUTPUT, CODE_EMPLOYEES,
             CODE_EQUITY, CODE_CAPITAL, CODE_OPENING_OFFSET,
             CODE_REVENUE, CODE_SALES_REVENUE, CODE_SERVICE_REVENUE, CODE_SALES_RETURNS, CODE_SALES_DISCOUNT, CODE_CASH_SURPLUS,

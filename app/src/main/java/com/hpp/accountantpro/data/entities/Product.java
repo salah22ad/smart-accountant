@@ -70,6 +70,10 @@ public class Product extends BaseEntity {
     @SerializedName("min_stock_alert")
     public double minStockAlert;
 
+    @ColumnInfo(name = "min_stock_alert_unit_id")
+    @SerializedName("min_stock_alert_unit_id")
+    public String minStockAlertUnitId;
+
     @ColumnInfo(name = "expiry_date")
     @SerializedName("expiry_date")
     public Long expiryDate;

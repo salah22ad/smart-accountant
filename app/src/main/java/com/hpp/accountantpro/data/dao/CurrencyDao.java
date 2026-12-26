@@ -57,4 +57,8 @@ public interface CurrencyDao {
 
     @Query("UPDATE currencies SET is_synced = 1 WHERE id = :id")
     void markSyncedSync(String id);
+
+    // ===== Guest Migration (Phase 2.2) =====
+    @Query("UPDATE currencies SET is_synced = 0, updated_at = :now WHERE is_deleted = 0")
+    void markAllCurrenciesUnsyncedSync(long now);
 }

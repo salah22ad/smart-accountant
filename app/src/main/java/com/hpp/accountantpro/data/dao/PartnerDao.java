@@ -56,7 +56,10 @@ public interface PartnerDao {
             "p.account_id AS accountId, p.current_balance AS currentBalance, p.credit_limit AS creditLimit, " +
             "MAX(" +
             "COALESCE((SELECT MAX(h.date) FROM invoice_headers h WHERE h.partner_id = p.id AND h.status = 'POSTED' AND h.is_deleted = 0), 0), " +
-            "COALESCE((SELECT MAX(v.date) FROM vouchers v WHERE v.partner_id = p.id AND v.is_deleted = 0), 0), " +
+            "COALESCE((SELECT MAX(v.date) FROM vouchers v WHERE v.partner_id = p.id AND v.is_deleted = 0 " +
+            "AND NOT EXISTS (SELECT 1 FROM journal_entries je " +
+            "WHERE je.reference_id = v.id AND je.status = 'REVERSED' AND je.is_deleted = 0 " +
+            "AND je.reference_type IN ('RECEIPT', 'PAYMENT'))), 0), " +
             "COALESCE(p.updated_at, p.created_at, 0)" +
             ") AS lastActivityDate " +
             "FROM partners p " +

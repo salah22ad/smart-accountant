@@ -49,6 +49,9 @@ public class Voucher extends BaseEntity {
     @SerializedName("user_id")
     public String userId;
 
+    @ColumnInfo(name = "shift_id")
+    public String shiftId;
+
     @ColumnInfo(name = "description")
     @SerializedName("description")
     public String description;

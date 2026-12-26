@@ -220,7 +220,7 @@ public class CashTransferBottomSheet extends ExpressiveBottomSheetDialogFragment
     private void observeBoxes() {
         db.boxDao().getAllBoxes().observe(getViewLifecycleOwner(), boxes -> {
             boxesCache.clear();
-            if (boxes != null) boxesCache.addAll(boxes);
+            if (boxes != null) boxesCache.addAll(com.hpp.accountantpro.utils.DrawerPolicy.visible(currentUser, boxes));
 
             refreshBoxDropdowns();
 

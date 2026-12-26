@@ -141,7 +141,9 @@
     <!-- =========================================================== -->
     <!-- 1. بطاقة صافي السيولة الزمردية المتدرجة (مطابقة للقطة 13)    -->
     <!-- =========================================================== -->
-    <LinearLayout
+    <LinearLayout android:id="@+id/staffPanel" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone" />
+    <LinearLayout android:id="@+id/ownerHero"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginBottom="14dp"
@@ -516,7 +518,7 @@
     <!-- =========================================================== -->
     <!-- 4. بطاقة الرسم البياني الموحدة (أداء المبيعات والأرباح)     -->
     <!-- =========================================================== -->
-    <com.google.android.material.card.MaterialCardView
+    <com.google.android.material.card.MaterialCardView android:id="@+id/ownerChart"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginBottom="16dp"
@@ -610,7 +612,7 @@
     <!-- =========================================================== -->
     <!-- 5. النشاطات الأخيرة                                         -->
     <!-- =========================================================== -->
-    <LinearLayout
+    <LinearLayout android:id="@+id/ownerRecent"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginBottom="6dp"

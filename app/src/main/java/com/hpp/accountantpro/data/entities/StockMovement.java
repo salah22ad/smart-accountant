@@ -72,6 +72,9 @@ public class StockMovement extends BaseEntity {
     @SerializedName("user_id")
     public String userId;
 
+    @ColumnInfo(name = "shift_id")
+    public String shiftId;
+
     public StockMovement() {
         super();
         this.movementDate = System.currentTimeMillis();
