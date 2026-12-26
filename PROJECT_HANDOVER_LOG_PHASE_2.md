@@ -539,3 +539,9 @@
 إغلاق غلاف السند عند إغلاق الشيت دون تكراره بعد التدوير، وإضافة ترجمة التحويل والجرد والعكس، وإدراج اختبار التقارير والترقيات في GitHub Actions. نجح بناء Debug واختبار JVM وترجمة اختبارات الأجهزة.
 
 الملفات: ledger-regression.yml OperationsReport.java QuickVoucherBottomSheet.java VoucherActivity.java strings_operations.xml strings_operations.xml. فحص الفروق النصية ناجح.
+
+### 2026-12-27 — 46 Record audit outcomes, test scope and field verification
+
+توثيق المطابقة وقيود التحقق وخطوات اختبار عجز 600. نجح R8 للمرحلة 44 ونجحت اختبارات JVM للمرحلة 45.
+
+الملفات: AUDIT_10_REVIEW_AR.md. فحص الفروق النصية ناجح.
