@@ -1327,6 +1327,7 @@ Invoice</string>
     <string name="err_employee_cloud_sync_failed">Saved locally, cloud sync failed: %s</string>
     <string name="msg_employee_synced_cloud">Employee saved and synced to cloud</string>
     <string name="msg_employee_checking_cloud">Verifying employee credentials...</string>
+    <string name="err_employee_cloud_auth">Employee sign-in service failed. Check the app and Firebase function versions.</string>
     <string name="err_employee_login_offline_not_found">No internet connection and employee not found locally on this device</string>
 
     <!-- Phase S.4: General Image Media Engine & Cloud Sync -->

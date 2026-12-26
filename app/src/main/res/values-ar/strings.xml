@@ -1325,6 +1325,7 @@
     <string name="err_employee_cloud_sync_failed">تم الحفظ محلياً، تعذرت المزامنة السحابية: %s</string>
     <string name="msg_employee_synced_cloud">تم حفظ الموظف ومزامنته سحابياً بنجاح</string>
     <string name="msg_employee_checking_cloud">جاري التحقق من بيانات الموظف...</string>
+    <string name="err_employee_cloud_auth">تعذر إتمام دخول الموظف عبر السحابة. تحقق من إصدار التطبيق ودالة تسجيل الدخول في Firebase.</string>
     <string name="err_employee_login_offline_not_found">تعذر الاتصال بالسحابة ولم يتم العثور على الموظف محلياً على هذا الجهاز</string>
 
     <!-- المرحلة S.4: المحرك العام للصور والرفع السحابي -->

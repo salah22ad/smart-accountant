@@ -72,6 +72,7 @@ public class CloudEmployeeRepository {
         void onInvalidCredentials();
         void onNotFoundInCloud();
         void onNetworkError(@Nullable String errorMessage);
+        void onCloudError();
     }
 
     /**
@@ -276,7 +277,7 @@ public class CloudEmployeeRepository {
 
         CloudFunctionsClient.authenticateEmployeeViaFunction(
                 lookupKey,
-                passwordHash,
+                rawPassword,
                 currentDeviceId,
                 deviceMap,
                 new CloudFunctionsClient.Callback<Map<String, Object>>() {
@@ -343,6 +344,7 @@ public class CloudEmployeeRepository {
                         Map<String, Object> memberData = res.get("memberData") instanceof Map
                                 ? (Map<String, Object>) res.get("memberData") : Collections.emptyMap();
                         final User employee = mapMemberMapToUser(memberData, memberId, maxDevices);
+                        employee.passwordHash = passwordHash;
 
                         FirebaseAuth.getInstance().signInWithCustomToken(customToken)
                                 .addOnSuccessListener(authResult -> AppExecutors.get().io().execute(() -> {
@@ -369,7 +371,11 @@ public class CloudEmployeeRepository {
                                     if (done.get()) return;
                                     mainHandler.removeCallbacks(timeout);
                                     if (done.compareAndSet(false, true)) {
-                                        callback.onNetworkError(e.getMessage());
+                                        if (e instanceof com.google.firebase.FirebaseNetworkException) {
+                                            callback.onNetworkError(null);
+                                        } else {
+                                            callback.onCloudError();
+                                        }
                                     }
                                 });
                     }
@@ -379,7 +385,11 @@ public class CloudEmployeeRepository {
                         if (done.get()) return;
                         mainHandler.removeCallbacks(timeout);
                         if (done.compareAndSet(false, true)) {
-                            callback.onNetworkError(errorMessage);
+                            if ("UNAVAILABLE".equals(errorCode) || "DEADLINE_EXCEEDED".equals(errorCode)) {
+                                callback.onNetworkError(null);
+                            } else {
+                                callback.onCloudError();
+                            }
                         }
                     }
                 }

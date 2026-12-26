@@ -778,6 +778,14 @@ public class LoginActivity extends BasicActivity {
             }
 
             @Override
+            public void onCloudError() {
+                runOnUiThread(() -> {
+                    setLoading(false, null);
+                    Toast.makeText(LoginActivity.this, R.string.err_employee_cloud_auth, Toast.LENGTH_LONG).show();
+                });
+            }
+
+            @Override
             public void onNetworkError(@Nullable String errorMessage) {
                 attemptOfflineEmployeeLogin(identifierRaw, password, true);
             }

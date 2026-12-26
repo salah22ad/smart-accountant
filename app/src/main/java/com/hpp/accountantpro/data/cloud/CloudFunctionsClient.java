@@ -71,20 +71,25 @@ public final class CloudFunctionsClient {
     }
 
     /**
-     * دخول الموظف بالبريد/الهاتف (lookupKey) + passwordHash مع فحص max_devices على الخادم.
+     * دخول الموظف بالبريد/الهاتف (lookupKey) + password مع فحص max_devices على الخادم.
      * يُرجع خريطة النتيجة الكاملة تحتوي على: status (OK | LIMIT | DISABLED | INVALID | NOT_FOUND),
      * companyId, memberId, maxDevices, memberData, customToken أو activeDevices عند الامتلاء.
      */
     public static void authenticateEmployeeViaFunction(@NonNull String lookupKey,
-                                                         @NonNull String passwordHash,
+                                                         @NonNull String password,
                                                          @NonNull String deviceId,
                                                          @NonNull Map<String, Object> deviceMap,
                                                          @NonNull Callback<Map<String, Object>> callback) {
         Map<String, Object> payload = new HashMap<>();
         payload.put("lookupKey", lookupKey.trim());
-        payload.put("passwordHash", passwordHash);
+        payload.put("password", password);
         payload.put("deviceId", deviceId);
-        payload.put("deviceMap", deviceMap);
+        // Callable JSON cannot carry Firestore timestamps or write transforms.
+        Map<String, Object> device = new HashMap<>();
+        device.put("deviceName", deviceMap.get("deviceName"));
+        device.put("deviceModel", deviceMap.get("deviceModel"));
+        device.put("appVersion", deviceMap.get("appVersion"));
+        payload.put("deviceMap", device);
         call(FN_RESOLVE_EMPLOYEE_LOGIN, payload, callback);
     }
 
