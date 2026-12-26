@@ -17,15 +17,15 @@ def columns(db):
         for idx in db.execute(f'pragma index_list({table})'):
             result[table,idx[1]]=(idx[2],tuple(row[2] for row in db.execute(f'pragma index_info({idx[1]})')))
     return result
-expected=columns(create(12))
-for v in range(7,12):
+expected=columns(create(13))
+for v in range(7,13):
     db=create(v)
     db.execute("INSERT INTO document_sequences (id,doc_type,fiscal_year,last_number,created_at,updated_at,is_synced,is_deleted) VALUES ('fixture','SALES',2026,999,1,1,0,0)")
-    for n in range(v,12):
+    for n in range(v,13):
         block=source.split(f'MIGRATION_{n}_{n+1} = new Migration')[1].split('};')[0]
         for raw in re.findall(r'db.execSQL\((.*?)\);',block,re.S):
             db.execute(''.join(re.findall(r'"([^"]*)"',raw)))
     actual=columns(db)
     assert actual==expected,[k for k in set(actual)|set(expected) if actual.get(k)!=expected.get(k)]
     assert db.execute("SELECT last_number FROM document_sequences WHERE id='fixture'").fetchone()==(999,)
-    print(f'PASS {v} -> 12 columns, indexes and sequence retention')
+    print(f'PASS {v} -> 13 columns, indexes and sequence retention')

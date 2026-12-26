@@ -519,6 +519,7 @@ public class CloudEmployeeRepository {
         u.employeeCode = EmployeeCodeHelper.sanitizeOrDefault(doc.getString("employeeCode"), "EMP");
         u.roleTitle = doc.getString("roleTitle");
         String jd = doc.getString("jobDescription");
+        u.employeeAccountId=doc.getString("employeeAccountId");
         String eid = doc.getString("employeeId");
         u.jobDescription = (jd != null && !jd.trim().isEmpty()) ? jd.trim() : null;
         u.employeeId = (eid != null && !eid.trim().isEmpty()) ? eid.trim() : null;

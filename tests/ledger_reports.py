@@ -5,7 +5,7 @@ from pathlib import Path
 root = Path(__file__).resolve().parents[1] / 'app'
 src = root / 'src/main/java/com/hpp/accountantpro'
 db = sqlite3.connect(':memory:')
-for entity in json.loads(next((root/'schemas').glob('*/12.json')).read_text())['database']['entities']:
+for entity in json.loads(next((root/'schemas').glob('*/13.json')).read_text())['database']['entities']:
     db.execute(entity['createSql'].replace('${TABLE_NAME}',entity['tableName']))
 
 def insert(table, **data):

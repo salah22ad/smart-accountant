@@ -71,7 +71,7 @@ public interface JournalDao {
            "l.debit, l.credit, l.account_id " +
            "FROM journal_entry_lines l " +
            "INNER JOIN journal_entries e ON l.journal_entry_id = e.id " +
-           "WHERE l.account_id = :accountId AND l.is_deleted = 0 AND e.is_deleted = 0 " +
+           "WHERE l.account_id = :accountId AND l.is_deleted = 0 AND e.is_deleted = 0 AND e.status IN ('POSTED','REVERSED') " +
            "AND e.entry_date BETWEEN :fromDate AND :toDate " +
            "ORDER BY e.entry_date ASC, l.line_order ASC")
     List<LedgerLineItem> getAccountLedgerSync(String accountId, long fromDate, long toDate);
@@ -79,7 +79,7 @@ public interface JournalDao {
     @Query("SELECT COALESCE(SUM(l.debit - l.credit), 0.0) " +
            "FROM journal_entry_lines l " +
            "INNER JOIN journal_entries e ON l.journal_entry_id = e.id " +
-           "WHERE l.account_id = :accountId AND l.is_deleted = 0 AND e.is_deleted = 0 " +
+           "WHERE l.account_id = :accountId AND l.is_deleted = 0 AND e.is_deleted = 0 AND e.status IN ('POSTED','REVERSED') " +
            "AND e.entry_date < :beforeDate")
     double getOpeningNetDebitBeforeSync(String accountId, long beforeDate);
 
@@ -90,7 +90,7 @@ public interface JournalDao {
            "a.current_balance AS current_balance " +
            "FROM accounts a " +
            "LEFT JOIN journal_entry_lines l ON a.id = l.account_id AND l.is_deleted = 0 " +
-           "LEFT JOIN journal_entries e ON l.journal_entry_id = e.id AND e.is_deleted = 0 " +
+           "LEFT JOIN journal_entries e ON l.journal_entry_id = e.id AND e.is_deleted = 0 AND e.status IN ('POSTED','REVERSED') " +
            "AND e.entry_date BETWEEN :fromDate AND :toDate " +
            "WHERE a.is_leaf = 1 AND a.is_deleted = 0 " +
            "GROUP BY a.id " +

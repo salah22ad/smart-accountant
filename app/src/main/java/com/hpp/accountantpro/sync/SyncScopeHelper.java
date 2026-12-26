@@ -152,7 +152,7 @@ public final class SyncScopeHelper {
         boolean syncContacts = true;
         boolean syncProducts = true;
 
-        boolean syncEmployees = isFullLedger || user.canManageUsers || user.canManageAccounts;
+        boolean syncEmployees = isAdminRole || user.canManageUsers;
 
         boolean syncAllSales = isFullLedger
                 || user.canViewOthersSales

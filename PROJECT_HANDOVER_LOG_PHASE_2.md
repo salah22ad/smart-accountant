@@ -521,3 +521,9 @@
 العجز عند الإغلاق والاستلام على حساب الموظف المرتبط حصرا، وعند غيابه يتوقف القيد. تحويل إداري بقيد مقابل دون إعادة كتابة التاريخ. اختبارات SQL لمبلغ 600 والتوازن وتكرار القرار ونجاح بناء debug. يتطلب مزامنة المالك ودخولا جديدا بعد نشر الدالة.
 
 الملفات: ShiftAccountingHelper.java CloudEmployeeRepository.java DeviceSessionWatcher.java ShiftDao.java User.java HandoverSheet.java UserEditorBottomSheet.java ledger_reports.py. فحص الفروق النصية ناجح.
+
+### 2026-12-27 — 43 Persist staff ledger links and align statement status filters
+
+ترقية 13 تحفظ الحساب عند استعادة الجلسة دون نسخ الرواتب للمحاسب. قصر السحب الوظيفي على المخوّلين وتوحيد حالات اليومية للميزان والكشف. نجح بناء الاختبارات وترقية قواعد 7 إلى 12 نحو 13.
+
+الملفات: 13.json DatabaseMigrationTest.java AppDatabase.java CloudEmployeeRepository.java DeviceSessionWatcher.java JournalDao.java User.java SyncScopeHelper.java UnitConversionVerificationTest.java ledger_reports.py upgrade_sql.py. فحص الفروق النصية ناجح.

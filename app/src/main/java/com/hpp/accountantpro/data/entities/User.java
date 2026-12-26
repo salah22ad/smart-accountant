@@ -71,7 +71,7 @@ public class User extends BaseEntity {
     @SerializedName("employee_id")
     public String employeeId;
 
-    @androidx.room.Ignore
+    @androidx.room.ColumnInfo(name="employee_account_id")
     @com.google.gson.annotations.SerializedName("employeeAccountId")
     public String employeeAccountId;
 

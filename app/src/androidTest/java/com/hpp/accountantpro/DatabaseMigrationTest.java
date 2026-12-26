@@ -39,12 +39,12 @@ public class DatabaseMigrationTest {
     }
 
     @Test public void migrateEverySupportedSchemaToCurrent() throws java.io.IOException {
-        for (int version=7;version<12;version++) {
+        for (int version=7;version<13;version++) {
             String name = "upgrade_"+version;
             helper.createDatabase(name,version).close();
-            helper.runMigrationsAndValidate(name,12,true,AppDatabase.MIGRATION_7_8,
+            helper.runMigrationsAndValidate(name,13,true,AppDatabase.MIGRATION_7_8,
                     AppDatabase.MIGRATION_8_9,AppDatabase.MIGRATION_9_10,
-                    AppDatabase.MIGRATION_10_11,AppDatabase.MIGRATION_11_12).close();
+                    AppDatabase.MIGRATION_10_11,AppDatabase.MIGRATION_11_12,AppDatabase.MIGRATION_12_13).close();
         }
     }
 }
