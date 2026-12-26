@@ -52,6 +52,16 @@ public interface JournalDao {
     @Query("SELECT * FROM journal_entry_lines WHERE is_deleted = 0 ORDER BY line_order ASC")
     List<JournalEntryLine> getAllLinesSync();
 
+    @Query("SELECT l.* FROM journal_entry_lines l JOIN journal_entries e ON e.id=l.journal_entry_id " +
+            "WHERE l.is_deleted=0 AND e.is_deleted=0 AND e.status='POSTED' " +
+            "AND (e.reference_type IN ('TRANSFER','OPENING','RECEIPT','PAYMENT','SALES_RETURN','PURCHASE_RETURN') " +
+            "OR e.reference_type LIKE 'SHIFT_%') ORDER BY l.line_order")
+    List<JournalEntryLine> cashReplayLines();
+
+    @Query("SELECT * FROM journal_entries WHERE is_deleted=0 AND status='POSTED' " +
+            "AND reference_type IN ('RECEIPT','PAYMENT','SALES_RETURN','PURCHASE_RETURN') ORDER BY entry_date DESC")
+    List<JournalEntry> cashReferences();
+
     @Query("SELECT * FROM journal_entry_lines WHERE journal_entry_id = :entryId ORDER BY line_order ASC")
     LiveData<List<JournalEntryLine>> getLinesByEntryId(String entryId);
 
@@ -105,7 +115,18 @@ public interface JournalDao {
     int countActiveEntriesSync();
 
     // معرّفات السندات التي عُكست قيودها (مصفاة من NULL والفراغ)
-    @Query("SELECT reference_id FROM journal_entries WHERE status = 'REVERSED' AND is_deleted = 0 AND reference_type IN ('RECEIPT', 'PAYMENT') AND reference_id IS NOT NULL AND TRIM(reference_id) != ''")
+    @Query("UPDATE journal_entries SET status='REVERSED', reversed_by_entry_id=" +
+            "(SELECT r.id FROM journal_entries r WHERE r.reference_type='REVERSAL' AND r.reference_id=journal_entries.id " +
+            "AND r.status='POSTED' AND r.is_deleted=0 ORDER BY r.id LIMIT 1) " +
+            "WHERE status='POSTED' AND is_deleted=0 AND reference_type!='REVERSAL' AND EXISTS " +
+            "(SELECT 1 FROM journal_entries r WHERE r.reference_type='REVERSAL' AND r.reference_id=journal_entries.id " +
+            "AND r.status='POSTED' AND r.is_deleted=0)")
+    int deriveReversals();
+
+    @Query("SELECT reference_id FROM journal_entries WHERE status = 'REVERSED' " +
+            "AND EXISTS (SELECT 1 FROM journal_entries r WHERE r.reference_type='REVERSAL' " +
+            "AND r.reference_id=journal_entries.id AND r.is_deleted=0 AND r.status='POSTED') " +
+            " AND is_deleted = 0 AND reference_type IN ('RECEIPT', 'PAYMENT') AND reference_id IS NOT NULL AND TRIM(reference_id) != ''")
     List<String> getReversedVoucherIdsSync();
 
     @Query("SELECT l.account_id AS accountId, " +

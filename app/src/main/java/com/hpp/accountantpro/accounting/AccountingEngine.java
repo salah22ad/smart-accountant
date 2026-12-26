@@ -283,6 +283,8 @@ public class AccountingEngine {
                                                 @Nullable String userId,
                                                 @Nullable String userName,
                                                 @Nullable String reason) {
+        if (!db.inTransaction()) return db.runInTransaction(() ->
+                reverseJournalEntrySync(entryId,userId,userName,reason));
         JournalEntry original = journalDao.getEntryByIdSync(entryId);
         if (original == null) {
             throw new IllegalStateException(appContext.getString(R.string.err_entry_not_found));
@@ -334,7 +336,7 @@ public class AccountingEngine {
         original.status = "REVERSED";
         original.reversedByEntryId = reversal.id;
         original.updatedAt = System.currentTimeMillis();
-        original.isSynced = false;
+        // The immutable original remains synced. The new reversal carries its id.
         journalDao.updateEntry(original);
 
         // P1-2: عكس سند قبض/صرف مرتبط بفاتورة يحدّث سداد الفاتورة داخل نفس المعاملة (ذرّياً)
@@ -1900,6 +1902,13 @@ public class AccountingEngine {
                 }
 
                 boolean hasBoxActivity = false;
+                java.util.Map<String,List<JournalEntryLine>> byEntry = new java.util.HashMap<>();
+                for (JournalEntryLine line : journalDao.cashReplayLines())
+                    byEntry.computeIfAbsent(line.journalEntryId,k -> new ArrayList<>()).add(line);
+                java.util.Map<String,List<JournalEntry>> byReference = new java.util.HashMap<>();
+                for (JournalEntry entry : journalDao.cashReferences())
+                    byReference.computeIfAbsent(entry.referenceId,k -> new ArrayList<>()).add(entry);
+
 
                 // السندات: تجاهل المعكوسة (REVERSED) واعتماد السعر التاريخي المحفوظ على سطر الصندوق
                 java.util.Set<String> reversedVoucherIds = new java.util.HashSet<>();
@@ -1915,11 +1924,11 @@ public class AccountingEngine {
                         double liveRate = boxRates.get(v.boxId) != null ? boxRates.get(v.boxId) : 1.0;
                         double amt = -1.0;
                         String bAccId = boxAccountIds.get(v.boxId);
-                        List<JournalEntry> vEntries = journalDao.getEntriesByReferenceSync(v.id);
+                        List<JournalEntry> vEntries = byReference.get(v.id);
                         if (vEntries != null && bAccId != null) {
                             for (JournalEntry ve : vEntries) {
                                 if ("REVERSED".equals(ve.status)) continue;
-                                List<JournalEntryLine> vLines = journalDao.getLinesByEntryIdSync(ve.id);
+                                List<JournalEntryLine> vLines = byEntry.get(ve.id);
                                 if (vLines == null) continue;
                                 for (JournalEntryLine vl : vLines) {
                                     if (bAccId.equals(vl.accountId) && vl.foreignAmount > 0.0) {
@@ -1951,11 +1960,11 @@ public class AccountingEngine {
                             foreignVal = round2(h.receivedAmount);
                         } else {
                             String bAccId = boxAccountIds.get(h.boxId);
-                            List<JournalEntry> rEntries = journalDao.getEntriesByReferenceSync(h.id);
+                            List<JournalEntry> rEntries = byReference.get(h.id);
                             if (rEntries != null && bAccId != null) {
                                 for (JournalEntry re : rEntries) {
                                     if ("REVERSED".equals(re.status)) continue;
-                                    List<JournalEntryLine> rLines = journalDao.getLinesByEntryIdSync(re.id);
+                                    List<JournalEntryLine> rLines = byEntry.get(re.id);
                                     if (rLines == null) continue;
                                     for (JournalEntryLine rl : rLines) {
                                         if (bAccId.equals(rl.accountId) && rl.foreignAmount > 0.0) {
@@ -1994,7 +2003,7 @@ public class AccountingEngine {
                         String toAcc = boxAccountIds.get(toId);
                         double fromForeign = -1.0;
                         double toForeign = -1.0;
-                        List<JournalEntryLine> trLines = journalDao.getLinesByEntryIdSync(tr.id);
+                        List<JournalEntryLine> trLines = byEntry.get(tr.id);
                         if (trLines != null) {
                             for (JournalEntryLine tl : trLines) {
                                 if (toAcc != null && toAcc.equals(tl.accountId) && tl.debit > 0.0 && tl.foreignAmount > 0.0) {
@@ -2028,7 +2037,7 @@ public class AccountingEngine {
                         String bId = sc.referenceId;
                         String bAccId = boxAccountIds.get(bId);
                         double rate = boxRates.get(bId) != null ? boxRates.get(bId) : 1.0;
-                        List<JournalEntryLine> lines = journalDao.getLinesByEntryIdSync(sc.id);
+                        List<JournalEntryLine> lines = byEntry.get(sc.id);
                         if (lines != null) {
                             for (JournalEntryLine l : lines) {
                                 if (bAccId != null && bAccId.equals(l.accountId)) {
@@ -2055,7 +2064,7 @@ public class AccountingEngine {
                 if (openings != null && !openings.isEmpty()) {
                     for (JournalEntry op : openings) {
                         if ("REVERSED".equals(op.status)) continue;
-                        List<JournalEntryLine> opLines = journalDao.getLinesByEntryIdSync(op.id);
+                        List<JournalEntryLine> opLines = byEntry.get(op.id);
                         if (opLines == null) continue;
                         for (JournalEntryLine ol : opLines) {
                             String bId = uniqueAccountIdToBoxId.get(ol.accountId);

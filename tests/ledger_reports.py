@@ -119,3 +119,13 @@ for stem,expected in [('SAL-26-WDB-',10001),('RV-26-WDB-',1234),('SAL-27-WDB-',0
     assert db.execute(sql('Sequence','officialFloor'),dict(stem=stem)).fetchone()[0]==expected
 assert db.execute(sql('Voucher','countPostedVouchersSync')).fetchone()[0]==db.execute("SELECT COUNT(*) FROM vouchers WHERE is_deleted=0 AND IFNULL(invoice_id,'')=''").fetchone()[0]
 print('PASS numbering floors, employee/year isolation, linked voucher exclusion')
+insert('journal_entries',id='origin',reference_id='receipt',reference_type='RECEIPT',status='POSTED')
+assert 'receipt' not in {r[0] for r in db.execute(sql('Journal','getReversedVoucherIdsSync'))}
+insert('journal_entries',id='undo-receipt',reference_id='origin',reference_type='REVERSAL',status='POSTED')
+db.execute(sql('Journal','deriveReversals'))
+assert db.execute(sql('Journal','deriveReversals')).rowcount==0
+assert 'receipt' in {r[0] for r in db.execute(sql('Journal','getReversedVoucherIdsSync'))}
+assert 'cancel' not in {r[0] for r in db.execute(sql('Journal','getReversedVoucherIdsSync'))}
+db.execute(sql('Journal','cashReplayLines'))
+db.execute(sql('Journal','cashReferences'))
+print('PASS append-only reversal projection, orphan exclusion and replay queries')

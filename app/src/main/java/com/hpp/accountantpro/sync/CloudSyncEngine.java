@@ -564,8 +564,9 @@ public final class CloudSyncEngine {
                 m.put("description", je.description);
                 m.put("totalDebit", je.totalDebit);
                 m.put("totalCredit", je.totalCredit);
-                m.put("status", safeStr(je.status));
-                m.put("reversedByEntryId", je.reversedByEntryId);
+                // Publish only immutable originals and separate reversal documents.
+                m.put("status", "REVERSED".equals(je.status) ? "POSTED" : safeStr(je.status));
+                m.put("reversedByEntryId", null);
                 m.put("userId", effUserId);
                 m.put("fiscalYear", je.fiscalYear);
 
@@ -1386,6 +1387,7 @@ public final class CloudSyncEngine {
                         needAccountingReconcile = true;
                     }
                 }
+                if (roomDb.journalDao().deriveReversals() > 0) needAccountingReconcile = true;
                 saveCollectionCursor(prefs, k, c, maxMs[0], err[0]);
                 if (!err[0] && remoteJournalVer >= 0L) {
                     prefs.saveLong(SyncScopeHelper.verKey(journalScope), remoteJournalVer);
@@ -1647,17 +1649,8 @@ public final class CloudSyncEngine {
         String remoteId = doc.getId();
         String remoteStatus = safeStr(doc.getString("status")).isEmpty() ? "POSTED" : safeStr(doc.getString("status"));
         JournalEntry existing = roomDb.journalDao().getEntryByIdSync(remoteId);
-        if (existing != null) {
-            if ("REVERSED".equals(remoteStatus) && !"REVERSED".equals(existing.status)) {
-                existing.status = "REVERSED";
-                existing.reversedByEntryId = doc.getString("reversedByEntryId");
-                existing.isSynced = true;
-                existing.updatedAt = readLong(doc, "clientUpdatedAt", System.currentTimeMillis());
-                roomDb.journalDao().updateEntry(existing);
-                return 1;
-            }
-            return 0;
-        }
+        if (existing != null) return 0;
+        if (!"POSTED".equals(remoteStatus) && !"REVERSED".equals(remoteStatus)) return INVALID_JOURNAL;
 
         Object linesObj = doc.get("lines");
         if (!(linesObj instanceof List)) return INVALID_JOURNAL;
@@ -1708,8 +1701,8 @@ public final class CloudSyncEngine {
         je.description = doc.getString("description");
         je.totalDebit = readDouble(doc, "totalDebit", 0.0);
         je.totalCredit = readDouble(doc, "totalCredit", 0.0);
-        je.status = remoteStatus;
-        je.reversedByEntryId = doc.getString("reversedByEntryId");
+        je.status = "POSTED";
+        je.reversedByEntryId = null;
         je.userId = doc.getString("userId");
         je.fiscalYear = (int) readLong(doc, "fiscalYear", 2026L);
         je.isDeleted = Boolean.TRUE.equals(doc.getBoolean("isDeleted"));
@@ -1798,6 +1791,7 @@ public final class CloudSyncEngine {
                     if (existing == null || !existing.exists()) throw singleEx;
                     Object wantedStatus = pw.data.get("status");
                     String remoteStatus = existing.getString("status");
+                    if ("POSTED".equals(wantedStatus) && "REVERSED".equals(remoteStatus)) continue;
                     if (wantedStatus != null && !String.valueOf(wantedStatus).equals(remoteStatus)) {
                         throw singleEx;
                     }
