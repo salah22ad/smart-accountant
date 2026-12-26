@@ -78,16 +78,16 @@ def rows(key,*args):
 assert sum(r[4] for r in rows('INVOICES','a',0,20,'SALES','SALES_RETURN'))==4599
 assert not rows('INVOICES','a',11,20,'SALES','SALES_RETURN')
 insert('stock_movements',id='m',user_id='a',movement_date=10,quantity_in=2)
-assert len(rows('STOCK','a',0,20))==1 and not rows('STOCK','b',0,20)
+assert len(rows('STOCK','a',None,None,0,20))==1 and not rows('STOCK','b',None,None,0,20)
 assert len(rows('USERS',0,20))>=4
 db.execute("UPDATE cash_shifts SET closed_at=11 WHERE id='s'")
 for key,args,n in [('CLOSED',(0,20),1),('OVERLAP',(20,0),2)]:
     assert len(db.execute(ops['SHIFTS']+ops[key],args).fetchall())==n
 assert not db.execute(ops['SHIFTS']+ops['CLOSED']+' AND s.user_id=?',(0,20,'b')).fetchall()
 insert('vouchers',id='cancel',type='PAYMENT',date=10,user_id='a',amount=41)
-assert any(r[4]==41 for r in rows('CASH','a',0,20))
+assert any(r[4]==41 for r in rows('CASH','a',0,0,20))
 insert('journal_entries',id='void',reference_id='cancel',reference_type='PAYMENT',status='REVERSED')
-assert not any(r[4]==41 for r in rows('CASH','a',0,20))
+assert not any(r[4]==41 for r in rows('CASH','a',0,0,20))
 print('PASS operational report SQL, periods, staff isolation and reversed payments')
 
 insert('products',id='pack',name='packed',is_active=1,unit_name='piece',min_stock_alert_unit_id='box',min_stock_alert=60)
@@ -105,3 +105,9 @@ assert low()['packed']==('piece',42,60)
 db.execute("UPDATE stock_balances SET quantity=50 WHERE product_id='pack'")
 assert 'packed' not in low()
 print('PASS stock alert units, fractional packs, multi-store sums, invalid factor and replenishment')
+db.execute("UPDATE stock_movements SET store_id='first' WHERE id='m'")
+assert rows('STOCK','a','first','first',0,20) and not rows('STOCK','a','other','other',0,20)
+insert('vouchers',id='internal',type='RECEIPT',date=10,user_id='a',amount=132,invoice_id='sale')
+assert any(r[4]==132 for r in rows('CASH','a',0,0,20))
+assert not any(r[4]==132 for r in rows('CASH','a',1,0,20))
+print('PASS assigned warehouse and independent collections')

@@ -72,7 +72,7 @@ public class ReportsViewModel extends AndroidViewModel {
                 if (categoryIndex != personal) return;
                 var rows = AppDatabase.getDatabase(getApplication()).dashboardDao().personalRows(user,from,to);
                 count = rows.size();
-                for (var row : rows) total += row.revenue - row.cost;
+                for (var row : rows) total += personal == 3 ? row.revenue + row.cost : row.revenue - row.cost;
             } else if (categoryIndex == 0) {
                 List<TrialBalanceRow> tb = journalDao.getTrialBalanceSync(from, to);
                 if (tb != null) {

@@ -37,7 +37,7 @@ public final class OperationsReport {
     private final FinancialReportPayload p = new FinancialReportPayload();
     private final Map<String,List<ReportLineItem>> groups = new LinkedHashMap<>();
     private final java.text.DateFormat date = new java.text.SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.US);
-    private final java.text.DecimalFormat num = new java.text.DecimalFormat("#,##0.####");
+    private final java.text.DecimalFormat num = new java.text.DecimalFormat("#,##0.####",java.text.DecimalFormatSymbols.getInstance(Locale.US));
     private final SupportSQLiteDatabase db;
 
     private OperationsReport(Context ctx, String title) {
@@ -55,7 +55,7 @@ public final class OperationsReport {
         var report = new OperationsReport(ctx,title);
         if ("USERS".equals(mode)) report.users(from,to);
         else if (managerMode(mode) || "Z".equals(mode)) report.shifts(mode,user.id,from,to);
-        else if (StaffReports.category(user)==3) report.stock(user.id,from,to);
+        else if (StaffReports.category(user)==3) report.stock(user.id,user.defaultStoreId,from,to);
         else report.documents(user,from,to,"CUSTOMER".equals(mode));
         for (var group : report.groups.entrySet()) {
             double sum = 0;
@@ -122,7 +122,7 @@ public final class OperationsReport {
     }
 
     private static final String INVOICES = "SELECT h.type,h.invoice_number,h.date,COALESCE(p.name,'نقدي'),h.net_amount,h.paid_amount,h.remaining_amount FROM invoice_headers h LEFT JOIN partners p ON p.id=h.partner_id WHERE h.status='POSTED' AND h.is_deleted=0 AND h.user_id=? AND h.date BETWEEN ? AND ? AND h.type IN (?,?) ORDER BY h.date DESC";
-    private static final String CASH = "SELECT v.type,v.voucher_number,v.date,COALESCE(p.name,v.description,''),v.amount FROM vouchers v LEFT JOIN partners p ON p.id=v.partner_id WHERE v.user_id=? AND v.date BETWEEN ? AND ? AND v.is_deleted=0 AND v.type IN ('RECEIPT','PAYMENT') AND NOT EXISTS (SELECT 1 FROM journal_entries j WHERE j.reference_id=v.id AND j.status='REVERSED' AND j.is_deleted=0 AND j.reference_type IN ('RECEIPT','PAYMENT')) ORDER BY v.date DESC";
+    private static final String CASH = "SELECT v.type,v.voucher_number,v.date,COALESCE(p.name,v.description,''),v.amount FROM vouchers v LEFT JOIN partners p ON p.id=v.partner_id WHERE v.user_id=? AND (?=0 OR COALESCE(v.invoice_id,'')='') AND v.date BETWEEN ? AND ? AND v.is_deleted=0 AND v.type IN ('RECEIPT','PAYMENT') AND NOT EXISTS (SELECT 1 FROM journal_entries j WHERE j.reference_id=v.id AND j.status='REVERSED' AND j.is_deleted=0 AND j.reference_type IN ('RECEIPT','PAYMENT')) ORDER BY v.date DESC";
 
     private void documents(User user,long from,long to,boolean customer) {
         String type=StaffReports.category(user)==2?"PURCHASE":"SALES";
@@ -139,7 +139,7 @@ public final class OperationsReport {
                         +" · المتبقي "+num.format(c.getDouble(6)),back?-value:value);
             }
         }
-        try (var c=db.query(CASH,new Object[]{user.id,from,to})) {
+        try (var c=db.query(CASH,new Object[]{user.id,customer?1:0,from,to})) {
             while(c.moveToNext()) {
                 boolean receipt="RECEIPT".equals(c.getString(0));
                 double value=c.getDouble(4);
@@ -156,11 +156,12 @@ public final class OperationsReport {
         p.finalTotalAmount=gross-refund;
     }
 
-    private static final String STOCK = "SELECT m.movement_date,COALESCE(p.name,m.product_id),m.movement_type,m.quantity_in,m.quantity_out,m.store_id FROM stock_movements m LEFT JOIN products p ON p.id=m.product_id WHERE m.is_deleted=0 AND m.user_id=? AND m.movement_date BETWEEN ? AND ? ORDER BY m.movement_date DESC";
-    private void stock(String uid,long from,long to) {
+    private static final String STOCK = "SELECT m.movement_date,COALESCE(p.name,m.product_id),m.movement_type,m.quantity_in,m.quantity_out,m.store_id FROM stock_movements m LEFT JOIN products p ON p.id=m.product_id WHERE m.is_deleted=0 AND m.user_id=? AND (? IS NULL OR m.store_id=?) AND m.movement_date BETWEEN ? AND ? ORDER BY m.movement_date DESC";
+    private void stock(String uid,String store,long from,long to) {
         int in=0,out=0;
         Set<String> stores=new HashSet<>();
-        try(var c=db.query(STOCK,new Object[]{uid,from,to})) {
+        if (store!=null && store.trim().isEmpty()) store=null;
+        try(var c=db.query(STOCK,new Object[]{uid,store,store,from,to})) {
             while(c.moveToNext()) {
                 stores.add(c.getString(5));
                 if(c.getDouble(3)>0) in++;

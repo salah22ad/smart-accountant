@@ -41,7 +41,7 @@ public final class ShiftAccountingHelper {
         if (dedicated && (!drawer.id.equals(user.defaultBoxId)
                 || !drawer.id.equals(com.hpp.accountantpro.utils.DrawerPolicy.id(user))))
             throw new IllegalStateException("الصندوق غير مخصص لهذا الموظف");
-        if (round2(drawer.balance) == shift.openingBalance) return;
+        if (round2(drawer.balance) == round2(shift.openingBalance)) return;
         if (!confirmed || !dedicated || !user.requireShiftOpening || round2(drawer.balance) != 0
                 || shift.openingBalance <= 0 || drawer.accountId == null)
             throw new IllegalStateException("العهدة لا تطابق رصيد الصندوق. راجع التحويلات قبل فتح الوردية");
@@ -186,7 +186,7 @@ public final class ShiftAccountingHelper {
             CashShift fresh = db.shiftDao().getByIdSync(shift.id);
             if (fresh == null || !CashShift.STATUS_PENDING_HANDOVER.equals(fresh.status)
                     || approver.id.equals(fresh.userId) || !Double.isFinite(receivedAmount)
-                    || receivedAmount < 0 || fresh.transitAmount != shift.transitAmount
+                    || receivedAmount < 0 || !(Math.abs(fresh.transitAmount - shift.transitAmount) < 0.005)
                     || !(approver.isSuperAdmin || "ADMIN".equals(approver.roleCode) || "ACCOUNTANT".equals(approver.roleCode)))
                 throw new IllegalStateException("تعذر اعتماد التسليم");
             double expectedTransit = round2(shift.transitAmount);

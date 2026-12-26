@@ -245,7 +245,7 @@ public class MainViewModel extends AndroidViewModel {
                 cal.add(Calendar.DAY_OF_YEAR, -6);
                 start = cal.getTimeInMillis();
 
-                List<InvoiceChartRow> rows = personal ? dashboardDao.personalRows(currentUser, start, end, currentUser.requireShiftOpening) : dashboardDao.getChartInvoicesSync(start, end);
+                List<InvoiceChartRow> rows = personal ? dashboardDao.personalRows(currentUser, start, end, false) : dashboardDao.getChartInvoicesSync(start, end);
                 if (rows != null && !rows.isEmpty()) {
                     String[] dayNames = {
                             app.getString(R.string.day_sun),
@@ -280,7 +280,7 @@ public class MainViewModel extends AndroidViewModel {
                 }
             } else {
                 start = getStartOfMonthMillis();
-                List<InvoiceChartRow> rows = personal ? dashboardDao.personalRows(currentUser, start, end, currentUser.requireShiftOpening) : dashboardDao.getChartInvoicesSync(start, end);
+                List<InvoiceChartRow> rows = personal ? dashboardDao.personalRows(currentUser, start, end, false) : dashboardDao.getChartInvoicesSync(start, end);
                 if (rows != null && !rows.isEmpty()) {
                     double[] revBuckets = new double[5];
                     double[] profBuckets = new double[5];

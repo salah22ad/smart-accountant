@@ -443,3 +443,9 @@
 كانت نتائج البحث تكشف مطابقة المبلغ المخفي، فأصبح البحث يحترم الخصوصية مع تمييز أنواع المستندات الستة. لا أثر على الأرصدة أو المزامنة. نجح بناء Debug بتوقيع محلي وتجميع اختبارات Android واختبارات الفلاتر والورديات والصلاحيات واختبارات SQL. المجموعة العامة 39 ناجحة من 47 والثمانية نفسها فاشلة قبل التعديلات. لم يختبر على جهاز. تتطلب المرحلة 26 فهارس 35d681e قبل التحديث.
 
 الملفات: ActivityFilter.java AllMovementsActivity.java ActivityFilterTest.java. فحص الفروق النصية ناجح.
+
+### 2026-12-26 — 30 Align staff reports, numeric search and shift validation
+
+استعادة نطاق مخزن الموظف والتحصيل المستقل للمندوب ومنع الرموز المحجوزة منذ أول حفظ وتوحيد مقارنة العهدة والبحث الرقمي. اليوم للوردية والأسبوع والشهر للتاريخ. نجحت اختبارات SQL للنطاق والتحصيل؛ اختبارات JVM ضمن الدفعة التالية. لا ترحيل.
+
+الملفات: ShiftAccountingHelper.java CloudEmployeeRepository.java ShiftSync.java ActivityFilter.java MainViewModel.java ReportsViewModel.java ExecutiveReportsLiveBinder.java OperationsReport.java EmployeeCodeHelper.java ActivityFilterTest.java ledger_reports.py. فحص الفروق النصية ناجح.

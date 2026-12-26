@@ -89,7 +89,7 @@ public class CloudEmployeeRepository {
 
     private static void saveWithCode(Context appCtx, User employee, String oldEmail, String oldPhone,
                                      boolean isEditMode, SaveEmployeeCallback callback, int attempt) {
-        if (attempt > 0 || !EmployeeCodeHelper.isValid(employee.employeeCode)) {
+        if (attempt > 0 || !EmployeeCodeHelper.isAssignable(employee.employeeCode)) {
             var dao = AppDatabase.getDatabase(appCtx).userDao();
             int i = attempt;
             while (true) {
@@ -98,7 +98,7 @@ public class CloudEmployeeRepository {
                     return;
                 }
                 String candidate = EmployeeCodeHelper.candidate(employee.id, i++);
-                if (!"MAN".equals(candidate) && !"GUS".equals(candidate) && !"EMP".equals(candidate)
+                if (EmployeeCodeHelper.isAssignable(candidate)
                         && dao.countByEmployeeCodeExcludingId(candidate, employee.id) == 0) {
                     employee.employeeCode = candidate;
                     attempt = i - 1;

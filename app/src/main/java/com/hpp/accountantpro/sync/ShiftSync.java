@@ -111,7 +111,8 @@ public final class ShiftSync {
             String holder = snapshot.getString("claimDevice");
             if (!CashShift.STATUS_PENDING_HANDOVER.equals(snapshot.getString("status"))
                     || !s.userId.equals(snapshot.getString("userId"))
-                    || !Double.valueOf(s.transitAmount).equals(snapshot.getDouble("transitAmount"))
+                    || snapshot.getDouble("transitAmount") == null
+                    || !(Math.abs(s.transitAmount - snapshot.getDouble("transitAmount")) < 0.005)
                     || (holder != null && !holder.equals(device)))
                 throw new IllegalStateException("تسليم غير متاح أو محجوز على جهاز آخر");
             if (holder == null) tx.update(ref,"claimDevice",device);

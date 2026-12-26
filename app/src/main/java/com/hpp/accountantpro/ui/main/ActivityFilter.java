@@ -10,7 +10,9 @@ enum ActivityFilter {
         if (this != ALL && this != category(row)) return false;
         if (query.isEmpty()) return true;
         if ((row.title+" "+row.description).toLowerCase(Locale.ROOT).contains(query)) return true;
-        return !privateMode && Double.toString(row.amount).contains(query.replace(",",""));
+        String number = query.replace(",","").replace("٬","");
+        return !privateMode && !number.isEmpty() && Double.isFinite(row.amount)
+                && java.math.BigDecimal.valueOf(row.amount).toPlainString().contains(number);
     }
 
     private static ActivityFilter category(ActivityItem row) {

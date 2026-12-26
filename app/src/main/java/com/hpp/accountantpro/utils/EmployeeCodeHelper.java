@@ -27,6 +27,12 @@ public final class EmployeeCodeHelper {
         return new String(new char[]{(char) ('A' + n / 676), (char) ('A' + n / 26 % 26), (char) ('A' + n % 26)});
     }
 
+    public static boolean isAssignable(@Nullable String raw) {
+        String code = normalize(raw);
+        return isValid(code) && !DEFAULT_OWNER_CODE.equals(code) && !DEFAULT_GUEST_CODE.equals(code)
+                && !DEFAULT_EMPLOYEE_CODE.equals(code);
+    }
+
     public static boolean isValid(@Nullable String raw) {
         return CODE_PATTERN.matcher(normalize(raw)).matches();
     }

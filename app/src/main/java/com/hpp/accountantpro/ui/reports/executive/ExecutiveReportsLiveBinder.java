@@ -1578,7 +1578,7 @@ public final class ExecutiveReportsLiveBinder {
                     sb.append("  - ").append(li.label);
                     if (p.operational && li.subtitle != null) sb.append(" · ").append(li.subtitle);
                     if (li.badgeText != null && !li.badgeText.isEmpty()) sb.append(" [").append(li.badgeText).append("]");
-                    if (li.quantityText != null) sb.append(" · ").append(li.subtitle);
+                    if (!p.operational && li.quantityText != null) sb.append(" · ").append(li.subtitle);
                     sb.append(": ").append(li.quantityText != null ? li.quantityText : ExecutiveReportModels.formatCurrency(li.amount, p.currencySymbol)).append("\n");
                 }
                 sb.append("  = ").append(g.totalLabel).append(": ")
