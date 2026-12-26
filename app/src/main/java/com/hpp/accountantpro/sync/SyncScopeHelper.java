@@ -228,7 +228,7 @@ public final class SyncScopeHelper {
         if (scope.syncAllReturns) sb.append("R").append(readLong(snap, "returnsVer")).append(":");
         if (scope.syncAllStockMovements) sb.append("K").append(readLong(snap, "stockVer")).append(":");
         if (scope.syncAllVouchers) sb.append("V").append(readVouchersBeaconVer(snap)).append(":");
-        if (scope.syncAllJournals) sb.append("J").append(readLong(snap, "journalVer")).append(":");
+        if (scope.syncAllJournals || scope.syncMyVouchers || scope.syncMySales) sb.append("J").append(readLong(snap, "journalVer")).append(":");
         if (scope.usesMyTxBeacon()) sb.append("U").append(readUserTxVersion(snap, scope.userId));
         return sb.toString();
     }

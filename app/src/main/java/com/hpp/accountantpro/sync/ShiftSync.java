@@ -71,18 +71,22 @@ public final class ShiftSync {
                 db.shiftDao().update(local);
             });
         }
-        if (!supervisor(user)) return;
+        boolean ownOnly = !supervisor(user);
+        if (ownOnly && !user.requireShiftOpening) return;
         var prefs = PrefsManager.getInstance(ctx);
         String key = "shift_pull_" + company.getId() + "_" + user.id;
         long cursor = prefs.getLong(key,0);
         long next = cursor;
         var active = shifts.whereGreaterThanOrEqualTo("serverUpdatedAt",new Date(cursor));
+        if (ownOnly) active = active.whereEqualTo("userId", user.id);
         var docs = Tasks.await(active.get(Source.SERVER),25,TimeUnit.SECONDS);
         for (DocumentSnapshot doc : docs) {
             var stamp = doc.getDate("serverUpdatedAt");
             if (stamp != null) next = Math.max(next,stamp.getTime());
             CashShift s = doc.toObject(CashShift.class);
-            if (s == null || s.userId == null || s.userId.equals(user.id)) continue;
+            if (s == null || s.userId == null || (ownOnly && !user.id.equals(s.userId))) continue;
+            // Never resume another device's till from a historical snapshot.
+            if (user.id.equals(s.userId) && CashShift.STATUS_OPEN.equals(s.status)) continue;
             s.id = doc.getId();
             s.isSynced = true;
             db.runInTransaction(() -> {

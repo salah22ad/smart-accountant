@@ -123,6 +123,8 @@ public final class CloudSyncEngine {
             // A new installation must read the company's references before writing anything.
             if (roomDb.accountDao().getCount() == 0) {
                 SyncScopeHelper.resetAllSyncState(prefs);
+                prefs.remove(SyncScopeHelper.myCursorKey("journal_entries",scope.userId));
+                prefs.remove(SyncScopeHelper.verKey("journal_my_"+scope.userId));
                 prefs.remove("shift_pull_" + companyId + "_" + actorId);
                 PullOutcome first = pullFromCloudSync(appCtx, fs, prefs, compRef, roomDb, deviceId, scope, isSignedInOwner);
                 if (first.pulledCount > 0) notifySyncListeners();
@@ -1346,14 +1348,21 @@ public final class CloudSyncEngine {
             }
         }
 
-        // 11. قيود اليومية (للمدير والمحاسب والمراجع فقط)
-        if (scope.syncAllJournals) {
-            String k = SyncScopeHelper.cursorKey("journal_entries");
+        // Keep the personal journal cursor independent of the company ledger.
+        User operatorForJournal = SessionManager.getInstance(appCtx).getCurrentUser();
+        boolean ownJournal = !scope.syncAllJournals && !scope.userId.isEmpty()
+                && operatorForJournal != null && operatorForJournal.requireShiftOpening
+                && scope.userId.equals(operatorForJournal.id)
+                && com.hpp.accountantpro.utils.StaffReports.allowed(operatorForJournal);
+        if (scope.syncAllJournals || ownJournal) {
+            String k = ownJournal ? SyncScopeHelper.myCursorKey("journal_entries",scope.userId)
+                                  : SyncScopeHelper.cursorKey("journal_entries");
+            String journalScope = ownJournal ? "journal_my_"+scope.userId : "journal";
             long c = prefs.getLong(k, 0L);
-            if (shouldPullScope(prefs, "journal", remoteJournalVer, c)) {
+            if (shouldPullScope(prefs, journalScope, remoteJournalVer, c)) {
                 long[] maxMs = new long[]{c};
                 boolean[] err = new boolean[]{false};
-                List<DocumentSnapshot> jeDocs = fetchCollectionSafe(compRef.collection("journal_entries"), overlap(c), null, maxMs, err, "journal_entries");
+                List<DocumentSnapshot> jeDocs = fetchCollectionSafe(compRef.collection("journal_entries"), overlap(c), ownJournal ? scope.userId : null, maxMs, err, "journal_entries");
                 for (DocumentSnapshot doc : jeDocs) {
                     int status = upsertPulledJournalEntry(doc, roomDb, accountIdRemap);
                     if (status < 0) {
@@ -1365,7 +1374,7 @@ public final class CloudSyncEngine {
                 }
                 saveCollectionCursor(prefs, k, c, maxMs[0], err[0]);
                 if (!err[0] && remoteJournalVer >= 0L) {
-                    prefs.saveLong(SyncScopeHelper.verKey("journal"), remoteJournalVer);
+                    prefs.saveLong(SyncScopeHelper.verKey(journalScope), remoteJournalVer);
                 }
                 if (err[0]) anyError = true;
             }

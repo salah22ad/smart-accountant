@@ -419,3 +419,9 @@
 استبدلت بطاقات الملخص الفرعية بتقارير تنفيذية للفترة مع مستندات الموظف وتفاصيل المخزن والورديات والتسليمات ونشاط المستخدمين، والنقر على الوردية يعرض قيودها للقراءة. مصدر النشاط المستندات المتاحة وسجل التدقيق المحلي، ولا تعديلات على الترحيل. نجحت اختبارات SQL بما فيها العزل والسند المعكوس، وبناء Debug مع فلاتر المرحلة 24، وبقيت 8 اختبارات سابقة فاشلة من 46. لا ترحيل. اختبار الجهاز والتصدير معلق.
 
 الملفات: DailyMovementSheet.java ReportListFragment.java ExecutiveFinancialReportActivity.java ExecutiveGroupViewBinder.java ExecutiveReportModels.java OperationsReport.java ledger_reports.py. فحص الفروق النصية ناجح.
+
+### 2026-12-26 — 26 Restore personal shift history and scoped journal lines
+
+بعد 4804a96 أصبح الموظف يستعيد الورديات المنتهية والقيود بحسب معرفه مع مؤشر مستقل. لا يستأنف وردية مفتوحة من جهاز آخر ولا يعيد احتساب دفتر المنشأة من نطاق جزئي. البناء ناجح و38 من 46 اختباراً كما في الأساس. يرتبط بـ safi-firebase 35d681e، يجب نشر فهارس Firestore وانتظار جاهزيتها. لم يختبر على الإنتاج.
+
+الملفات: CloudSyncEngine.java ShiftSync.java SyncScopeHelper.java. فحص الفروق النصية ناجح.
