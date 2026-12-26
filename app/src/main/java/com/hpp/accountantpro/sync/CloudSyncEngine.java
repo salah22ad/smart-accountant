@@ -116,7 +116,7 @@ public final class CloudSyncEngine {
             SyncScopeHelper.SyncScope scope = SyncScopeHelper.resolve(currentUser, actorId);
             SyncScopeHelper.handleScopeTransition(prefs, scope);
 
-            boolean isSignedInOwner = FirebaseAuth.getInstance().getCurrentUser() != null;
+            boolean isSignedInOwner = !"EMPLOYEE".equals(authType) && FirebaseAuth.getInstance().getCurrentUser() != null;
             DocumentReference compRef = fs.collection(COL_COMPANIES).document(companyId);
 
             int passes = 0;
@@ -183,7 +183,7 @@ public final class CloudSyncEngine {
 
         // 1. العملات
         List<Currency> unsyncedCurs = roomDb.currencyDao().getUnsyncedCurrenciesSync();
-        if (unsyncedCurs != null && !unsyncedCurs.isEmpty()) {
+        if (isSignedInOwner && unsyncedCurs != null && !unsyncedCurs.isEmpty()) {
             List<PendingWrite> writes = new ArrayList<>();
             for (Currency c : unsyncedCurs) {
                 Map<String, Object> m = baseCloudMap(c.id, c.createdAt, c.updatedAt, c.isDeleted, deviceId, actorId);
@@ -254,7 +254,7 @@ public final class CloudSyncEngine {
 
         // 4. الصناديق
         List<Box> unsyncedBoxes = roomDb.boxDao().getUnsyncedBoxesSync();
-        if (unsyncedBoxes != null && !unsyncedBoxes.isEmpty()) {
+        if (isSignedInOwner && unsyncedBoxes != null && !unsyncedBoxes.isEmpty()) {
             List<PendingWrite> writes = new ArrayList<>();
             for (Box b : unsyncedBoxes) {
                 Map<String, Object> m = baseCloudMap(b.id, b.createdAt, b.updatedAt, b.isDeleted, deviceId, actorId);
@@ -997,19 +997,7 @@ public final class CloudSyncEngine {
                         roomDb.boxDao().update(existing);
                         boxIdRemap.put(remoteId, existing.id);
                     } else {
-                        List<Box> localBoxes = roomDb.boxDao().getAllBoxesSync();
-                        if (localBoxes != null) {
-                            for (Box lb : localBoxes) {
-                                if (lb.name != null && lb.name.equalsIgnoreCase(name)
-                                        && !lb.id.equals(remoteId)
-                                        && Math.abs(lb.balance) < 0.005
-                                        && roomDb.voucherDao().countVouchersByBoxSync(lb.id) == 0
-                                        && roomDb.invoiceDao().countInvoicesByBoxSync(lb.id) == 0) {
-                                    roomDb.boxDao().deleteBoxByIdSync(lb.id);
-                                    break;
-                                }
-                            }
-                        }
+                        // Never delete a historical drawer based on a display name.
                         Box created = new Box();
                         created.id = remoteId;
                         created.name = name;

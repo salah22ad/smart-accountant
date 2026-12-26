@@ -483,6 +483,7 @@ public abstract class AppDatabase extends RoomDatabase {
         Currency currency = currencyDao.getBaseCurrencySync();
         if (currency == null) {
             currency = new Currency();
+            currency.id = "cur_base";
             currency.name = appContext.getString(R.string.seed_currency_name);
             currency.code = "YER";
             currency.symbol = com.hpp.accountantpro.utils.CurrencySubunitHelper.RIAL_UNICODE_SYMBOL;
@@ -505,6 +506,7 @@ public abstract class AppDatabase extends RoomDatabase {
         BoxDao boxDao = INSTANCE.boxDao();
         if (boxDao.getAllBoxesSync().isEmpty()) {
             Box mainBox = new Box();
+            mainBox.id = "box_main";
             mainBox.name = appContext.getString(R.string.seed_main_box_name);
             mainBox.currencyId = currency.id;
             mainBox.accountId = cashBoxesAccount != null ? cashBoxesAccount.id : null;
