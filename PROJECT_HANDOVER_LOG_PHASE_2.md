@@ -491,3 +491,9 @@
 اختبارات قديمة تشير لإصدارات 4–8 وموقع منارة سابق ورقم تحقق EAN خاطئ وواجهات Android وهمية. حدثنا التوقعات مقابل البنية الحالية وأضفنا JSON للاختبارات وحمّلنا Handler عند الحاجة وحافظنا على TypeToken. منع اختيار حساب عام من المستوى الثالث في السندات. نجح بناء Debug وتجميع AndroidTest ومجموعة JVM كاملة في نسخة JDK 21. لا ترحيل. لم يختبر جهاز فعلي.
 
 الملفات: build.gradle.kts proguard-rules.pro ImageMediaManager.java SapAccountGuard.java UnitConversionVerificationTest.java. فحص الفروق النصية ناجح.
+
+### 2026-12-27 — 38 Keep local guests offline until Firebase anonymous authentication
+
+يتوافق مع safi-firebase مرحلة 38، يبقى الضيف محلياً دون مصادقة مجهولة، فلا ترسل بيانات الجهاز بمعرف غير مصادق. طابقت القواعد ونُفذت اختبارات المحاكي. لا تغيير على حسابات المنشأة.
+
+الملفات: CloudAuthRepository.java firestore.rules. فحص الفروق النصية ناجح.

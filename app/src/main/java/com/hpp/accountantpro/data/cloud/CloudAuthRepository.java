@@ -488,7 +488,9 @@ public class CloudAuthRepository {
      */
     public static void syncGuestDevice(@NonNull Context context) {
         Context appCtx = context.getApplicationContext();
-        String guestUid = DeviceInfoHelper.getOrCreateGuestUid(appCtx);
+        var guest = com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
+        if (guest == null || !guest.isAnonymous()) return;
+        String guestUid = guest.getUid();
         long deviceCreatedAt = DeviceInfoHelper.getOrCreateDeviceCreatedAt(appCtx);
 
         try {

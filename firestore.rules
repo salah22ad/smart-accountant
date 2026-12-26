@@ -61,7 +61,7 @@ service cloud.firestore {
 
     // الضيوف
     match /guests/{guestUid} {
-      allow read, write: if isSignedIn();
+      allow read, write: if isSelf(guestUid);
     }
 
     // الشركات المعزولة
