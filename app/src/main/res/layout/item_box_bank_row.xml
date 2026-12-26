@@ -76,13 +76,9 @@
                 android:textSize="13.5sp"
                 android:textStyle="bold" />
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="@string/box_tap_for_opening"
-                android:textColor="@color/secondary_text_color"
-                android:textSize="10.5sp" />
         </LinearLayout>
+        <ImageView android:id="@+id/ivBoxOpening" android:layout_width="32dp" android:layout_height="40dp"
+            android:padding="6dp" android:src="@drawable/ic_edit" android:visibility="gone"
+            app:tint="@color/icon_finance" android:contentDescription="@string/box_set_opening_title" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

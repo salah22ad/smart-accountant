@@ -60,6 +60,34 @@ public class BoxesBanksBottomSheet extends ExpressiveBottomSheetDialogFragment {
     private AutoCompleteTextView actBoxCurrency;
     private MaterialButton btnCreateBox;
     private BoxesAdapter adapter;
+    private View addButton, form;
+    private final java.util.Set<String> eligible = new java.util.HashSet<>();
+
+    private void showForm(boolean show) {
+        if (!btnCreateBox.isEnabled()) return;
+        form.setVisibility(show ? View.VISIBLE : View.GONE);
+        addButton.setVisibility(show ? View.GONE : View.VISIBLE);
+        if (show) {
+            etBoxName.requestFocus();
+            etBoxName.post(() -> etBoxName.requestRectangleOnScreen(
+                    new android.graphics.Rect(0,0,etBoxName.getWidth(),etBoxName.getHeight()),true));
+        } else {
+            android.view.inputmethod.InputMethodManager keyboard=appContext.getSystemService(android.view.inputmethod.InputMethodManager.class);
+            if (keyboard!=null) keyboard.hideSoftInputFromWindow(form.getWindowToken(),0);
+            etBoxName.setText("");
+            etBoxOpening.setText("");
+            tilBoxOpening.setError(null);
+            tilBoxName.setError(null);
+            toggleBoxType.check(R.id.btnTypeCash);
+            for (Currency c : currenciesCache) {
+                if (c.isBaseCurrency) {
+                    selectedCurrencyId=c.id;
+                    actBoxCurrency.setText(actBoxCurrency.getAdapter().getItem(currenciesCache.indexOf(c)).toString(),false);
+                    break;
+                }
+            }
+        }
+    }
 
     private List<Box> boxesCache = new ArrayList<>();
     private List<Currency> currenciesCache = new ArrayList<>();
@@ -93,6 +121,10 @@ public class BoxesBanksBottomSheet extends ExpressiveBottomSheetDialogFragment {
         ImageButton btnClose = view.findViewById(R.id.btnCloseBoxesSheet);
         RecyclerView rv = view.findViewById(R.id.rvBoxesBanks);
 
+        addButton=view.findViewById(R.id.btnShowBoxForm);
+        form=view.findViewById(R.id.cardBoxForm);
+        addButton.setOnClickListener(v -> showForm(true));
+        view.findViewById(R.id.btnCancelBoxForm).setOnClickListener(v -> showForm(false));
         btnClose.setOnClickListener(v -> dismiss());
         btnCreateBox.setOnClickListener(v -> createBoxOrBank());
 
@@ -104,6 +136,11 @@ public class BoxesBanksBottomSheet extends ExpressiveBottomSheetDialogFragment {
     }
 
     private void observeData() {
+        db.boxDao().eligibleOpenings().observe(getViewLifecycleOwner(), ids -> {
+            eligible.clear();
+            if (ids!=null) eligible.addAll(ids);
+            adapter.submit(boxesCache);
+        });
         db.accountDao().getAllAccounts().observe(getViewLifecycleOwner(), accounts -> {
             accountMap.clear();
             if (accounts != null) {
@@ -171,7 +208,7 @@ public class BoxesBanksBottomSheet extends ExpressiveBottomSheetDialogFragment {
         double openingInBoxCur = 0.0;
         if (!openingRaw.isEmpty()) {
             openingInBoxCur = NumericInputHelper.parseDouble(openingRaw, -1.0);
-            if (!Double.isFinite(openingInBoxCur) || openingInBoxCur < 0.0) {
+            if (!Double.isFinite(openingInBoxCur) || openingInBoxCur < 0.0 || (openingInBoxCur>0 && openingInBoxCur<0.01)) {
                 tilBoxOpening.setError(getString(R.string.err_invalid_amount));
                 return;
             }
@@ -238,16 +275,7 @@ public class BoxesBanksBottomSheet extends ExpressiveBottomSheetDialogFragment {
                     db.boxDao().insert(box);
 
                     if (finalOpening >= 0.01) {
-                        double boxRate = 1.0;
-                        if (cur != null && !cur.isBaseCurrency) {
-                            if (!Double.isFinite(cur.exchangeRate) || cur.exchangeRate <= 0.0) {
-                                throw new IllegalStateException(appContext.getString(R.string.err_invalid_amount)
-                                        + (cur.code != null && !cur.code.isEmpty() ? " (" + cur.code + ")" : ""));
-                            }
-                            boxRate = cur.exchangeRate;
-                        }
-                        double openingLocal = Math.round(finalOpening * boxRate * 100.0) / 100.0;
-                        new AccountingEngine(appContext, db).postAccountOpeningBalanceSync(boxAcc, openingLocal, userId);
+                        new AccountingEngine(appContext,db).postBoxOpeningSync(box.id,finalOpening,userId);
                     }
                 });
 
@@ -256,8 +284,7 @@ public class BoxesBanksBottomSheet extends ExpressiveBottomSheetDialogFragment {
                 getActivity().runOnUiThread(() -> {
                     if (!isAdded()) return;
                     btnCreateBox.setEnabled(true);
-                    etBoxName.setText("");
-                    etBoxOpening.setText("");
+                    showForm(false);
                     Toast.makeText(appContext, R.string.msg_box_created, Toast.LENGTH_SHORT).show();
                 });
             } catch (Exception e) {
@@ -272,7 +299,7 @@ public class BoxesBanksBottomSheet extends ExpressiveBottomSheetDialogFragment {
     }
 
     private void showPostOpeningDialog(Box box) {
-        if (box == null || getContext() == null) return;
+        if (box == null || getContext() == null || !eligible.contains(box.id)) return;
         String sym = currencySymbol(box);
         int pad = Math.round(20 * getResources().getDisplayMetrics().density);
         TextInputEditText etAmt = new TextInputEditText(requireContext());
@@ -303,33 +330,7 @@ public class BoxesBanksBottomSheet extends ExpressiveBottomSheetDialogFragment {
         final String userId = currentUser != null ? currentUser.id : null;
         AppExecutors.get().io().execute(() -> {
             try {
-                db.runInTransaction(() -> {
-                    Box box = db.boxDao().getBoxByIdSync(boxId);
-                    if (box == null || box.isDeleted) {
-                        throw new IllegalStateException(appContext.getString(R.string.err_select_box));
-                    }
-                    Account acc = box.accountId != null ? db.accountDao().getAccountByIdSync(box.accountId) : null;
-                    if (acc == null || !acc.isLeaf) {
-                        AppDatabase.ensureRank4HierarchyAndReconcile(db);
-                        box = db.boxDao().getBoxByIdSync(boxId);
-                        acc = (box != null && box.accountId != null)
-                                ? db.accountDao().getAccountByIdSync(box.accountId) : null;
-                    }
-                    if (acc == null) {
-                        throw new IllegalStateException(appContext.getString(R.string.err_missing_system_account, AccountConstants.CODE_CASH_BOXES));
-                    }
-                    Currency cur = box.currencyId != null ? db.currencyDao().getCurrencyByIdSync(box.currencyId) : null;
-                    double boxRate = 1.0;
-                    if (cur != null && !cur.isBaseCurrency) {
-                        if (!Double.isFinite(cur.exchangeRate) || cur.exchangeRate <= 0.0) {
-                            throw new IllegalStateException(appContext.getString(R.string.err_invalid_amount)
-                                    + (cur.code != null && !cur.code.isEmpty() ? " (" + cur.code + ")" : ""));
-                        }
-                        boxRate = cur.exchangeRate;
-                    }
-                    double openingLocal = Math.round(openingInBoxCur * boxRate * 100.0) / 100.0;
-                    new AccountingEngine(appContext, db).postAccountOpeningBalanceSync(acc, openingLocal, userId);
-                });
+                new AccountingEngine(appContext,db).postBoxOpeningSync(boxId,openingInBoxCur,userId);
                 SyncManager.triggerSync(appContext);
                 if (!isAdded() || getActivity() == null) return;
                 getActivity().runOnUiThread(() ->
@@ -382,7 +383,11 @@ public class BoxesBanksBottomSheet extends ExpressiveBottomSheetDialogFragment {
             int tintRes = isBank ? R.color.icon_finance : R.color.primary_color;
             h.cardIcon.setCardBackgroundColor(ContextCompat.getColor(h.itemView.getContext(), bgRes));
             h.ivIcon.setColorFilter(ContextCompat.getColor(h.itemView.getContext(), tintRes));
-            h.itemView.setOnClickListener(v -> listener.onClick(b));
+            boolean editable=eligible.contains(b.id) && b.balance==0 && acc!=null && acc.currentBalance==0;
+            h.itemView.findViewById(R.id.ivBoxOpening).setVisibility(editable?View.VISIBLE:View.GONE);
+            h.itemView.setOnClickListener(editable ? v -> listener.onClick(b) : null);
+            h.itemView.setClickable(editable);
+            h.itemView.setFocusable(editable);
         }
 
         @Override

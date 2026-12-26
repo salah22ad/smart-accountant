@@ -551,3 +551,9 @@
 إظهار المعالج للمالك والضيف قبل الإكمال وتحديث القائمة بعده. إنشاء الرصيد بالعملة الأساسية داخل معاملة التهيئة بقيد مقابل رأس المال. إعادة فحص أهلية الصندوق محلياً قبل القيد، وتبقى التهيئة متاحة عند الفشل.
 
 الملفات: AccountingEngine.java BoxDao.java MainActivity.java OnboardingBottomSheet.java sheet_onboarding.xml strings_opening.xml strings_opening.xml. فحص الفروق النصية ناجح.
+
+### 2026-12-27 — 48 Show box cards first and lock completed opening balances
+
+عرض الصناديق والبنوك ثم زر إضافة مطابق للعملات وبطاقة قابلة للإلغاء. إخفاء القلم وتعطيل النقر مع رصيد موجب أو سالب أو قيد افتتاحي سابق حتى لو صُرف بالكامل. توحيد القيد عند الإضافة والتعديل. نجح بناء Debug واختبارات JVM وترجمة اختبارات Android.
+
+الملفات: BoxesBanksBottomSheet.java item_box_bank_row.xml sheet_boxes_banks.xml. فحص الفروق النصية ناجح.
