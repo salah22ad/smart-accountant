@@ -304,7 +304,7 @@ public final class CloudSyncEngine {
 
         // 5.ب الموظفون (employees المربوطون بالأستاذ العام 2103)
         List<Employee> unsyncedEmps = roomDb.employeeDao().getUnsyncedEmployeesSync();
-        if (unsyncedEmps != null && !unsyncedEmps.isEmpty()) {
+        if (isSignedInOwner && unsyncedEmps != null && !unsyncedEmps.isEmpty()) {
             List<PendingWrite> writes = new ArrayList<>();
             for (Employee e : unsyncedEmps) {
                 Map<String, Object> m = baseCloudMap(e.id, e.createdAt, e.updatedAt, e.isDeleted, deviceId, actorId);
@@ -977,7 +977,19 @@ public final class CloudSyncEngine {
                 long c = prefs.getLong(k, 0L);
                 long[] maxMs = new long[]{c};
                 boolean[] err = new boolean[]{false};
-                List<DocumentSnapshot> boxDocs = fetchCollectionSafe(compRef.collection("boxes"), overlap(c), null, maxMs, err, "boxes");
+                List<DocumentSnapshot> boxDocs = new ArrayList<>();
+                User operator = SessionManager.getInstance(appCtx).getCurrentUser();
+                if (com.hpp.accountantpro.utils.DrawerPolicy.cashier(operator)) {
+                    try {
+                        DocumentSnapshot own = Tasks.await(compRef.collection("boxes")
+                                .document(com.hpp.accountantpro.utils.DrawerPolicy.id(operator)).get(),
+                                IO_TIMEOUT_SEC, TimeUnit.SECONDS);
+                        if (own.exists()) boxDocs.add(own);
+                        else err[0] = true;
+                    } catch (Exception unavailable) { err[0] = true; }
+                } else {
+                    boxDocs = fetchCollectionSafe(compRef.collection("boxes"), overlap(c), null, maxMs, err, "boxes");
+                }
                 for (DocumentSnapshot doc : boxDocs) {
                     String remoteId = doc.getId();
                     String name = safeStr(doc.getString("name"));

@@ -190,6 +190,10 @@ public class SalesViewModel extends AndroidViewModel {
 
     /** الصندوق الافتراضي الموحد (G1-20): صندوق الموظف ← تفضيلات الجهاز ← أول صندوق نشط */
     private String resolveDefaultBoxIdSync() {
+        if (com.hpp.accountantpro.utils.DrawerPolicy.cashier(currentUser)) {
+            List<Box> mine = com.hpp.accountantpro.utils.DrawerPolicy.visible(currentUser, boxDao.getAllActiveBoxesSync());
+            return mine.isEmpty() ? null : mine.get(0).id;
+        }
         if (currentUser != null && currentUser.defaultBoxId != null && !currentUser.defaultBoxId.trim().isEmpty()) {
             Box b = boxDao.getBoxByIdSync(currentUser.defaultBoxId);
             if (b != null && !b.isDeleted) return b.id;
@@ -749,7 +753,7 @@ public class SalesViewModel extends AndroidViewModel {
     public LiveData<List<Partner>> getAllCustomers() { return repository.getAllCustomers(); }
     public LiveData<List<Partner>> getAllSuppliers() { return repository.getAllSuppliers(); }
     public LiveData<Partner> getPartnerById(String id) { return repository.getPartnerById(id); }
-    public LiveData<List<Box>> getBoxes() { return repository.getAllBoxes(); }
+    public LiveData<List<Box>> getBoxes() { return androidx.lifecycle.Transformations.map(repository.getAllBoxes(), boxes -> com.hpp.accountantpro.utils.DrawerPolicy.visible(currentUser, boxes)); }
     public LiveData<List<Currency>> getCurrencies() { return repository.getAllCurrencies(); }
     public void quickAddPartner(String name, String phone) { repository.createPartnerWithAccount(name, phone, "CUSTOMER"); }
     public void quickAddSupplier(String name, String phone) { repository.createPartnerWithAccount(name, phone, "SUPPLIER"); }

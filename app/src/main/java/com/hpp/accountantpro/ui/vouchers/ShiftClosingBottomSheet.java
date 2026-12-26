@@ -270,7 +270,7 @@ public class ShiftClosingBottomSheet extends ExpressiveBottomSheetDialogFragment
             if (!isAdded()) return;
             requireActivity().runOnUiThread(() -> {
                 if (!isAdded()) return;
-                boxesCache = boxes != null ? boxes : new ArrayList<>();
+                boxesCache = com.hpp.accountantpro.utils.DrawerPolicy.visible(currentUser, boxes);
                 currencyMap.clear();
                 if (currencies != null) {
                     for (Currency c : currencies) currencyMap.put(c.id, c);

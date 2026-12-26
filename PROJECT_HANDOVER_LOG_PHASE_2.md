@@ -281,3 +281,9 @@
 ينشئ محرر المستخدم صندوقًا وحسابًا بعملة المنشأة للكاشير داخل معاملة ويعيد استخدامهما عند التعديل. يتطلب ربط الكاشير السابق إعادة حفظه ومزامنة المدير. إنشاء الصندوق محلي يسبق نتيجة الحفظ السحابي.
 
 الملفات: UserEditorBottomSheet.java DrawerPolicy.java. فحص الفروق النصية ناجح. تُجمع نتائج اختبارات التكامل في المرحلة 13.
+
+### 2026-12-26 — 03 Scope drawer selection and sync to assigned cashiers
+
+قصر قوائم البيع والسندات والورديات على صندوق الكاشير المرتبط. يجب تحديث عضويات الكاشير القديمة قبل نشر قواعد المرحلة 03 في safi-firebase. لا تغيير للقيود.
+
+الملفات: CloudSyncEngine.java InvoiceReturnBottomSheet.java SalesViewModel.java BoxesBanksBottomSheet.java CashTransferBottomSheet.java QuickExpenseBottomSheet.java QuickVoucherBottomSheet.java ShiftClosingBottomSheet.java ShiftOpeningBottomSheet.java VoucherActivity.java DrawerPolicy.java. فحص الفروق النصية ناجح. تُجمع نتائج اختبارات التكامل في المرحلة 13.

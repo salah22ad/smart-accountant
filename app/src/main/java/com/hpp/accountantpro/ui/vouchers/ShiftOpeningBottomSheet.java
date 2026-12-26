@@ -89,7 +89,7 @@ public class ShiftOpeningBottomSheet extends ExpressiveBottomSheetDialogFragment
             if (!isAdded() || getActivity() == null) return;
             getActivity().runOnUiThread(() -> {
                 if (!isAdded()) return;
-                boxesCache = boxes != null ? boxes : new ArrayList<>();
+                boxesCache = com.hpp.accountantpro.utils.DrawerPolicy.visible(currentUser, boxes);
                 List<String> labels = new ArrayList<>();
                 int defaultIdx = 0;
                 String prefBoxId = currentUser != null && currentUser.defaultBoxId != null ? currentUser.defaultBoxId : "";

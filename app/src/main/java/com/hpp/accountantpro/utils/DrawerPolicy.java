@@ -17,6 +17,17 @@ public final class DrawerPolicy {
 
     public static String id(User u) { return "cashier_" + u.id; }
 
+    public static List<Box> visible(User u, List<Box> boxes) {
+        List<Box> out = new ArrayList<>();
+        if (boxes == null) return out;
+        for (Box b : boxes) {
+            if (b == null || b.isDeleted) continue;
+            if (cashier(u) && (!id(u).equals(b.id) || !b.id.equals(u.defaultBoxId))) continue;
+            out.add(b);
+        }
+        return out;
+    }
+
     public static void provision(AppDatabase db, User u) {
         if (!cashier(u)) return;
         db.runInTransaction(() -> {

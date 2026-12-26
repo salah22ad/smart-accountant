@@ -236,7 +236,7 @@ public class InvoiceReturnBottomSheet extends ExpressiveBottomSheetDialogFragmen
     private void observeBoxes() {
         db.boxDao().getAllBoxes().observe(getViewLifecycleOwner(), boxes -> {
             boxesCache.clear();
-            if (boxes != null) boxesCache.addAll(boxes);
+            if (boxes != null) boxesCache.addAll(com.hpp.accountantpro.utils.DrawerPolicy.visible(currentUser, boxes));
             List<String> names = new ArrayList<>();
             for (Box b : boxesCache) names.add(b.name);
             actReturnBox.setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_dropdown_item_1line, names));

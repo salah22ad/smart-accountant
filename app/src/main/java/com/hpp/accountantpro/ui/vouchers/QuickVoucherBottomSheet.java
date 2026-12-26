@@ -288,7 +288,7 @@ public class QuickVoucherBottomSheet extends ExpressiveBottomSheetDialogFragment
         });
 
         vm.getAllBoxes().observe(getViewLifecycleOwner(), boxes -> {
-            boxesCache = boxes != null ? boxes : new ArrayList<>();
+            boxesCache = com.hpp.accountantpro.utils.DrawerPolicy.visible(currentUser, boxes);
             List<String> names = new ArrayList<>();
             for (Box b : boxesCache) names.add(b.name);
             actBox.setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_dropdown_item_1line, names));

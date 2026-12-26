@@ -115,7 +115,7 @@ public class BoxesBanksBottomSheet extends ExpressiveBottomSheetDialogFragment {
         });
 
         db.boxDao().getAllBoxes().observe(getViewLifecycleOwner(), boxes -> {
-            boxesCache = boxes != null ? boxes : new ArrayList<>();
+            boxesCache = com.hpp.accountantpro.utils.DrawerPolicy.visible(currentUser, boxes);
             adapter.submit(boxesCache);
         });
 

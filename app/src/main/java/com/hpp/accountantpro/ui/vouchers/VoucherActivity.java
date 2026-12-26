@@ -129,7 +129,7 @@ public class VoucherActivity extends BasicActivity {
         });
 
         viewModel.getAllBoxes().observe(this, boxes -> {
-            boxesCache = boxes != null ? boxes : new ArrayList<>();
+            boxesCache = com.hpp.accountantpro.utils.DrawerPolicy.visible(currentUser, boxes);
             List<String> names = new ArrayList<>();
             for (Box b : boxesCache) names.add(b.name);
             binding.actBox.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line, names));
