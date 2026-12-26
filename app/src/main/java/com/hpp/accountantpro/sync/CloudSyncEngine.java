@@ -425,6 +425,7 @@ public final class CloudSyncEngine {
 
                 Map<String, Object> m = baseCloudMap(h.id, h.createdAt, h.updatedAt, h.isDeleted, deviceId, actorId);
                 m.put("branchId", branchId);
+                m.put("shiftId", h.shiftId);
                 m.put("invoiceNumber", safeStr(h.invoiceNumber));
                 m.put("date", h.date != null ? h.date : System.currentTimeMillis());
                 m.put("type", safeStr(h.type));
@@ -491,6 +492,7 @@ public final class CloudSyncEngine {
 
                 Map<String, Object> m = baseCloudMap(v.id, v.createdAt, v.updatedAt, v.isDeleted, deviceId, actorId);
                 m.put("branchId", branchId);
+                m.put("shiftId", v.shiftId);
                 m.put("voucherNumber", safeStr(v.voucherNumber));
                 m.put("type", safeStr(v.type));
                 m.put("amount", v.amount);
@@ -627,6 +629,7 @@ public final class CloudSyncEngine {
                 String effUserId = (sm.userId != null && !sm.userId.trim().isEmpty()) ? sm.userId.trim() : actorId;
                 Map<String, Object> m = baseCloudMap(sm.id, sm.createdAt, sm.updatedAt, sm.isDeleted, deviceId, actorId);
                 m.put("branchId", branchId);
+                m.put("shiftId", sm.shiftId);
                 m.put("movementDate", sm.movementDate);
                 m.put("productId", sm.productId);
                 m.put("storeId", sm.storeId);
@@ -1254,6 +1257,7 @@ public final class CloudSyncEngine {
                     v.partnerId = (pId != null && roomDb.partnerDao().getPartnerByIdSync(pId) != null) ? pId : null;
                     v.accountId = resolveAccountId(doc.getString("accountId"), doc.getString("accountCode"), accountIdRemap, roomDb, null);
                     String uId = doc.getString("userId");
+                    v.shiftId = doc.getString("shiftId");
                     v.userId = (uId != null && roomDb.userDao().getUserByIdSync(uId) != null) ? uId : null;
                     v.description = doc.getString("description");
                     v.date = readLong(doc, "date", System.currentTimeMillis());
@@ -1310,6 +1314,7 @@ public final class CloudSyncEngine {
                     sm.referenceType = doc.getString("referenceType");
                     sm.referenceId = doc.getString("referenceId");
                     sm.notes = doc.getString("notes");
+                    sm.shiftId = doc.getString("shiftId");
                     sm.userId = doc.getString("userId");
                     sm.isDeleted = Boolean.TRUE.equals(doc.getBoolean("isDeleted"));
                     sm.isSynced = true;
@@ -1565,6 +1570,7 @@ public final class CloudSyncEngine {
         String pId = doc.getString("partnerId");
         h.partnerId = (pId != null && roomDb.partnerDao().getPartnerByIdSync(pId) != null) ? pId : null;
         String uId = doc.getString("userId");
+        h.shiftId = doc.getString("shiftId");
         h.userId = (uId != null && roomDb.userDao().getUserByIdSync(uId) != null) ? uId : null;
         h.boxId = resolveValidBoxId(doc.getString("boxId"), boxIdRemap, roomDb);
         h.currencyId = resolveCurrencyId(doc.getString("currencyId"), null, currencyIdRemap, roomDb);

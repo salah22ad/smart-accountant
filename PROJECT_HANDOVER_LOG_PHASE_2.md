@@ -299,3 +299,9 @@
 تثبيت سعر الصرف للكاشير واستبعاد تكرار زوج الصندوق والعملة بالمعرّف ضمن شيت الدفعات دون تغيير معادلة التحويل أو دمج سجلات تاريخية.
 
 الملفات: MultiPaymentBottomSheetFragment.java. فحص الفروق النصية ناجح. تُجمع نتائج اختبارات التكامل في المرحلة 13.
+
+### 2026-12-26 — 06 Persist shift references on financial and stock postings
+
+ترحيل Room من 10 إلى 11 بإضافة حقول اختيارية للفواتير والسندات وحركات المخزون. يحفظ المحرك الوردية النشطة وينقل معرّفها في المزامنة مع ترك التاريخ السابق دون تخمين.
+
+الملفات: AccountingEngine.java AppDatabase.java InvoiceHeader.java StockMovement.java Voucher.java CloudSyncEngine.java. فحص الفروق النصية ناجح. تُجمع نتائج اختبارات التكامل في المرحلة 13.

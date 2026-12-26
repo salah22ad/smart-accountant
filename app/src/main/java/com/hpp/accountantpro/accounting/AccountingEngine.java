@@ -241,6 +241,12 @@ public class AccountingEngine {
         return entry;
     }
 
+    private String activeShift(String userId) {
+        if (userId == null) return null;
+        var shift = db.shiftDao().getOpenShiftForUserSync(userId);
+        return shift == null ? null : shift.id;
+    }
+
     private void applyBalanceHierarchySync(String accountId, double debit, double credit) {
         String currentId = accountId;
         int guard = 0;
@@ -430,6 +436,7 @@ public class AccountingEngine {
         header.userId = resolveValidUserIdSync(header.userId);
         header.updatedAt = now;
         header.isSynced = false;
+        header.shiftId = activeShift(header.userId);
         invoiceDao.updateHeader(header);
 
         // 1. خصم المخزون + تسجيل كارت الصنف + احتساب تكلفة البضاعة المباعة (COGS)
@@ -533,6 +540,7 @@ public class AccountingEngine {
                                 + (note != null && !note.trim().isEmpty() ? " - " + note.trim() : ""),
                         invDate);
                 v.voucherNumber = nextDocumentNumberSync("RECEIPT", invDate, v.userId);
+                v.shiftId = activeShift(v.userId);
                 voucherDao.insert(v);
             }
 
@@ -627,6 +635,7 @@ public class AccountingEngine {
         header.userId = resolveValidUserIdSync(header.userId);
         header.updatedAt = now;
         header.isSynced = false;
+        header.shiftId = activeShift(header.userId);
         invoiceDao.updateHeader(header);
 
         // 1. زيادة المخزون + تحديث متوسط التكلفة المرجح (WAC) + تسجيل كارت الصنف
@@ -746,6 +755,7 @@ public class AccountingEngine {
                                 + (note != null && !note.trim().isEmpty() ? " - " + note.trim() : ""),
                         invDate);
                 v.voucherNumber = nextDocumentNumberSync("PAYMENT", invDate, v.userId);
+                v.shiftId = activeShift(v.userId);
                 voucherDao.insert(v);
             }
 
@@ -818,6 +828,7 @@ public class AccountingEngine {
             header.userId = resolveValidUserIdSync(header.userId);
             header.updatedAt = now;
             header.isSynced = false;
+            header.shiftId = activeShift(header.userId);
             invoiceDao.updateHeader(header);
 
             String defaultStoreId = resolveDefaultStoreIdSync();
@@ -971,6 +982,7 @@ public class AccountingEngine {
             header.userId = resolveValidUserIdSync(header.userId);
             header.updatedAt = now;
             header.isSynced = false;
+            header.shiftId = activeShift(header.userId);
             invoiceDao.updateHeader(header);
 
             String defaultStoreId = resolveDefaultStoreIdSync();
@@ -1059,6 +1071,7 @@ public class AccountingEngine {
         voucher.boxId = resolvedBoxId;
         voucher.userId = resolveValidUserIdSync(voucher.userId);
         voucher.updatedAt = now;
+        voucher.shiftId = activeShift(voucher.userId);
         voucherDao.insert(voucher);
 
         // G1-08: الأثر على الصندوق يُحوَّل دائماً إلى عملة الصندوق (لا يُضاف المبلغ المحلي خاماً)
@@ -1627,6 +1640,7 @@ public class AccountingEngine {
         m.referenceId = refId;
         m.notes = notes;
         m.userId = userId;
+        m.shiftId = activeShift(m.userId);
         stockMovementDao.insert(m);
     }
 
@@ -2408,6 +2422,7 @@ public class AccountingEngine {
         header.userId = resolveValidUserIdSync(header.userId);
         header.updatedAt = now;
         header.isSynced = false;
+        header.shiftId = activeShift(header.userId);
         invoiceDao.updateHeader(header);
 
         // 1. خصم المخزون + كارت الصنف + احتساب COGS
@@ -2525,6 +2540,7 @@ public class AccountingEngine {
                     Voucher v = buildInvoiceVoucher("RECEIPT", header, nl.boxId, nl.localEquivalent,
                             nl.foreignAmount, nl.exchangeRate, nl.currencySymbol, desc, invDate);
                     v.voucherNumber = nextDocumentNumberSync("RECEIPT", invDate, v.userId);
+                    v.shiftId = activeShift(v.userId);
                     voucherDao.insert(v);
                 }
                 if (changeLocal > 0.009 && changeBoxId != null) {
@@ -2534,6 +2550,7 @@ public class AccountingEngine {
                     Voucher cv = buildInvoiceVoucher("PAYMENT", header, changeBoxId, changeLocal,
                             changeBoxAmount, changeBoxRate, changeBoxSymbol, changeDesc, invDate);
                     cv.voucherNumber = nextDocumentNumberSync("PAYMENT", invDate, cv.userId);
+                    cv.shiftId = activeShift(cv.userId);
                     voucherDao.insert(cv);
                 }
             }
@@ -2643,6 +2660,7 @@ public class AccountingEngine {
         header.userId = resolveValidUserIdSync(header.userId);
         header.updatedAt = now;
         header.isSynced = false;
+        header.shiftId = activeShift(header.userId);
         invoiceDao.updateHeader(header);
 
         // 1. زيادة المخزون + توزيع الخصم + تحديث متوسط التكلفة المرجح (WAC)
@@ -2773,6 +2791,7 @@ public class AccountingEngine {
                     Voucher v = buildInvoiceVoucher("PAYMENT", header, nl.boxId, nl.localEquivalent,
                             nl.foreignAmount, nl.exchangeRate, nl.currencySymbol, desc, invDate);
                     v.voucherNumber = nextDocumentNumberSync("PAYMENT", invDate, v.userId);
+                    v.shiftId = activeShift(v.userId);
                     voucherDao.insert(v);
                 }
                 if (changeLocal > 0.009 && changeBoxId != null) {
@@ -2782,6 +2801,7 @@ public class AccountingEngine {
                     Voucher cv = buildInvoiceVoucher("RECEIPT", header, changeBoxId, changeLocal,
                             changeBoxAmount, changeBoxRate, changeBoxSymbol, changeDesc, invDate);
                     cv.voucherNumber = nextDocumentNumberSync("RECEIPT", invDate, cv.userId);
+                    cv.shiftId = activeShift(cv.userId);
                     voucherDao.insert(cv);
                 }
             }

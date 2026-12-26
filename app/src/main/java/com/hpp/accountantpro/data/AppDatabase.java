@@ -42,7 +42,7 @@ import java.util.concurrent.Executors;
         ProductUnit.class,
         Employee.class,
         CashShift.class
-}, version = 10, exportSchema = true)
+}, version = 11, exportSchema = true)
 public abstract class AppDatabase extends RoomDatabase {
 
     public abstract UserDao userDao();
@@ -323,6 +323,14 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
 
+    public static final Migration MIGRATION_10_11 = new Migration(10, 11) {
+        @Override public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("ALTER TABLE invoice_headers ADD COLUMN shift_id TEXT");
+            db.execSQL("ALTER TABLE vouchers ADD COLUMN shift_id TEXT");
+            db.execSQL("ALTER TABLE stock_movements ADD COLUMN shift_id TEXT");
+        }
+    };
+
     public static final Migration MIGRATION_9_10 = new Migration(9, 10) {
         @Override
         public void migrate(@NonNull SupportSQLiteDatabase db) {
@@ -360,7 +368,7 @@ public abstract class AppDatabase extends RoomDatabase {
                 if (INSTANCE == null) {
                     INSTANCE = Room.databaseBuilder(context.getApplicationContext(),
                                     AppDatabase.class, "accountant_pro_db")
-                            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
+                            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)
                             .addCallback(createCallback(context.getApplicationContext()))
                             .build();
                 }
