@@ -654,7 +654,7 @@ public abstract class AppDatabase extends RoomDatabase {
         }
 
         // تأكيد حماية كل الحسابات الأساسية المزروعة مع النظام
-                if (accountDao.getAccountByCodeSync(AccountConstants.CODE_CASH_IN_TRANSIT) == null) {
+        if (accountDao.getAccountByCodeSync(AccountConstants.CODE_CASH_IN_TRANSIT) == null) {
             Account cashBoxesGroup = accountDao.getAccountByCodeSync(AccountConstants.CODE_CASH_BOXES);
             String parentId = cashBoxesGroup != null ? cashBoxesGroup.id : null;
             int level = cashBoxesGroup != null ? Math.max(4, cashBoxesGroup.level + 1) : 4;
@@ -677,6 +677,7 @@ public abstract class AppDatabase extends RoomDatabase {
             transitAcc.isActive = true;
             transitAcc.isSynced = false;
             accountDao.insert(transitAcc);
+            insertedMissing = true;
         }
 
         accountDao.markSystemAccountsByCodesSync(AccountConstants.getSystemAccountCodes());

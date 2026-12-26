@@ -33,6 +33,9 @@ public final class ShiftAccountingHelper {
                                                     @NonNull User cashier,
                                                     double actualCounted,
                                                     @Nullable String notes) {
+        if (!CashShift.STATUS_OPEN.equals(shift.status)) {
+            throw new IllegalStateException("Shift is not open");
+        }
         db.runInTransaction(() -> {
             long now = System.currentTimeMillis();
             Box cashierBox = db.boxDao().getBoxByIdSync(shift.boxId);
@@ -97,6 +100,7 @@ public final class ShiftAccountingHelper {
                                 "ترحيل إغلاق وردية إلى الخزنة الرئيسية " + safe(shift.shiftNumber),
                                 cashier.id, mainSafeAcc, cashierAcc, actual
                         );
+                        creditBoxByAccountSync(db, mainSafeAcc.id, actual, now);
                     }
                 }
             }
@@ -147,6 +151,7 @@ public final class ShiftAccountingHelper {
                         "اعتماد استلام وردية " + safe(shift.shiftNumber) + " إلى الخزنة الرئيسية",
                         approver.id, mainSafeAcc, transitAcc, received
                 );
+                creditBoxByAccountSync(db, mainSafeAcc.id, received, now);
             }
 
             if (Math.abs(diff) >= 0.01) {
@@ -264,6 +269,23 @@ public final class ShiftAccountingHelper {
         credit.isSynced = false;
         credit.isDeleted = false;
         db.journalDao().insertLines(java.util.Arrays.asList(debit, credit));
+    }
+
+    private static void creditBoxByAccountSync(@NonNull AppDatabase db,
+                                                 @NonNull String accountId,
+                                                 double amount,
+                                                 long now) {
+        java.util.List<Box> boxes = db.boxDao().getAllActiveBoxesSync();
+        if (boxes == null) return;
+        for (Box b : boxes) {
+            if (b != null && accountId.equals(b.accountId)) {
+                b.balance = round2(b.balance + amount);
+                b.updatedAt = now;
+                b.isSynced = false;
+                db.boxDao().update(b);
+                break;
+            }
+        }
     }
 
     private static double round2(double val) {
