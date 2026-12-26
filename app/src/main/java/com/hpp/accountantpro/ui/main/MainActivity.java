@@ -115,9 +115,12 @@ public class MainActivity extends BasicActivity {
         setupFloatingTopBar();
         setupCustomDrawer();
         setupFloatingBottomDock();
-        setupEnhancedDashboard();
-        setupDashboard();
         setupQuickActions();
+        if (isStaffHome()) setupStaffHome();
+        else {
+            setupEnhancedDashboard();
+            setupDashboard();
+        }
         setupDemoBanner();
 
 
@@ -465,6 +468,40 @@ public class MainActivity extends BasicActivity {
             GuidedTourHelper.showIfNeeded(this);
         });
         sheet.show(getSupportFragmentManager(), TAG_ONBOARDING_SHEET);
+    }
+
+    private boolean isStaffHome() {
+        return currentUser != null && !currentUser.isSuperAdmin &&
+                ("CASHIER".equals(currentUser.roleCode) || "SALES_REP".equals(currentUser.roleCode)
+                        || "STORE_KEEPER".equals(currentUser.roleCode));
+    }
+
+    private void setupStaffHome() {
+        var c = binding.content;
+        c.ownerHero.setVisibility(View.GONE);
+        c.ownerChart.setVisibility(View.GONE);
+        c.ownerRecent.setVisibility(View.GONE);
+        c.rvStatsCards.setVisibility(View.GONE);
+        c.rvRecentActivities.setVisibility(View.GONE);
+        if (!currentUser.canOpenPOS) c.cardQuickSale.setVisibility(View.GONE);
+        if (!currentUser.canAccessPurchases) c.cardQuickPurchase.setVisibility(View.GONE);
+        if (!currentUser.canAddExpense) c.cardQuickExpense.setVisibility(View.GONE);
+        if (!currentUser.canCreateReceipt && !currentUser.canCreatePayment)
+            c.cardQuickVoucher.setVisibility(View.GONE);
+        c.staffPanel.setVisibility(View.VISIBLE);
+        var summary = getLayoutInflater().inflate(R.layout.item_report_card, c.staffPanel, false);
+        c.staffPanel.addView(summary);
+        ((TextView)summary.findViewById(R.id.tvReportTitle)).setText(currentUser.fullName);
+        ((TextView)summary.findViewById(R.id.tvReportDescription)).setText(currentUser.roleTitle);
+        summary.findViewById(R.id.layoutRecordCount).setVisibility(View.GONE);
+        summary.findViewById(R.id.tvLastUpdated).setVisibility(View.GONE);
+        if (currentUser.canCloseShift) {
+            var close = new com.google.android.material.button.MaterialButton(this);
+            close.setText(R.string.menu_shift_closing);
+            close.setOnClickListener(v -> openShiftClosingSheet());
+            c.staffPanel.addView(close);
+        }
+        // STAFF_REPORT
     }
 
     private void setupDashboard() {
