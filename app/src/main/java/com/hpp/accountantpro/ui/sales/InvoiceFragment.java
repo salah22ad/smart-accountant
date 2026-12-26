@@ -373,7 +373,7 @@ public class InvoiceFragment extends Fragment {
                                 R.drawable.ic_save,
                                 false
                         );
-                confirm.setOnConfirmListener(() -> {
+                confirm.setOnConfirmListener(() -> com.hpp.accountantpro.utils.ShiftGuard.ensureOpenShift(requireActivity(), () -> {
                     if (binding == null || !isAdded() || getActivity() == null) return;
                     String p = binding.etPaidAmount.getText() != null ? binding.etPaidAmount.getText().toString().trim() : "";
                     double paid = 0.0;
@@ -386,7 +386,7 @@ public class InvoiceFragment extends Fragment {
                     }
                     try { com.hpp.accountantpro.utils.UsageLimitGuard.checkOperationLimit(requireContext()); viewModel.setActiveInvoice(invoiceId); viewModel.postCurrentInvoice(round2(paid)); }
                     catch (com.hpp.accountantpro.utils.UsageLimitExceededException __e) { com.hpp.accountantpro.utils.UsageLimitGuard.showLimitDialog(requireActivity(), __e); }
-                });
+                }));
                 confirm.show(getParentFragmentManager(), "sheet_confirm_post_invoice");
             }
         });
@@ -442,7 +442,7 @@ public class InvoiceFragment extends Fragment {
                 return;
             }
             viewModel.setActiveInvoice(invoiceId);
-            showPaymentBottomSheet();
+            com.hpp.accountantpro.utils.ShiftGuard.ensureOpenShift(requireActivity(), this::showPaymentBottomSheet);
         });
     }
 

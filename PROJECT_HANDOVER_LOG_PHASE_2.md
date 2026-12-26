@@ -287,3 +287,9 @@
 قصر قوائم البيع والسندات والورديات على صندوق الكاشير المرتبط. يجب تحديث عضويات الكاشير القديمة قبل نشر قواعد المرحلة 03 في safi-firebase. لا تغيير للقيود.
 
 الملفات: CloudSyncEngine.java InvoiceReturnBottomSheet.java SalesViewModel.java BoxesBanksBottomSheet.java CashTransferBottomSheet.java QuickExpenseBottomSheet.java QuickVoucherBottomSheet.java ShiftClosingBottomSheet.java ShiftOpeningBottomSheet.java VoucherActivity.java DrawerPolicy.java. فحص الفروق النصية ناجح. تُجمع نتائج اختبارات التكامل في المرحلة 13.
+
+### 2026-12-26 — 04 Require a shift and count opening cash by currency
+
+ربط الفتح بالفواتير والمرتجعات والسندات والمصروفات. تجمع العهدة بأسعارها وتحفظ التفاصيل بالملاحظات ويشترط تحويلها مسبقًا. منع تكرار الفتح محليًا فقط.
+
+الملفات: InvoiceFragment.java InvoiceReturnBottomSheet.java QuickExpenseBottomSheet.java QuickVoucherBottomSheet.java ShiftOpeningBottomSheet.java VoucherActivity.java. فحص الفروق النصية ناجح. تُجمع نتائج اختبارات التكامل في المرحلة 13.

@@ -168,7 +168,7 @@ public class QuickExpenseBottomSheet extends ExpressiveBottomSheetDialogFragment
             }
         });
         observeBoxesAndExpenseAccounts();
-        btnSaveExpense.setOnClickListener(v -> submitExpense());
+        btnSaveExpense.setOnClickListener(v -> com.hpp.accountantpro.utils.ShiftGuard.ensureOpenShift(requireActivity(), this::submitExpense));
     }
 
     private void selectCategory(String code) {

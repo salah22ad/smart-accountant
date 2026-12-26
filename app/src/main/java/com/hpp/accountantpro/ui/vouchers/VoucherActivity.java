@@ -194,7 +194,7 @@ public class VoucherActivity extends BasicActivity {
             }
         });
 
-        binding.btnSave.setOnClickListener(v -> save());
+        binding.btnSave.setOnClickListener(v -> com.hpp.accountantpro.utils.ShiftGuard.ensureOpenShift(this, this::save));
     }
 
     private Box findBoxById(String id) {

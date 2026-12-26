@@ -222,7 +222,7 @@ public class InvoiceReturnBottomSheet extends ExpressiveBottomSheetDialogFragmen
             loadPostedInvoices();
         });
 
-        btnPostReturn.setOnClickListener(v -> submitReturn());
+        btnPostReturn.setOnClickListener(v -> com.hpp.accountantpro.utils.ShiftGuard.ensureOpenShift(requireActivity(), this::submitReturn));
 
         observeBoxes();
 

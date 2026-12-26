@@ -83,13 +83,34 @@ public class ShiftOpeningBottomSheet extends ExpressiveBottomSheetDialogFragment
         loadBoxes();
     }
 
+    private final java.util.Map<com.hpp.accountantpro.data.entities.Currency, TextInputEditText> amounts = new java.util.LinkedHashMap<>();
+
     private void loadBoxes() {
         AppExecutors.get().io().execute(() -> {
+            var currencies = db.currencyDao().getAllActiveCurrenciesSync();
             List<Box> boxes = db.boxDao().getAllActiveBoxesSync();
             if (!isAdded() || getActivity() == null) return;
             getActivity().runOnUiThread(() -> {
                 if (!isAdded()) return;
                 boxesCache = com.hpp.accountantpro.utils.DrawerPolicy.visible(currentUser, boxes);
+                android.widget.LinearLayout group = (android.widget.LinearLayout) tilOpeningAmount.getParent();
+                amounts.clear();
+                for (var currency : currencies) {
+                    if (currency.isBaseCurrency) {
+                        tilOpeningAmount.setHint("العهدة · " + currency.code);
+                        amounts.put(currency, etOpeningAmount);
+                        continue;
+                    }
+                    TextInputLayout row = new TextInputLayout(requireContext(), null,
+                            com.google.android.material.R.attr.textInputOutlinedStyle);
+                    row.setHint("العهدة · " + currency.code);
+                    TextInputEditText input = new TextInputEditText(row.getContext());
+                    input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
+                    input.setText("0");
+                    row.addView(input, -1, -2);
+                    group.addView(row, group.indexOfChild(tilOpeningAmount) + 1);
+                    amounts.put(currency, input);
+                }
                 List<String> labels = new ArrayList<>();
                 int defaultIdx = 0;
                 String prefBoxId = currentUser != null && currentUser.defaultBoxId != null ? currentUser.defaultBoxId : "";
@@ -122,15 +143,25 @@ public class ShiftOpeningBottomSheet extends ExpressiveBottomSheetDialogFragment
             Toast.makeText(requireContext(), R.string.err_select_box, Toast.LENGTH_SHORT).show();
             return;
         }
-        String raw = etOpeningAmount.getText() != null ? etOpeningAmount.getText().toString().trim() : "";
-        double openingAmt = NumericInputHelper.parseDouble(raw, -1.0);
-        if (!Double.isFinite(openingAmt) || openingAmt < 0.0) {
-            tilOpeningAmount.setError(getString(R.string.err_invalid_amount));
-            return;
+        double total = 0;
+        StringBuilder detail = new StringBuilder();
+        if (amounts.isEmpty() || !amounts.containsValue(etOpeningAmount)) return;
+        for (var item : amounts.entrySet()) {
+            var currency = item.getKey();
+            double value = NumericInputHelper.parseDouble(String.valueOf(item.getValue().getText()), -1);
+            double rate = currency.isBaseCurrency ? 1 : currency.exchangeRate;
+            if (!Double.isFinite(value) || value < 0 || (value > 0 && (!Double.isFinite(rate) || rate <= 0))) {
+                item.getValue().setError(getString(R.string.err_invalid_amount));
+                return;
+            }
+            if (value > 0) {
+                total += value * rate;
+                detail.append(currency.code).append(" ").append(value).append(" × ").append(rate).append("\n");
+            }
         }
-        tilOpeningAmount.setError(null);
-
-        final String notes = etOpeningNotes.getText() != null ? etOpeningNotes.getText().toString().trim() : "";
+        final double openingAmt = Math.round(total * 100.0) / 100.0;
+        final String notes = detail.toString() + etOpeningNotes.getText();
+        final String drawerId = selectedBox.id;
         final String uid = currentUser != null ? currentUser.id : "";
         final String uName = currentUser != null && currentUser.fullName != null ? currentUser.fullName : "Cashier";
 
@@ -141,14 +172,31 @@ public class ShiftOpeningBottomSheet extends ExpressiveBottomSheetDialogFragment
             shift.shiftNumber = "SHF-" + new SimpleDateFormat("yyMMdd-HHmm", Locale.US).format(new Date(now));
             shift.userId = uid;
             shift.userName = uName;
-            shift.boxId = selectedBox.id;
+            shift.boxId = drawerId;
             shift.openingBalance = openingAmt;
             shift.status = CashShift.STATUS_OPEN;
             shift.openedAt = now;
             shift.notes = notes.isEmpty() ? null : notes;
             shift.isSynced = false;
             shift.updatedAt = now;
-            db.shiftDao().insert(shift);
+            try {
+                db.runInTransaction(() -> {
+                    if (db.shiftDao().getOpenShiftForUserSync(uid) != null
+                            || db.shiftDao().getOpenShiftForBoxSync(drawerId) != null)
+                        throw new IllegalStateException("توجد وردية مفتوحة بالفعل");
+                    Box drawer = db.boxDao().getBoxByIdSync(drawerId);
+                    if (drawer == null || drawer.isDeleted || Math.abs(drawer.balance - openingAmt) >= 0.005)
+                        throw new IllegalStateException("العهدة لا تطابق الرصيد. سجّل تحويل العهدة أولاً");
+                    db.shiftDao().insert(shift);
+                });
+            } catch (RuntimeException ex) {
+                if (getActivity() != null) requireActivity().runOnUiThread(() -> {
+                    if (!isAdded()) return;
+                    btnConfirmOpenShift.setEnabled(true);
+                    Toast.makeText(requireContext(), ex.getMessage(), Toast.LENGTH_LONG).show();
+                });
+                return;
+            }
 
             if (!isAdded() || getActivity() == null) return;
             getActivity().runOnUiThread(() -> {

@@ -221,7 +221,7 @@ public class QuickVoucherBottomSheet extends ExpressiveBottomSheetDialogFragment
 
         observeData();
 
-        btnPostVoucher.setOnClickListener(v -> submitVoucher());
+        btnPostVoucher.setOnClickListener(v -> com.hpp.accountantpro.utils.ShiftGuard.ensureOpenShift(requireActivity(), this::submitVoucher));
     }
 
     private void applyTypeStyling() {
