@@ -125,7 +125,7 @@ public final class CloudSyncEngine {
                 SyncScopeHelper.resetAllSyncState(prefs);
                 prefs.remove(SyncScopeHelper.myCursorKey("journal_entries",scope.userId));
                 prefs.remove(SyncScopeHelper.verKey("journal_my_"+scope.userId));
-                prefs.remove("shift_pull_" + companyId + "_" + actorId);
+                prefs.remove("shift_pull_v2_" + companyId + "_" + actorId);
                 PullOutcome first = pullFromCloudSync(appCtx, fs, prefs, compRef, roomDb, deviceId, scope, isSignedInOwner);
                 if (first.pulledCount > 0) notifySyncListeners();
                 if (first.hadPartialError || roomDb.accountDao().getCount() == 0) return false;

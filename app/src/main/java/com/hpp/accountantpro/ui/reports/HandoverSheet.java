@@ -21,13 +21,17 @@ public class HandoverSheet extends ExpressiveBottomSheetDialogFragment {
         var db = AppDatabase.getDatabase(requireContext());
         ((TextView)v.findViewById(R.id.tv_picker_title)).setText("الورديات والتسليمات");
         LinearLayout items = v.findViewById(R.id.ll_picker_items);
+        TextView empty = new TextView(requireContext());
+        empty.setText(R.string.no_activities);
+        ((LinearLayout)items.getParent()).addView(empty);
+        boolean[] loaded={false,false};
+        LinearLayout missing=new LinearLayout(requireContext());
+        missing.setOrientation(LinearLayout.VERTICAL);
+        ((LinearLayout)items.getParent()).addView(missing);
+        Runnable refresh=()->empty.setVisibility(loaded[0] && loaded[1] && items.getChildCount()+missing.getChildCount()==0?View.VISIBLE:View.GONE);
+        empty.setVisibility(View.GONE);
         db.shiftDao().getAllShifts().observe(getViewLifecycleOwner(), shifts -> {
             items.removeAllViews();
-            if (shifts.isEmpty()) {
-                TextView empty = new TextView(requireContext());
-                empty.setText(R.string.no_activities);
-                items.addView(empty);
-            }
             for (CashShift s : shifts) {
                 View card = getLayoutInflater().inflate(R.layout.item_report_card,items,false);
                 items.addView(card);
@@ -39,7 +43,24 @@ public class HandoverSheet extends ExpressiveBottomSheetDialogFragment {
                 ((TextView)card.findViewById(R.id.tvLastUpdated)).setText(s.isSynced ? "تمت المزامنة" : "بانتظار المزامنة");
                 card.findViewById(R.id.layoutRecordCount).setVisibility(View.GONE);
                 if (pending && !u.id.equals(s.userId)) card.setOnClickListener(x -> approve(db,s,u));
+                else card.setOnClickListener(x -> JournalEntriesActivity.openShift(requireContext(),s.id,s.shiftNumber));
             }
+            loaded[0]=true;
+            refresh.run();
+        });
+        db.shiftDao().missingShiftEntries().observe(getViewLifecycleOwner(), entries -> {
+            missing.removeAllViews();
+            for (JournalEntry e:entries) {
+                View card=getLayoutInflater().inflate(R.layout.item_report_card,missing,false);
+                ((TextView)card.findViewById(R.id.tvReportTitle)).setText(e.description);
+                ((TextView)card.findViewById(R.id.tvReportDescription)).setText(e.entryNumber+" · "+UIHelper.formatSmartAmount(e.totalDebit));
+                ((TextView)card.findViewById(R.id.tvLastUpdated)).setText("بانتظار سجل الوردية");
+                card.findViewById(R.id.layoutRecordCount).setVisibility(View.GONE);
+                card.setOnClickListener(x -> JournalEntriesActivity.openShift(requireContext(),e.referenceId,e.entryNumber));
+                missing.addView(card);
+            }
+            loaded[1]=true;
+            refresh.run();
         });
         SyncManager.triggerSync(requireContext());
     }

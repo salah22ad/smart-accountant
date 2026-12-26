@@ -509,3 +509,9 @@
 ربط حركة المخزون باسم الصنف ورقم الفاتورة وإزالة المعرفات وعرض نوع الحركة بشارة مترجمة. نجح اختبار استعلامات مخطط 12.
 
 الملفات: OperationsReport.java strings_operations.xml strings_operations.xml ledger_reports.py. فحص الفروق النصية ناجح.
+
+### 2026-12-27 — 41 Refresh shifts and expose unmatched journals separately
+
+إعادة قراءة تاريخ الورديات عند التحديث ومعالجة تواريخ الخادم دون انعكاس Java وعرض القيود غير المرتبطة خارج إجماليات الإغلاق بلا اعتماد تلقائي. نجح SQL وبناء أولي، يلزم تحقق جهازين.
+
+الملفات: JournalDao.java ShiftDao.java CloudSyncEngine.java ShiftSync.java SyncScopeHelper.java HandoverSheet.java ExecutiveFinancialReportActivity.java OperationsReport.java. فحص الفروق النصية ناجح.

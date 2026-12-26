@@ -91,6 +91,8 @@ public final class OperationsReport {
     private static final String CLOSED = "s.status IN ('CLOSED','PENDING_HANDOVER') AND s.closed_at BETWEEN ? AND ?";
     private static final String OVERLAP = "s.opened_at<=? AND (s.status='OPEN' OR s.closed_at>=?)";
 
+    private static final String UNLINKED = "SELECT j.reference_id,j.entry_number,j.description,j.total_debit,j.entry_date FROM journal_entries j WHERE j.is_deleted=0 AND j.status='POSTED' AND j.reference_type GLOB 'SHIFT_*' AND j.entry_date BETWEEN ? AND ? AND (?=1 OR j.reference_type IN ('SHIFT_HANDOVER','SHIFT_TRANSIT','SHIFT_APPROVAL','SHIFT_HANDOVER_SHORTAGE','SHIFT_HANDOVER_SURPLUS')) AND NOT EXISTS (SELECT 1 FROM cash_shifts s WHERE s.id=j.reference_id) ORDER BY j.entry_date DESC";
+
     private void shifts(String mode,String uid,long from,long to) {
         boolean all = mode.equals("SHIFTS"), own = mode.equals("Z");
         String where = all ? OVERLAP : CLOSED + (own ? " AND s.user_id=?" : "");
@@ -120,6 +122,14 @@ public final class OperationsReport {
                 if (!c.isNull(14) && !c.getString(14).trim().isEmpty()) info+="\n"+c.getString(14);
                 add(state,c.getString(2)+" · "+c.getString(1)+" ‹ القيود",info,
                         active?c.getDouble(6):c.getDouble(8)).shiftId=c.getString(0);
+            }
+        }
+        if (!own) {
+            try (var c=db.query(UNLINKED,new Object[]{from,to,all?1:0})) {
+                while(c.moveToNext()) {
+                    add("قيود بلا سجل وردية متزامن · خارج إجمالي الإغلاق",c.getString(1),
+                        date.format(c.getLong(4))+" · "+clean(c.getString(2)),c.getDouble(3)).shiftId=c.getString(0);
+                }
             }
         }
         p.kpi1=metric("عدد الورديات",open+closed);

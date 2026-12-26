@@ -134,6 +134,11 @@ public class ExecutiveFinancialReportActivity extends BasicActivity {
                 binding.bottomActionBar.setVisibility(View.GONE);
             }
         }
+        if ("SHIFTS".equals(operation) || "HANDOVERS".equals(operation) || "Z".equals(operation)) {
+            com.hpp.accountantpro.data.AppDatabase.getDatabase(this).shiftDao().getAllShifts()
+                .observe(this, ignored -> reloadReport());
+            com.hpp.accountantpro.sync.SyncManager.triggerSync(this);
+        }
         bindClicks();
         updateDateChipsUI();
         reloadReport();

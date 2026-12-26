@@ -58,7 +58,7 @@ public final class ShiftSync {
             if (!"CLOSED".equals(receipt.getString("status"))
                     || !user.id.equals(receipt.getString("userId"))
                     || receipt.getString("approvedBy") == null) continue;
-            CashShift approved = receipt.toObject(CashShift.class);
+            CashShift approved = decode(receipt);
             if (approved == null) continue;
             db.runInTransaction(() -> {
                 CashShift local = db.shiftDao().getByIdSync(pending.id);
@@ -74,16 +74,16 @@ public final class ShiftSync {
         boolean ownOnly = !supervisor(user);
         if (ownOnly && !user.requireShiftOpening) return;
         var prefs = PrefsManager.getInstance(ctx);
-        String key = "shift_pull_" + company.getId() + "_" + user.id;
+        String key = "shift_pull_v2_" + company.getId() + "_" + user.id;
         long cursor = prefs.getLong(key,0);
         long next = cursor;
-        var active = shifts.whereGreaterThanOrEqualTo("serverUpdatedAt",new Date(cursor));
+        Query active = cursor==0 ? shifts : shifts.whereGreaterThanOrEqualTo("serverUpdatedAt",new Date(cursor));
         if (ownOnly) active = active.whereEqualTo("userId", user.id);
         var docs = Tasks.await(active.get(Source.SERVER),25,TimeUnit.SECONDS);
         for (DocumentSnapshot doc : docs) {
             var stamp = doc.getDate("serverUpdatedAt");
             if (stamp != null) next = Math.max(next,stamp.getTime());
-            CashShift s = doc.toObject(CashShift.class);
+            CashShift s = decode(doc);
             if (s == null || s.userId == null || (ownOnly && !user.id.equals(s.userId))) continue;
             // Never resume another device's till from a historical snapshot.
             if (user.id.equals(s.userId) && CashShift.STATUS_OPEN.equals(s.status)) continue;
@@ -91,11 +91,47 @@ public final class ShiftSync {
             s.isSynced = true;
             db.runInTransaction(() -> {
                 CashShift old = db.shiftDao().getByIdSync(s.id);
-                if (old == null || (old.isSynced && old.updatedAt < s.updatedAt))
+                if (old == null || (old.isSynced && (old.updatedAt < s.updatedAt || ("OPEN".equals(old.status) && !"OPEN".equals(s.status)) || (old.approvedBy==null && s.approvedBy!=null)) && !("CLOSED".equals(old.status) && !"CLOSED".equals(s.status))))
                     db.shiftDao().insert(s);
             });
         }
         prefs.saveLong(key,next);
+    }
+
+    private static Long millis(Object value) {
+        if (value instanceof com.google.firebase.Timestamp) return ((com.google.firebase.Timestamp)value).toDate().getTime();
+        return value instanceof Number ? ((Number)value).longValue() : null;
+    }
+
+    private static double amount(DocumentSnapshot doc,String key) {
+        Double n=doc.getDouble(key);
+        if (n!=null && !Double.isFinite(n)) throw new IllegalArgumentException(key);
+        return n==null?0:n;
+    }
+
+    private static CashShift decode(DocumentSnapshot doc) {
+        CashShift s=new CashShift();
+        s.userId=doc.getString("userId");
+        s.userName=doc.getString("userName");
+        s.shiftNumber=doc.getString("shiftNumber");
+        s.boxId=doc.getString("boxId");
+        s.status=doc.getString("status");
+        s.approvedBy=doc.getString("approvedBy");
+        s.notes=doc.getString("notes");
+        s.openingBalance=amount(doc,"openingBalance");
+        s.transitAmount=amount(doc,"transitAmount");
+        s.expectedClosingBalance=amount(doc,"expectedClosingBalance");
+        s.actualClosingBalance=amount(doc,"actualClosingBalance");
+        s.variance=amount(doc,"variance");
+        Long opened=millis(doc.get("openedAt")),updated=millis(doc.get("updatedAt"));
+        s.closedAt=millis(doc.get("closedAt"));
+        s.approvedAt=millis(doc.get("approvedAt"));
+        if (opened==null || s.userId==null || s.boxId==null || s.shiftNumber==null
+                || !Arrays.asList("OPEN","PENDING_HANDOVER","CLOSED").contains(s.status)
+                || (!"OPEN".equals(s.status) && s.closedAt==null)) return null;
+        s.openedAt=opened;
+        s.updatedAt=updated!=null?updated:s.closedAt!=null?s.closedAt:s.openedAt;
+        return s;
     }
 
     // Prevent two manager devices posting the same receipt while Room is offline.

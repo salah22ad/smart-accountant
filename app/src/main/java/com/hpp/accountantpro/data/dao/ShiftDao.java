@@ -13,6 +13,10 @@ import java.util.List;
 
 @Dao
 public interface ShiftDao {
+    @Query("SELECT * FROM journal_entries j WHERE j.is_deleted=0 AND j.status='POSTED' AND j.reference_type GLOB 'SHIFT_*' " +
+           "AND NOT EXISTS(SELECT 1 FROM cash_shifts s WHERE s.id=j.reference_id) ORDER BY j.entry_date DESC")
+    LiveData<List<com.hpp.accountantpro.data.entities.JournalEntry>> missingShiftEntries();
+
     @Query("SELECT COUNT(*) FROM cash_shifts WHERE status IN ('CLOSED','PENDING_HANDOVER')")
     int completedCount();
 

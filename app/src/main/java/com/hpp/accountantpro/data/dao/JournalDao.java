@@ -32,7 +32,8 @@ public interface JournalDao {
             "AND ((:shift IS NULL AND status='OPEN' AND user_id=:uid) OR id=:shift) ORDER BY opened_at DESC LIMIT 1), " +
             "refs AS (SELECT h.id FROM invoice_headers h JOIN selected s ON h.shift_id=s.id AND h.user_id=s.user_id " +
             "UNION SELECT v.id FROM vouchers v JOIN selected s ON v.shift_id=s.id AND v.user_id=s.user_id " +
-            "UNION SELECT id FROM selected), " +
+            "UNION SELECT id FROM selected UNION SELECT :shift WHERE :manager=1 AND :shift IS NOT NULL " +
+            "AND EXISTS(SELECT 1 FROM journal_entries WHERE reference_id=:shift AND reference_type GLOB 'SHIFT_*')), " +
             "direct AS (SELECT id FROM journal_entries WHERE reference_id IN (SELECT id FROM refs) AND is_deleted=0 " +
             "AND (:manager=1 OR (user_id=:uid AND reference_type NOT IN ('COGS','COGS_RETURN')))) " +
             "SELECT * FROM journal_entries WHERE is_deleted=0 AND (id IN (SELECT id FROM direct) " +
