@@ -1375,7 +1375,7 @@ public final class CloudSyncEngine {
         AccountingEngine engine = new AccountingEngine(appCtx, roomDb);
         if (scope.isFullLedger) {
             boolean firstRun = (curMasterCursor == 0L && pulledTotal > 0);
-            if (needStockReconcile || needAccountingReconcile || firstRun) {
+            if (needStockReconcile || needAccountingReconcile || firstRun || (pullMaster && !masterHadErr && pulledTotal > 0)) {
                 try {
                     engine.recalculateDerivedBalancesSync();
                 } catch (Throwable t) {
@@ -1635,7 +1635,7 @@ public final class CloudSyncEngine {
         }
 
         Object linesObj = doc.get("lines");
-        if (!(linesObj instanceof List)) return 0;
+        if (!(linesObj instanceof List)) return -1;
 
         List<JournalEntryLine> parsedLines = new ArrayList<>();
         int order = 1;
@@ -1663,7 +1663,7 @@ public final class CloudSyncEngine {
             line.isSynced = true;
             parsedLines.add(line);
         }
-        if (parsedLines.isEmpty()) return 0;
+        if (parsedLines.isEmpty()) return -1;
 
         String entryNumber = safeStr(doc.getString("entryNumber"));
         if (!entryNumber.isEmpty()) {
@@ -1691,8 +1691,19 @@ public final class CloudSyncEngine {
         je.isSynced = true;
         je.updatedAt = readLong(doc, "clientUpdatedAt", System.currentTimeMillis());
 
-        roomDb.journalDao().insertEntry(je);
-        roomDb.journalDao().insertLines(parsedLines);
+        double debit = 0, credit = 0;
+        for (JournalEntryLine line : parsedLines) {
+            if (!Double.isFinite(line.debit) || !Double.isFinite(line.credit)
+                    || line.debit < 0 || line.credit < 0 || (line.debit > 0 && line.credit > 0)) return -1;
+            debit += line.debit;
+            credit += line.credit;
+        }
+        if (parsedLines.size() < 2 || debit <= 0 || Math.abs(debit-credit) >= 0.005
+                || Math.abs(je.totalDebit-debit) >= 0.005 || Math.abs(je.totalCredit-credit) >= 0.005) return -1;
+        roomDb.runInTransaction(() -> {
+            roomDb.journalDao().insertEntry(je);
+            roomDb.journalDao().insertLines(parsedLines);
+        });
         return 1;
     }
 

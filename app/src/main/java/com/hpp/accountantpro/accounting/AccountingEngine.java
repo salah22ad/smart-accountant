@@ -176,6 +176,9 @@ public class AccountingEngine {
 
     public JournalEntry postJournalEntrySync(@NonNull JournalEntry entry,
                                              @NonNull List<JournalEntryLine> lines) {
+        if (!db.inTransaction()) return db.runInTransaction(() -> postJournalEntrySync(entry, lines));
+        if (journalDao.getEntryByIdSync(entry.id) != null)
+            throw new IllegalStateException("القيد مرحّل بالفعل");
         UsageLimitGuard.checkOperationLimit(appContext);
         if (lines.size() < 2) {
             throw new IllegalStateException(appContext.getString(R.string.err_empty_journal_lines));
@@ -187,7 +190,9 @@ public class AccountingEngine {
 
         for (JournalEntryLine line : lines) {
             if (line == null) continue;
-            double d = round2(Math.max(0.0, line.debit));
+            if (!Double.isFinite(line.debit) || !Double.isFinite(line.credit) || line.debit < 0 || line.credit < 0
+                    || (line.debit > 0 && line.credit > 0)) throw new IllegalStateException(appContext.getString(R.string.err_unbalanced_journal));
+            double d = round2(line.debit);
             double c = round2(Math.max(0.0, line.credit));
             if (d <= 0.0 && c <= 0.0) continue;
             line.debit = d;
@@ -236,6 +241,7 @@ public class AccountingEngine {
         // تحديث رصيد كل حساب وتصعيد الأثر هرمياً حتى الجذر
         for (JournalEntryLine line : validLines) {
             applyBalanceHierarchySync(line.accountId, line.debit, line.credit);
+            accountDao.syncLinkedBalances(line.accountId);
         }
 
         return entry;
@@ -519,7 +525,6 @@ public class AccountingEngine {
             INTERNAL_VOUCHER.set(true);
             // 4. تحديث رصيد العميل وسند القبض والصندوق
             if (hasPartner) {
-                applyPartnerBalanceDeltaSync(header.partnerId, netAmount, 0.0);
                 if (effectivePaidLocal > 0.0) {
                     Voucher v = buildInvoiceVoucher("RECEIPT", header, resolvedBoxId, effectivePaidLocal,
                             effectiveForeign, effectiveRate, currencySymbol,
@@ -736,7 +741,6 @@ public class AccountingEngine {
             INTERNAL_VOUCHER.set(true);
             // 3. تحديث رصيد المورد وسند الصرف والصندوق
             if (hasSupplier) {
-                applyPartnerBalanceDeltaSync(header.partnerId, 0.0, netAmount);
                 if (effectivePaidLocal > 0.0) {
                     Voucher v = buildInvoiceVoucher("PAYMENT", header, resolvedBoxId, effectivePaidLocal,
                             effectiveForeign, effectiveRate, currencySymbol,
@@ -870,7 +874,6 @@ public class AccountingEngine {
             } else {
                 String custAccId = resolvePartnerAccountIdSync(header.partnerId, AccountConstants.CODE_CUSTOMERS);
                 lines.add(new JournalEntryLine(custAccId, header.partnerId, desc, 0.0, grandNet));
-                applyPartnerBalanceDeltaSync(header.partnerId, 0.0, grandNet);
             }
 
             JournalEntry retEntry = new JournalEntry();
@@ -1026,7 +1029,6 @@ public class AccountingEngine {
             } else {
                 String supAccId = resolvePartnerAccountIdSync(header.partnerId, AccountConstants.CODE_SUPPLIERS);
                 lines.add(new JournalEntryLine(supAccId, header.partnerId, desc, grandNet, 0.0));
-                applyPartnerBalanceDeltaSync(header.partnerId, grandNet, 0.0);
             }
 
             lines.add(new JournalEntryLine(invAccId, header.partnerId, desc, 0.0, returnNet));
@@ -1098,8 +1100,6 @@ public class AccountingEngine {
             Partner partner = partnerDao.getPartnerByIdSync(voucher.partnerId);
             boolean isSupplier = partner != null && "SUPPLIER".equals(partner.type);
             // G1-03: توحيد إشارة رصيد الشريك مع طبيعة حسابه في الأستاذ العام (يشمل BOTH تحت 1103)
-            if (isReceipt) applyPartnerBalanceDeltaSync(voucher.partnerId, 0.0, voucher.amount);
-            else applyPartnerBalanceDeltaSync(voucher.partnerId, voucher.amount, 0.0);
             counterpartAccountId = resolvePartnerAccountIdSync(voucher.partnerId,
                     isSupplier ? AccountConstants.CODE_SUPPLIERS : AccountConstants.CODE_CUSTOMERS);
         } else if (voucher.accountId != null && !voucher.accountId.trim().isEmpty()) {
@@ -1280,10 +1280,7 @@ public class AccountingEngine {
             contraAcc = resolvePostingAccountSync(contraAcc);
         }
         if (contraAcc == null || contraAcc.id.equals(targetAcc.id)) {
-            applyBalanceHierarchySync(targetAcc.id,
-                    isCreditNature ? 0.0 : openingAmount,
-                    isCreditNature ? openingAmount : 0.0);
-            return;
+            throw new IllegalStateException("تعذر تحديد حساب مقابل للرصيد الافتتاحي");
         }
 
         String desc = appContext.getString(R.string.opening_balance_row) + " - " + targetAcc.name;
@@ -1722,7 +1719,7 @@ public class AccountingEngine {
         if (accId != null && !accId.trim().isEmpty()) {
             return accId;
         }
-        return requireSystemAccountId(fallbackParentCode);
+        throw new IllegalStateException("لا يوجد حساب فرعي مرتبط بالطرف. تحقق من المزامنة قبل الترحيل");
     }
 
     private Account resolvePostingAccountSync(@NonNull Account acc) {
@@ -2061,33 +2058,6 @@ public class AccountingEngine {
         Box box = boxDao.getBoxByIdSync(boxId);
         if (box == null || box.currencyId == null || box.currencyId.trim().isEmpty()) return null;
         return db.currencyDao().getCurrencyByIdSync(box.currencyId);
-    }
-
-    /**
-     * طبيعة حساب الشريك: دائنة للمورد البحت (2101)، مدينة للعميل وBOTH (1103) — G1-03
-     */
-    private boolean isPartnerCreditNatureSync(@NonNull String partnerId) {
-        Partner partner = partnerDao.getPartnerByIdSync(partnerId);
-        if (partner != null && partner.accountId != null && !partner.accountId.trim().isEmpty()) {
-            Account acc = accountDao.getAccountByIdSync(partner.accountId);
-            if (acc != null && acc.nature != null) {
-                return AccountNature.CREDIT.name().equals(acc.nature);
-            }
-        }
-        return partner != null && "SUPPLIER".equals(partner.type);
-    }
-
-    /**
-     * تحديث رصيد الشريك بما يطابق إشارة حركة الأستاذ العام (مدين/دائن) دائماً — G1-03
-     */
-    private void applyPartnerBalanceDeltaSync(@NonNull String partnerId, double debit, double credit) {
-        boolean creditNature = isPartnerCreditNatureSync(partnerId);
-        double delta = round2(creditNature ? (credit - debit) : (debit - credit));
-        if (delta > 0.0) {
-            partnerDao.increaseBalance(partnerId, delta);
-        } else if (delta < 0.0) {
-            partnerDao.decreaseBalance(partnerId, Math.abs(delta));
-        }
     }
 
     /**
@@ -2530,7 +2500,6 @@ public class AccountingEngine {
             String cleanNote = (note != null) ? note.trim() : "";
             String baseVoucherDesc = appContext.getString(R.string.voucher_desc_sales_payment, header.invoiceNumber);
             if (hasPartner) {
-                applyPartnerBalanceDeltaSync(header.partnerId, netAmount, 0.0);
                 for (int i = 0; i < legs.size(); i++) {
                     NormalizedLeg nl = legs.get(i);
                     String desc = baseVoucherDesc
@@ -2781,7 +2750,6 @@ public class AccountingEngine {
             String cleanNote = (note != null) ? note.trim() : "";
             String baseVoucherDesc = appContext.getString(R.string.voucher_desc_purchase_payment, header.invoiceNumber);
             if (hasSupplier) {
-                applyPartnerBalanceDeltaSync(header.partnerId, 0.0, netAmount);
                 for (int i = 0; i < legs.size(); i++) {
                     NormalizedLeg nl = legs.get(i);
                     String desc = baseVoucherDesc

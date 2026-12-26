@@ -19,13 +19,38 @@ public interface AccountDao {
     @Query("SELECT * FROM accounts WHERE is_deleted = 0 ORDER BY code ASC")
     LiveData<List<Account>> getAllAccounts();
 
+    // Include the original and its reversing entry exactly once. Aggregate before
+    // climbing the tree, then apply the nature of each destination account.
+    @Query("WITH RECURSIVE net AS (SELECT l.account_id AS leaf, SUM(ROUND(l.debit*100)-ROUND(l.credit*100)) AS cents " +
+            "FROM journal_entry_lines l JOIN journal_entries e ON e.id=l.journal_entry_id " +
+            "WHERE e.is_deleted=0 AND l.is_deleted=0 AND e.status IN ('POSTED','REVERSED') GROUP BY l.account_id), " +
+            "tree(leaf,node) AS (SELECT leaf,leaf FROM net UNION SELECT t.leaf,a.parent_id FROM tree t " +
+            "JOIN accounts a ON a.id=t.node WHERE a.parent_id IS NOT NULL), " +
+            "totals AS (SELECT node,SUM(cents) AS amount FROM tree JOIN net USING(leaf) GROUP BY node) " +
+            "SELECT a.id,a.created_at,a.updated_at,a.is_synced,a.is_deleted,a.name,a.code,a.parent_id,a.type,a.nature," +
+            "a.level,a.is_leaf,a.is_active,a.is_system,a.code_status,a.requested_code,a.code_confirmed_at,a.created_by_code," +
+            "COALESCE(t.amount,0) / (CASE a.nature WHEN 'CREDIT' THEN -100.0 ELSE 100.0 END) AS current_balance " +
+            "FROM accounts a LEFT JOIN totals t ON t.node=a.id WHERE a.is_deleted=0 ORDER BY a.code")
+    LiveData<List<Account>> observeLedgerTree();
+
+    @Query("UPDATE partners SET current_balance=(SELECT current_balance FROM accounts WHERE id=:id) WHERE account_id=:id")
+    void syncPartner(String id);
+
+    @Query("UPDATE employees SET current_balance=(SELECT current_balance FROM accounts WHERE id=:id) WHERE account_id=:id")
+    void syncEmployee(String id);
+
+    default void syncLinkedBalances(String id) {
+        syncPartner(id);
+        syncEmployee(id);
+    }
+
     // تحديث الرصيد باستخدام UUID
     @Query("UPDATE accounts SET current_balance = current_balance + :amount WHERE id = :accountId")
     void updateAccountBalance(String accountId, double amount);
 
     @Query("SELECT code FROM accounts WHERE parent_id = :parentId ORDER BY LENGTH(code) DESC, code DESC LIMIT 1")
     String getMaxCodeInParent(String parentId);
-    @Query("SELECT * FROM accounts LIMIT 1")
+    @Query("SELECT * FROM accounts WHERE is_deleted=0 ORDER BY code")
     List<Account> getAllAccountsSync();
     // أو
     @Query("SELECT COUNT(*) FROM accounts")

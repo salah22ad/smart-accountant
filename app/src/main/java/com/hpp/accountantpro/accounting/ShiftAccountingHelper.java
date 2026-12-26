@@ -334,6 +334,7 @@ public final class ShiftAccountingHelper {
                 db.accountDao().updateAccountBalance(a.id, "CREDIT".equals(a.nature) ? -delta : delta);
                 a = a.parentId == null ? null : db.accountDao().getAccountByIdSync(a.parentId);
             }
+            db.accountDao().syncLinkedBalances(side.id);
         }
     }
 

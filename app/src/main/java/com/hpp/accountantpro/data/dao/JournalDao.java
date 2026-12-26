@@ -100,7 +100,7 @@ public interface JournalDao {
            "COALESCE(SUM(l.credit), 0.0) AS sumCredit " +
            "FROM journal_entry_lines l " +
            "INNER JOIN journal_entries e ON l.journal_entry_id = e.id " +
-           "WHERE l.is_deleted = 0 AND e.is_deleted = 0 " +
+           "WHERE l.is_deleted = 0 AND e.is_deleted = 0 AND e.status IN ('POSTED','REVERSED') " +
            "GROUP BY l.account_id")
     List<AccountTotalRow> getAccountTotalsSync();
 

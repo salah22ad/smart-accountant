@@ -30,3 +30,29 @@ for state in ['PENDING_HANDOVER','CLOSED']:
 insert('cash_shifts',id='next',user_id='a',status='OPEN',opened_at=15)
 assert chart(True)==[]
 print('PASS chart, pending, closed, second shift and historical range')
+
+for group,leaf,nature in [('1103','customer','DEBIT'),('2101','supplier','CREDIT'),('2103','employee','CREDIT'),('1101','cash','DEBIT')]:
+    insert('accounts',id=group,code=group,nature=nature,current_balance=999)
+    insert('accounts',id=leaf,code=group+'001',parent_id=group,nature=nature,is_leaf=1)
+def post(key,dr,cr,value,state='POSTED',owner='a',ref=None,kind='SALES'):
+    insert('journal_entries',id=key,entry_number=key,entry_date=10,status=state,user_id=owner,reference_id=ref,reference_type=kind,total_debit=value,total_credit=value)
+    for acc,d,c in [(dr,value,0),(cr,0,value)]:
+        insert('journal_entry_lines',id=key+acc,journal_entry_id=key,account_id=acc,debit=d,credit=c)
+post('sale','customer','cash',3600,ref='s')
+post('pay','cash','customer',400,ref='v',kind='RECEIPT')
+post('purchase','cash','supplier',2150.25,owner='b')
+post('salary','cash','employee',550)
+post('error','employee','cash',20,'REVERSED')
+post('undo','cash','employee',20,kind='REVERSAL',ref='error')
+db.row_factory=sqlite3.Row
+balances={r['id']:r['current_balance'] for r in db.execute(sql('Account','observeLedgerTree'))}
+for parent,leaf,total in [('1103','customer',3200),('2101','supplier',2150.25),('2103','employee',550),('1101','cash',-499.75)]:
+    assert balances[parent]==balances[leaf]==total,balances
+trial=list(db.execute(sql('Journal','getTrialBalanceSync'),dict(fromDate=0,toDate=20)))
+assert sum(r['total_debit'] for r in trial)==sum(r['total_credit'] for r in trial)==6740.25
+for table,acc,method in [('partners','supplier','syncPartner'),('employees','employee','syncEmployee')]:
+    insert(table,id=acc,account_id=acc)
+    db.execute('UPDATE accounts SET current_balance=? WHERE id=?',(balances[acc],acc))
+    db.execute(sql('Account',method),dict(id=acc))
+    assert db.execute('SELECT current_balance FROM '+table).fetchone()[0]==balances[acc]
+print('PASS customer, supplier, employee, groups, collection, reversal and trial balance')

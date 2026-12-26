@@ -22,7 +22,7 @@ public class AccountsViewModel extends AndroidViewModel {
     }
 
     public LiveData<List<Account>> getAllAccounts() {
-        return repository.getAllAccounts();
+        return com.hpp.accountantpro.data.AppDatabase.getDatabase(getApplication()).accountDao().observeLedgerTree();
     }
 
     public void addNewAccount(Account account) {
