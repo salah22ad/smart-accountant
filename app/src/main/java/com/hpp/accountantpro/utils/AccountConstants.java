@@ -18,6 +18,7 @@ public class AccountConstants {
     // --- حسابات الرقابة التي يُمنع التفريع اليدوي تحتها من دليل الحسابات (SAP Reconciliation Accounts) ---
     public static final String CODE_CASH_BOXES = "1101";           // النقدية بالصناديق
     public static final String CODE_BANKS = "1102";                // البنوك
+    public static final String CODE_CASH_IN_TRANSIT = "110199"; // نقدية تحت التسليم (حساب وسيط)
     public static final String CODE_CUSTOMERS = "1103";            // العملاء
     public static final String CODE_SUPPLIERS = "2101";            // الموردين
     public static final String CODE_EMPLOYEES = "2103";            // ذمم ومستحقات الموظفين

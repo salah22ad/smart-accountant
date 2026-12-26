@@ -250,8 +250,6 @@ public final class ShiftAccountingHelper {
         debit.updatedAt = now;
         debit.isSynced = false;
         debit.isDeleted = false;
-        db.journalDao().insertLine(debit);
-
         JournalEntryLine credit = new JournalEntryLine();
         credit.id = UUID.randomUUID().toString();
         credit.journalEntryId = entry.id;
@@ -265,7 +263,7 @@ public final class ShiftAccountingHelper {
         credit.updatedAt = now;
         credit.isSynced = false;
         credit.isDeleted = false;
-        db.journalDao().insertLine(credit);
+        db.journalDao().insertLines(java.util.Arrays.asList(debit, credit));
     }
 
     private static double round2(double val) {
