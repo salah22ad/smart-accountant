@@ -14,6 +14,7 @@ import java.util.*;
 public class AllMovementsActivity extends BasicActivity implements SearchView.OnQueryTextListener {
     private ActivityAllMovementsBinding binding;
     private ActivityAdapter adapter;
+    private boolean privacy;
     private List<MainViewModel.ActivityItem> history = Collections.emptyList();
 
     @Override protected void onCreate(android.os.Bundle state) {
@@ -29,7 +30,8 @@ public class AllMovementsActivity extends BasicActivity implements SearchView.On
         initFloatingToolbar(binding.getRoot(), binding.topBar.getRoot(), binding.topBar.toolbar,
                 "جميع النشاطات", R.drawable.ic_back_arrow, null);
         adapter = MainActivity.movementAdapter(this, user);
-        adapter.setPrivacyMode(PrefsManager.getInstance(this).getBoolean(PrefsManager.KEY_PRIVACY_MODE, false));
+        privacy = PrefsManager.getInstance(this).getBoolean(PrefsManager.KEY_PRIVACY_MODE, false);
+        adapter.setPrivacyMode(privacy);
         binding.list.setLayoutManager(new LinearLayoutManager(this));
         binding.list.setAdapter(adapter);
         binding.search.setOnQueryTextListener(this);
@@ -48,14 +50,12 @@ public class AllMovementsActivity extends BasicActivity implements SearchView.On
         String query = text.trim().toLowerCase(Locale.ROOT);
         var result = new ArrayList<MainViewModel.ActivityItem>();
         int selected = binding.categories.getCheckedChipId();
+        ActivityFilter filter = selected == R.id.sales ? ActivityFilter.SALES
+                : selected == R.id.purchases ? ActivityFilter.PURCHASES
+                : selected == R.id.vouchers ? ActivityFilter.VOUCHERS
+                : selected == R.id.returns ? ActivityFilter.RETURNS : ActivityFilter.ALL;
         for (var row : history) {
-            if (selected == R.id.sales && (row.isReturn || row.type != MainViewModel.ActivityItem.TYPE_INVOICE)) continue;
-            if (selected == R.id.purchases && (row.isReturn || row.type != MainViewModel.ActivityItem.TYPE_PURCHASE)) continue;
-            if (selected == R.id.vouchers && row.type != MainViewModel.ActivityItem.TYPE_PAYMENT
-                    && row.type != MainViewModel.ActivityItem.TYPE_RECEIPT) continue;
-            if (selected == R.id.returns && !row.isReturn) continue;
-            if (query.isEmpty() || (row.title+" "+row.description+" "+row.amount).toLowerCase(Locale.ROOT).contains(query))
-                result.add(row);
+            if (filter.matches(row,query,privacy)) result.add(row);
         }
         binding.count.setText(result.isEmpty() ? "لا توجد نشاطات مطابقة" : "عدد النشاطات  "+result.size());
         adapter.setActivities(result);

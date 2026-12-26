@@ -437,3 +437,9 @@
 كان تقرير النواقص يعرض ريالاً ويتجاهل وحدة التنبيه. تتم المقارنة بالأساس كما كانت، وتحويل الرصيد والحد بعد جمع المخازن وعرض الوحدة في الشاشة والتصدير. لا تتغير حركة المخزون أو قيمته. تزامن minStockAlertUnitId عند حفظ الصنف، والقديم يعود للأساس إذا تعذر تحديد الوحدة، ويلزم إعادة حفظه من الجهاز الأصلي لنقل الوحدة. نجحت اختبارات SQL للوحدتين والكسور والمعامل غير الصالح والتوريد وبناء Debug مع المرحلة 27. إخفاقات 8 من 46 مطابقة للأساس. لم يختبر الهاتف والطباعة.
 
 الملفات: ReportsDao.java CloudSyncEngine.java ReportsViewModel.java ExecutiveGroupViewBinder.java ExecutiveReportModels.java ExecutiveReportsLiveBinder.java PdfReportDesign.java strings_reports_executive.xml strings_reports_executive.xml ledger_reports.py. فحص الفروق النصية ناجح.
+
+### 2026-12-26 — 29 Test activity categories and respect hidden amounts
+
+كانت نتائج البحث تكشف مطابقة المبلغ المخفي، فأصبح البحث يحترم الخصوصية مع تمييز أنواع المستندات الستة. لا أثر على الأرصدة أو المزامنة. نجح بناء Debug بتوقيع محلي وتجميع اختبارات Android واختبارات الفلاتر والورديات والصلاحيات واختبارات SQL. المجموعة العامة 39 ناجحة من 47 والثمانية نفسها فاشلة قبل التعديلات. لم يختبر على جهاز. تتطلب المرحلة 26 فهارس 35d681e قبل التحديث.
+
+الملفات: ActivityFilter.java AllMovementsActivity.java ActivityFilterTest.java. فحص الفروق النصية ناجح.
