@@ -363,8 +363,8 @@ public class OnboardingBottomSheet extends ExpressiveBottomSheetDialogFragment {
         if (!phone.isEmpty()) prefs.saveString(PrefsManager.KEY_PHONE, phone);
         prefs.saveString(PrefsManager.KEY_BUSINESS_TEMPLATE, selectedTemplate);
         prefs.saveInt(PrefsManager.KEY_EXPERIENCE_MODE, selectedMode);
-        prefs.saveBoolean(PrefsManager.KEY_ONBOARDING_DONE, true);
-        prefs.saveBoolean(PrefsManager.KEY_PENDING_NEW_USER, false);
+        final boolean creating = !prefs.getBoolean(PrefsManager.KEY_ONBOARDING_DONE, false)
+                && !"EMPLOYEE".equals(prefs.getString(PrefsManager.KEY_AUTH_TYPE, "GUEST"));
 
         final String finalShopName = shopName;
         final String finalPhone = phone;
@@ -373,7 +373,13 @@ public class OnboardingBottomSheet extends ExpressiveBottomSheetDialogFragment {
                 new CountryCurrencyResolver.CurrencySpec(curName, curName, curCode, curCode, curSym, false);
 
         AppExecutors.get().io().execute(() -> {
-            CountryCurrencyResolver.applyBaseCurrencySync(appCtx, finalSpec);
+            if (creating) {
+                com.hpp.accountantpro.data.AppDatabase.initializeNewCompany(appCtx, finalSpec);
+                prefs.saveBoolean(PrefsManager.KEY_ONBOARDING_DONE, true);
+                prefs.saveBoolean(PrefsManager.KEY_PENDING_NEW_USER, false);
+            } else {
+                CountryCurrencyResolver.applyBaseCurrencySync(appCtx, finalSpec);
+            }
             // رفع بيانات المنشأة والفرع والمخزن والعملات ومنارة المزامنة في WriteBatch واحد للحسابات المسجلة فقط (لا يُستدعى للضيف)
             com.hpp.accountantpro.data.cloud.CloudAuthRepository.uploadOnboardingCompanySetupBatch(
                     appCtx,

@@ -606,9 +606,19 @@ public class LoginActivity extends BasicActivity {
                 new CloudAuthRepository.UserSyncCallback() {
                     @Override
                     public void onComplete(boolean isNewAccount, boolean syncedWithCloud) {
+                        if (!syncedWithCloud && (fUser == null || upgradeFromGuest || !prefs.getBoolean(PrefsManager.KEY_ONBOARDING_DONE,false)
+                                || prefs.getString(PrefsManager.KEY_ACTIVE_COMPANY_ID,"").isEmpty()
+                                || !fUser.getUid().equals(prefs.getString(PrefsManager.KEY_ACTIVE_MEMBER_ID,"")))) {
+                            runOnUiThread(() -> {
+                                setLoading(false, null);
+                                Toast.makeText(LoginActivity.this, R.string.company_lookup_failed, Toast.LENGTH_LONG).show();
+                            });
+                            return;
+                        }
                         if (upgradeFromGuest) {
                             final String ownerId = prefs.getString(PrefsManager.KEY_CLOUD_UID, "");
-                            final String companyId = prefs.getString(PrefsManager.KEY_ACTIVE_COMPANY_ID, "");
+                            final String companyId = isNewAccount ? com.hpp.accountantpro.utils.DeviceInfoHelper.getOrCreateCompanyId(LoginActivity.this)
+                                    : prefs.getString(PrefsManager.KEY_ACTIVE_COMPANY_ID, "");
                             runOnUiThread(() -> handleGuestUpgradeDecision(isNewAccount, ownerId, companyId));
                         } else {
                             completeOwnerLocalSession(fullName, email, authProvider, isNewAccount);
@@ -870,6 +880,9 @@ public class LoginActivity extends BasicActivity {
                 }
                 com.hpp.accountantpro.sync.SyncScopeHelper.resetAllSyncState(prefs);
             }
+            if (roomDb.accountDao().getCount() == 0) {
+                com.hpp.accountantpro.sync.SyncScopeHelper.resetAllSyncState(prefs);
+            }
             prefs.saveString(PrefsManager.KEY_LAST_SYNC_COMPANY_ID, newComp);
             prefs.saveString(PrefsManager.KEY_LAST_SYNC_MEMBER_ID, employee.id);
             SessionManager.getInstance(this).loginUser(employee);
@@ -895,17 +908,10 @@ public class LoginActivity extends BasicActivity {
         if (newCompanyId != null && !newCompanyId.trim().isEmpty()) {
             prefs.saveString(PrefsManager.KEY_ACTIVE_COMPANY_ID, newCompanyId.trim());
         }
-        completeOwnerLocalSession(pendingFullName, pendingEmail, pendingProvider, false);
+        completeOwnerLocalSession(pendingFullName, pendingEmail, pendingProvider, prefs.getBoolean(PrefsManager.KEY_PENDING_NEW_USER, false));
     }
     private void handleGuestUpgradeDecision(boolean isNewAccount, String newOwnerId, String newCompanyId) {
-        boolean hasGuestData = UsageLimitGuard.hasGuestOperationalData(this);
-        
-        if (!hasGuestData) {
-            // لا توجد بيانات، أكمل مباشرة
-            completeOwnerLocalSessionUpgrade(newOwnerId, newCompanyId);
-            return;
-        }
-        
+        // Even a guest without sales may have local drawers and accounts.
         if (isNewAccount) {
             // حساب جديد + بيانات موجودة: عرض حوار القرار
             new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
@@ -921,9 +927,7 @@ public class LoginActivity extends BasicActivity {
                 })
                 .setNegativeButton(R.string.guest_upgrade_delete_data, (d, w) -> {
                     setLoading(true, getString(R.string.msg_guest_data_cleared));
-                    com.hpp.accountantpro.data.cloud.CloudAuthRepository.clearGuestDataAndPrepareSync(this);
-                    Toast.makeText(this, R.string.msg_guest_data_cleared, Toast.LENGTH_LONG).show();
-                    completeOwnerLocalSessionUpgrade(newOwnerId, newCompanyId);
+                    replaceGuestCompany(true);
                 })
                 .show();
         } else {
@@ -934,13 +938,19 @@ public class LoginActivity extends BasicActivity {
                 .setCancelable(false)
                 .setPositiveButton(R.string.continue_label, (d, w) -> {
                     setLoading(true, getString(R.string.msg_guest_data_cleared));
-                    com.hpp.accountantpro.data.cloud.CloudAuthRepository.clearGuestDataAndPrepareSync(this);
-                    completeOwnerLocalSessionUpgrade(newOwnerId, newCompanyId);
+                    replaceGuestCompany(false);
                 })
                 .show();
         }
     }
 
+
+    private void replaceGuestCompany(boolean create) {
+        executor.execute(() -> {
+            CloudAuthRepository.clearGuestDataAndPrepareSync(this);
+            completeOwnerLocalSession(pendingFullName, pendingEmail, pendingProvider, create);
+        });
+    }
 
     private void completeOwnerLocalSession(String fullName, String emailOrUsername, String authType, boolean showSetupWizard) {
         executor.execute(() -> {
@@ -1028,7 +1038,7 @@ public class LoginActivity extends BasicActivity {
             String prevMem = prefs.getString(PrefsManager.KEY_LAST_SYNC_MEMBER_ID, "");
             boolean compChanged = !prevComp.isEmpty() && !activeComp.isEmpty() && !prevComp.equals(activeComp);
             boolean memChanged = !prevMem.isEmpty() && resolvedOwner[0] != null && !prevMem.equals(resolvedOwner[0].id);
-            if (isRegistered && (compChanged || memChanged)) {
+            if (isRegistered && (compChanged || memChanged || db.accountDao().getCount() == 0)) {
                 com.hpp.accountantpro.sync.SyncScopeHelper.resetAllSyncState(prefs);
             }
             if (isRegistered) {
@@ -1039,7 +1049,7 @@ public class LoginActivity extends BasicActivity {
             }
             prefs.saveBoolean(PrefsManager.KEY_PENDING_CURRENCY_SETUP, showSetupWizard);
             SessionManager.getInstance(this).loginUser(resolvedOwner[0]);
-            if (isRegistered) {
+            if (isRegistered && !showSetupWizard) {
                 com.hpp.accountantpro.utils.UsageLimitGuard.refreshEmployeeCountsFromCloud(this);
                 com.hpp.accountantpro.sync.SyncManager.triggerSyncNow(this);
             }
@@ -1106,7 +1116,7 @@ public class LoginActivity extends BasicActivity {
 
         final Context appCtx = getApplicationContext();
         CountryCurrencyResolver.detectCountryCurrencyAsync(appCtx, spec -> executor.execute(() -> {
-            CountryCurrencyResolver.applyBaseCurrencySync(appCtx, spec);
+            CountryCurrencyResolver.saveCurrencyPreferences(appCtx, spec);
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 setLoading(false, null);
@@ -1120,7 +1130,7 @@ public class LoginActivity extends BasicActivity {
         setLoading(true, null);
         executor.execute(() -> {
             CountryCurrencyResolver.CurrencySpec localSpec = CountryCurrencyResolver.getLocalFallbackSpec(this);
-            CountryCurrencyResolver.applyBaseCurrencySync(this, localSpec);
+            CountryCurrencyResolver.saveCurrencyPreferences(this, localSpec);
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 setLoading(false, null);

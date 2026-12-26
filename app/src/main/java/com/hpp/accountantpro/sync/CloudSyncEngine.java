@@ -95,7 +95,8 @@ public final class CloudSyncEngine {
         final String authType = prefs.getString(PrefsManager.KEY_AUTH_TYPE, "GUEST");
         final String companyId = prefs.getString(PrefsManager.KEY_ACTIVE_COMPANY_ID, "");
 
-        if ("GUEST".equals(authType) || companyId.trim().isEmpty()) {
+        if ("GUEST".equals(authType) || companyId.trim().isEmpty()
+                || !prefs.getBoolean(PrefsManager.KEY_ONBOARDING_DONE, false)) {
             return true;
         }
         if (!prefs.getBoolean(PrefsManager.KEY_ENABLE_CLOUD_SYNC, true)) {
@@ -119,6 +120,14 @@ public final class CloudSyncEngine {
             boolean isSignedInOwner = !"EMPLOYEE".equals(authType) && FirebaseAuth.getInstance().getCurrentUser() != null;
             DocumentReference compRef = fs.collection(COL_COMPANIES).document(companyId);
 
+            // A new installation must read the company's references before writing anything.
+            if (roomDb.accountDao().getCount() == 0) {
+                SyncScopeHelper.resetAllSyncState(prefs);
+                prefs.remove("shift_pull_" + companyId + "_" + actorId);
+                PullOutcome first = pullFromCloudSync(appCtx, fs, prefs, compRef, roomDb, deviceId, scope, isSignedInOwner);
+                if (first.pulledCount > 0) notifySyncListeners();
+                if (first.hadPartialError || roomDb.accountDao().getCount() == 0) return false;
+            }
             int passes = 0;
             boolean anyError = false;
             do {

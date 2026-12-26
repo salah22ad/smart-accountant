@@ -1777,4 +1777,6 @@ Invoice</string>
     <string name="perm_fin_transit_shift_close_label">Use cash-in-transit account on shift close</string>
     <string name="staff_daily">Daily activity</string>
     <string name="role_purchase_rep">Purchasing representative</string>
+    <string name="company_lookup_failed">Could not verify the company. Check your connection and retry.</string>
+    <string name="store_sync_required">No warehouse available. Sync company data first.</string>
 </resources>

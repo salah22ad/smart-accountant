@@ -69,7 +69,7 @@ public abstract class AppDatabase extends RoomDatabase {
     public abstract ShiftDao shiftDao();
 
     private static volatile AppDatabase INSTANCE;
-    private static final Object SEED_LOCK = new Object();
+
     private static final int NUMBER_OF_THREADS = 4;
     public static final ExecutorService databaseWriteExecutor = Executors.newFixedThreadPool(NUMBER_OF_THREADS);
 
@@ -369,7 +369,6 @@ public abstract class AppDatabase extends RoomDatabase {
                     INSTANCE = Room.databaseBuilder(context.getApplicationContext(),
                                     AppDatabase.class, "accountant_pro_db")
                             .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)
-                            .addCallback(createCallback(context.getApplicationContext()))
                             .build();
                 }
             }
@@ -377,35 +376,19 @@ public abstract class AppDatabase extends RoomDatabase {
         return INSTANCE;
     }
 
-    private static RoomDatabase.Callback createCallback(final Context appContext) {
-        return new RoomDatabase.Callback() {
-            @Override
-            public void onCreate(@NonNull SupportSQLiteDatabase db) {
-                super.onCreate(db);
-                databaseWriteExecutor.execute(() -> {
-                    synchronized (SEED_LOCK) {
-                        if (INSTANCE != null) {
-                            seedInitialData(appContext);
-                            ensureSystemAccountsAndBoxLink(appContext);
-                            ensureRank4HierarchyAndReconcile(INSTANCE);
-                        }
-                    }
-                });
-            }
-
-            @Override
-            public void onOpen(@NonNull SupportSQLiteDatabase db) {
-                super.onOpen(db);
-                databaseWriteExecutor.execute(() -> {
-                    synchronized (SEED_LOCK) {
-                        if (INSTANCE != null) {
-                            ensureSystemAccountsAndBoxLink(appContext);
-                            deduplicateSuperAdminsIfNeeded();
-                        }
-                    }
-                });
-            }
-        };
+    // A new Room file can be a restored company or an employee's first login.
+    // Only the company creation wizard may initialize business records.
+    public static void initializeNewCompany(Context context,
+            com.hpp.accountantpro.utils.CountryCurrencyResolver.CurrencySpec currency) {
+        Context app = context.getApplicationContext();
+        AppDatabase db = getDatabase(app);
+        db.runInTransaction(() -> {
+            if (db.accountDao().getCount() != 0) return;
+            com.hpp.accountantpro.utils.CountryCurrencyResolver.applyBaseCurrencySync(app, currency);
+            seedInitialData(app);
+            ensureSystemAccountsAndBoxLink(app);
+            ensureRank4HierarchyAndReconcile(db);
+        });
     }
 
     private static void seedInitialData(Context appContext) {
@@ -505,6 +488,7 @@ public abstract class AppDatabase extends RoomDatabase {
         StoreDao storeDao = INSTANCE.storeDao();
         if (storeDao.getAllStoresSync().isEmpty()) {
             Store mainStore = new Store();
+            mainStore.id = com.hpp.accountantpro.utils.DeviceInfoHelper.getOrCreateDefaultWarehouseId(appContext);
             mainStore.name = appContext.getString(R.string.seed_main_store_name);
             mainStore.location = appContext.getString(R.string.seed_main_store_location);
             storeDao.insert(mainStore);
@@ -730,27 +714,5 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     }
 
-    /**
-     * يوحّد حسابات المدير العام المكررة (مثل حساب admin الافتراضي القديم بجانب حساب المالك)
-     * بإبقاء حساب المالك الرئيسي فقط وإخفاء أي تكرار قديم بشكل آمن دون كسر المفاتيح الأجنبية.
-     */
-    private static void deduplicateSuperAdminsIfNeeded() {
-        if (INSTANCE == null) return;
-        try {
-            UserDao userDao = INSTANCE.userDao();
-            java.util.List<User> admins = userDao.getAllSuperAdminsSync();
-            if (admins == null || admins.size() <= 1) return;
 
-            User primary = admins.get(0);
-            long now = System.currentTimeMillis();
-            for (int i = 1; i < admins.size(); i++) {
-                User dup = admins.get(i);
-                if (dup != null && dup.id != null && !dup.id.equals(primary.id)) {
-                    userDao.softDeleteUserSync(dup.id, now);
-                }
-            }
-        } catch (Exception e) {
-            android.util.Log.e("AppDatabase", "Database maintenance failed", e);
-        }
-    }
 }

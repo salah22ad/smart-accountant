@@ -982,10 +982,9 @@ public class CountryCurrencyResolver {
     }
 
     /**
-     * يحفظ العملة المختارة كعملة أساسية في Room و PrefsManager،
-     * ويضمن وجود الدولار الأمريكي (USD) كعملة ثانية جاهزة.
+     * يحفظ اختيار العرض دون إنشاء أي عملة في قاعدة البيانات المحلية.
      */
-    public static void applyBaseCurrencySync(@NonNull Context ctx, @NonNull CurrencySpec spec) {
+    public static void saveCurrencyPreferences(@NonNull Context ctx, @NonNull CurrencySpec spec) {
         String name = spec.getDisplayName(ctx);
         String code = spec.getDisplayCode(ctx);
         String symbol = CurrencySubunitHelper.normalizeSymbol(spec.codeEn, spec.symbol);
@@ -996,6 +995,14 @@ public class CountryCurrencyResolver {
         prefs.saveString(PrefsManager.KEY_CURRENCY_CODE, code);
         prefs.saveString(PrefsManager.KEY_CURRENCY_SYMBOL, symbol);
         prefs.saveString(PrefsManager.KEY_CURRENCY_SUBUNIT, subunit);
+    }
+
+    public static void applyBaseCurrencySync(@NonNull Context ctx, @NonNull CurrencySpec spec) {
+        saveCurrencyPreferences(ctx, spec);
+        String name = spec.getDisplayName(ctx);
+        String code = spec.getDisplayCode(ctx);
+        String symbol = CurrencySubunitHelper.normalizeSymbol(spec.codeEn, spec.symbol);
+        String subunit = spec.getDisplaySubunit(ctx);
 
         AppDatabase db = AppDatabase.getDatabase(ctx);
         CurrencyDao dao = db.currencyDao();

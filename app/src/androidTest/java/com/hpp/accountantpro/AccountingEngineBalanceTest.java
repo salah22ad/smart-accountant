@@ -39,9 +39,9 @@ public class AccountingEngineBalanceTest {
     @Before
     public void setUp() {
         Context ctx = ApplicationProvider.getApplicationContext();
-        ctx.deleteDatabase("accountant_pro_db"); // بيئة نظيفة لكل تشغيل
-        // قاعدة حقيقية عبر المصنع الرسمي (يزرع دليل الحسابات عبر الـ callback)
         db = AppDatabase.getDatabase(ctx);
+        db.clearAllTables();
+        AppDatabase.initializeNewCompany(ctx, com.hpp.accountantpro.utils.CountryCurrencyResolver.getLocalFallbackSpec(ctx));
         engine = new AccountingEngine(ctx, db);
 
         // صندوق للاختبار
@@ -54,7 +54,7 @@ public class AccountingEngineBalanceTest {
 
     @After
     public void tearDown() {
-        db.close();
+        db.clearAllTables();
     }
 
     @Test
@@ -86,7 +86,7 @@ public class AccountingEngineBalanceTest {
 
         // 2) مطابقة الأرصدة المشتقة (فرق < 0.01)
         engine.recalculateDerivedBalancesSync();
-        Double boxBal = db.boxDao().getBoxBalanceSync(boxId);
+        Double boxBal = db.boxDao().getBoxByIdSync(boxId).balance;
         assertTrue("رصيد الصندوق غير مطابق!", boxBal != null
                 && Math.abs(boxBal - 100.0) < 0.01);
     }

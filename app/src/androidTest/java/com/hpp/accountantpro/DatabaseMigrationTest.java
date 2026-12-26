@@ -1,5 +1,6 @@
 package com.hpp.accountantpro;
 
+import com.hpp.accountantpro.data.AppDatabase;
 import androidx.room.testing.MigrationTestHelper;
 import androidx.test.platform.app.InstrumentationRegistry;
 
@@ -19,8 +20,8 @@ public class DatabaseMigrationTest {
             AppDatabase.class);
 
     @Test
-    public void migrate3To7_allTablesIntact() {
-        helper.createDatabase(TEST_DB, 3);
+    public void migrate3To7_allTablesIntact() throws java.io.IOException {
+        helper.createDatabase(TEST_DB, 3).close();
         // P1-1: MIGRATION_6_7 بوابة تصفير تطويري (تُلقي استثناءً عمداً) —
         // اختبار 6→7 منفصل عنده يتحقق من السلوك المقصود نفسه.
         try {
@@ -28,13 +29,12 @@ public class DatabaseMigrationTest {
                     AppDatabase.MIGRATION_3_4,
                     AppDatabase.MIGRATION_4_5,
                     AppDatabase.MIGRATION_5_6,
-                    AppDatabase.MIGRATION_6_7);
+                    AppDatabase.MIGRATION_6_7).close();
             // الوصول هنا يعني أن البيانات فارغة فمرّت البوابة — مقبول في بيئة اختبار نظيفة
         } catch (IllegalStateException expected) {
             // الرسالة يجب أن تشير إلى بوابة التصفير
             org.junit.Assert.assertTrue(expected.getMessage() != null
                     && expected.getMessage().contains("P1-1"));
         }
-        helper.closeDatabaseWhenFinished = true;
     }
 }

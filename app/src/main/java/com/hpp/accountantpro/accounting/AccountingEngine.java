@@ -1667,11 +1667,7 @@ public class AccountingEngine {
         if (defaultStore != null) {
             return defaultStore.id;
         }
-        Store s = new Store();
-        s.name = appContext.getString(R.string.seed_main_store_name);
-        s.location = appContext.getString(R.string.seed_main_store_location);
-        storeDao.insert(s);
-        return s.id;
+        throw new IllegalStateException(appContext.getString(R.string.store_sync_required));
     }
 
     private String resolveItemStoreId(@Nullable String itemStoreId, @Nullable String prodDefaultStoreId, @NonNull String fallbackStoreId) {
