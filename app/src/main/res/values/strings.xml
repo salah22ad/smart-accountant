@@ -1772,4 +1772,6 @@ Invoice</string>
 <string name="pdf2_jrn_fx_prefix">FX:</string>
 
 
+    <string name="perm_fin_require_shift_open_label">إلزام فتح الوردية قبل الإدخال</string>
+    <string name="perm_fin_transit_shift_close_label">اعتماد الحساب الوسيط عند إغلاق الوردية</string>
 </resources>

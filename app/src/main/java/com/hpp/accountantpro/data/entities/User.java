@@ -160,6 +160,12 @@ public class User extends BaseEntity {
     @SerializedName("perm_fin_close_shift")
     public boolean canCloseShift;
 
+    @androidx.room.ColumnInfo(name = "require_shift_opening", defaultValue = "0")
+    public boolean requireShiftOpening = false;
+
+    @androidx.room.ColumnInfo(name = "use_transit_account_on_shift_close", defaultValue = "0")
+    public boolean useTransitAccountOnShiftClose = false;
+
     @ColumnInfo(name = "perm_acc_chart")
     @SerializedName("perm_acc_chart")
     public boolean canManageAccounts;

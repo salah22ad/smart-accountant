@@ -35,6 +35,7 @@ public class RoleManager {
 
         switch (roleType) {
             case ROLE_CASHIER:
+                user.requireShiftOpening = true;
                 user.roleTitle = context != null ? context.getString(R.string.role_cashier) : "Cashier";
                 user.canOpenPOS = true;
                 user.canApplyDiscount = true;
@@ -130,6 +131,8 @@ public class RoleManager {
         user.canCreatePayment = false;
         user.canTransferBoxes = false;
         user.canCloseShift = false;
+        user.requireShiftOpening = false;
+        user.useTransitAccountOnShiftClose = false;
         user.canManageAccounts = false;
         user.canManageJournals = false;
         user.canExportReports = false;

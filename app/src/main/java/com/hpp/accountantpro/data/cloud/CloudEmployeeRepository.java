@@ -208,6 +208,8 @@ public class CloudEmployeeRepository {
         perms.put("canCreatePayment", u.canCreatePayment);
         perms.put("canTransferBoxes", u.canTransferBoxes);
         perms.put("canCloseShift", u.canCloseShift);
+        perms.put("requireShiftOpening", u.requireShiftOpening);
+        perms.put("useTransitAccountOnShiftClose", u.useTransitAccountOnShiftClose);
         perms.put("canManageAccounts", u.canManageAccounts);
         perms.put("canManageJournals", u.canManageJournals);
         perms.put("canExportReports", u.canExportReports);
@@ -442,6 +444,8 @@ public class CloudEmployeeRepository {
             u.canCreatePayment = boolFlag(p, "canCreatePayment");
             u.canTransferBoxes = boolFlag(p, "canTransferBoxes");
             u.canCloseShift = boolFlag(p, "canCloseShift");
+            u.requireShiftOpening = boolFlag(p, "requireShiftOpening");
+            u.useTransitAccountOnShiftClose = boolFlag(p, "useTransitAccountOnShiftClose");
             u.canManageAccounts = boolFlag(p, "canManageAccounts");
             u.canManageJournals = boolFlag(p, "canManageJournals");
             u.canExportReports = boolFlag(p, "canExportReports");
@@ -509,6 +513,8 @@ public class CloudEmployeeRepository {
             u.canCreatePayment = boolFlag(p, "canCreatePayment");
             u.canTransferBoxes = boolFlag(p, "canTransferBoxes");
             u.canCloseShift = boolFlag(p, "canCloseShift");
+            u.requireShiftOpening = boolFlag(p, "requireShiftOpening");
+            u.useTransitAccountOnShiftClose = boolFlag(p, "useTransitAccountOnShiftClose");
             u.canManageAccounts = boolFlag(p, "canManageAccounts");
             u.canManageJournals = boolFlag(p, "canManageJournals");
             u.canExportReports = boolFlag(p, "canExportReports");

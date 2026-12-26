@@ -342,7 +342,9 @@ public class UserEditorBottomSheet extends ExpressiveBottomSheetDialogFragment {
                         {"FIN_PAYMENT", String.valueOf(R.string.perm_fin_payment_label)},
                         {"FIN_EXPENSE", String.valueOf(R.string.perm_fin_expense_label)},
                         {"FIN_TRANSFER", String.valueOf(R.string.perm_fin_transfer_label)},
-                        {"FIN_CLOSE_SHIFT", String.valueOf(R.string.perm_fin_close_shift_label)}
+                        {"FIN_CLOSE_SHIFT", String.valueOf(R.string.perm_fin_close_shift_label)},
+            {"FIN_REQUIRE_SHIFT_OPEN", String.valueOf(R.string.perm_fin_require_shift_open_label)},
+            {"FIN_TRANSIT_SHIFT_CLOSE", String.valueOf(R.string.perm_fin_transit_shift_close_label)}
                 });
 
         populateGroup(root.findViewById(R.id.groupAccounting), R.string.perm_group_accounting, R.drawable.ic_account_tree,
@@ -435,6 +437,8 @@ public class UserEditorBottomSheet extends ExpressiveBottomSheetDialogFragment {
         setBox("FIN_EXPENSE", tempUser.canAddExpense);
         setBox("FIN_TRANSFER", tempUser.canTransferBoxes);
         setBox("FIN_CLOSE_SHIFT", tempUser.canCloseShift);
+        setBox("FIN_REQUIRE_SHIFT_OPEN", tempUser.requireShiftOpening);
+        setBox("FIN_TRANSIT_SHIFT_CLOSE", tempUser.useTransitAccountOnShiftClose);
 
         setBox("ACC_CHART", tempUser.canManageAccounts);
         setBox("ACC_JOURNAL", tempUser.canManageJournals);
@@ -557,6 +561,8 @@ public class UserEditorBottomSheet extends ExpressiveBottomSheetDialogFragment {
         tempUser.canAddExpense = isBoxChecked("FIN_EXPENSE");
         tempUser.canTransferBoxes = isBoxChecked("FIN_TRANSFER");
         tempUser.canCloseShift = isBoxChecked("FIN_CLOSE_SHIFT");
+        tempUser.requireShiftOpening = isBoxChecked("FIN_REQUIRE_SHIFT_OPEN");
+        tempUser.useTransitAccountOnShiftClose = isBoxChecked("FIN_TRANSIT_SHIFT_CLOSE");
 
         tempUser.canManageAccounts = isBoxChecked("ACC_CHART");
         tempUser.canManageJournals = isBoxChecked("ACC_JOURNAL");

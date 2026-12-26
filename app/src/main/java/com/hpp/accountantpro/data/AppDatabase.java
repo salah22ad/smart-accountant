@@ -40,8 +40,9 @@ import java.util.concurrent.Executors;
         StockMovement.class,
         DocumentSequence.class,
         ProductUnit.class,
-        Employee.class
-}, version = 9, exportSchema = true)
+        Employee.class,
+        CashShift.class
+}, version = 10, exportSchema = true)
 public abstract class AppDatabase extends RoomDatabase {
 
     public abstract UserDao userDao();
@@ -65,6 +66,7 @@ public abstract class AppDatabase extends RoomDatabase {
     public abstract SequenceDao sequenceDao();
     public abstract ProductUnitDao productUnitDao();
     public abstract EmployeeDao employeeDao();
+    public abstract ShiftDao shiftDao();
 
     private static volatile AppDatabase INSTANCE;
     private static final Object SEED_LOCK = new Object();
@@ -321,13 +323,44 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
 
+    public static final Migration MIGRATION_9_10 = new Migration(9, 10) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("ALTER TABLE `users` ADD COLUMN `require_shift_opening` INTEGER NOT NULL DEFAULT 0");
+            db.execSQL("ALTER TABLE `users` ADD COLUMN `use_transit_account_on_shift_close` INTEGER NOT NULL DEFAULT 0");
+            db.execSQL("UPDATE `users` SET `require_shift_opening` = 1 WHERE `role_code` = 'CASHIER'");
+            db.execSQL("CREATE TABLE IF NOT EXISTS `cash_shifts` (" +
+                    "`id` TEXT NOT NULL, " +
+                    "`shift_number` TEXT, " +
+                    "`user_id` TEXT, " +
+                    "`user_name` TEXT, " +
+                    "`box_id` TEXT, " +
+                    "`opening_balance` REAL NOT NULL DEFAULT 0.0, " +
+                    "`expected_closing_balance` REAL NOT NULL DEFAULT 0.0, " +
+                    "`actual_closing_balance` REAL NOT NULL DEFAULT 0.0, " +
+                    "`variance` REAL NOT NULL DEFAULT 0.0, " +
+                    "`transit_amount` REAL NOT NULL DEFAULT 0.0, " +
+                    "`status` TEXT NOT NULL DEFAULT 'OPEN', " +
+                    "`opened_at` INTEGER NOT NULL DEFAULT 0, " +
+                    "`closed_at` INTEGER, " +
+                    "`approved_by` TEXT, " +
+                    "`approved_at` INTEGER, " +
+                    "`notes` TEXT, " +
+                    "`is_synced` INTEGER NOT NULL DEFAULT 0, " +
+                    "`updated_at` INTEGER NOT NULL DEFAULT 0, " +
+                    "PRIMARY KEY(`id`))");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_cash_shifts_user_id_status` ON `cash_shifts` (`user_id`, `status`)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_cash_shifts_box_id_status` ON `cash_shifts` (`box_id`, `status`)");
+        }
+    };
+
     public static AppDatabase getDatabase(final Context context) {
         if (INSTANCE == null) {
             synchronized (AppDatabase.class) {
                 if (INSTANCE == null) {
                     INSTANCE = Room.databaseBuilder(context.getApplicationContext(),
                                     AppDatabase.class, "accountant_pro_db")
-                            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
+                            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
                             .addCallback(createCallback(context.getApplicationContext()))
                             .build();
                 }
@@ -621,6 +654,31 @@ public abstract class AppDatabase extends RoomDatabase {
         }
 
         // تأكيد حماية كل الحسابات الأساسية المزروعة مع النظام
+                if (accountDao.getAccountByCodeSync(AccountConstants.CODE_CASH_IN_TRANSIT) == null) {
+            Account cashBoxesGroup = accountDao.getAccountByCodeSync(AccountConstants.CODE_CASH_BOXES);
+            String parentId = cashBoxesGroup != null ? cashBoxesGroup.id : null;
+            int level = cashBoxesGroup != null ? Math.max(4, cashBoxesGroup.level + 1) : 4;
+            if (cashBoxesGroup != null && cashBoxesGroup.isLeaf) {
+                cashBoxesGroup.isLeaf = false;
+                cashBoxesGroup.updatedAt = System.currentTimeMillis();
+                cashBoxesGroup.isSynced = false;
+                accountDao.update(cashBoxesGroup);
+            }
+            Account transitAcc = new Account(
+                    "نقدية تحت التسليم (حساب وسيط)",
+                    AccountConstants.CODE_CASH_IN_TRANSIT,
+                    AccountType.ASSET.name(),
+                    AccountNature.DEBIT.name(),
+                    level,
+                    true,
+                    parentId
+            );
+            transitAcc.isSystem = true;
+            transitAcc.isActive = true;
+            transitAcc.isSynced = false;
+            accountDao.insert(transitAcc);
+        }
+
         accountDao.markSystemAccountsByCodesSync(AccountConstants.getSystemAccountCodes());
         if (insertedMissing) {
             ensureRank4HierarchyAndReconcile(INSTANCE);

@@ -1,0 +1,278 @@
+package com.hpp.accountantpro.accounting;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+import com.hpp.accountantpro.data.AppDatabase;
+import com.hpp.accountantpro.data.entities.Account;
+import com.hpp.accountantpro.data.entities.Box;
+import com.hpp.accountantpro.data.entities.CashShift;
+import com.hpp.accountantpro.data.entities.Employee;
+import com.hpp.accountantpro.data.entities.JournalEntry;
+import com.hpp.accountantpro.data.entities.JournalEntryLine;
+import com.hpp.accountantpro.data.entities.User;
+import com.hpp.accountantpro.utils.AccountConstants;
+
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+import java.util.UUID;
+
+/**
+ * محرك القيود المحاسبية لإدارة الوردية والحساب الوسيط (110199 - نقدية تحت التسليم):
+ * - إغلاق الوردية: تسوية العجز على ذمة الموظف (2103xx) أو عجز الصندوق (5206)، والزيادة على (4201)،
+ *   ثم ترحيل المبلغ المعدود إلى الخزنة الرئيسية (110101) أو الحساب الوسيط (110199) حسب صلاحية الموظف.
+ * - اعتماد المحاسب: ترحيل من (110199) إلى الخزنة الرئيسية (110101) وتحميل أي فرق عدّ إضافي على ذمة الكاشير.
+ */
+public final class ShiftAccountingHelper {
+
+    private ShiftAccountingHelper() {}
+
+    public static void closeShiftWithSettlementSync(@NonNull AppDatabase db,
+                                                    @NonNull CashShift shift,
+                                                    @NonNull User cashier,
+                                                    double actualCounted,
+                                                    @Nullable String notes) {
+        db.runInTransaction(() -> {
+            long now = System.currentTimeMillis();
+            Box cashierBox = db.boxDao().getBoxByIdSync(shift.boxId);
+            if (cashierBox == null || cashierBox.accountId == null) {
+                throw new IllegalStateException("Cashier box or linked account not found");
+            }
+
+            double expected = round2(cashierBox.balance);
+            double actual = round2(Math.max(0.0, actualCounted));
+            double variance = round2(actual - expected);
+
+            Account cashierAcc = db.accountDao().getAccountByIdSync(cashierBox.accountId);
+            if (cashierAcc == null) {
+                throw new IllegalStateException("Cashier GL account not found");
+            }
+
+            // 1) تسوية العجز أو الزيادة إن وجدت
+            if (Math.abs(variance) >= 0.01) {
+                if (variance < 0) {
+                    double shortage = round2(Math.abs(variance));
+                    Account debitAcc = resolveEmployeeReceivableAccount(db, cashier);
+                    if (debitAcc == null) {
+                        debitAcc = findLeafByCode(db, AccountConstants.CODE_CASH_SHORTAGE);
+                    }
+                    if (debitAcc != null) {
+                        createBalancedEntry(
+                                db, now, "SHIFT_SHORTAGE", shift.id,
+                                "عجز إغلاق وردية " + safe(shift.shiftNumber) + " - " + safe(cashier.fullName),
+                                cashier.id, debitAcc, cashierAcc, shortage
+                        );
+                    }
+                } else {
+                    Account surplusAcc = findLeafByCode(db, AccountConstants.CODE_CASH_SURPLUS);
+                    if (surplusAcc != null) {
+                        createBalancedEntry(
+                                db, now, "SHIFT_SURPLUS", shift.id,
+                                "فائض إغلاق وردية " + safe(shift.shiftNumber) + " - " + safe(cashier.fullName),
+                                cashier.id, cashierAcc, surplusAcc, variance
+                        );
+                    }
+                }
+            }
+
+            // 2) ترحيل المبلغ الفعلي المعدود: إما إلى الحساب الوسيط (110199) أو مباشرة إلى الخزنة الرئيسية (110101)
+            boolean useTransit = cashier.useTransitAccountOnShiftClose;
+            if (actual >= 0.01) {
+                if (useTransit) {
+                    Account transitAcc = findLeafByCode(db, AccountConstants.CODE_CASH_IN_TRANSIT);
+                    if (transitAcc == null) {
+                        throw new IllegalStateException("Cash-in-transit account (110199) not found");
+                    }
+                    createBalancedEntry(
+                            db, now, "SHIFT_TRANSIT", shift.id,
+                            "ترحيل إغلاق وردية إلى نقدية تحت التسليم " + safe(shift.shiftNumber),
+                            cashier.id, transitAcc, cashierAcc, actual
+                    );
+                } else {
+                    Account mainSafeAcc = findMainSafeAccount(db);
+                    if (mainSafeAcc != null && !mainSafeAcc.id.equals(cashierAcc.id)) {
+                        createBalancedEntry(
+                                db, now, "SHIFT_HANDOVER", shift.id,
+                                "ترحيل إغلاق وردية إلى الخزنة الرئيسية " + safe(shift.shiftNumber),
+                                cashier.id, mainSafeAcc, cashierAcc, actual
+                        );
+                    }
+                }
+            }
+
+            cashierBox.balance = 0.0;
+            cashierBox.updatedAt = now;
+            cashierBox.isSynced = false;
+            db.boxDao().update(cashierBox);
+
+            shift.expectedClosingBalance = expected;
+            shift.actualClosingBalance = actual;
+            shift.variance = variance;
+            shift.transitAmount = useTransit ? actual : 0.0;
+            shift.status = useTransit ? CashShift.STATUS_PENDING_HANDOVER : CashShift.STATUS_CLOSED;
+            shift.closedAt = now;
+            shift.notes = notes;
+            shift.updatedAt = now;
+            shift.isSynced = false;
+            db.shiftDao().update(shift);
+        });
+    }
+
+    /**
+     * اعتماد المحاسب أو المدير لاستلام المبلغ من الحساب الوسيط (110199) وترحيله إلى الخزنة الرئيسية.
+     */
+    public static void approveShiftHandoverSync(@NonNull AppDatabase db,
+                                                @NonNull CashShift shift,
+                                                @NonNull User approver,
+                                                double receivedAmount) {
+        if (!CashShift.STATUS_PENDING_HANDOVER.equals(shift.status)) {
+            throw new IllegalStateException("Shift is not pending handover");
+        }
+        db.runInTransaction(() -> {
+            long now = System.currentTimeMillis();
+            double expectedTransit = round2(shift.transitAmount);
+            double received = round2(Math.max(0.0, receivedAmount));
+            double diff = round2(received - expectedTransit);
+
+            Account transitAcc = findLeafByCode(db, AccountConstants.CODE_CASH_IN_TRANSIT);
+            Account mainSafeAcc = findMainSafeAccount(db);
+            if (transitAcc == null || mainSafeAcc == null) {
+                throw new IllegalStateException("Transit (110199) or main safe account not found");
+            }
+
+            if (received >= 0.01) {
+                createBalancedEntry(
+                        db, now, "SHIFT_APPROVAL", shift.id,
+                        "اعتماد استلام وردية " + safe(shift.shiftNumber) + " إلى الخزنة الرئيسية",
+                        approver.id, mainSafeAcc, transitAcc, received
+                );
+            }
+
+            if (Math.abs(diff) >= 0.01) {
+                if (diff < 0) {
+                    User cashier = shift.userId != null ? db.userDao().getUserByIdSync(shift.userId) : null;
+                    Account debitAcc = cashier != null ? resolveEmployeeReceivableAccount(db, cashier) : null;
+                    if (debitAcc == null) {
+                        debitAcc = findLeafByCode(db, AccountConstants.CODE_CASH_SHORTAGE);
+                    }
+                    if (debitAcc != null) {
+                        createBalancedEntry(
+                                db, now, "SHIFT_HANDOVER_SHORTAGE", shift.id,
+                                "فرق عجز عند استلام وردية " + safe(shift.shiftNumber),
+                                approver.id, debitAcc, transitAcc, round2(Math.abs(diff))
+                        );
+                    }
+                } else {
+                    Account surplusAcc = findLeafByCode(db, AccountConstants.CODE_CASH_SURPLUS);
+                    if (surplusAcc != null) {
+                        createBalancedEntry(
+                                db, now, "SHIFT_HANDOVER_SURPLUS", shift.id,
+                                "فرق زيادة عند استلام وردية " + safe(shift.shiftNumber),
+                                approver.id, transitAcc, surplusAcc, diff
+                        );
+                    }
+                }
+            }
+
+            shift.status = CashShift.STATUS_CLOSED;
+            shift.approvedBy = approver.id;
+            shift.approvedAt = now;
+            shift.updatedAt = now;
+            shift.isSynced = false;
+            db.shiftDao().update(shift);
+        });
+    }
+
+    @Nullable
+    private static Account resolveEmployeeReceivableAccount(@NonNull AppDatabase db, @NonNull User cashier) {
+        if (cashier.employeeId != null && !cashier.employeeId.trim().isEmpty()) {
+            Employee emp = db.employeeDao().getEmployeeByIdSync(cashier.employeeId.trim());
+            if (emp != null && emp.accountId != null && !emp.accountId.trim().isEmpty()) {
+                return db.accountDao().getAccountByIdSync(emp.accountId.trim());
+            }
+        }
+        return null;
+    }
+
+    @Nullable
+    private static Account findMainSafeAccount(@NonNull AppDatabase db) {
+        return findLeafByCode(db, AccountConstants.CODE_CASH_BOXES + "01");
+    }
+
+    @Nullable
+    private static Account findLeafByCode(@NonNull AppDatabase db, @NonNull String code) {
+        Account acc = db.accountDao().getAccountByCodeSync(code);
+        if (acc == null) return null;
+        if (acc.isLeaf) return acc;
+        Account child = db.accountDao().getAccountByCodeSync(code + "01");
+        return child != null ? child : acc;
+    }
+
+    private static void createBalancedEntry(@NonNull AppDatabase db,
+                                            long now,
+                                            @NonNull String refType,
+                                            @NonNull String refId,
+                                            @NonNull String desc,
+                                            @Nullable String userId,
+                                            @NonNull Account debitAcc,
+                                            @NonNull Account creditAcc,
+                                            double amount) {
+        JournalEntry entry = new JournalEntry();
+        entry.id = UUID.randomUUID().toString();
+        entry.entryNumber = "JV-" + new SimpleDateFormat("yyMMddHHmmss", Locale.US).format(new Date(now))
+                + "-" + entry.id.substring(0, 4).toUpperCase(Locale.US);
+        entry.entryDate = now;
+        entry.referenceType = refType;
+        entry.referenceId = refId;
+        entry.description = desc;
+        entry.totalDebit = amount;
+        entry.totalCredit = amount;
+        entry.status = "POSTED";
+        entry.userId = userId;
+        entry.fiscalYear = Integer.parseInt(new SimpleDateFormat("yyyy", Locale.US).format(new Date(now)));
+        entry.createdAt = now;
+        entry.updatedAt = now;
+        entry.isSynced = false;
+        entry.isDeleted = false;
+        db.journalDao().insertEntry(entry);
+
+        JournalEntryLine debit = new JournalEntryLine();
+        debit.id = UUID.randomUUID().toString();
+        debit.journalEntryId = entry.id;
+        debit.accountId = debitAcc.id;
+        debit.description = desc;
+        debit.debit = amount;
+        debit.credit = 0.0;
+        debit.exchangeRate = 1.0;
+        debit.lineOrder = 1;
+        debit.createdAt = now;
+        debit.updatedAt = now;
+        debit.isSynced = false;
+        debit.isDeleted = false;
+        db.journalDao().insertLine(debit);
+
+        JournalEntryLine credit = new JournalEntryLine();
+        credit.id = UUID.randomUUID().toString();
+        credit.journalEntryId = entry.id;
+        credit.accountId = creditAcc.id;
+        credit.description = desc;
+        credit.debit = 0.0;
+        credit.credit = amount;
+        credit.exchangeRate = 1.0;
+        credit.lineOrder = 2;
+        credit.createdAt = now;
+        credit.updatedAt = now;
+        credit.isSynced = false;
+        credit.isDeleted = false;
+        db.journalDao().insertLine(credit);
+    }
+
+    private static double round2(double val) {
+        return Math.round(val * 100.0) / 100.0;
+    }
+
+    private static String safe(@Nullable String s) {
+        return s == null ? "" : s.trim();
+    }
+}
