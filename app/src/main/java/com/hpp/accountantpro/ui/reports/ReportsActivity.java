@@ -18,6 +18,12 @@ public class ReportsActivity extends BasicActivity {
         binding = ActivityReportsBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
+        var user = com.hpp.accountantpro.utils.SessionManager.getInstance(this).getCurrentUser();
+        if (!com.hpp.accountantpro.utils.StaffReports.allowed(user)) {
+            finish();
+            return;
+        }
+        int personal = com.hpp.accountantpro.utils.StaffReports.category(user);
         sharedViewModel = new ViewModelProvider(this).get(ReportsViewModel.class);
 
         initFloatingToolbar(binding.getRoot(), binding.topBar.getRoot(), binding.topBar.toolbar,
@@ -25,11 +31,11 @@ public class ReportsActivity extends BasicActivity {
 
         binding.viewPager.setAdapter(new androidx.viewpager2.adapter.FragmentStateAdapter(this) {
             @Override
-            public int getItemCount() { return 4; }
+            public int getItemCount() { return personal == 0 ? 4 : 1; }
 
             @Override
             public androidx.fragment.app.Fragment createFragment(int position) {
-                return ReportListFragment.newInstance(position);
+                return ReportListFragment.newInstance(personal == 0 ? position : personal);
             }
         });
 
@@ -39,7 +45,7 @@ public class ReportsActivity extends BasicActivity {
         });
 
         new TabLayoutMediator(binding.tabLayout, binding.viewPager, (tab, position) -> {
-            switch (position) {
+            switch (personal == 0 ? position : personal) {
                 case 0: tab.setText(R.string.tab_financial); break;
                 case 1: tab.setText(R.string.tab_sales); break;
                 case 2: tab.setText(R.string.tab_purchases); break;
@@ -48,7 +54,8 @@ public class ReportsActivity extends BasicActivity {
         }).attach();
 
         // تطبيق الفترة الافتراضية (الشهر الحالي)
-        applyPeriodChip(R.id.chip_month);
+        if (personal != 0 && savedInstanceState == null) binding.chipGroupFilter.check(R.id.chip_today);
+        applyPeriodChip(binding.chipGroupFilter.getCheckedChipId());
     }
 
     private void applyPeriodChip(int chipId) {

@@ -15,15 +15,24 @@ import java.util.*;
 public class DailyMovementSheet extends ExpressiveBottomSheetDialogFragment {
     private int generation;
     private LinearLayout items;
-    private final Calendar day = Calendar.getInstance();
-    private boolean shift;
-    private String closedId, closedNumber;
-    private String label;
+    private String closedId, closedNumber, mode, label;
+
+    public static DailyMovementSheet details(ReportItem item, long from, long to) {
+        DailyMovementSheet sheet = new DailyMovementSheet();
+        Bundle args = new Bundle();
+        args.putLong("from",from);
+        args.putLong("to",to);
+        args.putString("title",item.title);
+        args.putString("mode",item.reportType);
+        sheet.setArguments(args);
+        return sheet;
+    }
 
     @Override protected int getContentLayoutRes() { return R.layout.sheet_daily_movements; }
 
     @Override protected void onSheetViewCreated(View view, Bundle state) {
-        ((TextView)view.findViewById(R.id.tv_picker_title)).setText(R.string.staff_daily);
+        mode = requireArguments().getString("mode","ACTIVITY");
+        ((TextView)view.findViewById(R.id.tv_picker_title)).setText(requireArguments().getString("title"));
         items = view.findViewById(R.id.ll_picker_items);
         load();
     }
@@ -31,29 +40,27 @@ public class DailyMovementSheet extends ExpressiveBottomSheetDialogFragment {
     private void load() {
         int request = ++generation;
         User u = SessionManager.getInstance(requireContext()).getCurrentUser();
-        if (u == null) return;
+        if (!StaffReports.allowed(u) || StaffReports.category(u) == 0) return;
         var db = AppDatabase.getDatabase(requireContext());
-        day.set(Calendar.HOUR_OF_DAY,0);
-        day.set(Calendar.MINUTE,0);
-        day.set(Calendar.SECOND,0);
-        day.set(Calendar.MILLISECOND,0);
-        Calendar next = (Calendar)day.clone();
-        next.add(Calendar.DAY_OF_MONTH,1);
-        long start = day.getTimeInMillis(), end = next.getTimeInMillis();
+        long start = requireArguments().getLong("from"), end = requireArguments().getLong("to") + 1;
         String selected = closedId;
-        boolean byShift = shift || selected != null;
+        boolean byShift = "X".equals(mode) || selected != null;
+        boolean chooseShift = "Z".equals(mode) && selected == null;
+        if ((byShift || chooseShift) && !u.requireShiftOpening) return;
         items.removeAllViews();
-        label = selected != null ? "Z · " + closedNumber : byShift ? "X · الوردية المفتوحة" : android.text.format.DateFormat.format("dd/MM/yyyy", day).toString();
-        button(label, v -> new android.app.DatePickerDialog(requireContext(), (picker,y,m,d) -> {
-            day.set(y,m,d); closedId=null; shift=false; load();
-        },day.get(Calendar.YEAR),day.get(Calendar.MONTH),day.get(Calendar.DAY_OF_MONTH)).show());
-        if (u.requireShiftOpening) button(byShift ? "العودة إلى اليوم المحدد" : "الوردية المفتوحة", v -> {
-            closedId=null; shift = !byShift; load();
-        });
+        var format = new java.text.SimpleDateFormat("dd/MM/yyyy", Locale.US);
+        label = selected != null ? "Z · " + closedNumber : byShift ? getString(R.string.personal_x)
+                : format.format(new Date(start)) + " – " + format.format(new Date(end-1));
+        if (selected != null) button(getString(R.string.personal_z), v -> { closedId=null; load(); });
+        TextView period = new TextView(requireContext());
+        period.setText(label);
+        period.setGravity(android.view.Gravity.CENTER);
+        items.addView(period);
         AppExecutors.get().io().execute(() -> {
+            try {
             var open = selected == null ? db.shiftDao().getOpenShiftForUserSync(u.id) : db.shiftDao().getByIdSync(selected);
             Map<String,String> closed = new LinkedHashMap<>();
-            if (!byShift && u.requireShiftOpening) {
+            if (chooseShift) {
                 try (var c = db.getOpenHelper().getReadableDatabase().query(
                         "SELECT id,shift_number FROM cash_shifts WHERE user_id=? AND closed_at>=? AND closed_at<? "
                         + "AND status IN ('CLOSED','PENDING_HANDOVER') ORDER BY closed_at DESC",new Object[]{u.id,start,end})) {
@@ -61,7 +68,7 @@ public class DailyMovementSheet extends ExpressiveBottomSheetDialogFragment {
                 }
             }
             var rows = new ArrayList<ReportRow>();
-            if (!byShift || (open != null && u.id.equals(open.userId))) {
+            if (!chooseShift && (!byShift || (open != null && u.id.equals(open.userId)))) {
                 if (byShift) {
                     String common = ",1,";
                     String where = " FROM cash_shifts WHERE user_id=? AND id=?";
@@ -81,10 +88,17 @@ public class DailyMovementSheet extends ExpressiveBottomSheetDialogFragment {
             new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
                 if (!isAdded() || getView()==null || request!=generation) return;
                 closed.forEach((id,number) -> button("Z · " + number, v -> {
-                    closedId=id; closedNumber=number; shift=false; load();
+                    closedId=id; closedNumber=number; load();
                 }));
-                render(rows);
+                if (!chooseShift || closed.isEmpty()) render(rows);
             });
+            } catch (android.database.SQLException failure) {
+                android.util.Log.e("StaffReports","Error reading movement report",failure);
+                new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+                    if (isAdded() && getView()!=null && request==generation)
+                        button(getString(R.string.personal_error),v -> load());
+                });
+            }
         });
     }
 
@@ -112,8 +126,8 @@ public class DailyMovementSheet extends ExpressiveBottomSheetDialogFragment {
             }
         }
         if (("CASHIER".equals(u.roleCode) || "SALES_REP".equals(u.roleCode)) && u.canViewMySales) {
-            sales(db,rows,filter,args);
-            if ("SALES_REP".equals(u.roleCode)) {
+            if (!"CUSTOMER".equals(mode)) sales(db,rows,filter,args);
+            if ("CUSTOMER".equals(mode) && "SALES_REP".equals(u.roleCode)) {
                 add(db,rows,"SELECT 'صافي · ' || COALESCE((SELECT name FROM partners p WHERE p.id=h.partner_id),'عميل نقدي'),"
                         + "COUNT(*),SUM(CASE type WHEN 'SALES' THEN net_amount ELSE -net_amount END) FROM invoice_headers h"
                         + filter + " AND status='POSTED' AND type IN ('SALES','SALES_RETURN') GROUP BY partner_id",args);
@@ -177,6 +191,10 @@ public class DailyMovementSheet extends ExpressiveBottomSheetDialogFragment {
             ((ImageView)card.findViewById(R.id.ivReportIcon)).setImageResource(R.drawable.ic_assessment);
             items.addView(card);
             body.append(r.name).append(" · ").append(r.count).append(" · ").append(value).append("\n");
+        }
+        if (!SessionManager.getInstance(requireContext()).getCurrentUser().canExportReports) {
+            AppFontHelper.applyFontToViewTree(requireContext(),items);
+            return;
         }
         button("PDF", v -> new PdfReportManager(requireContext()).createReportPdf(title,
                 new String[]{"البيان","الحركات","الإجمالي"},rows));

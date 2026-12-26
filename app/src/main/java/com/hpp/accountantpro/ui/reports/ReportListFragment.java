@@ -36,6 +36,8 @@ public class ReportListFragment extends Fragment {
     private ReportsViewModel sharedViewModel;
     private ReportAdapter adapter;
 
+    private com.hpp.accountantpro.data.entities.User user;
+    private int personal;
     private long fromDate;
     private long toDate;
 
@@ -60,6 +62,9 @@ public class ReportListFragment extends Fragment {
         viewModel = new ViewModelProvider(this).get(ReportsViewModel.class);
         sharedViewModel = new ViewModelProvider(requireActivity()).get(ReportsViewModel.class);
 
+        user = com.hpp.accountantpro.utils.SessionManager.getInstance(requireContext()).getCurrentUser();
+        personal = com.hpp.accountantpro.utils.StaffReports.category(user);
+        if (personal == 3) ((View)binding.tvTotalAmount.getParent()).setVisibility(View.GONE);
         initDefaultDates();
         setupRecyclerView();
         setupListeners();
@@ -171,6 +176,10 @@ public class ReportListFragment extends Fragment {
 
     private void openReportDetails(ReportItem item) {
         if (item == null || item.reportType == null) return;
+        if (personal != 0) {
+            DailyMovementSheet.details(item, fromDate, toDate).show(getParentFragmentManager(), "personal");
+            return;
+        }
         if ("OPEN_STATEMENT".equals(item.reportType)) {
             com.hpp.accountantpro.ui.reports.executive.ExecutiveReportsLiveBinder.openStatement(requireContext(), null, null, getString(R.string.account_statement), fromDate, toDate);
             return;
@@ -208,6 +217,19 @@ public class ReportListFragment extends Fragment {
 
     private List<ReportItem> getReportsForCategory(int index) {
         List<ReportItem> list = new ArrayList<>();
+        if (!com.hpp.accountantpro.utils.StaffReports.allowed(user)) return list;
+        if (personal != 0) {
+            if (index != personal) return list;
+            int title = personal == 3 ? R.string.personal_item : personal == 2 ? R.string.personal_purchases_chart : R.string.personal_sales_chart;
+            list.add(new ReportItem(getString(title),getString(R.string.personal_period),R.drawable.ic_assessment,"ACTIVITY"));
+            if ("SALES_REP".equals(user.roleCode))
+                list.add(new ReportItem(getString(R.string.personal_customer),getString(R.string.personal_period),R.drawable.ic_person,"CUSTOMER"));
+            if (user.requireShiftOpening) {
+                list.add(new ReportItem(getString(R.string.personal_x),user.fullName,R.drawable.ic_receipt,"X"));
+                list.add(new ReportItem(getString(R.string.personal_z),getString(R.string.personal_period),R.drawable.ic_assignment,"Z"));
+            }
+            return list;
+        }
         if (index == 0) {
             boolean advanced = com.hpp.accountantpro.ui.base.BasicActivity.isAdvancedMode(requireContext());
             list.add(new ReportItem(getString(R.string.report_income_statement_title), getString(R.string.report_income_statement_desc), R.drawable.ic_trending_up, "INCOME_STATEMENT"));

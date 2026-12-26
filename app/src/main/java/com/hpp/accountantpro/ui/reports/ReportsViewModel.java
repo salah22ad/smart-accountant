@@ -65,7 +65,15 @@ public class ReportsViewModel extends AndroidViewModel {
             double total = 0;
             int count = 0;
             ReportsDao.ReportRow summaryRow = null;
-            if (categoryIndex == 0) {
+            var user = com.hpp.accountantpro.utils.SessionManager.getInstance(getApplication()).getCurrentUser();
+            if (!com.hpp.accountantpro.utils.StaffReports.allowed(user)) return;
+            int personal = com.hpp.accountantpro.utils.StaffReports.category(user);
+            if (personal != 0) {
+                if (categoryIndex != personal) return;
+                var rows = AppDatabase.getDatabase(getApplication()).dashboardDao().personalRows(user,from,to);
+                count = rows.size();
+                for (var row : rows) total += row.revenue - row.cost;
+            } else if (categoryIndex == 0) {
                 List<TrialBalanceRow> tb = journalDao.getTrialBalanceSync(from, to);
                 if (tb != null) {
                     count = tb.size();

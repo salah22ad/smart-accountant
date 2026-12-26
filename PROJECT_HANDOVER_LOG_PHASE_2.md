@@ -371,3 +371,9 @@
 أعدنا بطاقة الملخص والمخطط وفلاتر اليوم والأسبوع والشهر بنفس تصميم الشاشة. تقارن بيانات الموظف بين المبيعات أو المشتريات والمرتجعات، ولأمين المخزن عدد حركات الوارد والصادر بمخزنه. لا يعرض ربح المنشأة للموظف. نجح assembleDebug في نسخة البناء المؤقتة دون اختبار عرض هاتف. لا يتطلب تغييرا سحابيا أو ترحيلا.
 
 الملفات: DashboardDao.java MainActivity.java MainViewModel.java StaffReports.java content_dashboard_enhanced.xml strings.xml strings.xml. فحص الفروق النصية ناجح.
+
+### 2026-12-26 — 18 Route staff through the standard reports catalog
+
+أصبح زر التقارير وبطاقة الموظف يفتحان ReportsActivity بالبحث والفترة والبطاقات الحالية. تقييد التصنيفات والملخص والبيانات حسب الدور والمستخدم والمخزن مع بطاقتي X وZ عند تفعيل الوردية. معالجة خطأ SQLite داخل التفاصيل واحترام إذن التصدير. نجح assembleDebug في نسخة مؤقتة. لم يختبر على الجهاز. لا ترحيل.
+
+الملفات: DailyMovementSheet.java ReportListFragment.java ReportsActivity.java ReportsViewModel.java. فحص الفروق النصية ناجح.
