@@ -293,3 +293,9 @@
 ربط الفتح بالفواتير والمرتجعات والسندات والمصروفات. تجمع العهدة بأسعارها وتحفظ التفاصيل بالملاحظات ويشترط تحويلها مسبقًا. منع تكرار الفتح محليًا فقط.
 
 الملفات: InvoiceFragment.java InvoiceReturnBottomSheet.java QuickExpenseBottomSheet.java QuickVoucherBottomSheet.java ShiftOpeningBottomSheet.java VoucherActivity.java. فحص الفروق النصية ناجح. تُجمع نتائج اختبارات التكامل في المرحلة 13.
+
+### 2026-12-26 — 05 Keep split payments and lock cashier FX rates
+
+تثبيت سعر الصرف للكاشير واستبعاد تكرار زوج الصندوق والعملة بالمعرّف ضمن شيت الدفعات دون تغيير معادلة التحويل أو دمج سجلات تاريخية.
+
+الملفات: MultiPaymentBottomSheetFragment.java. فحص الفروق النصية ناجح. تُجمع نتائج اختبارات التكامل في المرحلة 13.

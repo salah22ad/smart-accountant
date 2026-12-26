@@ -331,11 +331,13 @@ public class MultiPaymentBottomSheetFragment extends BottomSheetDialogFragment {
 
     private void rebuildBoxCurrencyOptions() {
         boxCurrencyOptions.clear();
+        java.util.Set<String> seen = new java.util.HashSet<>();
         for (Box b : boxes) {
             if (b == null || b.id == null) continue;
             if (!currencies.isEmpty()) {
                 for (Currency c : currencies) {
                     if (c == null) continue;
+                    if (!seen.add(b.id + "/" + c.id)) continue;
                     String sym = getCurrencySymbol(c);
                     String code = (c.code != null && !c.code.trim().isEmpty()) ? c.code.trim() : "";
                     String tag = (!code.isEmpty() && !code.equalsIgnoreCase(sym)) ? (sym + " - " + code) : sym;
@@ -565,7 +567,10 @@ public class MultiPaymentBottomSheetFragment extends BottomSheetDialogFragment {
                 updatingText = false;
             }
         } else {
-            lr.rowBinding.etExchangeRate.setEnabled(true);
+            boolean locked = com.hpp.accountantpro.utils.DrawerPolicy.cashier(
+                    com.hpp.accountantpro.utils.SessionManager.getInstance(requireContext()).getCurrentUser());
+            lr.rowBinding.etExchangeRate.setEnabled(!locked);
+            if (locked) resetRate = true;
             if (resetRate || lr.rowBinding.etExchangeRate.getText() == null || lr.rowBinding.etExchangeRate.getText().toString().trim().isEmpty()) {
                 updatingText = true;
                 if (opt.currency != null && opt.currency.exchangeRate > 0.0) {
