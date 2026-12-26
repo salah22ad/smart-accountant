@@ -53,6 +53,7 @@ public class VoucherActivity extends BasicActivity {
         // لكنه لا يُنفَّذ (useSheetFirst غير ثابت فلا يُعد رمزاً لا يمكن الوصول إليه).
         boolean useSheetFirst = true;
         if (useSheetFirst) {
+            if (getSupportFragmentManager().findFragmentByTag("quick_voucher") != null) return;
             String initialVoucherType = "RECEIPT";
             if (getIntent() != null && getIntent().getStringExtra("VOUCHER_TYPE") != null) {
                 initialVoucherType = getIntent().getStringExtra("VOUCHER_TYPE");

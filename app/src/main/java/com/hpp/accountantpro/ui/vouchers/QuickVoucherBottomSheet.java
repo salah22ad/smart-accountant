@@ -49,6 +49,13 @@ import java.util.Map;
  * يرحّل قيداً مزدوجاً متوازناً عبر AccountingEngine مع دعم تعدد العملات وحساب المعادل بالعملة الأساسية لحظياً.
  */
 public class QuickVoucherBottomSheet extends ExpressiveBottomSheetDialogFragment {
+    @Override public void onDismiss(android.content.DialogInterface dialog) {
+        var host=getActivity();
+        super.onDismiss(dialog);
+        if (host instanceof VoucherActivity && !host.isChangingConfigurations() && !host.isFinishing())
+            host.finish();
+    }
+
 
     private static final String ARG_INITIAL_TYPE = "arg_initial_type";
     private static final String ARG_PARTNER_ID = "arg_partner_id";

@@ -29,4 +29,5 @@
     <string name="ledger_inactive">بلا حركات مرحّلة</string>
     <string name="ledger_turnover">مدين %1$,.2f · دائن %2$,.2f</string>
     <string name="ledger_hide_zero">إخفاء الحسابات الفرعية الصفرية</string>
+    <string name="ops_reversal">عكس قيد</string>
 </resources>

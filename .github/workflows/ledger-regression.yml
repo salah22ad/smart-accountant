@@ -1,0 +1,11 @@
+name: Ledger and migration checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  sqlite:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tests/ledger_reports.py
+      - run: python3 tests/upgrade_sql.py

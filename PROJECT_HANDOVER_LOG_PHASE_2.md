@@ -533,3 +533,9 @@
 إظهار المدين والدائن للحسابات والمجموعات وتمييز الحساب الخالي من الحركة وإتاحة إخفاء الفروع الصفرية. نجح البناء والاختبار والترقية واختبار الرصيد المسدد.
 
 الملفات: AccountDao.java AccountsActivity.java AccountsTreeAdapter.java AccountsViewModel.java menu_accounts.xml strings_operations.xml strings_operations.xml ledger_reports.py. فحص الفروق النصية ناجح.
+
+### 2026-12-27 — 45 Close voucher host, label audit actions and run SQL checks in CI
+
+إغلاق غلاف السند عند إغلاق الشيت دون تكراره بعد التدوير، وإضافة ترجمة التحويل والجرد والعكس، وإدراج اختبار التقارير والترقيات في GitHub Actions. نجح بناء Debug واختبار JVM وترجمة اختبارات الأجهزة.
+
+الملفات: ledger-regression.yml OperationsReport.java QuickVoucherBottomSheet.java VoucherActivity.java strings_operations.xml strings_operations.xml. فحص الفروق النصية ناجح.

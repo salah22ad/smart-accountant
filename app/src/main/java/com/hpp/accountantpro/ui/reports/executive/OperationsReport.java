@@ -216,9 +216,10 @@ public final class OperationsReport {
             case "OPENING": case "STOCK_OPENING": key=R.string.ops_opening; break;
             case "STOCK_PURCHASE": case "STOCK_SALES_RETURN": case "STOCK_IN": key=R.string.ops_in; break;
             case "STOCK_SALE": case "STOCK_PURCHASE_RETURN": case "STOCK_OUT": key=R.string.ops_out; break;
-            case "TRANSFER": case "STOCK_TRANSFER": key=R.string.ops_transfer; break;
-            case "STOCK_ADJUSTMENT": key=R.string.ops_audit; break;
-            case "JOURNAL": key=R.string.ops_entry; break;
+            case "BOX_TRANSFER": case "TRANSFER": case "STOCK_TRANSFER": key=R.string.ops_transfer; break;
+            case "STOCK_AUDIT": case "STOCK_ADJUSTMENT": key=R.string.ops_audit; break;
+            case "REVERSAL": key=R.string.ops_reversal; break;
+            case "MANUAL": case "JOURNAL": key=R.string.ops_entry; break;
             default: key=code.startsWith("SHIFT")?R.string.ops_shift:code.startsWith("STOCK_")?R.string.ops_stock:R.string.ops_other;
         }
         return display.getString(key);

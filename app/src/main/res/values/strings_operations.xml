@@ -29,4 +29,5 @@
     <string name="ledger_inactive">No posted activity</string>
     <string name="ledger_turnover">Dr %1$,.2f · Cr %2$,.2f</string>
     <string name="ledger_hide_zero">Hide zero-balance detail accounts</string>
+    <string name="ops_reversal">Reversal</string>
 </resources>
