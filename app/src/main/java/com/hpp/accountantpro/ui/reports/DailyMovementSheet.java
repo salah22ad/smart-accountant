@@ -95,7 +95,7 @@ public class DailyMovementSheet extends ExpressiveBottomSheetDialogFragment {
                     + " AND status='POSTED' AND type IN ('PURCHASE','PURCHASE_RETURN') GROUP BY type",args);
             add(db,rows,"SELECT 'المدفوعات',COUNT(*),SUM(amount) FROM vouchers v" + filter
                     + " AND type='PAYMENT' AND NOT EXISTS (SELECT 1 FROM journal_entries j WHERE j.reference_id=v.id "
-                    + "AND j.status='REVERSED' AND j.is_deleted=0) HAVING COUNT(*)>0",args);
+                    + "AND j.status='REVERSED' AND j.is_deleted=0) GROUP BY user_id",args);
         }
         if ("STORE_KEEPER".equals(u.roleCode) && u.canAccessInventory) {
             String where = filter.replace("date", "movement_date");
@@ -131,9 +131,9 @@ public class DailyMovementSheet extends ExpressiveBottomSheetDialogFragment {
         add(db,rows,"SELECT CASE type WHEN 'SALES' THEN 'المبيعات' ELSE 'المرتجعات' END,COUNT(*),SUM(net_amount)"
                 + invoices + " AND type IN ('SALES','SALES_RETURN') GROUP BY type",args);
         add(db,rows,"SELECT 'صافي المبيعات',COUNT(*),SUM(CASE type WHEN 'SALES' THEN net_amount ELSE -net_amount END)"
-                + invoices + " AND type IN ('SALES','SALES_RETURN') HAVING COUNT(*)>0",args);
+                + invoices + " AND type IN ('SALES','SALES_RETURN') GROUP BY user_id",args);
         add(db,rows,"SELECT 'الرصيد الآجل المتبقي',COUNT(*),SUM(remaining_amount)" + invoices +
-                " AND type='SALES' AND remaining_amount>0 HAVING COUNT(*)>0",args);
+                " AND type='SALES' AND remaining_amount>0 GROUP BY user_id",args);
         add(db,rows,"SELECT CASE type WHEN 'RECEIPT' THEN 'المقبوضات' ELSE 'المدفوعات' END,COUNT(*),SUM(amount) FROM vouchers"
                 + filter + " AND type IN ('RECEIPT','PAYMENT') AND NOT EXISTS (SELECT 1 FROM journal_entries j "
                 + "WHERE j.reference_id=vouchers.id AND j.status='REVERSED' AND j.is_deleted=0) GROUP BY type",args);

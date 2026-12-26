@@ -353,3 +353,9 @@
 كان إنشاء ملف Room يولد الحسابات والصندوق والمخزن والعملة عند كل تثبيت، وقد تضيف الاستعادة الدولار تلقائيا. أصبح فتح الملف فارغا، وتنفذ تهيئة الشركة عند حفظ المعالج في معاملة واحدة بمعرف مخزن مطابق للسحابة. يعتمد الدخول القديم والموظف على استيراد المراجع أولا ويؤجل التخزين عند تعذر التحقق من حساب جديد. لا ينشئ محرك الترحيل مخزنا بديلا. بعد موافقة الضيف على الاستبدال يكتمل التفريغ قبل الدخول. لا حذف للمستندات السحابية. أصلحت ترجمة اختبارات Android وأضفت CompanyBootstrapTest. نجح assembleDebug وترجمة اختبارات Android في نسخة JDK 21 بمفتاح اختبار مؤقت. 36 من 44 وحدة ناجحة ونفس الإخفاقات الثمانية السابقة. لا يوجد جهاز لتشغيل اختبارات Android. يلزم تحديث التطبيق فقط دون تغيير مخطط أو قواعد.
 
 الملفات: AccountingEngineBalanceTest.java CompanyBootstrapTest.java DatabaseMigrationTest.java AccountingEngine.java AppDatabase.java CloudAuthRepository.java CloudSyncEngine.java LoginActivity.java OnboardingBottomSheet.java CountryCurrencyResolver.java strings.xml strings.xml. فحص الفروق النصية ناجح. تُجمع نتائج اختبارات التكامل في المرحلة 13.
+
+### 2026-12-26 — 15 Make employee aggregates compatible with Android SQLite
+
+أدى HAVING دون تجميع إلى انهيار حركة الكاشير والمشتريات. التجميع بمعرف الموظف يعيد صفا للمستخدم عند وجود حركة فقط. تحقق SQLite من المبيعات والمرتجع وعزل موظفين وفترة خالية ونطاق الوردية. لا تعديل للبيانات. يثبت مع تحديث التطبيق.
+
+الملفات: DailyMovementSheet.java. فحص الفروق النصية ناجح.
