@@ -171,6 +171,21 @@ public class ShiftOpeningBottomSheet extends ExpressiveBottomSheetDialogFragment
         final double openingAmt = Math.round(total * 100.0) / 100.0;
         final String notes = detail.toString() + etOpeningNotes.getText();
         final String drawerId = selectedBox.id;
+        if (openingAmt > 0 && Math.abs(selectedBox.balance) < 0.005
+                && com.hpp.accountantpro.utils.DrawerPolicy.dedicated(currentUser) && currentUser.requireShiftOpening) {
+            new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(R.string.float_title)
+                    .setMessage(getString(R.string.float_confirm, UIHelper.formatCurrency(openingAmt)))
+                    .setNegativeButton(android.R.string.cancel,null)
+                    .setPositiveButton(R.string.float_received, (dialog,which) ->
+                            saveOpening(drawerId,openingAmt,notes,true))
+                    .show();
+            return;
+        }
+        saveOpening(drawerId,openingAmt,notes,false);
+    }
+
+    private void saveOpening(String drawerId, double openingAmt, String notes, boolean confirmed) {
         final String uid = currentUser != null ? currentUser.id : "";
         final String uName = currentUser != null && currentUser.fullName != null ? currentUser.fullName : "Cashier";
 
@@ -193,9 +208,8 @@ public class ShiftOpeningBottomSheet extends ExpressiveBottomSheetDialogFragment
                     if (db.shiftDao().getOpenShiftForUserSync(uid) != null
                             || db.shiftDao().getOpenShiftForBoxSync(drawerId) != null)
                         throw new IllegalStateException("توجد وردية مفتوحة بالفعل");
-                    Box drawer = db.boxDao().getBoxByIdSync(drawerId);
-                    if (drawer == null || drawer.isDeleted || Math.abs(drawer.balance - openingAmt) >= 0.005)
-                        throw new IllegalStateException("العهدة لا تطابق الرصيد. سجّل تحويل العهدة أولاً");
+                    com.hpp.accountantpro.accounting.ShiftAccountingHelper.receiveOpeningFloat(
+                            db,shift,currentUser,confirmed);
                     db.shiftDao().insert(shift);
                 });
             } catch (RuntimeException ex) {

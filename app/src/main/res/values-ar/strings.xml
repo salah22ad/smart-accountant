@@ -1794,4 +1794,7 @@
     <string name="personal_item">حركاتي حسب الصنف</string>
     <string name="personal_customer">مبيعات وتحـصيلات العملاء</string>
     <string name="personal_error">تعذر تحميل التقرير. أعد المحاولة.</string>
+    <string name="float_title">استلام عهدة الافتتاح</string>
+    <string name="float_confirm">هل استلمت %1$s من الخزينة الرئيسية؟ سيُسجّل تحويل بهذا المبلغ إلى صندوقك. إذا سبق تسجيل التحويل، ألغِ العملية وزامن البيانات أولًا.</string>
+    <string name="float_received">تأكيد الاستلام وفتح الوردية</string>
 </resources>

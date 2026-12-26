@@ -28,6 +28,45 @@ public final class ShiftAccountingHelper {
 
     private ShiftAccountingHelper() {}
 
+    // Run inside the same Room transaction as the shift insert. Never overwrite
+    // an existing non-zero balance or post another receipt for pre-funded cash.
+    public static void receiveOpeningFloat(AppDatabase db, CashShift shift, User user, boolean confirmed) {
+        if (!db.inTransaction() || user == null || !user.id.equals(shift.userId)
+                || !Double.isFinite(shift.openingBalance) || shift.openingBalance < 0)
+            throw new IllegalStateException("بيانات الوردية غير صالحة");
+        Box drawer = db.boxDao().getBoxByIdSync(shift.boxId);
+        if (drawer == null || drawer.isDeleted || !Double.isFinite(drawer.balance))
+            throw new IllegalStateException("الصندوق غير متاح");
+        boolean dedicated = com.hpp.accountantpro.utils.DrawerPolicy.dedicated(user);
+        if (dedicated && (!drawer.id.equals(user.defaultBoxId)
+                || !drawer.id.equals(com.hpp.accountantpro.utils.DrawerPolicy.id(user))))
+            throw new IllegalStateException("الصندوق غير مخصص لهذا الموظف");
+        if (round2(drawer.balance) == shift.openingBalance) return;
+        if (!confirmed || !dedicated || !user.requireShiftOpening || round2(drawer.balance) != 0
+                || shift.openingBalance <= 0 || drawer.accountId == null)
+            throw new IllegalStateException("العهدة لا تطابق رصيد الصندوق. راجع التحويلات قبل فتح الوردية");
+        Account account = db.accountDao().getAccountByIdSync(drawer.accountId);
+        Account safeAccount = findMainSafeAccount(db);
+        if (account == null || safeAccount == null || account.isDeleted || safeAccount.isDeleted || !account.isActive || !safeAccount.isActive
+                || !account.id.equals("account_" + drawer.id))
+            throw new IllegalStateException("راجع حساب الصندوق والخزينة ثم أعد المزامنة");
+        createBalancedEntry(db,shift.openedAt,"SHIFT_FLOAT",shift.id,
+                "استلام عهدة افتتاح " + safe(shift.shiftNumber),user.id,account,safeAccount,shift.openingBalance);
+        adjustSafeIfVisible(db,safeAccount.id,-shift.openingBalance,shift.openedAt);
+        db.boxDao().setBoxBalanceSync(drawer.id,shift.openingBalance);
+    }
+
+    private static void adjustSafeIfVisible(AppDatabase db, String id, double amount, long now) {
+        // Employee devices receive the chart of accounts but not the main drawer.
+        // The owner's ledger replay applies the other side on synchronization.
+        for (Box box : db.boxDao().getAllActiveBoxesSync()) {
+            if (id.equals(box.accountId)) {
+                creditBoxByAccountSync(db,id,amount,now);
+                return;
+            }
+        }
+    }
+
     public static void closeShiftWithSettlementSync(@NonNull AppDatabase db,
                                                     @NonNull CashShift shift,
                                                     @NonNull User cashier,
@@ -109,7 +148,7 @@ public final class ShiftAccountingHelper {
                                 "ترحيل إغلاق وردية إلى الخزنة الرئيسية " + safe(shift.shiftNumber),
                                 cashier.id, mainSafeAcc, cashierAcc, actual
                         );
-                        creditBoxByAccountSync(db, mainSafeAcc.id, actual, now);
+                        adjustSafeIfVisible(db, mainSafeAcc.id, actual, now);
                     }
                 }
             }

@@ -2018,7 +2018,7 @@ public class AccountingEngine {
                 // القيود الافتتاحية للصناديق (OPENING) — G1-04 ب
                 List<JournalEntry> openings = new java.util.ArrayList<>();
                 // Replaying the ledger must not resurrect cash handed over at closing.
-                for (String type : new String[]{"OPENING", "SHIFT_SHORTAGE", "SHIFT_SURPLUS",
+                for (String type : new String[]{"OPENING", "SHIFT_FLOAT", "SHIFT_SHORTAGE", "SHIFT_SURPLUS",
                         "SHIFT_TRANSIT", "SHIFT_HANDOVER", "SHIFT_APPROVAL",
                         "SHIFT_HANDOVER_SHORTAGE", "SHIFT_HANDOVER_SURPLUS"}) {
                     var matching = journalDao.getEntriesByReferenceTypeSync(type);

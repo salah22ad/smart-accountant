@@ -1,6 +1,11 @@
 package com.hpp.accountantpro;
 
 import android.content.Context;
+import com.hpp.accountantpro.accounting.ShiftAccountingHelper;
+import com.hpp.accountantpro.utils.DrawerPolicy;
+import com.hpp.accountantpro.utils.RoleManager;
+import com.hpp.accountantpro.data.entities.User;
+import com.hpp.accountantpro.data.entities.CashShift;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import com.hpp.accountantpro.data.AppDatabase;
@@ -33,6 +38,38 @@ public class CompanyBootstrapTest {
             assertEquals(1,db.storeDao().getAllStoresSync().size());
             assertEquals(DeviceInfoHelper.getOrCreateDefaultWarehouseId(ctx),db.storeDao().getDefaultStoreSync().id);
             assertEquals(db.currencyDao().getBaseCurrencySync().id,db.boxDao().getBoxByIdSync("box_main").currencyId);
+        } finally {
+            db.clearAllTables();
+        }
+    }
+
+    @Test public void floatIsTransferredOnceAndReturnedOnClose() {
+        Context ctx = ApplicationProvider.getApplicationContext();
+        AppDatabase db = AppDatabase.getDatabase(ctx);
+        db.clearAllTables();
+        try {
+            AppDatabase.initializeNewCompany(ctx,CountryCurrencyResolver.getLocalFallbackSpec(ctx));
+            User user = new User();
+            user.fullName = "Staff";
+            RoleManager.applyTemplate(user,"CASHIER");
+            DrawerPolicy.provision(db,user);
+            db.boxDao().setBoxBalanceSync("box_main",7000);
+            CashShift shift = new CashShift();
+            shift.userId = user.id;
+            shift.boxId = user.defaultBoxId;
+            shift.openedAt = System.currentTimeMillis();
+            shift.openingBalance = 5000;
+            db.runInTransaction(() -> {
+                ShiftAccountingHelper.receiveOpeningFloat(db,shift,user,true);
+                ShiftAccountingHelper.receiveOpeningFloat(db,shift,user,true);
+                db.shiftDao().insert(shift);
+            });
+            assertEquals(1,db.journalDao().getEntriesByReferenceTypeSync("SHIFT_FLOAT").size());
+            assertEquals(2000,db.boxDao().getBoxByIdSync("box_main").balance,0.01);
+            assertEquals(5000,db.boxDao().getBoxByIdSync(shift.boxId).balance,0.01);
+            ShiftAccountingHelper.closeShiftWithSettlementSync(db,shift,user,5000,"");
+            assertEquals(7000,db.boxDao().getBoxByIdSync("box_main").balance,0.01);
+            assertEquals(0,db.boxDao().getBoxByIdSync(shift.boxId).balance,0.01);
         } finally {
             db.clearAllTables();
         }
