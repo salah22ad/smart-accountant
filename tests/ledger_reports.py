@@ -56,3 +56,13 @@ for table,acc,method in [('partners','supplier','syncPartner'),('employees','emp
     db.execute(sql('Account',method),dict(id=acc))
     assert db.execute('SELECT current_balance FROM '+table).fetchone()[0]==balances[acc]
 print('PASS customer, supplier, employee, groups, collection, reversal and trial balance')
+insert('vouchers',id='v',voucher_number='v',user_id='a',shift_id='s')
+post('cost','cash','supplier',250,ref='s',kind='COGS')
+post('elsewhere','cash','supplier',900,owner='b',ref='s')
+post('float','cash','supplier',5000,ref='s',kind='SHIFT_FLOAT')
+def entries(uid,shift,manager=False):
+    return {r['id'] for r in db.execute(sql('Journal','observeShiftEntries'),dict(uid=uid,shift=shift,manager=manager))}
+assert entries('a','s')=={'sale','pay','float'}
+assert entries('b','s')==entries('a',None)==set()
+assert 'cost' in entries('admin','s',True)
+print('PASS shift journal scope, receipts, float, no other staff or cost disclosure')

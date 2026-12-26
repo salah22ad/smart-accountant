@@ -177,6 +177,10 @@ public class ReportListFragment extends Fragment {
     private void openReportDetails(ReportItem item) {
         if (item == null || item.reportType == null) return;
         if (personal != 0) {
+            if ("X".equals(item.reportType)) {
+                JournalEntriesActivity.openShift(requireContext(),null,item.title);
+                return;
+            }
             DailyMovementSheet.details(item, fromDate, toDate).show(getParentFragmentManager(), "personal");
             return;
         }

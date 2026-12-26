@@ -27,6 +27,19 @@ public interface JournalDao {
     @Query("SELECT * FROM journal_entries WHERE is_deleted = 0 ORDER BY entry_date DESC, created_at DESC")
     LiveData<List<JournalEntry>> getAllEntries();
 
+    // Link by the actual shift and document IDs, including cross-midnight shifts.
+    @Query("WITH selected AS (SELECT id,user_id FROM cash_shifts WHERE (:manager=1 OR user_id=:uid) " +
+            "AND ((:shift IS NULL AND status='OPEN' AND user_id=:uid) OR id=:shift) ORDER BY opened_at DESC LIMIT 1), " +
+            "refs AS (SELECT h.id FROM invoice_headers h JOIN selected s ON h.shift_id=s.id AND h.user_id=s.user_id " +
+            "UNION SELECT v.id FROM vouchers v JOIN selected s ON v.shift_id=s.id AND v.user_id=s.user_id " +
+            "UNION SELECT id FROM selected), " +
+            "direct AS (SELECT id FROM journal_entries WHERE reference_id IN (SELECT id FROM refs) AND is_deleted=0 " +
+            "AND (:manager=1 OR (user_id=:uid AND reference_type NOT IN ('COGS','COGS_RETURN')))) " +
+            "SELECT * FROM journal_entries WHERE is_deleted=0 AND (id IN (SELECT id FROM direct) " +
+            "OR (reference_type='REVERSAL' AND reference_id IN (SELECT id FROM direct) AND (:manager=1 OR user_id=:uid))) " +
+            "ORDER BY entry_date DESC,created_at DESC")
+    LiveData<List<JournalEntry>> observeShiftEntries(String uid, String shift, boolean manager);
+
     @Query("SELECT * FROM journal_entries WHERE id = :id LIMIT 1")
     JournalEntry getEntryByIdSync(String id);
 

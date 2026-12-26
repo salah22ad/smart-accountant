@@ -99,6 +99,13 @@ public class JournalEntriesActivity extends BasicActivity {
     private String searchQuery = "";
     private String currencySymbol = "";
     private boolean canManageJournals = false;
+    private boolean readOnlyShift;
+    private boolean allowExport;
+
+    public static void openShift(android.content.Context context, String shiftId, String title) {
+        context.startActivity(new android.content.Intent(context,JournalEntriesActivity.class)
+                .putExtra("shiftReport",true).putExtra("shiftId",shiftId).putExtra("shiftTitle",title));
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -110,7 +117,26 @@ public class JournalEntriesActivity extends BasicActivity {
 
         repository = AppRepository.getInstance(getApplication());
         User rbacUser = SessionManager.getInstance(this).getCurrentUser();
-        canManageJournals = rbacUser != null && (rbacUser.canManageJournals || rbacUser.isSuperAdmin);
+        readOnlyShift = getIntent().getBooleanExtra("shiftReport",false);
+        boolean supervisor = com.hpp.accountantpro.sync.ShiftSync.supervisor(rbacUser);
+        boolean personal = com.hpp.accountantpro.utils.StaffReports.category(rbacUser) != 0;
+        if (rbacUser == null || (readOnlyShift
+                ? !(supervisor || (personal && rbacUser.requireShiftOpening
+                    && com.hpp.accountantpro.utils.StaffReports.allowed(rbacUser)))
+                : personal || !(supervisor || rbacUser.canManageJournals || rbacUser.canViewReports))) {
+            finish();
+            return;
+        }
+        canManageJournals = !readOnlyShift && (rbacUser.canManageJournals || rbacUser.isSuperAdmin);
+        allowExport = rbacUser.isSuperAdmin || rbacUser.canExportReports;
+        if (readOnlyShift) {
+            binding.tvJournalTitle.setText(getIntent().getStringExtra("shiftTitle"));
+            binding.journalPeriods.setVisibility(View.GONE);
+        }
+        if (!allowExport) {
+            for (View button : new View[]{binding.btnTopPdf,binding.btnTopExcel,binding.btnTopPrint,
+                    binding.btnTopShare,binding.bottomActionBar}) button.setVisibility(View.GONE);
+        }
 
         long[] r = ExecutiveDateRangeHelper.computeRange(currentPreset);
         startMs = r[0];
@@ -129,11 +155,13 @@ public class JournalEntriesActivity extends BasicActivity {
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 currencySymbol = cur;
-                updateSubtitleAndKpis(0, 0.0, 0.0, 0);
+                applyFilters();
             });
         });
 
-        repository.getAllJournalEntries().observe(this, entries -> {
+        var source = readOnlyShift ? AppDatabase.getDatabase(this).journalDao().observeShiftEntries(
+                rbacUser.id,getIntent().getStringExtra("shiftId"),supervisor) : repository.getAllJournalEntries();
+        source.observe(this, entries -> {
             allEntries = entries != null ? new ArrayList<>(entries) : new ArrayList<>();
             loadLinesAndAccounts();
         });
@@ -210,6 +238,8 @@ public class JournalEntriesActivity extends BasicActivity {
 
     private void loadLinesAndAccounts() {
         final int token = loadGen.incrementAndGet();
+        Set<String> scopedIds = new HashSet<>();
+        if (readOnlyShift) for (JournalEntry entry : allEntries) scopedIds.add(entry.id);
         binding.progressBar.setVisibility(View.VISIBLE);
         AppExecutors.get().io().execute(() -> {
             AppDatabase db = AppDatabase.getDatabase(getApplicationContext());
@@ -227,7 +257,7 @@ public class JournalEntriesActivity extends BasicActivity {
             Map<String, List<JournalEntryLine>> grouped = new HashMap<>();
             if (allLines != null) {
                 for (JournalEntryLine l : allLines) {
-                    if (l == null || l.journalEntryId == null) continue;
+                    if (l == null || l.journalEntryId == null || (readOnlyShift && !scopedIds.contains(l.journalEntryId))) continue;
                     List<JournalEntryLine> list = grouped.get(l.journalEntryId);
                     if (list == null) {
                         list = new ArrayList<>();
@@ -350,6 +380,7 @@ public class JournalEntriesActivity extends BasicActivity {
                 startMs <= 0L ? R.string.exec_jrn_subtitle_all_count : R.string.exec_jrn_subtitle_count,
                 rangeText, count, cur));
 
+        if (readOnlyShift) binding.tvJournalSubtitle.setText(getString(R.string.shift_read_only,count));
         binding.tvKpiDebit.setText(ExecutiveReportModels.formatCurrency(sumDr, cur));
         binding.tvKpiCredit.setText(ExecutiveReportModels.formatCurrency(sumCr, cur));
         binding.tvKpiCount.setText(String.format(Locale.US, "%d", count));
@@ -811,17 +842,18 @@ public class JournalEntriesActivity extends BasicActivity {
             }
             b.tvEntryLinesCount.setText(linesText);
 
-            boolean expanded = expandedIds.contains(e.id);
+            boolean expanded = readOnlyShift != expandedIds.contains(e.id);
             bindExpandedState(b, e, lines, expanded);
 
             b.llEntryHeader.setOnClickListener(v -> {
-                boolean nowExpanded = !expandedIds.contains(e.id);
-                if (nowExpanded) expandedIds.add(e.id);
+                boolean nowExpanded = readOnlyShift == expandedIds.contains(e.id);
+                if (nowExpanded != readOnlyShift) expandedIds.add(e.id);
                 else expandedIds.remove(e.id);
                 bindExpandedState(b, e, linesByEntryId.get(e.id), nowExpanded);
                 b.ivChevron.animate().rotation(nowExpanded ? 0f : -180f).setDuration(160).start();
             });
 
+            b.btnShareEntry.setVisibility(allowExport ? View.VISIBLE : View.GONE);
             b.btnShareEntry.setOnClickListener(v ->
                     shareText(getString(R.string.entry_lines_title, e.entryNumber != null ? e.entryNumber : "-"),
                             buildSingleEntryText(e)));
