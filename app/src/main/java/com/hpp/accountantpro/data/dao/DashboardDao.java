@@ -135,21 +135,27 @@ public interface DashboardDao {
 
     @Query("SELECT date, CASE WHEN type=:invoice THEN net_amount ELSE 0 END AS revenue, " +
             "CASE WHEN type=:refund THEN net_amount ELSE 0 END AS cost FROM invoice_headers " +
-            "WHERE user_id=:uid AND type IN (:invoice,:refund) AND status='POSTED' AND is_deleted=0 AND date BETWEEN :start AND :end")
-    List<InvoiceChartRow> ownDocuments(String uid, String invoice, String refund, long start, long end);
+            "WHERE user_id=:uid AND type IN (:invoice,:refund) AND status='POSTED' AND is_deleted=0 AND date BETWEEN :start AND :end " +
+            "AND (:openOnly=0 OR shift_id=(SELECT id FROM cash_shifts WHERE user_id=:uid AND status='OPEN' ORDER BY opened_at DESC LIMIT 1))")
+    List<InvoiceChartRow> ownDocuments(String uid, String invoice, String refund, long start, long end, boolean openOnly);
 
     @Query("SELECT movement_date AS date, CASE WHEN quantity_in>0 THEN 1 ELSE 0 END AS revenue, " +
             "CASE WHEN quantity_out>0 THEN 1 ELSE 0 END AS cost FROM stock_movements " +
-            "WHERE user_id=:uid AND (:store IS NULL OR store_id=:store) AND is_deleted=0 AND movement_date BETWEEN :start AND :end")
-    List<InvoiceChartRow> ownStock(String uid, String store, long start, long end);
+            "WHERE user_id=:uid AND (:store IS NULL OR store_id=:store) AND is_deleted=0 AND movement_date BETWEEN :start AND :end " +
+            "AND (:openOnly=0 OR shift_id=(SELECT id FROM cash_shifts WHERE user_id=:uid AND status='OPEN' ORDER BY opened_at DESC LIMIT 1))")
+    List<InvoiceChartRow> ownStock(String uid, String store, long start, long end, boolean openOnly);
 
     default List<InvoiceChartRow> personalRows(com.hpp.accountantpro.data.entities.User user, long start, long end) {
+        return personalRows(user,start,end,false);
+    }
+
+    default List<InvoiceChartRow> personalRows(com.hpp.accountantpro.data.entities.User user, long start, long end, boolean openOnly) {
         if (!com.hpp.accountantpro.utils.StaffReports.allowed(user)) return java.util.Collections.emptyList();
         switch (com.hpp.accountantpro.utils.StaffReports.category(user)) {
-            case 1: return ownDocuments(user.id, "SALES", "SALES_RETURN", start, end);
-            case 2: return ownDocuments(user.id, "PURCHASE", "PURCHASE_RETURN", start, end);
+            case 1: return ownDocuments(user.id, "SALES", "SALES_RETURN", start, end, openOnly);
+            case 2: return ownDocuments(user.id, "PURCHASE", "PURCHASE_RETURN", start, end, openOnly);
             case 3: return ownStock(user.id, user.defaultStoreId == null || user.defaultStoreId.trim().isEmpty()
-                    ? null : user.defaultStoreId, start, end);
+                    ? null : user.defaultStoreId, start, end, openOnly);
             default: return java.util.Collections.emptyList();
         }
     }

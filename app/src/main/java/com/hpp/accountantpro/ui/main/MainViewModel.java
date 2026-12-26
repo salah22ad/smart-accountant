@@ -203,7 +203,10 @@ public class MainViewModel extends AndroidViewModel {
         return ((current - previous) / Math.abs(previous)) * 100.0;
     }
 
+    private final java.util.concurrent.atomic.AtomicInteger chartRequest = new java.util.concurrent.atomic.AtomicInteger();
+
     private void loadRealChartData() {
+        int request = chartRequest.incrementAndGet();
         boolean personal = com.hpp.accountantpro.utils.StaffReports.category(currentUser) != 0;
         int period = chartPeriod.getValue() != null ? chartPeriod.getValue() : CHART_PERIOD_DAILY;
         executor.execute(() -> {
@@ -216,7 +219,7 @@ public class MainViewModel extends AndroidViewModel {
 
             if (period == CHART_PERIOD_DAILY) {
                 start = getStartOfTodayMillis();
-                List<InvoiceChartRow> rows = personal ? dashboardDao.personalRows(currentUser, start, end) : dashboardDao.getChartInvoicesSync(start, end);
+                List<InvoiceChartRow> rows = personal ? dashboardDao.personalRows(currentUser, start, end, currentUser.requireShiftOpening) : dashboardDao.getChartInvoicesSync(start, end);
                 if (rows != null && !rows.isEmpty()) {
                     double[] revBuckets = new double[6];
                     double[] profBuckets = new double[6];
@@ -242,7 +245,7 @@ public class MainViewModel extends AndroidViewModel {
                 cal.add(Calendar.DAY_OF_YEAR, -6);
                 start = cal.getTimeInMillis();
 
-                List<InvoiceChartRow> rows = personal ? dashboardDao.personalRows(currentUser, start, end) : dashboardDao.getChartInvoicesSync(start, end);
+                List<InvoiceChartRow> rows = personal ? dashboardDao.personalRows(currentUser, start, end, currentUser.requireShiftOpening) : dashboardDao.getChartInvoicesSync(start, end);
                 if (rows != null && !rows.isEmpty()) {
                     String[] dayNames = {
                             app.getString(R.string.day_sun),
@@ -277,7 +280,7 @@ public class MainViewModel extends AndroidViewModel {
                 }
             } else {
                 start = getStartOfMonthMillis();
-                List<InvoiceChartRow> rows = personal ? dashboardDao.personalRows(currentUser, start, end) : dashboardDao.getChartInvoicesSync(start, end);
+                List<InvoiceChartRow> rows = personal ? dashboardDao.personalRows(currentUser, start, end, currentUser.requireShiftOpening) : dashboardDao.getChartInvoicesSync(start, end);
                 if (rows != null && !rows.isEmpty()) {
                     double[] revBuckets = new double[5];
                     double[] profBuckets = new double[5];
@@ -297,6 +300,7 @@ public class MainViewModel extends AndroidViewModel {
                 }
             }
 
+            if (request != chartRequest.get()) return;
             salesChartData.postValue(salesPoints);
             profitChartData.postValue(profitPoints);
             chartBundle.postValue(new ChartBundle(salesPoints, profitPoints));

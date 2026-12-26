@@ -490,6 +490,15 @@ public class MainActivity extends BasicActivity {
             c.chartCaption.setText(category == 3 ? R.string.personal_stock_chart : category == 2 ? R.string.personal_purchases_chart : R.string.personal_sales_chart);
             c.chartFirst.setText(category == 3 ? R.string.personal_incoming : category == 2 ? R.string.personal_purchases : R.string.personal_sales);
             c.chartSecond.setText(category == 3 ? R.string.personal_outgoing : R.string.personal_returns);
+            if (currentUser.requireShiftOpening) {
+                com.hpp.accountantpro.data.AppDatabase.getDatabase(this).shiftDao()
+                        .observeOpenId(currentUser.id).observe(this, id -> {
+                            latestCashBalance = 0;
+                            updateHeroCardDisplay();
+                            c.chartSalesComparison.clear();
+                            viewModel.refreshCurrentFilter();
+                        });
+            }
             setupGroupedBarChart(c.chartSalesComparison);
             setupDashboard();
             c.ownerHero.setOnClickListener(v -> startActivity(new Intent(this, ReportsActivity.class)));

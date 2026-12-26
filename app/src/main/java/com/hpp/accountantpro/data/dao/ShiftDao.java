@@ -13,6 +13,9 @@ import java.util.List;
 
 @Dao
 public interface ShiftDao {
+    @Query("SELECT id FROM cash_shifts WHERE user_id=:uid AND status='OPEN' ORDER BY opened_at DESC LIMIT 1")
+    LiveData<String> observeOpenId(String uid);
+
     @Query("UPDATE cash_shifts SET is_synced=1 WHERE id=:id AND updated_at=:stamp AND status=:state")
     void markUploaded(String id,long stamp,String state);
 
