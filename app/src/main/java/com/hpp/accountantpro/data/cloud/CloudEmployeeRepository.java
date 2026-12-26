@@ -72,7 +72,7 @@ public class CloudEmployeeRepository {
         void onInvalidCredentials();
         void onNotFoundInCloud();
         void onNetworkError(@Nullable String errorMessage);
-        void onCloudError();
+        void onCloudError(@NonNull String stage);
     }
 
     /**
@@ -374,7 +374,10 @@ public class CloudEmployeeRepository {
                                         if (e instanceof com.google.firebase.FirebaseNetworkException) {
                                             callback.onNetworkError(null);
                                         } else {
-                                            callback.onCloudError();
+                                            String code = e instanceof com.google.firebase.auth.FirebaseAuthException
+                                                    ? ((com.google.firebase.auth.FirebaseAuthException) e).getErrorCode()
+                                                    : e.getClass().getSimpleName();
+                                            callback.onCloudError("AUTH/" + code);
                                         }
                                     }
                                 });
@@ -388,7 +391,11 @@ public class CloudEmployeeRepository {
                             if ("UNAVAILABLE".equals(errorCode) || "DEADLINE_EXCEEDED".equals(errorCode)) {
                                 callback.onNetworkError(null);
                             } else {
-                                callback.onCloudError();
+                                String reason = "SIGNBLOB_DENIED".equals(errorMessage)
+                                        || "SIGNING_API_DISABLED".equals(errorMessage)
+                                        || "TOKEN_SIGNING".equals(errorMessage)
+                                        ? errorMessage : (errorCode == null ? "UNKNOWN" : errorCode);
+                                callback.onCloudError("FUNCTION/" + reason);
                             }
                         }
                     }
