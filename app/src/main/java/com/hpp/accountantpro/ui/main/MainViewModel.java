@@ -369,7 +369,9 @@ public class MainViewModel extends AndroidViewModel {
                         ? app.getString(R.string.activity_partner_prefix, inv.partnerName)
                         : app.getString(fallbackPartnerRes);
 
-                combined.add(new ActivityItem(inv.id, type, title, partnerLabel, inv.date, signedAmount, ActivityItem.STATUS_COMPLETED));
+                ActivityItem item = new ActivityItem(inv.id, type, title, partnerLabel, inv.date, signedAmount, ActivityItem.STATUS_COMPLETED);
+                item.isReturn = "SALES_RETURN".equals(inv.type) || "PURCHASE_RETURN".equals(inv.type);
+                combined.add(item);
             }
         }
 
@@ -504,6 +506,7 @@ public class MainViewModel extends AndroidViewModel {
     }
 
     public static class ActivityItem {
+        public boolean isReturn;
         public static final int TYPE_INVOICE = 1;
         public static final int TYPE_PAYMENT = 2;
         public static final int TYPE_PURCHASE = 3;

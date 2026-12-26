@@ -33,6 +33,8 @@ public class AllMovementsActivity extends BasicActivity implements SearchView.On
         binding.list.setLayoutManager(new LinearLayoutManager(this));
         binding.list.setAdapter(adapter);
         binding.search.setOnQueryTextListener(this);
+        binding.categories.setOnCheckedStateChangeListener((group, ids) ->
+                onQueryTextChange(binding.search.getQuery().toString()));
         new ViewModelProvider(this).get(MainViewModel.class).loadHistory(rows -> {
             if (isFinishing() || isDestroyed()) return;
             history = rows;
@@ -45,7 +47,13 @@ public class AllMovementsActivity extends BasicActivity implements SearchView.On
     @Override public boolean onQueryTextChange(String text) {
         String query = text.trim().toLowerCase(Locale.ROOT);
         var result = new ArrayList<MainViewModel.ActivityItem>();
+        int selected = binding.categories.getCheckedChipId();
         for (var row : history) {
+            if (selected == R.id.sales && (row.isReturn || row.type != MainViewModel.ActivityItem.TYPE_INVOICE)) continue;
+            if (selected == R.id.purchases && (row.isReturn || row.type != MainViewModel.ActivityItem.TYPE_PURCHASE)) continue;
+            if (selected == R.id.vouchers && row.type != MainViewModel.ActivityItem.TYPE_PAYMENT
+                    && row.type != MainViewModel.ActivityItem.TYPE_RECEIPT) continue;
+            if (selected == R.id.returns && !row.isReturn) continue;
             if (query.isEmpty() || (row.title+" "+row.description+" "+row.amount).toLowerCase(Locale.ROOT).contains(query))
                 result.add(row);
         }

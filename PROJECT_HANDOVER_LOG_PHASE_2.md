@@ -407,3 +407,9 @@
 ربط عرض الكل بسجل جميع النشاطات من نفس استعلامات وبطاقات ومعاينات الرئيسية دون حد العشر أو تاريخ الإغلاق. نجح بناء Debug واختبار SQL لأكثر من 50 مستنداً وبقيت 8 إخفاقات سابقة. لم يختبر على هاتف.
 
 الملفات: AndroidManifest.xml AllMovementsActivity.java MainActivity.java MainViewModel.java activity_all_movements.xml ledger_reports.py. فحص الفروق النصية ناجح.
+
+### 2026-12-26 — 24 Filter all activities by document kind
+
+أضيفت فلاتر الكل والمبيعات والمشتريات والسندات والمرتجعات مع البحث. يعتمد التصنيف على نوع المستند مع الحفاظ على المظهر والمعاينة. اختبار الجهاز معلق.
+
+الملفات: AllMovementsActivity.java MainViewModel.java activity_all_movements.xml. فحص الفروق النصية ناجح.

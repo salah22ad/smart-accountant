@@ -17,6 +17,34 @@
         android:layout_margin="12dp"
         app:iconifiedByDefault="false"
         app:queryHint="بحث برقم المستند أو الاسم أو المبلغ" />
+    <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:scrollbars="none" android:paddingHorizontal="12dp">
+        <com.google.android.material.chip.ChipGroup android:id="@+id/categories"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            app:singleLine="true" app:singleSelection="true" app:selectionRequired="true"
+            app:checkedChip="@+id/all">
+            <com.google.android.material.chip.Chip android:id="@+id/all"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="الكل" />
+            <com.google.android.material.chip.Chip android:id="@+id/sales"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="مبيعات" />
+            <com.google.android.material.chip.Chip android:id="@+id/purchases"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="مشتريات" />
+            <com.google.android.material.chip.Chip android:id="@+id/vouchers"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="سندات" />
+            <com.google.android.material.chip.Chip android:id="@+id/returns"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="مرتجعات" />
+        </com.google.android.material.chip.ChipGroup>
+    </HorizontalScrollView>
     <TextView android:id="@+id/count" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:gravity="center" android:text="جارٍ تحميل الحركات…" />
     <androidx.recyclerview.widget.RecyclerView android:id="@+id/list"
