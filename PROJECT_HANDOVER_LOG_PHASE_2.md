@@ -449,3 +449,9 @@
 استعادة نطاق مخزن الموظف والتحصيل المستقل للمندوب ومنع الرموز المحجوزة منذ أول حفظ وتوحيد مقارنة العهدة والبحث الرقمي. اليوم للوردية والأسبوع والشهر للتاريخ. نجحت اختبارات SQL للنطاق والتحصيل؛ اختبارات JVM ضمن الدفعة التالية. لا ترحيل.
 
 الملفات: ShiftAccountingHelper.java CloudEmployeeRepository.java ShiftSync.java ActivityFilter.java MainViewModel.java ReportsViewModel.java ExecutiveReportsLiveBinder.java OperationsReport.java EmployeeCodeHelper.java ActivityFilterTest.java ledger_reports.py. فحص الفروق النصية ناجح.
+
+### 2026-12-26 — 31 Use environment signing and align the Android Firebase mirrors
+
+أزيل التوقيع الثابت واستبدال النصوص في CI، ويستخدم Debug المحلي مفتاح Android المعتاد وCI متغيرات SIGNING_*. نُظفت قواعد R8 المتكررة وحُفظت حقول CashShift، وطابقت نسخة القواعد والفهارس مستودع safi-firebase عند 35d681e. إعداد Gradle وتجميع Java ناجحان. لا نشر للقواعد من التطبيق ولا تغيير لهويته أو بياناته، يلزم تدقيق مفاتيح التوقيع خارج Git واختبار Release.
+
+الملفات: Build Debug & Signed APK & AAB.yml Build Signed APK & AAB.yml build.gradle.kts proguard-rules.pro firestore.indexes.json firestore.rules. فحص الفروق النصية ناجح.

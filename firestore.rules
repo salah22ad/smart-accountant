@@ -1,16 +1,4 @@
 rules_version = '2';
-
-// ============================================================================
-// قواعد أمان Cloud Firestore المحدّثة لتطبيق «صافي برو» (Safi Pro) — المرحلة S
-// الحزمة: com.hpp.safi.accounting | المشروع: safi-hpp
-//
-// المجموعات في الجذر (Root):
-// 1. users/{uid}                     -> حسابات المالكين المسجلين + devices + max_devices (محمي من التعديل بالعميل)
-// 2. guests/{guestUid}               -> مستند وحيد لكل ضيف
-// 3. employee_login_index/{key}      -> فهرس دخول الموظفين بالبريد أو الهاتف (get فقط، ممنوع list)
-// 4. companies/{companyId}           -> بيانات المنشأة المعزولة (الموظفون، الصناديق، السندات، الصور، المبيعات، المشتريات، القيود)
-// ============================================================================
-
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -18,296 +6,211 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function memberPath(companyId) {
-      return /databases/$(database)/documents/companies/$(companyId)/members/$(request.auth.uid);
+    function isSelf(uid) {
+      return isSignedIn() && request.auth.uid == uid;
     }
 
-    function getMember(companyId) {
-      return get(memberPath(companyId));
+    function memberDoc(companyId) {
+      return get(/databases/$(database)/documents/companies/$(companyId)/members/$(request.auth.uid));
+    }
+
+    function requiresDrawer(companyId) {
+      let m = memberDoc(companyId).data;
+      return m.role == 'cashier' || (m.role in ['sales_rep','purchase_rep']
+        && m.get('permissions', {}).get('requireShiftOpening', false) == true);
     }
 
     function isActiveMember(companyId) {
-      return isSignedIn() && getMember(companyId).data.isActive == true;
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/companies/$(companyId)/members/$(request.auth.uid))
+        && memberDoc(companyId).data.isActive == true;
     }
 
-    function getRole(companyId) {
-      return getMember(companyId).data.role;
+    function isOwnerOrAdmin(companyId) {
+      return isActiveMember(companyId)
+        && (memberDoc(companyId).data.role == 'owner'
+            || memberDoc(companyId).data.role == 'admin'
+            || memberDoc(companyId).data.permissions.canManageUsers == true);
     }
 
-    function isOwner(companyId) {
-      return isActiveMember(companyId) && getRole(companyId) == 'owner';
+    // Only the initial atomic company + owner batch may use this exception.
+    function creatingCompany(companyId) {
+      let company = /databases/$(database)/documents/companies/$(companyId);
+      return isSignedIn() && !exists(company)
+        && getAfter(company).data.ownerUid == request.auth.uid;
     }
 
-    function isAdminOrOwner(companyId) {
-      return isActiveMember(companyId) && (getRole(companyId) in ['owner', 'admin']);
+    function creatingOwner(companyId) {
+      let member = /databases/$(database)/documents/companies/$(companyId)/members/$(request.auth.uid);
+      return creatingCompany(companyId) && !exists(member)
+        && getAfter(member).data.uid == request.auth.uid
+        && getAfter(member).data.role == 'owner'
+        && getAfter(member).data.isActive == true;
     }
 
-    // صلاحية نطاق الشركة: المالك المسجّل أو موظف الشركة (بدون حساب Firebase Auth) عبر معرّف الشركة الفريد
-    function isValidCompanyScope(companyId) {
-      return companyId is string && companyId.size() >= 16 && companyId.size() <= 64;
-    }
-
-    function isAuthorizedCompanyActor(companyId) {
-      return isActiveMember(companyId) || isValidCompanyScope(companyId);
-    }
-
-    function hasValidServerTimestamp() {
-      return request.resource.data.serverUpdatedAt == request.time;
-    }
-
-    // حماية max_devices: لا يمكن للعميل زيادتها عن 1 عند الإنشاء أو تعديلها بعد أن يغيّرها المطور من لوحة التحكم
-    function isMaxDevicesCreateSafe() {
-      return !('max_devices' in request.resource.data) || request.resource.data.max_devices == 1;
-    }
-
-    function isMaxDevicesUnchanged() {
-      return !('max_devices' in request.resource.data)
-          || ('max_devices' in resource.data && request.resource.data.max_devices == resource.data.max_devices)
-          || (!('max_devices' in resource.data) && request.resource.data.max_devices == 1);
-    }
-
-    function isValidGuestPayload(guestUid) {
-      return request.resource.data.guestUid == guestUid &&
-             request.resource.data.appVersion is string &&
-             request.resource.data.device is map &&
-             request.resource.data.device.deviceId is string &&
-             request.resource.data.device.deviceModel is string &&
-             request.resource.data.keys().hasOnly([
-               'guestUid', 'appVersion', 'createdAt', 'lastSeenAt', 'device'
-             ]);
-    }
-
-    // ========================================================================
-    // 1. حسابات المالكين المسجلين (users/{uid})
-    // ========================================================================
+    // حسابات المستخدمين
     match /users/{uid} {
-      allow read: if isSignedIn() && request.auth.uid == uid;
-      allow create: if isSignedIn() && request.auth.uid == uid && isMaxDevicesCreateSafe();
-      allow update: if isSignedIn() && request.auth.uid == uid && isMaxDevicesUnchanged();
+      allow read, create, update: if isSelf(uid);
       allow delete: if false;
     }
 
-    // ========================================================================
-    // 2. الضيوف (guests/{guestUid})
-    // ========================================================================
-    match /guests/{guestUid} {
-      allow read: if false;
-      allow create, update: if guestUid.size() >= 16 &&
-                               guestUid.size() <= 64 &&
-                               isValidGuestPayload(guestUid);
-      allow delete: if false;
-
-      match /{subcollection=**} {
-        allow read, write: if false;
-      }
-    }
-
-    // ========================================================================
-    // 3. فهرس دخول الموظفين عبر كل الشركات (employee_login_index/{lookupKey})
-    //    - get فقط بمفتاح محدد (بريد أو هاتف مجزأ)
-    //    - list ممنوع نهائياً لمنع استعراض الموظفين أو الشركات
-    //    - الإنشاء والتعديل والحذف حصراً لمالك/مدير الشركة
-    // ========================================================================
+    // فهرس دخول الموظفين: محمي بالكامل — الوصول عبر Cloud Function فقط
     match /employee_login_index/{lookupKey} {
-      allow get: if lookupKey.size() >= 10 && lookupKey.size() <= 128;
-      allow list: if false;
-      allow create, update: if isSignedIn() &&
-                               request.resource.data.companyId is string &&
-                               isAdminOrOwner(request.resource.data.companyId) &&
-                               hasValidServerTimestamp();
-      allow delete: if isSignedIn() &&
-                       resource.data.companyId is string &&
-                       isAdminOrOwner(resource.data.companyId);
+      allow read, write: if false;
     }
 
-    // ========================================================================
-    // 4. المنشآت وبياناتها المعزولة (companies/{companyId})
-    // ========================================================================
+    // الضيوف
+    match /guests/{guestUid} {
+      allow read, write: if isSignedIn();
+    }
+
+    // الشركات المعزولة
     match /companies/{companyId} {
-      allow read: if isAuthorizedCompanyActor(companyId);
-
-      allow create: if isSignedIn() &&
-                       request.resource.data.ownerUid == request.auth.uid &&
-                       hasValidServerTimestamp();
-
-      allow update: if isAdminOrOwner(companyId) &&
-                       (request.resource.data.ownerUid == resource.data.ownerUid || isOwner(companyId)) &&
-                       hasValidServerTimestamp();
-
+      allow read: if isActiveMember(companyId);
+      allow create: if isSignedIn() && request.resource.data.ownerUid == request.auth.uid;
+      allow update: if isOwnerOrAdmin(companyId);
       allow delete: if false;
 
-      // أ) الأعضاء والموظفون (members/{memberId})
       match /members/{memberId} {
-        allow read: if isAuthorizedCompanyActor(companyId);
-
-        allow create: if ((isSignedIn() &&
-                           memberId == request.auth.uid &&
-                           getAfter(/databases/$(database)/documents/companies/$(companyId)).data.ownerUid == request.auth.uid &&
-                           request.resource.data.role == 'owner' &&
-                           request.resource.data.isActive == true &&
-                           hasValidServerTimestamp())
-                       || (isAdminOrOwner(companyId) && hasValidServerTimestamp()))
-                      && isMaxDevicesCreateSafe();
-
-        // المالك/المدير يعدّل بيانات وصلاحيات الموظف (مع حماية max_devices)،
-        // وجهاز الموظف يُسمح له فقط بتحديث خريطة أجهزته devices وآخر ظهور
-        allow update: if ((isAdminOrOwner(companyId) &&
-                           (resource.data.role != 'owner' || isOwner(companyId)) &&
-                           isMaxDevicesUnchanged() &&
-                           hasValidServerTimestamp())
-                       || (isValidCompanyScope(companyId) &&
-                           resource.data.role != 'owner' &&
-                           request.resource.data.diff(resource.data).affectedKeys()
-                             .hasOnly(['devices', 'lastLoginAt', 'serverUpdatedAt', 'updatedAt']) &&
-                           hasValidServerTimestamp()));
-
-        allow delete: if isOwner(companyId) && memberId != request.auth.uid;
-      }
-
-      // ب) منارات المزامنة (sync_beacons/{scopeId})
-      match /sync_beacons/{scopeId} {
-        allow read: if isAuthorizedCompanyActor(companyId);
-        allow create: if (isSignedIn() &&
-                          getAfter(/databases/$(database)/documents/companies/$(companyId)).data.ownerUid == request.auth.uid &&
-                          hasValidServerTimestamp())
-                      || (isAuthorizedCompanyActor(companyId) && hasValidServerTimestamp());
-        allow update: if isAuthorizedCompanyActor(companyId) && hasValidServerTimestamp();
-        allow delete: if false;
-      }
-
-      // ج) البيانات المرجعية والصور (Master Data & Media Blobs)
-      match /branches/{docId} {
-        allow read: if isAuthorizedCompanyActor(companyId);
-        allow create: if (isSignedIn() &&
-                          getAfter(/databases/$(database)/documents/companies/$(companyId)).data.ownerUid == request.auth.uid &&
-                          hasValidServerTimestamp())
-                      || (isAdminOrOwner(companyId) && hasValidServerTimestamp());
-        allow update: if isAdminOrOwner(companyId) && hasValidServerTimestamp();
-        allow delete: if false;
-      }
-
-      match /warehouses/{docId} {
-        allow read: if isAuthorizedCompanyActor(companyId);
-        allow create: if (isSignedIn() &&
-                          getAfter(/databases/$(database)/documents/companies/$(companyId)).data.ownerUid == request.auth.uid &&
-                          hasValidServerTimestamp())
-                      || (isAdminOrOwner(companyId) && hasValidServerTimestamp());
-        allow update: if isAdminOrOwner(companyId) && hasValidServerTimestamp();
-        allow delete: if false;
-      }
-
-      match /currencies/{docId} {
-        allow read: if isAuthorizedCompanyActor(companyId);
-        allow create: if (isSignedIn() &&
-                          getAfter(/databases/$(database)/documents/companies/$(companyId)).data.ownerUid == request.auth.uid &&
-                          hasValidServerTimestamp())
-                      || (isAuthorizedCompanyActor(companyId) && hasValidServerTimestamp());
-        allow update: if isAuthorizedCompanyActor(companyId) && hasValidServerTimestamp();
-        allow delete: if false;
-      }
-
-      match /boxes/{docId} {
-        allow read: if isAuthorizedCompanyActor(companyId);
-        allow create, update: if isAuthorizedCompanyActor(companyId) && hasValidServerTimestamp();
-        allow delete: if false;
-      }
-
-      match /accounts/{docId} {
-        allow read: if isAuthorizedCompanyActor(companyId);
-        allow create, update: if isAuthorizedCompanyActor(companyId) && hasValidServerTimestamp();
-        allow delete: if false;
-      }
-
-      match /products/{docId} {
-        allow read: if isAuthorizedCompanyActor(companyId);
-        allow create, update: if isAuthorizedCompanyActor(companyId) && hasValidServerTimestamp();
-        allow delete: if false;
-      }
-
-      match /contacts/{docId} {
-        allow read: if isAuthorizedCompanyActor(companyId);
-        allow create, update: if isAuthorizedCompanyActor(companyId) && hasValidServerTimestamp();
-        allow delete: if false;
-      }
-
-      match /employees/{docId} {
-        allow read: if isAuthorizedCompanyActor(companyId);
-        allow create, update: if isAuthorizedCompanyActor(companyId) && hasValidServerTimestamp();
-        allow delete: if false;
-      }
-
-      match /media/{mediaId} {
-        allow read: if isAuthorizedCompanyActor(companyId);
-        allow create, update: if isAuthorizedCompanyActor(companyId) && hasValidServerTimestamp();
-        allow delete: if false;
-      }
-
-      // د) المعاملات التشغيلية (فواتير المبيعات والمشتريات والمرتجعات والسندات والجرد)
-      match /sales/{saleId} {
-        allow read: if isAuthorizedCompanyActor(companyId);
-        allow create, update: if isAuthorizedCompanyActor(companyId) &&
-                                 request.resource.data.items is list &&
-                                 hasValidServerTimestamp();
-        allow delete: if false;
-      }
-
-      match /purchases/{purchaseId} {
-        allow read: if isAuthorizedCompanyActor(companyId);
-        allow create, update: if isAuthorizedCompanyActor(companyId) &&
-                                 request.resource.data.items is list &&
-                                 hasValidServerTimestamp();
-        allow delete: if false;
-      }
-
-      match /returns/{returnId} {
-        allow read: if isAuthorizedCompanyActor(companyId);
-        allow create, update: if isAuthorizedCompanyActor(companyId) &&
-                                 request.resource.data.items is list &&
-                                 hasValidServerTimestamp();
-        allow delete: if false;
-      }
-
-      match /vouchers/{voucherId} {
-        allow read: if isAuthorizedCompanyActor(companyId);
-        allow create, update: if isAuthorizedCompanyActor(companyId) && hasValidServerTimestamp();
-        allow delete: if false;
-      }
-
-      match /inventory_counts/{countId} {
-        allow read: if isAuthorizedCompanyActor(companyId);
-        allow create, update: if isAuthorizedCompanyActor(companyId) && hasValidServerTimestamp();
-        allow delete: if false;
-      }
-
-      // هـ) الدفاتر المحاسبية وحركات المخزون (Append-Only — لا تعديل ولا حذف مطلقاً)
-      match /stock_movements/{movementId} {
-        allow read: if isAuthorizedCompanyActor(companyId);
-        allow create: if isAuthorizedCompanyActor(companyId) && hasValidServerTimestamp();
-        allow update, delete: if false;
-      }
-
-      match /journal_entries/{entryId} {
-        allow read: if isAuthorizedCompanyActor(companyId);
-        allow create: if isAuthorizedCompanyActor(companyId) &&
-                         request.resource.data.lines is list &&
-                         hasValidServerTimestamp();
-        allow update, delete: if false;
+        allow read: if isActiveMember(companyId);
+        allow create: if isOwnerOrAdmin(companyId)
+          || (isSelf(memberId) && creatingCompany(companyId)
+              && request.resource.data.uid == memberId
+              && request.resource.data.role == 'owner'
+              && request.resource.data.isActive == true);
+        allow update: if isOwnerOrAdmin(companyId)
+          || (isSelf(memberId) && request.resource.data.diff(resource.data)
+              .affectedKeys().hasOnly(['devices', 'lastLoginAt', 'updatedAt', 'serverUpdatedAt']));
+        allow delete: if isOwnerOrAdmin(companyId);
       }
 
       match /employee_codes/{code} {
-        allow read: if isSignedIn();
-        allow create, update: if isAdminOrOwner(companyId);
-        allow delete: if isOwner(companyId);
-      }
-      match /fiscal_years/{yearId} {
-        allow read: if isActiveMember(companyId) || isOwner(companyId);
-        allow write: if isOwner(companyId);
-      }
-      match /balance_snapshots/{snapId} {
-        allow read: if isActiveMember(companyId) || isOwner(companyId);
-        allow write: if isOwner(companyId);
+        allow create: if code == 'MAN' && creatingOwner(companyId)
+          && request.resource.data.uid == request.auth.uid;
+        allow read: if isActiveMember(companyId);
+        allow write: if isOwnerOrAdmin(companyId);
       }
 
+      match /branches/{id} {
+        allow create: if creatingOwner(companyId);
+        allow read, write: if isActiveMember(companyId);
+      }
+      match /warehouses/{id} {
+        allow create: if creatingOwner(companyId);
+        allow read, write: if isActiveMember(companyId);
+      }
+      match /currencies/{id} {
+        allow create: if creatingOwner(companyId);
+        allow read: if isActiveMember(companyId);
+        allow write: if isOwnerOrAdmin(companyId);
+      }
+      match /boxes/{id} {
+        allow read: if isActiveMember(companyId)
+          && (!requiresDrawer(companyId)
+              || (id == 'cashier_' + request.auth.uid
+                  && memberDoc(companyId).data.defaultBoxId == id));
+        allow write: if isOwnerOrAdmin(companyId);
+      }
+      match /accounts/{id} {
+        allow read, write: if isActiveMember(companyId);
+      }
+      match /products/{id} {
+        allow read, write: if isActiveMember(companyId);
+      }
+      match /product_units/{id} {
+        allow read, write: if isActiveMember(companyId);
+      }
+      match /contacts/{id} {
+        allow read: if isActiveMember(companyId);
+        allow create, update: if isActiveMember(companyId)
+          && request.resource.data.serverUpdatedAt == request.time;
+      }
+      // HR records include salaries. Login identities remain under members.
+      match /employees/{id} {
+        allow read: if isOwnerOrAdmin(companyId);
+        allow create, update: if isOwnerOrAdmin(companyId)
+          && request.resource.data.serverUpdatedAt == request.time;
+      }
+      match /partners/{id} {
+        allow read, write: if isActiveMember(companyId);
+      }
+      match /sales/{id} {
+        allow read, write: if isActiveMember(companyId);
+      }
+      match /purchases/{id} {
+        allow read, write: if isActiveMember(companyId);
+      }
+      match /returns/{id} {
+        allow read, write: if isActiveMember(companyId);
+      }
+      match /vouchers/{id} {
+        allow read, write: if isActiveMember(companyId);
+      }
+      match /stock_movements/{id} {
+        allow read, write: if isActiveMember(companyId);
+      }
+      match /shifts/{id} {
+        function supervisor() {
+          return isActiveMember(companyId) && memberDoc(companyId).data.role in ['owner','admin','accountant'];
+        }
+        function own() {
+          return isActiveMember(companyId) && request.resource.data.userId == request.auth.uid
+            && request.resource.data.approvedBy == null
+            && request.resource.data.status in ['OPEN','PENDING_HANDOVER','CLOSED']
+            && !('claimDevice' in request.resource.data)
+            && request.resource.data.transitAmount >= 0
+            && (request.resource.data.status != 'PENDING_HANDOVER'
+                || request.resource.data.transitAmount == request.resource.data.actualClosingBalance)
+            && (!requiresDrawer(companyId)
+                || (request.resource.data.boxId == 'cashier_' + request.auth.uid
+                    && request.resource.data.boxId == memberDoc(companyId).data.defaultBoxId));
+        }
+        allow read: if supervisor() || (isActiveMember(companyId) && resource.data.userId == request.auth.uid);
+        allow create: if own();
+        allow update: if (own() && resource.data.userId == request.auth.uid
+          && resource.data.boxId == request.resource.data.boxId
+          && (resource.data.status == 'OPEN' || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['serverUpdatedAt'])))
+          || (supervisor() && resource.data.userId != request.auth.uid
+              && resource.data.status == 'PENDING_HANDOVER'
+              && ((!('claimDevice' in resource.data) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['claimDevice']))
+                || (request.resource.data.claimDevice == resource.data.claimDevice
+                    && request.resource.data.status == 'CLOSED' && request.resource.data.approvedBy == request.auth.uid
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','approvedBy','approvedAt','updatedAt','serverUpdatedAt']))))
+          || (supervisor() && resource.data.approvedBy == request.auth.uid
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['serverUpdatedAt']));
+      }
+
+      match /sync_beacons/{id} {
+        allow create: if creatingOwner(companyId);
+        allow read, write: if isActiveMember(companyId);
+      }
+
+      // القيود اليومية: إنشاء فقط من العميل، العكس والتعديل يتم عبر Cloud Function
+      match /journal_entries/{entryId} {
+        allow read, create: if isActiveMember(companyId);
+        allow update, delete: if false;
+      }
+
+      // إقفال السنة المالية ولقطات الأرصدة: قراءة للعضو، الكتابة عبر Cloud Function فقط
+      match /fiscal_years/{yearId} {
+        allow read: if isActiveMember(companyId);
+        allow write: if false;
+      }
+      match /balance_snapshots/{snapId} {
+        allow read: if isActiveMember(companyId);
+        allow write: if false;
+      }
+
+      // السجلات والتنبيهات
+      match /audit_logs/{logId} {
+        allow read: if isOwnerOrAdmin(companyId);
+        allow create: if isActiveMember(companyId);
+        allow update, delete: if false;
+      }
+      match /notifications/{notifId} {
+        allow read, create, update: if isActiveMember(companyId);
+        allow delete: if isOwnerOrAdmin(companyId);
+      }
     }
   }
 }

@@ -161,37 +161,7 @@ jobs:
 
           sed -i 's/\r$//' gradlew gradle.properties gradle/wrapper/gradle-wrapper.properties "$GRADLE_APP_FILE" app/proguard-rules.pro 2>/dev/null || true
 
-          if grep -q '^\s*signingConfigs\s*{' "$GRADLE_APP_FILE"; then
-            sed -i 's|storeFile = file("F:.*|storeFile = file(System.getenv("SIGNING_STORE_FILE") ?: "")|g' "$GRADLE_APP_FILE"
-            sed -i 's|storeFile = file("D:.*|storeFile = file(System.getenv("SIGNING_STORE_FILE") ?: "")|g' "$GRADLE_APP_FILE"
-            sed -i 's|storeFile\s*=\s*keystoreProperties\["RELEASE_STORE_FILE"\].*|storeFile = file(System.getenv("SIGNING_STORE_FILE") ?: "")|g' "$GRADLE_APP_FILE"
-            
-            sed -i 's|storePassword = "123456"|storePassword = System.getenv("SIGNING_STORE_PASSWORD")|g' "$GRADLE_APP_FILE"
-            sed -i 's|keyAlias = "key0"|keyAlias = System.getenv("SIGNING_KEY_ALIAS")|g' "$GRADLE_APP_FILE"
-            sed -i 's|keyPassword = "123456"|keyPassword = System.getenv("SIGNING_KEY_PASSWORD")|g' "$GRADLE_APP_FILE"
-
-            sed -i 's|keyAlias\s*=\s*keystoreProperties\["RELEASE_KEY_ALIAS"\].*|keyAlias = System.getenv("SIGNING_KEY_ALIAS")|g' "$GRADLE_APP_FILE"
-            sed -i 's|keyPassword\s*=\s*keystoreProperties\["RELEASE_KEY_PASSWORD"\].*|keyPassword = System.getenv("SIGNING_KEY_PASSWORD")|g' "$GRADLE_APP_FILE"
-            sed -i 's|storePassword\s*=\s*keystoreProperties\["RELEASE_STORE_PASSWORD"\].*|storePassword = System.getenv("SIGNING_STORE_PASSWORD")|g' "$GRADLE_APP_FILE"
-          else
-            echo '    signingConfigs {' > /tmp/signing_block.kts
-            echo '        create("release") {' >> /tmp/signing_block.kts
-            echo '            val envStoreFile = System.getenv("SIGNING_STORE_FILE")' >> /tmp/signing_block.kts
-            echo '            storeFile = if (!envStoreFile.isNullOrEmpty()) file(envStoreFile) else null' >> /tmp/signing_block.kts
-            echo '            storePassword = System.getenv("SIGNING_STORE_PASSWORD")' >> /tmp/signing_block.kts
-            echo '            keyAlias = System.getenv("SIGNING_KEY_ALIAS")' >> /tmp/signing_block.kts
-            echo '            keyPassword = System.getenv("SIGNING_KEY_PASSWORD")' >> /tmp/signing_block.kts
-            echo '        }' >> /tmp/signing_block.kts
-            echo '    }' >> /tmp/signing_block.kts
-            sed -i '/^\s*buildTypes\s*{/e cat /tmp/signing_block.kts' "$GRADLE_APP_FILE"
-            rm -f /tmp/signing_block.kts
-          fi
-
-          sed -i '/signingConfigs\.getByName("debug")/d' "$GRADLE_APP_FILE"
-          sed -i '/signingConfig\s*=\s*signingConfigs\.getByName("release")/d' "$GRADLE_APP_FILE"
-          sed -i '/release {/a \            signingConfig = signingConfigs.getByName("release")' "$GRADLE_APP_FILE"
-          sed -i '/isShrinkResources\s*=\s*true/a \            signingConfig = signingConfigs.getByName("release")' "$GRADLE_APP_FILE"
-
+          # Gradle reads SIGNING_* directly for release and CI debug.
           echo "==================================================================" | tee -a build_logs/build_full.log
           echo "📄 محتوى $GRADLE_APP_FILE بعد تنفيذ أوامر sed:" | tee -a build_logs/build_full.log
           echo "==================================================================" | tee -a build_logs/build_full.log

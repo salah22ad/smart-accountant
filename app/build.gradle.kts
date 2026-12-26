@@ -5,18 +5,15 @@ plugins {
 }
 
 android {
+    val signingFile = providers.environmentVariable("SIGNING_STORE_FILE").orNull
     signingConfigs {
-        getByName("debug") {
-            storeFile = file("F:\\Android\\key3.jks")
-            storePassword = "123456"
-            keyAlias = "key0"
-            keyPassword = "123456"
-        }
         create("release") {
-            storeFile = file("F:\\Android\\key3.jks")
-            storePassword = "123456"
-            keyAlias = "key0"
-            keyPassword = "123456"
+            if (!signingFile.isNullOrBlank()) {
+                storeFile = file(signingFile)
+                storePassword = providers.environmentVariable("SIGNING_STORE_PASSWORD").get()
+                keyAlias = providers.environmentVariable("SIGNING_KEY_ALIAS").get()
+                keyPassword = providers.environmentVariable("SIGNING_KEY_PASSWORD").get()
+            }
         }
     }
 
@@ -44,7 +41,10 @@ android {
         assets.srcDir("$projectDir/schemas")
     }
 
-  buildTypes {
+    buildTypes {
+        debug {
+            if (!signingFile.isNullOrBlank()) signingConfig = signingConfigs.getByName("release")
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
@@ -55,7 +55,6 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            // ✅ سطر واحد فقط للتوقيع — سيتم استبداله بواسطة sed في GitHub Actions
             signingConfig = signingConfigs.getByName("release")
             ndk {
                 debugSymbolLevel = "FULL"

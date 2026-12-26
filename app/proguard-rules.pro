@@ -42,20 +42,14 @@
 # ==============================================================================
 # 3. حماية الكيانات (قاعدة عامة واحدة + استثناءات دقيقة فقط)
 # ==============================================================================
--keepclassmembers class com.hpp.accountantpro.data.entities.** {
-    public <init>();
-    @com.google.firebase.firestore.PropertyName *;
-    @com.google.firebase.firestore.PropertyName <fields>;
-    @com.google.firebase.firestore.PropertyName <methods>;
-}
 -keepclassmembers class com.hpp.accountantpro.data.entities.User {
-    public <init>();
-    @com.google.firebase.firestore.PropertyName *;
-      <init>(...);
+    <init>(...);
 }
 -keepclassmembers class com.hpp.accountantpro.data.entities.Currency {
-    public <init>(...);
-  <init>(...);
+    <init>(...);
+}
+-keepclassmembers class com.hpp.accountantpro.data.entities.CashShift {
+    public <fields>;
 }
 -keepclassmembers class com.hpp.accountantpro.data.models.** {
     public <init>();
