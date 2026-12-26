@@ -557,3 +557,9 @@
 عرض الصناديق والبنوك ثم زر إضافة مطابق للعملات وبطاقة قابلة للإلغاء. إخفاء القلم وتعطيل النقر مع رصيد موجب أو سالب أو قيد افتتاحي سابق حتى لو صُرف بالكامل. توحيد القيد عند الإضافة والتعديل. نجح بناء Debug واختبارات JVM وترجمة اختبارات Android.
 
 الملفات: BoxesBanksBottomSheet.java item_box_bank_row.xml sheet_boxes_banks.xml. فحص الفروق النصية ناجح.
+
+### 2026-12-27 — 49 Subtract sales returns in financial statements and test three roles
+
+تصحيح عرض إشارة مرتجعات المبيعات في الأرباح والميزانية مع إبقاء رصيد الدليل بطبيعته. نجحت سيناريوهات مدير وكاشير ومحاسب في SQLite واختبارات JVM وبناء Debug. لا تعديل للقيود القديمة.
+
+الملفات: TrialBalanceRow.java ReportsViewModel.java ExecutiveReportsLiveBinder.java OpeningAndShiftTest.java ledger_reports.py. فحص الفروق النصية ناجح.

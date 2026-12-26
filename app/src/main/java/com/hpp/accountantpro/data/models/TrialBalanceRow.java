@@ -38,6 +38,15 @@ public class TrialBalanceRow {
 
     public TrialBalanceRow() {}
 
+    // Statements aggregate by section. A debit sales return reduces revenue.
+    public double getStatementBalance() {
+        if ("REVENUE".equals(accountType) || "LIABILITY".equals(accountType) || "EQUITY".equals(accountType))
+            return totalCredit-totalDebit;
+        if ("ASSET".equals(accountType) || "EXPENSE".equals(accountType))
+            return totalDebit-totalCredit;
+        return getNetBalance();
+    }
+
     public double getNetBalance() {
         return "CREDIT".equals(accountNature)
                 ? (totalCredit - totalDebit)

@@ -169,3 +169,72 @@ ledger={r['id']:r for r in db.execute(sql('Account','observeLedgerTree'))}
 assert ledger['customer']['current_balance']==0
 assert ledger['customer']['debitSum']==ledger['1103']['creditSum']>0
 print('PASS settled customer retains debit and credit turnover')
+
+# One independent company, three consecutive roles. Use real Room queries over fixture entries.
+db=sqlite3.connect(':memory:')
+db.row_factory=sqlite3.Row
+for entity in json.loads(next((root/'schemas').glob('*/13.json')).read_text())['database']['entities']:
+    db.execute(entity['createSql'].replace('${TABLE_NAME}',entity['tableName']))
+for key,code,section in [('safe','110101','ASSET'),('bank','110201','ASSET'),('drawer','110102','ASSET'),
+                         ('goods','110401','ASSET'),('debtor','1103001','ASSET'),('staff','2103001','LIABILITY'),
+                         ('capital','310101','EQUITY'),('sales','410101','REVENUE'),('refund','410301','REVENUE'),
+                         ('cost','510101','EXPENSE'),('rent','520201','EXPENSE'),('loss','520601','EXPENSE')]:
+    nature='DEBIT' if section in ('EXPENSE','ASSET') or key=='refund' else 'CREDIT'
+    insert('accounts',id=key,name=key,code=code,type=section,nature=nature,is_active=1,is_leaf=1)
+for key in ('safe','bank','drawer'):
+    insert('boxes',id=key,account_id=key,name=key)
+q=(src/'data/dao/BoxDao.java').read_text().split('String ELIGIBLE =',1)[1].split(';',1)[0]
+eligible=''.join(re.findall(r'"([^"]*)"',q))
+def can_open(key):
+    return bool(db.execute('SELECT EXISTS ('+eligible+' AND b.id=?)',(key,)).fetchone()[0])
+assert can_open('safe') and can_open('bank')
+db.execute("UPDATE boxes SET balance=-6226 WHERE id='safe'")
+assert not can_open('safe')
+db.execute("UPDATE boxes SET balance=0 WHERE id='safe'")
+db.execute("UPDATE accounts SET current_balance=25 WHERE id='bank'")
+assert not can_open('bank')
+db.execute("UPDATE accounts SET current_balance=0 WHERE id='bank'")
+def statement(assets,liabilities,profit):
+    totals=dict.fromkeys(['ASSET','LIABILITY','EQUITY','REVENUE','EXPENSE'],0)
+    for row in db.execute(sql('Journal','getTrialBalanceSync'),dict(fromDate=0,toDate=20)):
+        section=row['account_type']
+        totals[section]+=(row['total_debit']-row['total_credit'])*(1 if section in ('ASSET','EXPENSE') else -1)
+    assert totals['REVENUE']-totals['EXPENSE']==profit
+    assert totals['ASSET']==assets and totals['LIABILITY']==liabilities
+    assert assets==liabilities+totals['EQUITY']+profit
+post('capital1','safe','capital',100000,kind='OPENING',ref='safe')
+post('capital2','bank','capital',20000,kind='OPENING',ref='bank')
+assert not can_open('safe') and not can_open('bank')
+db.execute('SAVEPOINT spend')
+post('empty','safe','bank',20000,kind='TRANSFER')
+assert current()['bank']==0 and not can_open('bank')
+db.execute('ROLLBACK TO spend')
+post('buy','goods','safe',40000,kind='PURCHASE')
+post('credit','debtor','sales',7000)
+post('creditcost','cost','goods',4000,kind='COGS')
+statement(123000,0,3000)
+assert current()['safe']==60000
+print('PASS owner setup, opening locks, credit sale, profit 3000')
+post('float','drawer','safe',5000,kind='SHIFT_FLOAT',ref='sh')
+post('cashsale','drawer','sales',14000)
+post('cashcost','cost','goods',8000,kind='COGS')
+post('return','refund','drawer',1400,kind='SALES_RETURN')
+post('restore','goods','cost',800,kind='COGS_RETURN')
+assert current()['drawer']==17600 and not can_open('drawer')
+post('diff','staff','drawer',600,kind='SHIFT_SHORTAGE',ref='sh')
+post('close','safe','drawer',17000,kind='SHIFT_HANDOVER',ref='sh')
+insert('cash_shifts',id='sh',user_id='a',status='CLOSED',opened_at=1,closed_at=19,opening_balance=5000,
+       actual_closing_balance=17000,expected_closing_balance=17600,variance=-600)
+for kind,amount in [('SALES',14000),('SALES_RETURN',1400)]:
+    insert('invoice_headers',id=kind,invoice_number=kind,shift_id='sh',user_id='a',status='POSTED',type=kind,net_amount=amount,date=9)
+assert sum(r[4] if r[0]=='SALES' else -r[4] for r in rows('INVOICES','a',0,20,'SALES','SALES_RETURN'))==12600
+assert db.execute(ops['SHIFTS']+ops['CLOSED'],(0,20)).fetchone()[6:10]==(5000,17600,17000,-600)
+assert current()['safe']==72000 and current()['drawer']==0 and current()['goods']==28800
+statement(127800,-600,8400)
+print('PASS cashier direct closing, net sales 12600, variance -600, cumulative profit 8400')
+post('collect','safe','debtor',7000,kind='RECEIPT')
+post('payrent','rent','safe',2800,kind='PAYMENT')
+post('allocate','loss','staff',600,kind='SHIFT_REALLOC_SHIFT_SHORTAGE',ref='sh')
+assert current()['safe']==76200 and current()['staff']==current()['debtor']==0
+statement(125000,0,5000)
+print('PASS accountant collection, rent, shortage transfer, profit 5000 and balanced statement 125000')

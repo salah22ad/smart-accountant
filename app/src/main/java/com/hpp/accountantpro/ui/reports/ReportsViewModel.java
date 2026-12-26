@@ -281,7 +281,7 @@ public class ReportsViewModel extends AndroidViewModel {
         double total = 0.0;
         for (TrialBalanceRow r : rows) {
             if (!"EXPENSE".equals(r.accountType)) continue;
-            double amt = r.getNetBalance();
+            double amt = r.getStatementBalance();
             if (Math.abs(amt) < 0.005) continue;
             total += amt;
             ReportsDao.ReportRow rr = new ReportsDao.ReportRow();
@@ -309,7 +309,7 @@ public class ReportsViewModel extends AndroidViewModel {
         double totalRev = 0.0;
         double totalExp = 0.0;
         for (TrialBalanceRow r : rows) {
-            double net = r.getNetBalance();
+            double net = r.getStatementBalance();
             if (Math.abs(net) < 0.005) continue;
             if ("REVENUE".equals(r.accountType)) {
                 totalRev += net;

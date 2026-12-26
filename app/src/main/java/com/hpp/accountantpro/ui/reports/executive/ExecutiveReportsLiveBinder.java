@@ -320,7 +320,7 @@ public final class ExecutiveReportsLiveBinder {
         if (tb != null) {
             for (TrialBalanceRow r : tb) {
                 if (r == null) continue;
-                double net = r.getNetBalance();
+                double net = r.getStatementBalance();
                 if (Math.abs(net) < 0.005) continue;
                 String lbl = formatAccountLabel(r.accountCode, r.accountName);
                 if ("REVENUE".equals(r.accountType)) {
@@ -603,7 +603,7 @@ public final class ExecutiveReportsLiveBinder {
         if (tb != null) {
             for (TrialBalanceRow r : tb) {
                 if (r == null || !"EXPENSE".equals(r.accountType)) continue;
-                double amt = r.getNetBalance();
+                double amt = r.getStatementBalance();
                 if (Math.abs(amt) < 0.005) continue;
                 String lbl = formatAccountLabel(r.accountCode, r.accountName);
                 boolean isCogs = r.accountCode != null && r.accountCode.startsWith("51");
@@ -695,7 +695,7 @@ public final class ExecutiveReportsLiveBinder {
         if (tb != null) {
             for (TrialBalanceRow r : tb) {
                 if (r == null) continue;
-                double net = r.getNetBalance();
+                double net = r.getStatementBalance();
                 if (Math.abs(net) < 0.005) continue;
                 String lbl = formatAccountLabel(r.accountCode, r.accountName);
                 if ("ASSET".equals(r.accountType)) {
@@ -1074,7 +1074,7 @@ public final class ExecutiveReportsLiveBinder {
         if (rows != null) {
             for (TrialBalanceRow r : rows) {
                 if (r == null) continue;
-                double net = r.getNetBalance();
+                double net = r.getStatementBalance();
                 if ("REVENUE".equals(r.accountType)) rev += net;
                 else if ("EXPENSE".equals(r.accountType)) exp += net;
             }
