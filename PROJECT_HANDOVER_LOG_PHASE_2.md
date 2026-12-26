@@ -575,3 +575,9 @@
 ثلاثة ملفات مستقلة تُنفّذ بالتتابع، تشمل الافتتاح والتقرير والتحصيل والعجز والميزانية. طابقت الأرقام سيناريوهات SQL. التجربة الفعلية على الأجهزة لم تنفذ.
 
 الملفات: 01-manager.md 02-cashier.md 03-accountant.md. فحص الفروق النصية ناجح.
+
+### 2026-12-27 — 52 Reset Android local storage on confirmed logout and block stale Room sessions
+
+كان الخروج يمسح معرّفات الجلسة ويترك Room. بعد التحذير والتأكيد يحاول التطبيق تحرير الجهاز قبل إزالة البيانات عبر أندرويد، الذي يغلق العملية ويزيل التفضيلات وRoom وذاكرة Firestore المحلية. أقصى انتظار للتحرير خمس ثوان، ولا يضمن رفع السجلات غير المتزامنة. عند العثور على بيانات متبقية بدون جلسة أو سحب صلاحية الجهاز يمنع الدخول حتى تأكيد المسح. فحص SQL للجداول الـ22 والترقيات و51 اختبار JVM وبناء Debug ناجحة. اختبار Android مترجم فقط لعدم وجود جهاز. يلزم التحقق من إعادة الفتح بين شركتين وموظفين.
+
+الملفات: LogoutIsolationTest.java CloudAuthRepository.java CloudSyncEngine.java LoginActivity.java MainActivity.java LocalSessionReset.java strings_reset.xml strings_reset.xml ledger_reports.py. فحص الفروق النصية ناجح.

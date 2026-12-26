@@ -635,27 +635,27 @@ public class CloudAuthRepository {
     /**
      * عند تسجيل الخروج اليدوي، يُحرّر الجهاز مقعده تلقائياً في Firestore.
      */
-    public static void unregisterCurrentDeviceOnLogout(@NonNull Context context) {
+    public static void unregisterCurrentDeviceOnLogout(@NonNull Context context, DeviceActionCallback callback) {
         Context appCtx = context.getApplicationContext();
         PrefsManager prefs = PrefsManager.getInstance(appCtx);
         String authType = prefs.getString(PrefsManager.KEY_AUTH_TYPE, "GUEST");
-        if ("GUEST".equals(authType)) return;
+        if ("GUEST".equals(authType)) { callback.onResult(false,null); return; }
 
         String deviceId = DeviceInfoHelper.getOrCreateDeviceId(appCtx);
-        if (deviceId == null || deviceId.trim().isEmpty()) return;
+        if (deviceId == null || deviceId.trim().isEmpty()) { callback.onResult(false,null); return; }
 
         if ("EMPLOYEE".equals(authType)) {
             String companyId = prefs.getString(PrefsManager.KEY_ACTIVE_COMPANY_ID, "");
             String memberId = prefs.getString(PrefsManager.KEY_ACTIVE_MEMBER_ID, "");
             if (!companyId.isEmpty() && !memberId.isEmpty()) {
                 removeDeviceFromDoc(COLLECTION_COMPANIES + "/" + companyId + "/members/" + memberId,
-                        deviceId, true, (ok, err) -> {});
-            }
+                        deviceId, true, callback);
+            } else callback.onResult(false,null);
         } else {
             String uid = prefs.getString(PrefsManager.KEY_CLOUD_UID, "");
             if (!uid.isEmpty()) {
-                removeDeviceFromDoc(COLLECTION_USERS + "/" + uid, deviceId, false, (ok, err) -> {});
-            }
+                removeDeviceFromDoc(COLLECTION_USERS + "/" + uid, deviceId, false, callback);
+            } else callback.onResult(false,null);
         }
     }
 

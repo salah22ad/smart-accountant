@@ -38,6 +38,7 @@ import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.auth.GoogleAuthProvider;
 import com.google.firebase.auth.UserProfileChangeRequest;
 import com.hpp.accountantpro.R;
+import com.hpp.accountantpro.utils.LocalSessionReset;
 import com.hpp.accountantpro.data.AppDatabase;
 import com.hpp.accountantpro.data.cloud.CloudAuthRepository;
 import com.hpp.accountantpro.data.cloud.CloudEmployeeRepository;
@@ -194,6 +195,34 @@ public class LoginActivity extends BasicActivity {
         }
 
         prefs = PrefsManager.getInstance(this);
+        if (LocalSessionReset.pending(this)) {
+            LocalSessionReset.begin(this,false);
+            return;
+        }
+        if (!SessionManager.getInstance(this).isLoggedIn()) {
+            binding.getRoot().setVisibility(View.INVISIBLE);
+            executor.execute(() -> {
+                boolean occupied;
+                try {
+                    occupied=LocalSessionReset.hasLocalRows(AppDatabase.getDatabase(this))
+                            || !prefs.getString(PrefsManager.KEY_LAST_SYNC_MEMBER_ID,"").isEmpty()
+                            || !prefs.getString(PrefsManager.KEY_LAST_SYNC_COMPANY_ID,"").isEmpty();
+                }
+                catch (RuntimeException failure) { occupied=true; }
+                boolean blocked=occupied;
+                runOnUiThread(()->{
+                    if (isFinishing() || isDestroyed()) return;
+                    if (blocked) { LocalSessionReset.blockOldData(this); return; }
+                    binding.getRoot().setVisibility(View.VISIBLE);
+                    initializeLogin();
+                });
+            });
+            return;
+        }
+        initializeLogin();
+    }
+
+    private void initializeLogin() {
         boolean hasCompletedSetup = prefs.getBoolean(PrefsManager.KEY_ONBOARDING_DONE, false) || prefs.getBoolean("has_completed_first_setup", false);
         boolean isGuestSession = "GUEST".equalsIgnoreCase(prefs.getString(PrefsManager.KEY_AUTH_TYPE, "GUEST")) && hasCompletedSetup;
         upgradeFromGuest = getIntent().getBooleanExtra(EXTRA_UPGRADE_FROM_GUEST, false) || isGuestSession;
@@ -718,6 +747,10 @@ public class LoginActivity extends BasicActivity {
     // 4. دخول الموظف بالبريد الإلكتروني أو رقم الهاتف + كلمة المرور (بدون Firebase Auth)
     // =========================================================================
     private void attemptEmployeeLogin() {
+        if (SessionManager.getInstance(this).isLoggedIn()) {
+            LocalSessionReset.confirm(this,()->{});
+            return;
+        }
         final String identifierRaw = binding.etUsername.getText() != null ? binding.etUsername.getText().toString().trim() : "";
         final String password = binding.etPassword.getText() != null ? binding.etPassword.getText().toString().trim() : "";
 
@@ -860,26 +893,10 @@ public class LoginActivity extends BasicActivity {
             boolean memChanged = !prevMem.isEmpty() && !prevMem.equals(employee.id);
             AppDatabase roomDb = AppDatabase.getDatabase(this);
             if (compChanged || memChanged) {
-                if (!com.hpp.accountantpro.sync.SyncScopeHelper.hasAnyUnsyncedRecordsSync(roomDb)) {
-                    if (compChanged) {
-                        roomDb.clearAllTables();
-                        roomDb.userDao().upsert(employee);
-                    } else {
-                        roomDb.runInTransaction(() -> {
-                            androidx.sqlite.db.SupportSQLiteDatabase sdb = roomDb.getOpenHelper().getWritableDatabase();
-                            sdb.execSQL("DELETE FROM `invoice_details`");
-                            sdb.execSQL("DELETE FROM `invoice_headers`");
-                            sdb.execSQL("DELETE FROM `vouchers`");
-                            sdb.execSQL("DELETE FROM `stock_movements`");
-                            sdb.execSQL("DELETE FROM `journal_entry_lines`");
-                            sdb.execSQL("DELETE FROM `journal_entries`");
-                            sdb.execSQL("DELETE FROM `stock_balances`");
-                            roomDb.userDao().upsert(employee);
-                        });
-                    }
-                }
-                com.hpp.accountantpro.sync.SyncScopeHelper.resetAllSyncState(prefs);
+                runOnUiThread(()->LocalSessionReset.blockOldData(this));
+                return;
             }
+            roomDb.userDao().upsert(employee);
             if (roomDb.accountDao().getCount() == 0) {
                 com.hpp.accountantpro.sync.SyncScopeHelper.resetAllSyncState(prefs);
             }

@@ -259,3 +259,27 @@ post('deposit','unused','safe',100,kind='TRANSFER')
 post('withdraw','safe','unused',100,kind='TRANSFER')
 assert current()['unused']==0 and not can_open('aged')
 print('PASS age-independent eligibility, prior vouchers, paid invoices, shifts and zero-net transfers')
+
+# The legacy logout gate must notice even a single row in any business table.
+reset=(src/'utils/LocalSessionReset.java').read_text()
+catalog=re.search(r'sql.query\("(SELECT name FROM sqlite_master[^"]+)"',reset).group(1)
+db=sqlite3.connect(':memory:')
+entities=json.loads(next((root/'schemas').glob('*/13.json')).read_text())['database']['entities']
+for entity in entities:
+    db.execute(entity['createSql'].replace('${TABLE_NAME}',entity['tableName']))
+for meta in ['android_metadata','room_master_table']:
+    db.execute('CREATE TABLE '+meta+' (id INTEGER)')
+    db.execute('INSERT INTO '+meta+' VALUES(1)')
+tables={r[0] for r in db.execute(catalog)}
+assert tables=={e['tableName'] for e in entities}
+def occupied():
+    return any(db.execute('SELECT 1 FROM "'+name+'" LIMIT 1').fetchone() for name in tables)
+assert not occupied()
+for name in sorted(tables):
+    db.execute('SAVEPOINT single')
+    insert(name)
+    assert occupied(),name
+    db.execute('ROLLBACK TO single')
+    db.execute('RELEASE single')
+assert not occupied()
+print('PASS login gate covers',len(tables),'Room tables, ignores metadata and accepts empty schema')

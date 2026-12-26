@@ -1,0 +1,10 @@
+<resources>
+    <string name="reset_warning">Local drafts and files will be deleted. Synced company records stay in the cloud.</string>
+    <string name="reset_guest">Guest data may exist only on this device. Cancel and back up or upgrade first to keep it.</string>
+    <string name="reset_shift">An open shift was found. Cancel and close it before signing out to avoid losing access to the shift.</string>
+    <string name="reset_pending">Local data may not be synced. Cancel and check sync first. Unsynced records will be lost permanently.</string>
+    <string name="reset_effect">All app data, accounts, settings and permissions on this device will be reset. The app will close. Reopen it and sign in online.</string>
+    <string name="reset_now">Erase local data and exit</string>
+    <string name="reset_old">Previous session data found</string>
+    <string name="reset_failed">Android could not clear the app. Clear storage in system settings before signing in again.</string>
+</resources>

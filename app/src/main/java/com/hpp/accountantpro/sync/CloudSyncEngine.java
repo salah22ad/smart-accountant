@@ -90,6 +90,8 @@ public final class CloudSyncEngine {
     }
 
     public static boolean syncNowSync(@NonNull Context context) {
+        if (com.hpp.accountantpro.utils.LocalSessionReset.pending(context)
+                || !SessionManager.getInstance(context).isLoggedIn()) return true;
         final Context appCtx = context.getApplicationContext();
         final PrefsManager prefs = PrefsManager.getInstance(appCtx);
         final String authType = prefs.getString(PrefsManager.KEY_AUTH_TYPE, "GUEST");
