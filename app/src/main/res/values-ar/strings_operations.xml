@@ -20,4 +20,10 @@
     <string name="ops_entry">قيد يومية</string>
     <string name="ops_in">وارد</string>
     <string name="ops_out">صادر</string>
+    <string name="activity_metric_0">المستخدمون</string>
+    <string name="activity_metric_1">أيام النشاط</string>
+    <string name="activity_metric_2">أنواع الحركة</string>
+    <string name="activity_metric_3">السجلات</string>
+    <string name="activity_metric_4">عدد السجلات</string>
+    <string name="activity_metric_5">الإجمالي</string>
 </resources>

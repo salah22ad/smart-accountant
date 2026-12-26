@@ -20,4 +20,10 @@
     <string name="ops_entry">Journal entry</string>
     <string name="ops_in">Stock in</string>
     <string name="ops_out">Stock out</string>
+    <string name="activity_metric_0">Users</string>
+    <string name="activity_metric_1">Active days</string>
+    <string name="activity_metric_2">Activity types</string>
+    <string name="activity_metric_3">Records</string>
+    <string name="activity_metric_4">Record count</string>
+    <string name="activity_metric_5">Total</string>
 </resources>

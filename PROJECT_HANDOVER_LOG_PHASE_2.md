@@ -503,3 +503,9 @@
 تغيير أزرار الكاشير وأمين المخزن وفحص الوردية قبل الفتح وتحديث النشاط والرسم وإخفاء تقارير الإدارة حتى إضافة موظف. نجح بناء الاختبار واختبار JVM وSQL دون تشغيل جهاز.
 
 الملفات: DashboardDao.java UserDao.java AllMovementsActivity.java MainActivity.java MainViewModel.java ReportListFragment.java strings_operations.xml strings_operations.xml ledger_reports.py. فحص الفروق النصية ناجح.
+
+### 2026-12-27 — 40 Localize activity badges and show stock document context
+
+ربط حركة المخزون باسم الصنف ورقم الفاتورة وإزالة المعرفات وعرض نوع الحركة بشارة مترجمة. نجح اختبار استعلامات مخطط 12.
+
+الملفات: OperationsReport.java strings_operations.xml strings_operations.xml ledger_reports.py. فحص الفروق النصية ناجح.

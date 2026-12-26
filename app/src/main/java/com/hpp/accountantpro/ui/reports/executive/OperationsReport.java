@@ -1,6 +1,7 @@
 package com.hpp.accountantpro.ui.reports.executive;
 
 import android.content.Context;
+import com.hpp.accountantpro.R;
 import android.content.Intent;
 import androidx.sqlite.db.SupportSQLiteDatabase;
 import com.hpp.accountantpro.data.AppDatabase;
@@ -40,7 +41,9 @@ public final class OperationsReport {
     private final java.text.DecimalFormat num = new java.text.DecimalFormat("#,##0.####",java.text.DecimalFormatSymbols.getInstance(Locale.US));
     private final SupportSQLiteDatabase db;
 
+    private final Context display;
     private OperationsReport(Context ctx, String title) {
+        display = com.hpp.accountantpro.ui.base.BasicActivity.wrapContextWithLanguage(ctx);
         db = AppDatabase.getDatabase(ctx).getOpenHelper().getReadableDatabase();
         p.title = title;
         p.operational = true;
@@ -60,16 +63,20 @@ public final class OperationsReport {
         for (var group : report.groups.entrySet()) {
             double sum = 0;
             for (var line : group.getValue()) sum += line.amount;
-            report.p.groups.add(new ReportGroup(group.getKey(),"الإجمالي",sum,group.getValue(),true,null,null));
+            report.p.groups.add(new ReportGroup(group.getKey(),report.display.getString(R.string.activity_metric_5),sum,group.getValue(),true,null,null));
         }
         return report.p;
     }
 
     private ReportLineItem add(String group, String label, String detail, double value) {
-        var line = new ReportLineItem(label,detail,value,value<0);
+        return add(group,label,detail,value,null,ReportLineItem.TONE_NONE);
+    }
+
+    private ReportLineItem add(String group,String label,String detail,double value,String badge,int tone) {
+        var line = new ReportLineItem(label,detail,value,value<0,badge,tone);
         groups.computeIfAbsent(group,k -> new ArrayList<>()).add(line);
         var row = new ReportRow();
-        row.name = group+" · "+label+" · "+detail;
+        row.name = group+(badge==null?"":" · "+badge)+" · "+label+" · "+detail;
         row.count = 1;
         row.total = value;
         p.exportRows.add(row);
@@ -167,7 +174,7 @@ public final class OperationsReport {
                 stores.add(c.getString(5));
                 if(c.getDouble(3)>0) in++;
                 if(c.getDouble(4)>0) out++;
-                add(c.getString(1),c.getString(2)+" · "+date.format(c.getLong(0)),
+                add(c.getString(1),kind("STOCK_"+c.getString(2))+" · "+date.format(c.getLong(0)),
                         "وارد "+num.format(c.getDouble(3))+" · صادر "+num.format(c.getDouble(4)),1);
             }
         }
@@ -181,11 +188,36 @@ public final class OperationsReport {
     private void counts() {
         p.countsOnly=true;
         p.currencySymbol="";
-        p.finalTotalLabel="عدد السجلات";
+        p.finalTotalLabel=display.getString(R.string.activity_metric_4);
         p.finalTotalAmount=p.exportRows.size();
     }
 
-    private static final String USERS = "SELECT COALESCE(u.full_name,a.actor,a.uid,'غير محدد'),a.at_ms,a.kind,a.detail,a.uid FROM (SELECT user_id uid,NULL actor,date at_ms,type kind,invoice_number detail FROM invoice_headers WHERE is_deleted=0 AND status='POSTED' UNION ALL SELECT user_id,NULL,date,type,voucher_number FROM vouchers WHERE is_deleted=0 UNION ALL SELECT user_id,NULL,movement_date,movement_type,reference_id FROM stock_movements WHERE is_deleted=0 UNION ALL SELECT user_id,user_name,timestamp,action_type,details FROM audit_logs WHERE is_deleted=0) a LEFT JOIN users u ON u.id=a.uid WHERE a.at_ms BETWEEN ? AND ? ORDER BY a.at_ms DESC";
+    private static final String USERS = "SELECT COALESCE(NULLIF(u.full_name,''),a.actor,''),a.at_ms,a.kind,a.detail,a.uid FROM (SELECT user_id uid,NULL actor,date at_ms,type kind,invoice_number detail FROM invoice_headers WHERE is_deleted=0 AND status='POSTED' UNION ALL SELECT user_id,NULL,date,type,voucher_number FROM vouchers WHERE is_deleted=0 UNION ALL SELECT m.user_id,NULL,m.movement_date,'STOCK_'||m.movement_type,COALESCE(h.invoice_number||' · ','')||COALESCE(p.name,'') FROM stock_movements m LEFT JOIN products p ON p.id=m.product_id LEFT JOIN invoice_headers h ON h.id=m.reference_id WHERE m.is_deleted=0 UNION ALL SELECT user_id,user_name,timestamp,action_type,details FROM audit_logs WHERE is_deleted=0) a LEFT JOIN users u ON u.id=a.uid WHERE a.at_ms BETWEEN ? AND ? ORDER BY a.at_ms DESC";
+    private String kind(String raw) {
+        String code=raw==null?"":raw.toUpperCase(Locale.ROOT).replaceFirst("^POST_","");
+        int key;
+        switch(code) {
+            case "SALES": case "SALE": key=R.string.ops_sales; break;
+            case "PURCHASE": key=R.string.ops_purchase; break;
+            case "SALES_RETURN": case "SALE_RETURN": key=R.string.ops_sr; break;
+            case "PURCHASE_RETURN": key=R.string.ops_pr; break;
+            case "RECEIPT": key=R.string.ops_receipt; break;
+            case "PAYMENT": key=R.string.ops_payment; break;
+            case "OPENING": case "STOCK_OPENING": key=R.string.ops_opening; break;
+            case "STOCK_PURCHASE": case "STOCK_SALES_RETURN": case "STOCK_IN": key=R.string.ops_in; break;
+            case "STOCK_SALE": case "STOCK_PURCHASE_RETURN": case "STOCK_OUT": key=R.string.ops_out; break;
+            case "TRANSFER": case "STOCK_TRANSFER": key=R.string.ops_transfer; break;
+            case "STOCK_ADJUSTMENT": key=R.string.ops_audit; break;
+            case "JOURNAL": key=R.string.ops_entry; break;
+            default: key=code.startsWith("SHIFT")?R.string.ops_shift:code.startsWith("STOCK_")?R.string.ops_stock:R.string.ops_other;
+        }
+        return display.getString(key);
+    }
+
+    private String clean(String text) {
+        return text==null?"":text.replaceAll("(?i)[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}","").trim();
+    }
+
     private void users(long from,long to) {
         Set<String> ids=new HashSet<>();
         Set<String> kinds=new HashSet<>();
@@ -196,13 +228,17 @@ public final class OperationsReport {
                 kinds.add(c.getString(2));
                 String time=date.format(c.getLong(1));
                 days.add(time.substring(0,10));
-                add(c.getString(0),c.getString(2)+" · "+time,c.isNull(3)?"":c.getString(3),1);
+                String actor=clean(c.getString(0)), code=c.getString(2);
+                int tone=Arrays.asList("SALES","RECEIPT","PURCHASE_RETURN","STOCK_PURCHASE").contains(code)
+                    ?ReportLineItem.TONE_DEBIT:Arrays.asList("PURCHASE","PAYMENT","SALES_RETURN","STOCK_SALE").contains(code)
+                    ?ReportLineItem.TONE_CREDIT:ReportLineItem.TONE_BALANCED;
+                add(actor.isEmpty()?display.getString(R.string.ops_user):actor,time,clean(c.getString(3)),1,kind(code),tone);
             }
         }
-        p.kpi1=metric("المستخدمون",ids.size());
-        p.kpi2=metric("أيام النشاط",days.size());
-        p.kpi3=metric("أنواع الحركة",kinds.size());
-        p.kpi4=metric("السجلات",p.exportRows.size());
+        p.kpi1=metric(display.getString(R.string.activity_metric_0),ids.size());
+        p.kpi2=metric(display.getString(R.string.activity_metric_1),days.size());
+        p.kpi3=metric(display.getString(R.string.activity_metric_2),kinds.size());
+        p.kpi4=metric(display.getString(R.string.activity_metric_3),p.exportRows.size());
         counts();
     }
 }
