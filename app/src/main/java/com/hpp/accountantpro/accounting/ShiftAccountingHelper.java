@@ -279,7 +279,8 @@ public final class ShiftAccountingHelper {
                                             @NonNull Account debitAcc,
                                             @NonNull Account creditAcc,
                                             double amount) {
-        if (debitAcc.id.equals(creditAcc.id) || !debitAcc.isLeaf || !creditAcc.isLeaf || !(amount > 0))
+        if (!Double.isFinite(amount) || debitAcc.isDeleted || creditAcc.isDeleted || !debitAcc.isActive
+                || !creditAcc.isActive || debitAcc.id.equals(creditAcc.id) || !debitAcc.isLeaf || !creditAcc.isLeaf || !(amount > 0))
             throw new IllegalStateException("راجع حسابات ترحيل الوردية");
         JournalEntry entry = new JournalEntry();
         entry.id = UUID.randomUUID().toString();

@@ -424,6 +424,12 @@
                     android:textSize="16sp"
                     android:textStyle="bold" />
             </com.google.android.material.textfield.TextInputLayout>
+            <LinearLayout android:id="@+id/countCurrencies"
+                android:orientation="vertical" android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+            <TextView android:id="@+id/countEquivalent" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:paddingVertical="8dp"
+                android:textStyle="bold" />
 
             <!-- شريط حالة الفارق (مطابق / عجز / زيادة) -->
             <com.google.android.material.card.MaterialCardView

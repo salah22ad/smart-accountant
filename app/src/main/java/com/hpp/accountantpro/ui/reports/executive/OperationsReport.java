@@ -80,7 +80,7 @@ public final class OperationsReport {
         return new KpiItem(name,num.format(value),null);
     }
 
-    private static final String SHIFTS = "SELECT s.id,s.shift_number,COALESCE(s.user_name,s.user_id),s.status,s.opened_at,s.closed_at,s.opening_balance,s.expected_closing_balance,s.actual_closing_balance,s.variance,s.transit_amount,u.full_name,s.approved_at, (SELECT SUM(j.total_debit) FROM journal_entries j WHERE j.reference_id=s.id AND j.reference_type='SHIFT_APPROVAL' AND j.status='POSTED' AND j.is_deleted=0) FROM cash_shifts s LEFT JOIN users u ON u.id=s.approved_by WHERE ";
+    private static final String SHIFTS = "SELECT s.id,s.shift_number,COALESCE(s.user_name,s.user_id),s.status,s.opened_at,s.closed_at,s.opening_balance,s.expected_closing_balance,s.actual_closing_balance,s.variance,s.transit_amount,u.full_name,s.approved_at, (SELECT SUM(j.total_debit) FROM journal_entries j WHERE j.reference_id=s.id AND j.reference_type='SHIFT_APPROVAL' AND j.status='POSTED' AND j.is_deleted=0) ,s.notes FROM cash_shifts s LEFT JOIN users u ON u.id=s.approved_by WHERE ";
     private static final String CLOSED = "s.status IN ('CLOSED','PENDING_HANDOVER') AND s.closed_at BETWEEN ? AND ?";
     private static final String OVERLAP = "s.opened_at<=? AND (s.status='OPEN' OR s.closed_at>=?)";
 
@@ -110,6 +110,7 @@ public final class OperationsReport {
                     }
                     p.finalTotalAmount+=c.getDouble(8);
                 }
+                if (!c.isNull(14) && !c.getString(14).trim().isEmpty()) info+="\n"+c.getString(14);
                 add(state,c.getString(2)+" · "+c.getString(1)+" ‹ القيود",info,
                         active?c.getDouble(6):c.getDouble(8)).shiftId=c.getString(0);
             }

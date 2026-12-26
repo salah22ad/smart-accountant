@@ -88,6 +88,11 @@ public class ShiftClosingBottomSheet extends ExpressiveBottomSheetDialogFragment
     private int returnsCount;
     private double salesReturns, purchasesTotal, receiptsTotal, paymentsTotal;
     private double expectedBookBalance;
+    private final Map<Currency,TextInputEditText> foreignCounts = new LinkedHashMap<>();
+    private android.widget.LinearLayout countCurrencies;
+    private android.widget.TextView countEquivalent;
+    private boolean scopedShift;
+    private String openingDetail = "";
     private String lastClosingRef = "";
     private boolean shiftAlreadyClosed = false;
     private List<Voucher> shiftVouchersCache = new ArrayList<>();
@@ -139,7 +144,10 @@ public class ShiftClosingBottomSheet extends ExpressiveBottomSheetDialogFragment
 
         view.findViewById(R.id.btnCloseShiftSheet).setOnClickListener(v -> dismiss());
 
+        countCurrencies = view.findViewById(R.id.countCurrencies);
+        countEquivalent = view.findViewById(R.id.countEquivalent);
         btnMatchExpected.setOnClickListener(v -> {
+            for (var input : foreignCounts.values()) input.setText("0");
             etActualCountedCash.setText(String.format(Locale.US, "%.2f", expectedBookBalance));
             recalculateVariance();
         });
@@ -308,6 +316,8 @@ public class ShiftClosingBottomSheet extends ExpressiveBottomSheetDialogFragment
             requireActivity().runOnUiThread(() -> {
                 if (!isAdded()) return;
                 boxesCache = com.hpp.accountantpro.utils.DrawerPolicy.visible(currentUser, boxes);
+                scopedShift = open != null;
+                openingDetail = open != null && open.notes != null ? open.notes : "";
                 currencyMap.clear();
                 if (currencies != null) {
                     for (Currency c : currencies) currencyMap.put(c.id, c);
@@ -388,9 +398,35 @@ public class ShiftClosingBottomSheet extends ExpressiveBottomSheetDialogFragment
 
     private void selectBox(@NonNull Box box) {
         selectedBox = box;
+        countCurrencies.removeAllViews();
+        foreignCounts.clear();
+        Currency primary = currencyMap.get(box.currencyId);
+        if (scopedShift && (primary == null || primary.isBaseCurrency)) {
+            for (Currency currency : currencyMap.values()) {
+                if (currency.isBaseCurrency) continue;
+                var row = new com.google.android.material.textfield.TextInputLayout(requireContext(),null,
+                        com.google.android.material.R.attr.textInputOutlinedStyle);
+                row.setHint("المعدود · "+currency.code+" × "+currency.exchangeRate);
+                var input = new TextInputEditText(row.getContext());
+                input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
+                input.setText("0");
+                row.addView(input,-1,-2);
+                countCurrencies.addView(row);
+                foreignCounts.put(currency,input);
+                input.addTextChangedListener(new TextWatcher() {
+                    public void beforeTextChanged(CharSequence s,int start,int count,int after) {}
+                    public void onTextChanged(CharSequence s,int start,int before,int count) { recalculateVariance(); }
+                    public void afterTextChanged(Editable e) {}
+                });
+            }
+        }
+        var parent = (android.view.View) etActualCountedCash.getParent();
+        if (parent.getParent() instanceof com.google.android.material.textfield.TextInputLayout)
+            ((com.google.android.material.textfield.TextInputLayout)parent.getParent()).setHint(
+                    getString(R.string.shift_actual_counted_cash)+" · "+boxCurrencySymbol(box));
         expectedBookBalance = box.balance;
         tvExpectedBookCash.setText(formatInBoxCurrency(expectedBookBalance));
-        etActualCountedCash.setText(String.format(Locale.US, "%.2f", expectedBookBalance));
+        etActualCountedCash.setText(scopedShift ? "" : String.format(Locale.US, "%.2f", expectedBookBalance));
         recalculateVariance();
     }
 
@@ -407,15 +443,44 @@ public class ShiftClosingBottomSheet extends ExpressiveBottomSheetDialogFragment
         return UIHelper.formatCurrency(value) + (sym.isEmpty() ? "" : " " + sym);
     }
 
+    private void setCountEditable(boolean enabled) {
+        etActualCountedCash.setEnabled(enabled);
+        etShiftNotes.setEnabled(enabled);
+        btnMatchExpected.setEnabled(enabled);
+        for (var input : foreignCounts.values()) input.setEnabled(enabled);
+    }
+
     private double parseActualCash() {
-        String raw = etActualCountedCash.getText() != null ? etActualCountedCash.getText().toString().trim() : "";
-        if (raw.isEmpty()) return expectedBookBalance;
-        // يدعم الأرقام العربية والفواصل عبر المحرك الموحد (NumericInputHelper)
-        return com.hpp.accountantpro.utils.NumericInputHelper.parseDouble(raw, expectedBookBalance);
+        double primary = com.hpp.accountantpro.utils.NumericInputHelper.parseDouble(
+                String.valueOf(etActualCountedCash.getText()), -1);
+        if (!Double.isFinite(primary) || primary < 0) return -1;
+        java.math.BigDecimal total = java.math.BigDecimal.valueOf(primary);
+        for (var item : foreignCounts.entrySet()) {
+            double amount = com.hpp.accountantpro.utils.NumericInputHelper.parseDouble(
+                    String.valueOf(item.getValue().getText()),-1);
+            double rate = item.getKey().exchangeRate;
+            if (!Double.isFinite(amount) || amount < 0 || (amount > 0 && (!Double.isFinite(rate) || rate <= 0))) return -1;
+            if (amount > 0) total = total.add(java.math.BigDecimal.valueOf(amount).multiply(java.math.BigDecimal.valueOf(rate)));
+        }
+        double result = total.setScale(2,java.math.RoundingMode.HALF_UP).doubleValue();
+        return Double.isFinite(result) ? result : -1;
+    }
+
+    private String countDetail() {
+        if (!scopedShift) return "";
+        StringBuilder text = new StringBuilder("عدّ الإغلاق · ").append(boxCurrencySymbol(selectedBox))
+                .append(" ").append(etActualCountedCash.getText());
+        for (var item : foreignCounts.entrySet())
+            text.append("\n").append(item.getKey().code).append(" ").append(item.getValue().getText())
+                    .append(" × ").append(item.getKey().exchangeRate);
+        return text.append("\n").toString();
     }
 
     private void recalculateVariance() {
         double actual = parseActualCash();
+        countEquivalent.setText(actual < 0 ? "أدخل العدّ بكل عملة أو صفراً" : "الإجمالي · "+formatInBoxCurrency(actual));
+        cardVarianceBanner.setVisibility(actual < 0 ? View.GONE : View.VISIBLE);
+        if (actual < 0) return;
         double variance = ShiftClosingHelper.calculateVariance(expectedBookBalance, actual);
         int status = ShiftClosingHelper.classifyVariance(variance);
 
@@ -460,15 +525,14 @@ public class ShiftClosingBottomSheet extends ExpressiveBottomSheetDialogFragment
             return;
         }
 
-        double actual = com.hpp.accountantpro.utils.NumericInputHelper.parseDouble(
-                String.valueOf(etActualCountedCash.getText()), -1);
+        double actual = parseActualCash();
         if (!Double.isFinite(actual) || actual < 0) {
             etActualCountedCash.setError(getString(R.string.err_invalid_amount));
             return;
         }
         boolean postAdj = switchPostVarianceAdjustment.getVisibility() == View.VISIBLE
                 && switchPostVarianceAdjustment.isChecked();
-        String notes = etShiftNotes.getText() != null ? etShiftNotes.getText().toString().trim() : "";
+        String notes = countDetail() + (etShiftNotes.getText() != null ? etShiftNotes.getText().toString().trim() : "");
         String uid = currentUser != null ? currentUser.id : null;
         String uName = currentUser != null
                 ? (currentUser.fullName != null && !currentUser.fullName.isEmpty() ? currentUser.fullName : currentUser.username)
@@ -477,6 +541,7 @@ public class ShiftClosingBottomSheet extends ExpressiveBottomSheetDialogFragment
         final String closingBox = selectedBox.id;
         final double countedAgainst = expectedBookBalance;
         actShiftBox.setEnabled(false);
+        setCountEditable(false);
         btnConfirmCloseShift.setEnabled(false);
         // P1-7: التقاط السياق على خيط الواجهة قبل النزول للخيط الخلفي
         final android.content.Context shiftCtx = requireContext().getApplicationContext();
@@ -524,6 +589,7 @@ public class ShiftClosingBottomSheet extends ExpressiveBottomSheetDialogFragment
                 if (!isAdded()) return;
                 requireActivity().runOnUiThread(() -> {
                     if (!isAdded()) return;
+                    setCountEditable(true);
                     actShiftBox.setEnabled(true);
                     btnConfirmCloseShift.setEnabled(true);
                     Toast.makeText(requireContext(), e.getMessage(), Toast.LENGTH_LONG).show();
@@ -547,7 +613,7 @@ public class ShiftClosingBottomSheet extends ExpressiveBottomSheetDialogFragment
         String sym = prefs.getString(PrefsManager.KEY_CURRENCY_SYMBOL, getString(R.string.local_currency_symbol));
         String boxSym = boxCurrencySymbol(selectedBox);
         if (boxSym.isEmpty()) boxSym = sym;
-        String notes = etShiftNotes.getText() != null ? etShiftNotes.getText().toString().trim() : "";
+        String notes = countDetail() + (etShiftNotes.getText() != null ? etShiftNotes.getText().toString().trim() : "");
         boolean isArabic = "ar".equals(com.hpp.accountantpro.ui.base.BasicActivity.getSavedLanguage(requireContext())); // P1-7
 
         String report = ShiftClosingHelper.buildZReportText(
@@ -555,7 +621,7 @@ public class ShiftClosingBottomSheet extends ExpressiveBottomSheetDialogFragment
                 shiftStartMillis, shiftEndMillis,
                 salesCount, totalSales, cashSales, creditSales,
                 returnsCount, salesReturns, purchasesTotal, receiptsTotal, paymentsTotal,
-                expectedBookBalance, actual, variance, statusLabel, lastClosingRef, notes, isArabic);
+                expectedBookBalance, actual, variance, statusLabel, lastClosingRef, openingDetail+"\n"+notes, isArabic);
         Map<String, double[]> byCurrency = new LinkedHashMap<>();
         String baseCode = null;
         for (Currency c : currencyMap.values()) {
@@ -603,6 +669,7 @@ public class ShiftClosingBottomSheet extends ExpressiveBottomSheetDialogFragment
     }
 
     private void printZReport() {
+        if (parseActualCash()<0) { etActualCountedCash.setError(getString(R.string.err_invalid_amount)); return; }
         ThermalPrinterManager printer = new ThermalPrinterManager(requireContext());
         if (printer.isThermalConfigured()) {
             printer.printPlainText(getString(R.string.shift_closing_title), buildReportBody(),
@@ -626,13 +693,15 @@ public class ShiftClosingBottomSheet extends ExpressiveBottomSheetDialogFragment
     }
 
     private void exportZReportPdf() {
+        if (parseActualCash()<0) { etActualCountedCash.setError(getString(R.string.err_invalid_amount)); return; }
         // P1-7: التقاط القيم على خيط الواجهة ثم توليد PDF في الخلفية
         final android.content.Context pdfCtx = requireContext().getApplicationContext();
         final double actual = parseActualCash();
-        AppExecutors.get().io().execute(() -> exportZReportPdfBody(pdfCtx, actual));
+        String detail = openingDetail+"\n"+countDetail();
+        AppExecutors.get().io().execute(() -> exportZReportPdfBody(pdfCtx, actual,detail));
     }
 
-    private void exportZReportPdfBody(android.content.Context ctx, double actual) {
+    private void exportZReportPdfBody(android.content.Context ctx, double actual,String detail) {
         double variance = ShiftClosingHelper.calculateVariance(expectedBookBalance, actual);
         List<ReportsDao.ReportRow> rows = new ArrayList<>();
         rows.add(makeRow(getString(R.string.shift_total_sales), salesCount, totalSales));
@@ -646,6 +715,8 @@ public class ShiftClosingBottomSheet extends ExpressiveBottomSheetDialogFragment
             rows.add(makeRow(ctx.getString(R.string.shift_credited_surplus), 0, shiftCreditedToAccountTotal));
         }
         rows.add(makeRow(getString(R.string.shift_expected_cash), 0, expectedBookBalance));
+        for (String line : detail.split("\n"))
+            if (!line.trim().isEmpty()) rows.add(makeRow(line,0,0));
         rows.add(makeRow(getString(R.string.shift_actual_counted_cash), 0, actual));
         rows.add(makeRow(getString(R.string.shift_variance_label), 0, variance));
 
@@ -667,6 +738,7 @@ public class ShiftClosingBottomSheet extends ExpressiveBottomSheetDialogFragment
     }
 
     private void shareZReport() {
+        if (parseActualCash()<0) { etActualCountedCash.setError(getString(R.string.err_invalid_amount)); return; }
         Intent share = new Intent(Intent.ACTION_SEND);
         share.setType("text/plain");
         share.putExtra(Intent.EXTRA_SUBJECT, getString(R.string.shift_closing_title));
