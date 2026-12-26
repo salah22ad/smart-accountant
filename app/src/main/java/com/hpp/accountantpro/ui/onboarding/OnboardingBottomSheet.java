@@ -59,6 +59,7 @@ public class OnboardingBottomSheet extends ExpressiveBottomSheetDialogFragment {
     private androidx.core.widget.NestedScrollView scrollOnboardingRoot;
     private TextView tvStepIndicator, btnTopAction, tvStepTitle, tvStepDesc;
     private View layoutStep1, layoutStep2, layoutStep3, layoutCustomCurrency, layoutFinalButtons;
+    private EditText etMainOpening;
     private EditText etBusinessName, etBusinessPhone, etCurrencyName, etCurrencyCode, etCurrencySymbol;
     private TextView btnCurDefault, btnCurUsd, btnToggleCustomCurrency;
     private View[] templateCards;
@@ -122,6 +123,7 @@ public class OnboardingBottomSheet extends ExpressiveBottomSheetDialogFragment {
         etBusinessPhone = v.findViewById(R.id.etBusinessPhone);
         etCurrencyName = v.findViewById(R.id.etCurrencyName);
         etCurrencyCode = v.findViewById(R.id.etCurrencyCode);
+        etMainOpening = v.findViewById(R.id.etMainOpening);
         etCurrencySymbol = v.findViewById(R.id.etCurrencySymbol);
 
         // ضمان محاذاة حقل الهاتف والاسم حسب اتجاه اللغة (يمين في العربية ويسار في الإنجليزية)
@@ -340,6 +342,19 @@ public class OnboardingBottomSheet extends ExpressiveBottomSheetDialogFragment {
     }
 
     private void finishOnboarding(boolean loadDemo) {
+        if (!btnStartNow.isEnabled()) return;
+        String raw=etMainOpening.getText().toString().trim();
+        double opening=raw.isEmpty()?0:com.hpp.accountantpro.utils.NumericInputHelper.parseDouble(raw,Double.NaN);
+        if (!Double.isFinite(opening) || opening<0 || (opening>0 && opening<0.01)) {
+            currentStep=1;
+            renderStep();
+            etMainOpening.setError(getString(R.string.err_invalid_amount));
+            etMainOpening.requestFocus();
+            return;
+        }
+        var owner=com.hpp.accountantpro.utils.SessionManager.getInstance(requireContext()).getCurrentUser();
+        if (owner==null || !owner.isSuperAdmin) return;
+        btnTopAction.setEnabled(false);
         btnStartNow.setEnabled(false);
         btnExploreDemo.setEnabled(false);
         btnNextStep.setEnabled(false);
@@ -374,7 +389,28 @@ public class OnboardingBottomSheet extends ExpressiveBottomSheetDialogFragment {
 
         AppExecutors.get().io().execute(() -> {
             if (creating) {
-                com.hpp.accountantpro.data.AppDatabase.initializeNewCompany(appCtx, finalSpec);
+                var db=com.hpp.accountantpro.data.AppDatabase.getDatabase(appCtx);
+                try {
+                    db.runInTransaction(() -> {
+                        com.hpp.accountantpro.data.AppDatabase.initializeNewCompany(appCtx, finalSpec);
+                        if (opening>0) new com.hpp.accountantpro.accounting.AccountingEngine(appCtx,db)
+                            .postBoxOpeningSync("box_main",opening,owner.id);
+                    });
+                } catch (RuntimeException failure) {
+                    android.util.Log.e("Onboarding","Company setup failed",failure);
+                    new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+                        if (!isAdded() || getView()==null) return;
+                        btnTopAction.setEnabled(true);
+                        btnStartNow.setEnabled(true);
+                        btnNextStep.setEnabled(true);
+                        btnExploreDemo.setEnabled(true);
+                        currentStep=1;
+                        renderStep();
+                        etMainOpening.setError(getString(R.string.setup_opening_error));
+                        etMainOpening.requestFocus();
+                    });
+                    return;
+                }
                 prefs.saveBoolean(PrefsManager.KEY_ONBOARDING_DONE, true);
                 prefs.saveBoolean(PrefsManager.KEY_PENDING_NEW_USER, false);
             } else {
@@ -389,6 +425,7 @@ public class OnboardingBottomSheet extends ExpressiveBottomSheetDialogFragment {
                     selectedMode,
                     finalSpec
             );
+            if (creating) com.hpp.accountantpro.sync.SyncManager.triggerSync(appCtx);
             if (loadDemo) {
                 DemoDataSeeder.seedDemoDataSync(appCtx);
             }

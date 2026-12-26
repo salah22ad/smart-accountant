@@ -1280,6 +1280,20 @@ public class AccountingEngine {
         }
     }
 
+    public void postBoxOpeningSync(String boxId,double amount,String userId) {
+        db.runInTransaction(() -> {
+            if (!boxDao.canOpen(boxId)) throw new IllegalStateException(appContext.getString(R.string.box_opening_locked));
+            Box box=boxDao.getBoxByIdSync(boxId);
+            Account target=accountDao.getAccountByIdSync(box.accountId);
+            Currency cur=box.currencyId==null?null:db.currencyDao().getCurrencyByIdSync(box.currencyId);
+            double rate=cur==null?0:cur.isBaseCurrency?1:cur.exchangeRate;
+            double local=amount*rate;
+            if (!Double.isFinite(local) || amount<0.01 || rate<=0 || local<0.005 || local>=Long.MAX_VALUE/100.0)
+                throw new IllegalArgumentException(appContext.getString(R.string.err_invalid_amount));
+            postAccountOpeningBalanceSync(target,round2(local),userId);
+        });
+    }
+
     public void postAccountOpeningBalanceSync(@NonNull Account account,
                                               double openingAmount,
                                               @Nullable String userId) {

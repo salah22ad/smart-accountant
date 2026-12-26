@@ -545,3 +545,9 @@
 توثيق المطابقة وقيود التحقق وخطوات اختبار عجز 600. نجح R8 للمرحلة 44 ونجحت اختبارات JVM للمرحلة 45.
 
 الملفات: AUDIT_10_REVIEW_AR.md. فحص الفروق النصية ناجح.
+
+### 2026-12-27 — 47 Post optional main cash opening during first setup
+
+إظهار المعالج للمالك والضيف قبل الإكمال وتحديث القائمة بعده. إنشاء الرصيد بالعملة الأساسية داخل معاملة التهيئة بقيد مقابل رأس المال. إعادة فحص أهلية الصندوق محلياً قبل القيد، وتبقى التهيئة متاحة عند الفشل.
+
+الملفات: AccountingEngine.java BoxDao.java MainActivity.java OnboardingBottomSheet.java sheet_onboarding.xml strings_opening.xml strings_opening.xml. فحص الفروق النصية ناجح.

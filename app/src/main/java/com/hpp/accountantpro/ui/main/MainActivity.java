@@ -131,8 +131,7 @@ public class MainActivity extends BasicActivity {
         setupDemoBanner();
 
 
-        boolean needsOnboarding = !prefsManager.getBoolean(PrefsManager.KEY_ONBOARDING_DONE, false)
-                || getIntent().getBooleanExtra(EXTRA_SHOW_ONBOARDING, false);
+        boolean needsOnboarding = needsCompanySetup();
         if (needsOnboarding && savedInstanceState == null) {
             showOnboardingSheet(false);
         } else {
@@ -329,7 +328,7 @@ public class MainActivity extends BasicActivity {
             list.add(settings);
         }
 
-        if (currentUser.isSuperAdmin) list.add(new NavMenuItem(getString(R.string.menu_onboarding_wizard), R.drawable.ic_rocket_launch, R.color.icon_sales, R.color.pastel_emerald_bg, "ACT_ONBOARDING"));
+        if (needsCompanySetup()) list.add(new NavMenuItem(getString(R.string.menu_onboarding_wizard), R.drawable.ic_rocket_launch, R.color.icon_sales, R.color.pastel_emerald_bg, "ACT_ONBOARDING"));
         list.add(new NavMenuItem(getString(R.string.app_language), R.drawable.ic_language, R.color.icon_language, R.color.pastel_teal_bg, "ACT_LANGUAGE"));
         list.add(new NavMenuItem(getString(R.string.app_theme), R.drawable.ic_theme, R.color.icon_theme, R.color.pastel_amber_bg, "ACT_THEME"));
         list.add(new NavMenuItem(getString(R.string.menu_logout), R.drawable.ic_logout, R.color.icon_danger, R.color.pastel_rose_bg, "ACT_LOGOUT"));
@@ -462,12 +461,20 @@ public class MainActivity extends BasicActivity {
         if (intent != null) startActivity(intent);
     }
 
+    private boolean needsCompanySetup() {
+        return currentUser!=null && currentUser.isSuperAdmin
+                && !"EMPLOYEE".equals(prefsManager.getString(PrefsManager.KEY_AUTH_TYPE,"GUEST"))
+                && !prefsManager.getBoolean(PrefsManager.KEY_ONBOARDING_DONE,false);
+    }
+
     private void showOnboardingSheet(boolean cancelable) {
+        if (!needsCompanySetup()) return;
         if (isFinishing() || isDestroyed() || getSupportFragmentManager().isStateSaved()) return;
         if (getSupportFragmentManager().findFragmentByTag(TAG_ONBOARDING_SHEET) != null) return;
         OnboardingBottomSheet sheet = OnboardingBottomSheet.newInstance(cancelable);
         sheet.setOnOnboardingFinishedListener((demoSeeded, modeChanged) -> {
             if (isFinishing() || isDestroyed()) return;
+            setupCustomDrawer();
             if (modeChanged) {
                 recreate();
                 return;

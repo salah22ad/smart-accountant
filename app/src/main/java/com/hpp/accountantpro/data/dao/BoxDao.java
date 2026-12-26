@@ -11,6 +11,22 @@ import java.util.List;
 
 @Dao
 public interface BoxDao {
+    // Check both cached balances and posted lines. An opening remains final even after spending it.
+    String ELIGIBLE = "SELECT b.id FROM boxes b JOIN accounts a ON a.id=b.account_id " +
+            "WHERE b.is_deleted=0 AND a.is_deleted=0 AND a.is_active=1 AND a.is_leaf=1 " +
+            "AND b.balance=0 AND a.current_balance=0 " +
+            "AND NOT EXISTS (SELECT 1 FROM boxes other WHERE other.account_id=a.id AND other.is_deleted=0 AND other.id<>b.id) " +
+            "AND NOT EXISTS (SELECT 1 FROM journal_entries j WHERE j.reference_type='OPENING' AND j.reference_id=a.id AND j.is_deleted=0) " +
+            "AND NOT EXISTS (SELECT 1 FROM journal_entry_lines l JOIN journal_entries j ON j.id=l.journal_entry_id " +
+            "WHERE l.account_id=a.id AND l.is_deleted=0 AND j.is_deleted=0 AND j.status IN ('POSTED','REVERSED') " +
+            "GROUP BY l.account_id HAVING SUM(ROUND(l.debit*100)-ROUND(l.credit*100))<>0 OR MAX(j.reference_type='OPENING')=1)";
+
+    @Query(ELIGIBLE)
+    LiveData<List<String>> eligibleOpenings();
+
+    @Query("SELECT EXISTS (" + ELIGIBLE + " AND b.id=:id)")
+    boolean canOpen(String id);
+
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     void insert(Box box);

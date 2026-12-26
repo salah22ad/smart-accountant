@@ -1,0 +1,7 @@
+<resources>
+    <string name="setup_opening">Main cash opening balance</string>
+    <string name="setup_opening_hint">Optional · in the selected base currency</string>
+    <string name="setup_opening_error">Setup failed. Check the main cash account and amount.</string>
+    <string name="box_opening_locked">Opening unavailable for this account</string>
+    <string name="box_add_action">+ Add a cash box or bank</string>
+</resources>

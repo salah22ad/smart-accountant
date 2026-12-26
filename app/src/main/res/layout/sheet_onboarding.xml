@@ -305,6 +305,15 @@
                         android:textSize="13.5sp" />
                 </LinearLayout>
             </LinearLayout>
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="12dp" android:hint="@string/setup_opening"
+                app:helperText="@string/setup_opening_hint">
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etMainOpening" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:inputType="numberDecimal" />
+            </com.google.android.material.textfield.TextInputLayout>
         </LinearLayout>
 
         <!-- ============ الخطوة 2: 10 أنشطة تجارية ============ -->

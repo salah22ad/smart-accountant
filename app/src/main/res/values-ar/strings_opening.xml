@@ -1,0 +1,7 @@
+<resources>
+    <string name="setup_opening">الرصيد الافتتاحي للصندوق الرئيسي</string>
+    <string name="setup_opening_hint">اختياري · بالعملة الأساسية المختارة</string>
+    <string name="setup_opening_error">تعذرت التهيئة. راجع حساب الصندوق الرئيسي والمبلغ.</string>
+    <string name="box_opening_locked">لا يمكن إضافة رصيد افتتاحي لهذا الحساب</string>
+    <string name="box_add_action">+ إضافة صندوق أو بنك جديد</string>
+</resources>
