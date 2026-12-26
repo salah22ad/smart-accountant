@@ -14,6 +14,7 @@ import com.google.gson.annotations.SerializedName;
         @ForeignKey(entity = User.class, parentColumns = "id", childColumns = "user_id")
     },
     indices = {
+        @Index(value = "shift_id"),
         @Index(value = "partner_id"),
         @Index(value = "box_id"),
         @Index(value = "user_id"),

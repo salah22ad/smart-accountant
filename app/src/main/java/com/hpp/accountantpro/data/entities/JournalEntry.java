@@ -8,6 +8,7 @@ import com.google.gson.annotations.SerializedName;
 @Entity(
     tableName = "journal_entries",
     indices = {
+        @Index(value = {"reference_type","reference_id"}),
         @Index(value = "entry_number", unique = true),
         @Index(value = "entry_date"),
         @Index(value = "reference_id")

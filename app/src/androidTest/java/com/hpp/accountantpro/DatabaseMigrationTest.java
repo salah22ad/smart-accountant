@@ -37,4 +37,14 @@ public class DatabaseMigrationTest {
                     && expected.getMessage().contains("P1-1"));
         }
     }
+
+    @Test public void migrateEverySupportedSchemaToCurrent() throws java.io.IOException {
+        for (int version=7;version<12;version++) {
+            String name = "upgrade_"+version;
+            helper.createDatabase(name,version).close();
+            helper.runMigrationsAndValidate(name,12,true,AppDatabase.MIGRATION_7_8,
+                    AppDatabase.MIGRATION_8_9,AppDatabase.MIGRATION_9_10,
+                    AppDatabase.MIGRATION_10_11,AppDatabase.MIGRATION_11_12).close();
+        }
+    }
 }

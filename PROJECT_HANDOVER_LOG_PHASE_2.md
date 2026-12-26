@@ -479,3 +479,9 @@
 كانت شاشة الإغلاق تطلب رقماً واحداً. أضيف عد العملات للوردية ذات الصندوق الأساسي مع سعر ومعادل ومجموع، وتسجيل التفصيل ضمن ملاحظات الوردية المنقولة والتقرير والطباعة. منع تعديل العد بعد الترحيل. لا إنشاء لرصيد ثان للعملة المصروفة تلقائياً. نجح تجميع الشاشة واختبار SQL للتقارير، الاختبار على جهاز وطابعة معلق.
 
 الملفات: ShiftAccountingHelper.java OperationsReport.java ShiftClosingBottomSheet.java sheet_shift_closing.xml. فحص الفروق النصية ناجح.
+
+### 2026-12-26 — 36 Index shift joins and validate supported Room upgrades
+
+أضيفت فهارس shift_id ومرجع القيد في Room 12، وinvoice_id مفهرس فعلاً. اختبرت SQL الفعلي للترقيات 7 و8 و9 و10 و11 إلى 12 والتحقق من الأعمدة والفهارس وبقاء التسلسل. ترقية تلقائية ولا مسح. تجميع اختبار Android ناجح دون تشغيل على هاتف. بوابة 6 إلى 7 التطويرية السابقة ما زالت غير مدعومة.
+
+الملفات: 12.json DatabaseMigrationTest.java AppDatabase.java InvoiceHeader.java JournalEntry.java StockMovement.java Voucher.java upgrade_sql.py. فحص الفروق النصية ناجح.

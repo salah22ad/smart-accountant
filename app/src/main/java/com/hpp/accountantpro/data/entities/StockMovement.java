@@ -14,6 +14,7 @@ import com.google.gson.annotations.SerializedName;
         @ForeignKey(entity = Store.class, parentColumns = "id", childColumns = "store_id", onDelete = ForeignKey.CASCADE)
     },
     indices = {
+        @Index(value = "shift_id"),
         @Index(value = "product_id"),
         @Index(value = "store_id"),
         @Index(value = "movement_date"),
