@@ -309,9 +309,6 @@ public class MainViewModel extends AndroidViewModel {
 
     private void loadRealRecentActivities() {
         executor.execute(() -> {
-            android.content.Context app = localizedContext();
-            List<ActivityItem> combined = new ArrayList<>();
-
             long shiftFloorMillis = 0L;
             if (activeFilterType == 0) {
                 long todayStart = getStartOfTodayMillis();
@@ -319,75 +316,90 @@ public class MainViewModel extends AndroidViewModel {
                 long now = System.currentTimeMillis();
                 shiftFloorMillis = (lastClose > todayStart && lastClose <= now) ? lastClose : todayStart;
             }
-            List<RecentInvoiceRow> invoices = dashboardDao.getRecentInvoicesSync(50);
-            if (invoices != null) {
-                for (RecentInvoiceRow inv : invoices) {
-                    if (shiftFloorMillis > 0L && inv.date < shiftFloorMillis) continue;
-                    String num = inv.invoiceNumber != null ? inv.invoiceNumber : "";
-                    String title;
-                    int type;
-                    double signedAmount;
-
-                    if ("PURCHASE".equals(inv.type)) {
-                        title = app.getString(R.string.activity_purchase_invoice, num);
-                        type = ActivityItem.TYPE_PURCHASE;
-                        signedAmount = -Math.abs(inv.netAmount);
-                    } else if ("SALES_RETURN".equals(inv.type)) {
-                        title = app.getString(R.string.activity_sales_return, num);
-                        type = ActivityItem.TYPE_INVOICE;
-                        signedAmount = -Math.abs(inv.netAmount);
-                    } else if ("PURCHASE_RETURN".equals(inv.type)) {
-                        title = app.getString(R.string.activity_purchase_return, num);
-                        type = ActivityItem.TYPE_PURCHASE;
-                        signedAmount = Math.abs(inv.netAmount);
-                    } else {
-                        title = app.getString(R.string.activity_sales_invoice, num);
-                        type = ActivityItem.TYPE_INVOICE;
-                        signedAmount = Math.abs(inv.netAmount);
-                    }
-
-                    int fallbackPartnerRes = ("PURCHASE".equals(inv.type) || "PURCHASE_RETURN".equals(inv.type))
-                            ? R.string.cash_supplier
-                            : R.string.cash_customer;
-                    String partnerLabel = (inv.partnerName != null && !inv.partnerName.trim().isEmpty())
-                            ? app.getString(R.string.activity_partner_prefix, inv.partnerName)
-                            : app.getString(fallbackPartnerRes);
-
-                    combined.add(new ActivityItem(inv.id, type, title, partnerLabel, inv.date, signedAmount, ActivityItem.STATUS_COMPLETED));
-                }
-            }
-
-            List<RecentVoucherRow> vouchers = dashboardDao.getRecentVouchersSync(50);
-            if (vouchers != null) {
-                for (RecentVoucherRow v : vouchers) {
-                    if (shiftFloorMillis > 0L && v.date < shiftFloorMillis) continue;
-                    String num = v.voucherNumber != null ? v.voucherNumber : "";
-                    boolean isReceipt = "RECEIPT".equals(v.type);
-                    String title = app.getString(isReceipt ? R.string.activity_receipt_voucher : R.string.activity_payment_voucher, num);
-                    int type = isReceipt ? ActivityItem.TYPE_RECEIPT : ActivityItem.TYPE_PAYMENT;
-                    double signedAmount = isReceipt ? Math.abs(v.amount) : -Math.abs(v.amount);
-
-                    String desc;
-                    if (v.partnerName != null && !v.partnerName.trim().isEmpty()) {
-                        desc = app.getString(R.string.activity_partner_prefix, v.partnerName);
-                    } else if (v.accountName != null && !v.accountName.trim().isEmpty()) {
-                        desc = app.getString(R.string.activity_account_prefix, v.accountName);
-                    } else if (v.description != null && !v.description.trim().isEmpty()) {
-                        desc = v.description;
-                    } else {
-                        desc = app.getString(R.string.cash_box);
-                    }
-
-                    combined.add(new ActivityItem(v.id, type, title, desc, v.date, signedAmount, ActivityItem.STATUS_COMPLETED));
-                }
-            }
-
-            Collections.sort(combined, (a, b) -> Long.compare(b.timestamp, a.timestamp));
+            List<ActivityItem> combined = buildActivities(shiftFloorMillis, 50);
             if (combined.size() > 10) {
                 combined = new ArrayList<>(combined.subList(0, 10));
             }
             recentActivities.postValue(combined);
         });
+    }
+
+    public void loadHistory(java.util.function.Consumer<List<ActivityItem>> callback) {
+        executor.execute(() -> {
+            List<ActivityItem> rows = buildActivities(0, -1);
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> callback.accept(rows));
+        });
+    }
+
+    private List<ActivityItem> buildActivities(long shiftFloorMillis, int limit) {
+        android.content.Context app = localizedContext();
+        List<ActivityItem> combined = new ArrayList<>();
+
+        List<RecentInvoiceRow> invoices = dashboardDao.getRecentInvoicesSync(limit);
+        if (invoices != null) {
+            for (RecentInvoiceRow inv : invoices) {
+                if (shiftFloorMillis > 0L && inv.date < shiftFloorMillis) continue;
+                String num = inv.invoiceNumber != null ? inv.invoiceNumber : "";
+                String title;
+                int type;
+                double signedAmount;
+
+                if ("PURCHASE".equals(inv.type)) {
+                    title = app.getString(R.string.activity_purchase_invoice, num);
+                    type = ActivityItem.TYPE_PURCHASE;
+                    signedAmount = -Math.abs(inv.netAmount);
+                } else if ("SALES_RETURN".equals(inv.type)) {
+                    title = app.getString(R.string.activity_sales_return, num);
+                    type = ActivityItem.TYPE_INVOICE;
+                    signedAmount = -Math.abs(inv.netAmount);
+                } else if ("PURCHASE_RETURN".equals(inv.type)) {
+                    title = app.getString(R.string.activity_purchase_return, num);
+                    type = ActivityItem.TYPE_PURCHASE;
+                    signedAmount = Math.abs(inv.netAmount);
+                } else {
+                    title = app.getString(R.string.activity_sales_invoice, num);
+                    type = ActivityItem.TYPE_INVOICE;
+                    signedAmount = Math.abs(inv.netAmount);
+                }
+
+                int fallbackPartnerRes = ("PURCHASE".equals(inv.type) || "PURCHASE_RETURN".equals(inv.type))
+                        ? R.string.cash_supplier
+                        : R.string.cash_customer;
+                String partnerLabel = (inv.partnerName != null && !inv.partnerName.trim().isEmpty())
+                        ? app.getString(R.string.activity_partner_prefix, inv.partnerName)
+                        : app.getString(fallbackPartnerRes);
+
+                combined.add(new ActivityItem(inv.id, type, title, partnerLabel, inv.date, signedAmount, ActivityItem.STATUS_COMPLETED));
+            }
+        }
+
+        List<RecentVoucherRow> vouchers = dashboardDao.getRecentVouchersSync(limit);
+        if (vouchers != null) {
+            for (RecentVoucherRow v : vouchers) {
+                if (shiftFloorMillis > 0L && v.date < shiftFloorMillis) continue;
+                String num = v.voucherNumber != null ? v.voucherNumber : "";
+                boolean isReceipt = "RECEIPT".equals(v.type);
+                String title = app.getString(isReceipt ? R.string.activity_receipt_voucher : R.string.activity_payment_voucher, num);
+                int type = isReceipt ? ActivityItem.TYPE_RECEIPT : ActivityItem.TYPE_PAYMENT;
+                double signedAmount = isReceipt ? Math.abs(v.amount) : -Math.abs(v.amount);
+
+                String desc;
+                if (v.partnerName != null && !v.partnerName.trim().isEmpty()) {
+                    desc = app.getString(R.string.activity_partner_prefix, v.partnerName);
+                } else if (v.accountName != null && !v.accountName.trim().isEmpty()) {
+                    desc = app.getString(R.string.activity_account_prefix, v.accountName);
+                } else if (v.description != null && !v.description.trim().isEmpty()) {
+                    desc = v.description;
+                } else {
+                    desc = app.getString(R.string.cash_box);
+                }
+
+                combined.add(new ActivityItem(v.id, type, title, desc, v.date, signedAmount, ActivityItem.STATUS_COMPLETED));
+            }
+        }
+
+        Collections.sort(combined, (a, b) -> Long.compare(b.timestamp, a.timestamp));
+        return combined;
     }
 
     public void setChartPeriod(int period) {

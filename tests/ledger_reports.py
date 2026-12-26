@@ -66,3 +66,8 @@ assert entries('a','s')=={'sale','pay','float'}
 assert entries('b','s')==entries('a',None)==set()
 assert 'cost' in entries('admin','s',True)
 print('PASS shift journal scope, receipts, float, no other staff or cost disclosure')
+for i in range(60):
+    insert('invoice_headers',id='history'+str(i),invoice_number=str(i),status='POSTED',date=i)
+assert len(db.execute(sql('Dashboard','getRecentInvoicesSync'),dict(limit=-1)).fetchall())>=60
+db.execute(sql('Dashboard','getRecentVouchersSync'),dict(limit=-1))
+print('PASS complete movement history beyond 50 documents')

@@ -401,3 +401,9 @@
 تفتح بطاقة X شاشة قيود اليومية الأصلية مباشرة وتشمل السطور المدينة والدائنة والعهدة والفواتير والسندات المرتبطة بمعرف الوردية حتى بعد منتصف الليل. منع العكس وتقييد التصدير وصلاحية الكاشير باستثناء التكلفة. نجح اختبار عزل القيود ونجح بناء Debug وترجمة اختبارات الجهاز. لا ترحيل. يعتمد العرض على مستندات الجهاز المزامنة.
 
 الملفات: JournalDao.java JournalEntriesActivity.java ReportListFragment.java activity_journal_entries.xml strings.xml strings.xml ledger_reports.py. فحص الفروق النصية ناجح.
+
+### 2026-12-26 — 23 Open recent activities in a dedicated searchable history
+
+ربط عرض الكل بسجل جميع النشاطات من نفس استعلامات وبطاقات ومعاينات الرئيسية دون حد العشر أو تاريخ الإغلاق. نجح بناء Debug واختبار SQL لأكثر من 50 مستنداً وبقيت 8 إخفاقات سابقة. لم يختبر على هاتف.
+
+الملفات: AndroidManifest.xml AllMovementsActivity.java MainActivity.java MainViewModel.java activity_all_movements.xml ledger_reports.py. فحص الفروق النصية ناجح.

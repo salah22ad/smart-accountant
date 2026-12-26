@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="?android:attr/colorBackground">
+
+        <include
+        android:id="@+id/topBar"
+        layout="@layout/layout_floating_appbar" />
+    <androidx.appcompat.widget.SearchView
+        android:id="@+id/search"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_margin="12dp"
+        app:iconifiedByDefault="false"
+        app:queryHint="بحث برقم المستند أو الاسم أو المبلغ" />
+    <TextView android:id="@+id/count" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:gravity="center" android:text="جارٍ تحميل الحركات…" />
+    <androidx.recyclerview.widget.RecyclerView android:id="@+id/list"
+        android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:padding="12dp" android:clipToPadding="false" />
+</LinearLayout>

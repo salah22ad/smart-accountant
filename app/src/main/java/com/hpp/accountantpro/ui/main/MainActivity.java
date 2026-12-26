@@ -563,7 +563,7 @@ public class MainActivity extends BasicActivity {
         });
 
         binding.content.btnSeeAll.setOnClickListener(v ->
-                startActivity(new Intent(this, ReportsActivity.class)));
+                startActivity(new Intent(this, AllMovementsActivity.class)));
     }
 
     private void highlightHeroPeriod(TextView active) {
@@ -643,22 +643,26 @@ public class MainActivity extends BasicActivity {
         });
     }
 
-    private void setupRecentActivities() {
-        RecyclerView rvRecentActivities = binding.content.rvRecentActivities;
-        activityAdapter = new ActivityAdapter(activityItem -> {
+    static ActivityAdapter movementAdapter(android.app.Activity host, com.hpp.accountantpro.data.entities.User currentUser) {
+        return new ActivityAdapter(activityItem -> {
             if (activityItem == null || activityItem.id == null || activityItem.id.trim().isEmpty()) {
                 return;
             }
             if (activityItem.type == MainViewModel.ActivityItem.TYPE_INVOICE
                     || activityItem.type == MainViewModel.ActivityItem.TYPE_PURCHASE) {
                 com.hpp.accountantpro.utils.DocumentPreviewHelper.showInvoicePreview(
-                        this, activityItem.id, currentUser);
+                        host, activityItem.id, currentUser);
             } else if (activityItem.type == MainViewModel.ActivityItem.TYPE_RECEIPT
                     || activityItem.type == MainViewModel.ActivityItem.TYPE_PAYMENT) {
                 com.hpp.accountantpro.utils.DocumentPreviewHelper.showVoucherPreview(
-                        this, activityItem.id, currentUser);
+                        host, activityItem.id, currentUser);
             }
         });
+    }
+
+    private void setupRecentActivities() {
+        RecyclerView rvRecentActivities = binding.content.rvRecentActivities;
+        activityAdapter = movementAdapter(this, currentUser);
         activityAdapter.setPrivacyMode(isPrivacyMode);
 
         rvRecentActivities.setLayoutManager(new LinearLayoutManager(this));
