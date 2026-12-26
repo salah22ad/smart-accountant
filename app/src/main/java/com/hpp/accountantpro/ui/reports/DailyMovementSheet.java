@@ -1,0 +1,139 @@
+package com.hpp.accountantpro.ui.reports;
+
+import android.os.Bundle;
+import android.view.View;
+import android.widget.*;
+import com.google.android.material.button.MaterialButton;
+import com.hpp.accountantpro.R;
+import com.hpp.accountantpro.data.AppDatabase;
+import com.hpp.accountantpro.data.dao.ReportsDao.ReportRow;
+import com.hpp.accountantpro.data.entities.User;
+import com.hpp.accountantpro.ui.base.ExpressiveBottomSheetDialogFragment;
+import com.hpp.accountantpro.utils.*;
+import java.util.*;
+
+public class DailyMovementSheet extends ExpressiveBottomSheetDialogFragment {
+    private int generation;
+    private LinearLayout items;
+    private final Calendar day = Calendar.getInstance();
+    private boolean shift;
+    private String label;
+
+    @Override protected int getContentLayoutRes() { return R.layout.sheet_list_picker; }
+
+    @Override protected void onSheetViewCreated(View view, Bundle state) {
+        ((TextView)view.findViewById(R.id.tv_picker_title)).setText(R.string.staff_daily);
+        items = view.findViewById(R.id.ll_picker_items);
+        load();
+    }
+
+    private void load() {
+        int request = ++generation;
+        User u = SessionManager.getInstance(requireContext()).getCurrentUser();
+        if (u == null) return;
+        var db = AppDatabase.getDatabase(requireContext());
+        day.set(Calendar.HOUR_OF_DAY,0);
+        day.set(Calendar.MINUTE,0);
+        day.set(Calendar.SECOND,0);
+        day.set(Calendar.MILLISECOND,0);
+        Calendar next = (Calendar)day.clone();
+        next.add(Calendar.DAY_OF_MONTH,1);
+        long start = day.getTimeInMillis(), end = next.getTimeInMillis();
+        boolean byShift = shift;
+        items.removeAllViews();
+        label = byShift ? "الوردية المفتوحة" : android.text.format.DateFormat.format("dd/MM/yyyy", day).toString();
+        button(label, v -> new android.app.DatePickerDialog(requireContext(), (picker,y,m,d) -> {
+            day.set(y,m,d); shift=false; load();
+        },day.get(Calendar.YEAR),day.get(Calendar.MONTH),day.get(Calendar.DAY_OF_MONTH)).show());
+        if (u.requireShiftOpening) button(byShift ? "العودة إلى اليوم المحدد" : "الوردية المفتوحة", v -> {
+            shift = !shift; load();
+        });
+        AppExecutors.get().io().execute(() -> {
+            var open = db.shiftDao().getOpenShiftForUserSync(u.id);
+            var rows = new ArrayList<ReportRow>();
+            if (!byShift || open != null) {
+                Object[] args = byShift ? new Object[]{u.id,open.id} : new Object[]{u.id,start,end};
+                String filter = " WHERE user_id=? AND is_deleted=0 AND " +
+                        (byShift ? "shift_id=?" : "date>=? AND date<?");
+                collect(db,u,rows,filter,args);
+            }
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+                if (!isAdded() || getView()==null || request!=generation) return;
+                render(rows);
+            });
+        });
+    }
+
+    private void collect(AppDatabase db,User u,List<ReportRow> rows,String filter,Object[] args) {
+        if ("CASHIER".equals(u.roleCode) && u.canViewMySales) sales(db,rows,filter,args);
+    }
+
+    private void sales(AppDatabase db,List<ReportRow> rows,String filter,Object[] args) {
+        String invoices = " FROM invoice_headers" + filter + " AND status='POSTED'";
+        add(db,rows,"SELECT CASE type WHEN 'SALES' THEN 'المبيعات' ELSE 'المرتجعات' END,COUNT(*),SUM(net_amount)"
+                + invoices + " AND type IN ('SALES','SALES_RETURN') GROUP BY type",args);
+        add(db,rows,"SELECT 'صافي المبيعات',COUNT(*),SUM(CASE type WHEN 'SALES' THEN net_amount ELSE -net_amount END)"
+                + invoices + " AND type IN ('SALES','SALES_RETURN') HAVING COUNT(*)>0",args);
+        add(db,rows,"SELECT 'الرصيد الآجل المتبقي',COUNT(*),SUM(remaining_amount)" + invoices +
+                " AND type='SALES' AND remaining_amount>0 HAVING COUNT(*)>0",args);
+        add(db,rows,"SELECT CASE type WHEN 'RECEIPT' THEN 'المقبوضات' ELSE 'المدفوعات' END,COUNT(*),SUM(amount) FROM vouchers"
+                + filter + " AND type IN ('RECEIPT','PAYMENT') AND NOT EXISTS (SELECT 1 FROM journal_entries j "
+                + "WHERE j.reference_id=vouchers.id AND j.status='REVERSED' AND j.is_deleted=0) GROUP BY type",args);
+    }
+
+    private void add(AppDatabase db,List<ReportRow> rows,String sql,Object[] args) {
+        try (var c = db.getOpenHelper().getReadableDatabase().query(sql,args)) {
+            while (c.moveToNext()) {
+                var row = new ReportRow();
+                row.name = c.getString(0);
+                row.count = c.getDouble(1);
+                row.total = c.getDouble(2);
+                rows.add(row);
+            }
+        }
+    }
+
+    private void button(String title,View.OnClickListener click) {
+        MaterialButton b = new MaterialButton(requireContext());
+        b.setText(title);
+        b.setOnClickListener(click);
+        items.addView(b);
+    }
+
+    private void render(List<ReportRow> rows) {
+        if (rows.isEmpty()) {
+            TextView empty = new TextView(requireContext());
+            empty.setText(R.string.no_activities);
+            items.addView(empty);
+            return;
+        }
+        String title = getString(R.string.staff_daily) + " " + label.replace('/','-');
+        StringBuilder body = new StringBuilder();
+        for (ReportRow r : rows) {
+            View card = getLayoutInflater().inflate(R.layout.item_report_card,items,false);
+            ((TextView)card.findViewById(R.id.tvReportTitle)).setText(r.name);
+            String value = UIHelper.formatSmartAmount(r.total);
+            ((TextView)card.findViewById(R.id.tvReportDescription)).setText(value);
+            ((TextView)card.findViewById(R.id.tvRecordCount)).setText(UIHelper.formatSmartAmount(r.count));
+            card.findViewById(R.id.tvLastUpdated).setVisibility(View.GONE);
+            ((ImageView)card.findViewById(R.id.ivReportIcon)).setImageResource(R.drawable.ic_assessment);
+            items.addView(card);
+            body.append(r.name).append(" · ").append(r.count).append(" · ").append(value).append("\n");
+        }
+        button("PDF", v -> new PdfReportManager(requireContext()).createReportPdf(title,
+                new String[]{"البيان","الحركات","الإجمالي"},rows));
+        ThermalPrinterManager printer = new ThermalPrinterManager(requireContext());
+        if (printer.isThermalConfigured()) button("طباعة", v -> printer.printPlainText(title,body.toString(),
+                new ThermalPrinterManager.PrintCallback() {
+                    public void onSuccess(String msg) { showResult(msg); }
+                    public void onError(String msg) { showResult(msg); }
+                }));
+        AppFontHelper.applyFontToViewTree(requireContext(),items);
+    }
+
+    private void showResult(String msg) {
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+            if (isAdded()) Toast.makeText(requireContext(),msg,Toast.LENGTH_SHORT).show();
+        });
+    }
+}

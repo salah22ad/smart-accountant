@@ -501,7 +501,13 @@ public class MainActivity extends BasicActivity {
             close.setOnClickListener(v -> openShiftClosingSheet());
             c.staffPanel.addView(close);
         }
-        // STAFF_REPORT
+        if ("CASHIER".equals(currentUser.roleCode) && currentUser.canViewMySales) {
+            ((TextView)summary.findViewById(R.id.tvReportDescription)).setText(R.string.staff_daily);
+            View.OnClickListener daily = v -> new com.hpp.accountantpro.ui.reports.DailyMovementSheet()
+                    .show(getSupportFragmentManager(), "daily");
+            summary.setOnClickListener(daily);
+            binding.dockReports.setOnClickListener(daily);
+        }
     }
 
     private void setupDashboard() {
