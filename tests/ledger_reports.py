@@ -164,3 +164,8 @@ assert not any(r[0]=='offline' for r in rows('UNLINKED',0,20,1))
 trial=list(db.execute(sql('Journal','getTrialBalanceSync'),dict(fromDate=0,toDate=20)))
 assert abs(sum(r['total_debit']-r['total_credit'] for r in trial))<0.005
 print('PASS missing shift, employee shortage, balanced reallocation and single review')
+post('settle','cash','customer',current()['customer'])
+ledger={r['id']:r for r in db.execute(sql('Account','observeLedgerTree'))}
+assert ledger['customer']['current_balance']==0
+assert ledger['customer']['debitSum']==ledger['1103']['creditSum']>0
+print('PASS settled customer retains debit and credit turnover')

@@ -527,3 +527,9 @@
 ترقية 13 تحفظ الحساب عند استعادة الجلسة دون نسخ الرواتب للمحاسب. قصر السحب الوظيفي على المخوّلين وتوحيد حالات اليومية للميزان والكشف. نجح بناء الاختبارات وترقية قواعد 7 إلى 12 نحو 13.
 
 الملفات: 13.json DatabaseMigrationTest.java AppDatabase.java CloudEmployeeRepository.java DeviceSessionWatcher.java JournalDao.java User.java SyncScopeHelper.java UnitConversionVerificationTest.java ledger_reports.py upgrade_sql.py. فحص الفروق النصية ناجح.
+
+### 2026-12-27 — 44 Show ledger turnover and distinguish settled accounts
+
+إظهار المدين والدائن للحسابات والمجموعات وتمييز الحساب الخالي من الحركة وإتاحة إخفاء الفروع الصفرية. نجح البناء والاختبار والترقية واختبار الرصيد المسدد.
+
+الملفات: AccountDao.java AccountsActivity.java AccountsTreeAdapter.java AccountsViewModel.java menu_accounts.xml strings_operations.xml strings_operations.xml ledger_reports.py. فحص الفروق النصية ناجح.

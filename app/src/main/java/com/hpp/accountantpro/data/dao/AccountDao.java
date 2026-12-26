@@ -19,19 +19,24 @@ public interface AccountDao {
     @Query("SELECT * FROM accounts WHERE is_deleted = 0 ORDER BY code ASC")
     LiveData<List<Account>> getAllAccounts();
 
+    class LedgerRow extends Account {
+        public double debitSum;
+        public double creditSum;
+    }
+
     // Include the original and its reversing entry exactly once. Aggregate before
     // climbing the tree, then apply the nature of each destination account.
-    @Query("WITH RECURSIVE net AS (SELECT l.account_id AS leaf, SUM(ROUND(l.debit*100)-ROUND(l.credit*100)) AS cents " +
+    @Query("WITH RECURSIVE net AS (SELECT l.account_id AS leaf, SUM(ROUND(l.debit*100)) AS dr,SUM(ROUND(l.credit*100)) AS cr " +
             "FROM journal_entry_lines l JOIN journal_entries e ON e.id=l.journal_entry_id " +
             "WHERE e.is_deleted=0 AND l.is_deleted=0 AND e.status IN ('POSTED','REVERSED') GROUP BY l.account_id), " +
             "tree(leaf,node) AS (SELECT leaf,leaf FROM net UNION SELECT t.leaf,a.parent_id FROM tree t " +
             "JOIN accounts a ON a.id=t.node WHERE a.parent_id IS NOT NULL), " +
-            "totals AS (SELECT node,SUM(cents) AS amount FROM tree JOIN net USING(leaf) GROUP BY node) " +
+            "totals AS (SELECT node,SUM(dr-cr) AS amount,SUM(dr) AS drSum,SUM(cr) AS crSum FROM tree JOIN net USING(leaf) GROUP BY node) " +
             "SELECT a.id,a.created_at,a.updated_at,a.is_synced,a.is_deleted,a.name,a.code,a.parent_id,a.type,a.nature," +
             "a.level,a.is_leaf,a.is_active,a.is_system,a.code_status,a.requested_code,a.code_confirmed_at,a.created_by_code," +
-            "COALESCE(t.amount,0) / (CASE a.nature WHEN 'CREDIT' THEN -100.0 ELSE 100.0 END) AS current_balance " +
+            "COALESCE(t.drSum,0)/100.0 AS debitSum, COALESCE(t.crSum,0)/100.0 AS creditSum, COALESCE(t.amount,0) / (CASE a.nature WHEN 'CREDIT' THEN -100.0 ELSE 100.0 END) AS current_balance " +
             "FROM accounts a LEFT JOIN totals t ON t.node=a.id WHERE a.is_deleted=0 ORDER BY a.code")
-    LiveData<List<Account>> observeLedgerTree();
+    LiveData<List<LedgerRow>> observeLedgerTree();
 
     @Query("UPDATE partners SET current_balance=(SELECT current_balance FROM accounts WHERE id=:id) WHERE account_id=:id")
     void syncPartner(String id);

@@ -26,4 +26,7 @@
     <string name="activity_metric_3">السجلات</string>
     <string name="activity_metric_4">عدد السجلات</string>
     <string name="activity_metric_5">الإجمالي</string>
+    <string name="ledger_inactive">بلا حركات مرحّلة</string>
+    <string name="ledger_turnover">مدين %1$,.2f · دائن %2$,.2f</string>
+    <string name="ledger_hide_zero">إخفاء الحسابات الفرعية الصفرية</string>
 </resources>

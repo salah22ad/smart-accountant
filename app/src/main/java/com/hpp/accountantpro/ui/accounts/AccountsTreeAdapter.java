@@ -62,6 +62,13 @@ public class AccountsTreeAdapter extends RecyclerView.Adapter<AccountsTreeAdapte
         rebuildVisibleList();
     }
 
+    private boolean hideZero;
+
+    public void setHideZero(boolean hide) {
+        hideZero=hide;
+        rebuildVisibleList();
+    }
+
     public void filter(String query) {
         this.currentQuery = query != null ? query.trim().toLowerCase(Locale.ROOT) : "";
         rebuildVisibleList();
@@ -90,6 +97,7 @@ public class AccountsTreeAdapter extends RecyclerView.Adapter<AccountsTreeAdapte
         }
 
         for (Account a : sourceAccounts) {
+            if (hideZero && a.isLeaf && Math.abs(a.currentBalance)<0.005) continue;
             if (!currentQuery.isEmpty()) {
                 boolean matchName = a.name != null && a.name.toLowerCase(Locale.ROOT).contains(currentQuery);
                 boolean matchCode = a.code != null && a.code.toLowerCase(Locale.ROOT).contains(currentQuery);
@@ -137,6 +145,12 @@ public class AccountsTreeAdapter extends RecyclerView.Adapter<AccountsTreeAdapte
         holder.tvCode.setText(account.code);
 
         if (showBalances) {
+            if (account instanceof com.hpp.accountantpro.data.dao.AccountDao.LedgerRow) {
+                var row=(com.hpp.accountantpro.data.dao.AccountDao.LedgerRow)account;
+                String totals=row.debitSum==0 && row.creditSum==0 ? context.getString(R.string.ledger_inactive)
+                    : context.getString(R.string.ledger_turnover,row.debitSum,row.creditSum);
+                holder.tvCode.setText(account.code+"\n"+totals);
+            }
             holder.tvBalance.setVisibility(View.VISIBLE);
             holder.tvBalance.setText(String.format(Locale.US, "%,.2f", account.currentBalance));
         } else {

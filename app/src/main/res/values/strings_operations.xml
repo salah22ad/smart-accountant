@@ -26,4 +26,7 @@
     <string name="activity_metric_3">Records</string>
     <string name="activity_metric_4">Record count</string>
     <string name="activity_metric_5">Total</string>
+    <string name="ledger_inactive">No posted activity</string>
+    <string name="ledger_turnover">Dr %1$,.2f · Cr %2$,.2f</string>
+    <string name="ledger_hide_zero">Hide zero-balance detail accounts</string>
 </resources>

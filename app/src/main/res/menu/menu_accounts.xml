@@ -25,6 +25,8 @@
         app:showAsAction="never">
 
         <menu>
+            <item android:id="@+id/action_hide_zero" android:title="@string/ledger_hide_zero"
+                android:checkable="true" />
             <!-- عرض الأرصدة -->
             <item
                 android:id="@+id/action_show_balances"

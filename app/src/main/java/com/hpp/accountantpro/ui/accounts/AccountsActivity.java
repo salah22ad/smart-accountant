@@ -384,6 +384,10 @@ public class AccountsActivity extends BasicActivity {
         } else if (id == R.id.action_search) {
             binding.etSearch.requestFocus();
             return true;
+        } else if (id == R.id.action_hide_zero) {
+            item.setChecked(!item.isChecked());
+            adapter.setHideZero(item.isChecked());
+            return true;
         } else if (id == R.id.action_show_balances) {
             balancesVisible = !balancesVisible;
             adapter.setShowBalances(balancesVisible);
