@@ -95,7 +95,7 @@ public final class PdfReportDesign {
         c = com.hpp.accountantpro.ui.base.BasicActivity.wrapContextWithLanguage(c);
         List<Col> cols = new ArrayList<>(); List<Row> rows = new ArrayList<>();
         List<KpiItem> kpis = new ArrayList<>(); KpiItem highlight = null;
-        boolean showPercent = p.reportType == ExecutiveReportModels.ReportType.INCOME_STATEMENT;
+        boolean showPercent = !p.operational && p.reportType == ExecutiveReportModels.ReportType.INCOME_STATEMENT;
         String cur = p.currencySymbol;
         if (p.reportType == ExecutiveReportModels.ReportType.TRIAL_BALANCE){
             cols.add(new Col(c.getString(R.string.pdf2_col_code), .13f, 1));
@@ -135,14 +135,14 @@ public final class PdfReportDesign {
                 cols.add(new Col(c.getString(R.string.pdf2_col_amount_cur, cur), .24f, 1));
             } else {
                 cols.add(new Col(c.getString(R.string.pdf2_col_desc), .70f, 1));
-                cols.add(new Col(c.getString(R.string.pdf2_col_amount_cur, cur), .30f, 1));
+                cols.add(new Col(p.countsOnly ? p.exportHeaders[1] : c.getString(R.string.pdf2_col_amount_cur, cur), .30f, 1));
             }
             double base = (!p.groups.isEmpty()) ? Math.abs(p.groups.get(0).totalAmount) : 0;
             for (ReportGroup gr : p.groups){
                 rows.add(new Row(GROUP, new String[]{gr.title, showPercent?"":"", showPercent?"":""}, null));
                 for (ReportLineItem it : gr.items){
                     String pc = showPercent ? pct(it.amount, base) : "";
-                    rows.add(new Row(NORMAL, showPercent? new String[]{it.label,pc,f(it.amount)} : new String[]{it.label, f(it.amount)}, null));
+                    rows.add(new Row(NORMAL, showPercent? new String[]{it.label,pc,f(it.amount)} : new String[]{p.operational && it.subtitle!=null ? it.label+" · "+it.subtitle : it.label, f(it.amount)}, null));
                 }
                 rows.add(new Row(SUBTOTAL, showPercent? new String[]{gr.totalLabel, pct(gr.totalAmount,base), fc(gr.totalAmount,cur)} : new String[]{gr.totalLabel, fc(gr.totalAmount,cur)}, null));
                 if (gr.highlightBannerLabel != null && gr.highlightBannerAmount != null){
@@ -153,7 +153,7 @@ public final class PdfReportDesign {
             if (p.reportType == ExecutiveReportModels.ReportType.INCOME_STATEMENT){ kpis.add(p.kpi2); kpis.add(p.kpi3); kpis.add(p.kpi4); kpis.add(p.kpi1); highlight=p.kpi1; }
             else { kpis.add(p.kpi1); kpis.add(p.kpi2); kpis.add(p.kpi3); kpis.add(p.kpi4); highlight=p.kpi1; }
         }
-        boolean chart = size == PdfReportManager.PaperSize.A4 && (
+        boolean chart = !p.operational && size == PdfReportManager.PaperSize.A4 && (
                 p.reportType == ExecutiveReportModels.ReportType.INCOME_STATEMENT
                 || p.reportType == ExecutiveReportModels.ReportType.CASHFLOW_IN_OUT
                 || p.reportType == ExecutiveReportModels.ReportType.PROFIT_ZAKAT_TAX);
@@ -435,7 +435,7 @@ public final class PdfReportDesign {
         p.setTextAlign(rtl? Paint.Align.RIGHT:Paint.Align.LEFT);
         if (showTax && !tax.trim().isEmpty()) cv.drawText(c.getString(R.string.pdf2_meta_tax, tax), startX, y+24*S, p);
         p.setTextAlign(rtl? Paint.Align.LEFT:Paint.Align.RIGHT);
-        cv.drawText(c.getString(R.string.pdf2_meta_currency, cur), endX, y+24*S, p);
+        if (cur!=null && !cur.isEmpty()) cv.drawText(c.getString(R.string.pdf2_meta_currency, cur), endX, y+24*S, p);
         boolean hasAddr = showAddress && !address.trim().isEmpty();
         boolean hasPhone = showPhone && !phone.trim().isEmpty();
         float extraRow = (hasAddr||hasPhone)? 14*S : 0;

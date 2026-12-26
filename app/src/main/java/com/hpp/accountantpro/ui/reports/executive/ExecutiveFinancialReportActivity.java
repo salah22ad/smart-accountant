@@ -296,7 +296,10 @@ public class ExecutiveFinancialReportActivity extends BasicActivity {
     private void renderPayload(@NonNull FinancialReportPayload p) {
         String cur = !p.currencySymbol.isEmpty() ? p.currencySymbol : currencySymbol;
         binding.tvReportTitle.setText(p.title);
-        if (p.isAsOfDateReport) {
+        if (p.countsOnly) {
+            cur = "";
+            binding.tvReportSubtitle.setText(ExecutiveDateRangeHelper.formatRange(startMs, endMs));
+        } else if (p.isAsOfDateReport) {
             String asOfFormatted = new java.text.SimpleDateFormat("dd/MM/yyyy", java.util.Locale.US)
                     .format(new java.util.Date(endMs));
             binding.tvReportSubtitle.setText(getString(

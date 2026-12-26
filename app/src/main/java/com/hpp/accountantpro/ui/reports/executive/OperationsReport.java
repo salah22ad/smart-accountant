@@ -43,6 +43,7 @@ public final class OperationsReport {
     private OperationsReport(Context ctx, String title) {
         db = AppDatabase.getDatabase(ctx).getOpenHelper().getReadableDatabase();
         p.title = title;
+        p.operational = true;
         p.currencySymbol = ExecutiveReportsLiveBinder.resolveCurrencySymbol(ctx);
         p.showAmountInWords = false;
         p.exportHeaders = new String[]{"تفاصيل الحركة","العدد","القيمة"};
@@ -176,7 +177,8 @@ public final class OperationsReport {
     }
 
     private void counts() {
-        p.currencySymbol="حركة";
+        p.countsOnly=true;
+        p.currencySymbol="";
         p.finalTotalLabel="عدد السجلات";
         p.finalTotalAmount=p.exportRows.size();
     }

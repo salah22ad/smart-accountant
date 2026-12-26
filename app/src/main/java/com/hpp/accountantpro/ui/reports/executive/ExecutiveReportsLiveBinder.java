@@ -1348,6 +1348,7 @@ public final class ExecutiveReportsLiveBinder {
 
 
         private File execFinancialPdfLocalized(Context c, FinancialReportPayload p, long from, long to, PdfReportManager.PaperSize size){
+            if (p.operational) return new PdfReportManager(c).createExecutiveFinancialPdf(p, from, to, size);
             FinancialReportPayload lp = null;
             try { lp = ExecutiveReportBridge.getFinancialDataProvider().load(c, p.reportType, from, to, DatePreset.CUSTOM); } catch (Throwable ignored) {}
             return new PdfReportManager(c).createExecutiveFinancialPdf(lp != null ? lp : p, from, to, size);
@@ -1564,6 +1565,7 @@ public final class ExecutiveReportsLiveBinder {
                 sb.append(g.title).append("\n");
                 for (ReportLineItem li : g.items) {
                     sb.append("  - ").append(li.label);
+                    if (p.operational && li.subtitle != null) sb.append(" · ").append(li.subtitle);
                     if (li.badgeText != null && !li.badgeText.isEmpty()) sb.append(" [").append(li.badgeText).append("]");
                     sb.append(": ").append(ExecutiveReportModels.formatCurrency(li.amount, p.currencySymbol)).append("\n");
                 }

@@ -146,6 +146,8 @@ public final class ExecutiveReportModels {
     }
 
     public static class FinancialReportPayload {
+        public boolean operational;
+        public boolean countsOnly;
         public ReportType reportType = ReportType.INCOME_STATEMENT;
         public String title = "";
         public String currencySymbol = "";

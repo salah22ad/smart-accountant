@@ -425,3 +425,9 @@
 بعد 4804a96 أصبح الموظف يستعيد الورديات المنتهية والقيود بحسب معرفه مع مؤشر مستقل. لا يستأنف وردية مفتوحة من جهاز آخر ولا يعيد احتساب دفتر المنشأة من نطاق جزئي. البناء ناجح و38 من 46 اختباراً كما في الأساس. يرتبط بـ safi-firebase 35d681e، يجب نشر فهارس Firestore وانتظار جاهزيتها. لم يختبر على الإنتاج.
 
 الملفات: CloudSyncEngine.java ShiftSync.java SyncScopeHelper.java. فحص الفروق النصية ناجح.
+
+### 2026-12-26 — 27 Preserve scoped operations when printing and sharing
+
+كان مولد PDF يعيد طلب تقرير مالي افتراضي، فصار يستخدم بيانات تقرير الموظف المقيد نفسها في التصدير دون نسب دخل أو عملة للأعداد. لا أثر على الأرصدة أو المزامنة، التحقق المرئي والطباعة الفعلية معلقان.
+
+الملفات: ExecutiveFinancialReportActivity.java ExecutiveReportModels.java ExecutiveReportsLiveBinder.java OperationsReport.java PdfReportDesign.java. فحص الفروق النصية ناجح.
