@@ -567,7 +567,7 @@ public class MultiPaymentBottomSheetFragment extends BottomSheetDialogFragment {
                 updatingText = false;
             }
         } else {
-            boolean locked = com.hpp.accountantpro.utils.DrawerPolicy.cashier(
+            boolean locked = com.hpp.accountantpro.utils.DrawerPolicy.dedicated(
                     com.hpp.accountantpro.utils.SessionManager.getInstance(requireContext()).getCurrentUser());
             lr.rowBinding.etExchangeRate.setEnabled(!locked);
             if (locked) resetRate = true;

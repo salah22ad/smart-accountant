@@ -15,6 +15,11 @@ public final class DrawerPolicy {
         return u != null && !u.isSuperAdmin && RoleManager.ROLE_CASHIER.equalsIgnoreCase(u.roleCode);
     }
 
+    public static boolean dedicated(User u) {
+        return cashier(u) || (u != null && !u.isSuperAdmin && u.requireShiftOpening
+                && ("SALES_REP".equals(u.roleCode) || "PURCHASE_REP".equals(u.roleCode)));
+    }
+
     public static String id(User u) { return "cashier_" + u.id; }
 
     public static List<Box> visible(User u, List<Box> boxes) {
@@ -22,14 +27,14 @@ public final class DrawerPolicy {
         if (boxes == null) return out;
         for (Box b : boxes) {
             if (b == null || b.isDeleted) continue;
-            if (cashier(u) && (!id(u).equals(b.id) || !b.id.equals(u.defaultBoxId))) continue;
+            if (dedicated(u) && (!id(u).equals(b.id) || !b.id.equals(u.defaultBoxId))) continue;
             out.add(b);
         }
         return out;
     }
 
     public static void provision(AppDatabase db, User u) {
-        if (!cashier(u)) return;
+        if (!dedicated(u)) return;
         db.runInTransaction(() -> {
             String id = id(u);
             Box existing = db.boxDao().getBoxByIdSync(id);

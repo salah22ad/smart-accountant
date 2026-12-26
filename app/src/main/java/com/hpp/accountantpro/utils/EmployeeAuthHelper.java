@@ -85,6 +85,7 @@ public final class EmployeeAuthHelper {
                 return "accountant";
             case "STORE_KEEPER":
                 return "store_keeper";
+            case "PURCHASE_REP": return "purchase_rep";
             case "SALES_REP":
                 return "sales_rep";
             case "AUDITOR":

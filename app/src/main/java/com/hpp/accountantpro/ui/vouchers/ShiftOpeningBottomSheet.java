@@ -93,6 +93,11 @@ public class ShiftOpeningBottomSheet extends ExpressiveBottomSheetDialogFragment
             getActivity().runOnUiThread(() -> {
                 if (!isAdded()) return;
                 boxesCache = com.hpp.accountantpro.utils.DrawerPolicy.visible(currentUser, boxes);
+                if (boxesCache.isEmpty()) {
+                    tvCurrentBoxBookBalance.setText("لم تتم مزامنة صندوق الموظف. راجع تعيين الصندوق لدى المدير.");
+                    btnConfirmOpenShift.setEnabled(false);
+                    return;
+                }
                 android.widget.LinearLayout group = (android.widget.LinearLayout) tilOpeningAmount.getParent();
                 amounts.clear();
                 for (var currency : currencies) {
@@ -158,6 +163,10 @@ public class ShiftOpeningBottomSheet extends ExpressiveBottomSheetDialogFragment
                 total += value * rate;
                 detail.append(currency.code).append(" ").append(value).append(" × ").append(rate).append("\n");
             }
+        }
+        if (!Double.isFinite(total) || total > Long.MAX_VALUE / 100.0) {
+            tilOpeningAmount.setError(getString(R.string.err_invalid_amount));
+            return;
         }
         final double openingAmt = Math.round(total * 100.0) / 100.0;
         final String notes = detail.toString() + etOpeningNotes.getText();

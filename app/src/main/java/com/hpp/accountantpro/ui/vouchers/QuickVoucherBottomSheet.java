@@ -282,7 +282,7 @@ public class QuickVoucherBottomSheet extends ExpressiveBottomSheetDialogFragment
                 selectedCurrency = currenciesCache.get(pos);
                 double rate = selectedCurrency.isBaseCurrency ? 1.0 : selectedCurrency.exchangeRate;
                 etExchangeRate.setText(formatRate(rate));
-                etExchangeRate.setEnabled(!selectedCurrency.isBaseCurrency);
+                etExchangeRate.setEnabled(!com.hpp.accountantpro.utils.DrawerPolicy.dedicated(currentUser) && !selectedCurrency.isBaseCurrency);
                 updateLocalEquivalentPreview();
             }
         });
@@ -345,7 +345,7 @@ public class QuickVoucherBottomSheet extends ExpressiveBottomSheetDialogFragment
                 actCurrency.setText(labels.get(baseIdx), false);
                 double rate = selectedCurrency.isBaseCurrency ? 1.0 : selectedCurrency.exchangeRate;
                 etExchangeRate.setText(formatRate(rate));
-                etExchangeRate.setEnabled(!selectedCurrency.isBaseCurrency);
+                etExchangeRate.setEnabled(!com.hpp.accountantpro.utils.DrawerPolicy.dedicated(currentUser) && !selectedCurrency.isBaseCurrency);
             }
 
             Box selBox = findBoxById(selectedBoxId);
@@ -445,7 +445,7 @@ public class QuickVoucherBottomSheet extends ExpressiveBottomSheetDialogFragment
                 actCurrency.setText(c.name + " (" + sym + ")", false);
                 double effRate = c.isBaseCurrency ? 1.0 : c.exchangeRate;
                 etExchangeRate.setText(formatRate(effRate));
-                etExchangeRate.setEnabled(!c.isBaseCurrency);
+                etExchangeRate.setEnabled(!com.hpp.accountantpro.utils.DrawerPolicy.dedicated(currentUser) && !c.isBaseCurrency);
                 updateLocalEquivalentPreview();
                 return true;
             }

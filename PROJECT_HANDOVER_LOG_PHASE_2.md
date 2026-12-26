@@ -341,3 +341,9 @@
 متابعة الوردية للمدير والمحاسب واعتماد مبلغ الاستلام وربط التزامن بالتعديل. الحجز يتطلب اتصالًا في الحساب السحابي وعند فشل الحفظ بعد الحجز تعاد المحاولة من الجهاز نفسه. يتطلب نشر قواعد 12 من safi-firebase. نجحت ترجمة Java في النسخة المؤقتة.
 
 الملفات: ShiftDao.java CloudSyncEngine.java ShiftSync.java MainActivity.java HandoverSheet.java ShiftOpeningBottomSheet.java. فحص الفروق النصية ناجح. تُجمع نتائج اختبارات التكامل في المرحلة 13.
+
+### 2026-12-26 — 13 Validate shift flows and reconcile approval and role reports
+
+استكمال حواجز الترحيل وإعادة بناء أرصدة قيود الوردية وقراءة اعتماد المدير على جهاز الموظف دون تكرار القيد. دعم عهدة المندوبين الاختيارية وحركة المشتريات وتقرير X للمفتوحة وZ للمغلقة حسب يوم الإغلاق من المستندات المرتبطة. نجح assembleDebug واختبارات ShiftFlowTest الثلاثة في نسخة مؤقتة مع JDK 21 وتوقيع تجريبي محلي بدل مسار Windows. نجح 36 من 44، والإخفاقات الثمانية مطابقة لأسماء إخفاقات db96792. نجح فحص SQLite لترقية 10 إلى 11 لثلاثة جداول بسجلات تجريبية. نجحت اختبارات المحاكي في safi-firebase عند 8b7d791. يلزم نشر قواعده وتحديث التطبيق وإعادة حفظ الكاشير القديم من الإدارة. لا دمج تلقائي للصناديق القديمة. العهدة تتطلب رصيدًا مطابقًا مسبقًا والجرد الختامي بالأساسية. حجز الاعتماد سحابي، ومنع ازدواج فتح الوردية محلي فقط. لم يجر اختبار هاتفين أو انقطاع الشبكة الفعلي أو الطباعة. تقرير Z محسوب وقت العرض وليس لقطة ثابتة.
+
+الملفات: AccountingEngine.java CloudSyncEngine.java ShiftSync.java MainActivity.java DailyMovementSheet.java MultiPaymentBottomSheetFragment.java SalesViewModel.java UserEditorBottomSheet.java QuickVoucherBottomSheet.java ShiftClosingBottomSheet.java ShiftOpeningBottomSheet.java DrawerPolicy.java EmployeeAuthHelper.java RoleManager.java strings.xml strings.xml ShiftFlowTest.java. فحص الفروق النصية ناجح. تُجمع نتائج اختبارات التكامل في المرحلة 13.

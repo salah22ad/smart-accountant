@@ -49,6 +49,28 @@ public final class ShiftSync {
             Tasks.await(batch.commit(),25,TimeUnit.SECONDS);
             db.shiftDao().markUploaded(s.id,s.updatedAt,s.status);
         }
+        // Refresh only this employee's pending receipts. Approval was already
+        // posted by the supervisor, so do not create a second journal here.
+        for (CashShift pending : db.shiftDao().getPendingHandoverShiftsSync()) {
+            if (!pending.isSynced || !user.id.equals(pending.userId)) continue;
+            DocumentSnapshot receipt = Tasks.await(shifts.document(pending.id).get(Source.SERVER),
+                    25,TimeUnit.SECONDS);
+            if (!"CLOSED".equals(receipt.getString("status"))
+                    || !user.id.equals(receipt.getString("userId"))
+                    || receipt.getString("approvedBy") == null) continue;
+            CashShift approved = receipt.toObject(CashShift.class);
+            if (approved == null) continue;
+            db.runInTransaction(() -> {
+                CashShift local = db.shiftDao().getByIdSync(pending.id);
+                if (local == null || !local.isSynced || !"PENDING_HANDOVER".equals(local.status)
+                        || local.updatedAt != pending.updatedAt) return;
+                local.status = approved.status;
+                local.approvedBy = approved.approvedBy;
+                local.approvedAt = approved.approvedAt;
+                local.updatedAt = approved.updatedAt;
+                db.shiftDao().update(local);
+            });
+        }
         if (!supervisor(user)) return;
         var prefs = PrefsManager.getInstance(ctx);
         String key = "shift_pull_" + company.getId() + "_" + user.id;

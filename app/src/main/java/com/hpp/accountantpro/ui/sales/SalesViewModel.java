@@ -190,7 +190,7 @@ public class SalesViewModel extends AndroidViewModel {
 
     /** الصندوق الافتراضي الموحد (G1-20): صندوق الموظف ← تفضيلات الجهاز ← أول صندوق نشط */
     private String resolveDefaultBoxIdSync() {
-        if (com.hpp.accountantpro.utils.DrawerPolicy.cashier(currentUser)) {
+        if (com.hpp.accountantpro.utils.DrawerPolicy.dedicated(currentUser)) {
             List<Box> mine = com.hpp.accountantpro.utils.DrawerPolicy.visible(currentUser, boxDao.getAllActiveBoxesSync());
             return mine.isEmpty() ? null : mine.get(0).id;
         }

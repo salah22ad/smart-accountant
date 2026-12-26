@@ -1773,4 +1773,5 @@
     <string name="perm_fin_require_shift_open_label">إلزام فتح الوردية قبل الإدخال</string>
     <string name="perm_fin_transit_shift_close_label">اعتماد الحساب الوسيط عند إغلاق الوردية</string>
     <string name="staff_daily">حركة اليوم</string>
+    <string name="role_purchase_rep">مندوب المشتريات</string>
 </resources>

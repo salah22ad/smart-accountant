@@ -17,6 +17,7 @@ public class DailyMovementSheet extends ExpressiveBottomSheetDialogFragment {
     private LinearLayout items;
     private final Calendar day = Calendar.getInstance();
     private boolean shift;
+    private String closedId, closedNumber;
     private String label;
 
     @Override protected int getContentLayoutRes() { return R.layout.sheet_daily_movements; }
@@ -39,19 +40,39 @@ public class DailyMovementSheet extends ExpressiveBottomSheetDialogFragment {
         Calendar next = (Calendar)day.clone();
         next.add(Calendar.DAY_OF_MONTH,1);
         long start = day.getTimeInMillis(), end = next.getTimeInMillis();
-        boolean byShift = shift;
+        String selected = closedId;
+        boolean byShift = shift || selected != null;
         items.removeAllViews();
-        label = byShift ? "الوردية المفتوحة" : android.text.format.DateFormat.format("dd/MM/yyyy", day).toString();
+        label = selected != null ? "Z · " + closedNumber : byShift ? "X · الوردية المفتوحة" : android.text.format.DateFormat.format("dd/MM/yyyy", day).toString();
         button(label, v -> new android.app.DatePickerDialog(requireContext(), (picker,y,m,d) -> {
-            day.set(y,m,d); shift=false; load();
+            day.set(y,m,d); closedId=null; shift=false; load();
         },day.get(Calendar.YEAR),day.get(Calendar.MONTH),day.get(Calendar.DAY_OF_MONTH)).show());
         if (u.requireShiftOpening) button(byShift ? "العودة إلى اليوم المحدد" : "الوردية المفتوحة", v -> {
-            shift = !shift; load();
+            closedId=null; shift = !byShift; load();
         });
         AppExecutors.get().io().execute(() -> {
-            var open = db.shiftDao().getOpenShiftForUserSync(u.id);
+            var open = selected == null ? db.shiftDao().getOpenShiftForUserSync(u.id) : db.shiftDao().getByIdSync(selected);
+            Map<String,String> closed = new LinkedHashMap<>();
+            if (!byShift && u.requireShiftOpening) {
+                try (var c = db.getOpenHelper().getReadableDatabase().query(
+                        "SELECT id,shift_number FROM cash_shifts WHERE user_id=? AND closed_at>=? AND closed_at<? "
+                        + "AND status IN ('CLOSED','PENDING_HANDOVER') ORDER BY closed_at DESC",new Object[]{u.id,start,end})) {
+                    while (c.moveToNext()) closed.put(c.getString(0),c.getString(1));
+                }
+            }
             var rows = new ArrayList<ReportRow>();
-            if (!byShift || open != null) {
+            if (!byShift || (open != null && u.id.equals(open.userId))) {
+                if (byShift) {
+                    String common = ",1,";
+                    String where = " FROM cash_shifts WHERE user_id=? AND id=?";
+                    Object[] key = {u.id,open.id};
+                    add(db,rows,"SELECT 'عهدة الافتتاح'" + common + "opening_balance" + where,key);
+                    if (selected != null) {
+                        add(db,rows,"SELECT 'المتوقع'" + common + "expected_closing_balance" + where,key);
+                        add(db,rows,"SELECT 'الجرد الفعلي'" + common + "actual_closing_balance" + where,key);
+                        add(db,rows,"SELECT 'فرق الجرد'" + common + "variance" + where,key);
+                    }
+                }
                 Object[] args = byShift ? new Object[]{u.id,open.id} : new Object[]{u.id,start,end};
                 String filter = " WHERE user_id=? AND is_deleted=0 AND " +
                         (byShift ? "shift_id=?" : "date>=? AND date<?");
@@ -59,12 +80,23 @@ public class DailyMovementSheet extends ExpressiveBottomSheetDialogFragment {
             }
             new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
                 if (!isAdded() || getView()==null || request!=generation) return;
+                closed.forEach((id,number) -> button("Z · " + number, v -> {
+                    closedId=id; closedNumber=number; shift=false; load();
+                }));
                 render(rows);
             });
         });
     }
 
     private void collect(AppDatabase db,User u,List<ReportRow> rows,String filter,Object[] args) {
+        if ("PURCHASE_REP".equals(u.roleCode) && u.canAccessPurchases) {
+            add(db,rows,"SELECT CASE type WHEN 'PURCHASE' THEN 'المشتريات' ELSE 'مرتجعات المشتريات' END,"
+                    + "COUNT(*),SUM(net_amount) FROM invoice_headers" + filter
+                    + " AND status='POSTED' AND type IN ('PURCHASE','PURCHASE_RETURN') GROUP BY type",args);
+            add(db,rows,"SELECT 'المدفوعات',COUNT(*),SUM(amount) FROM vouchers v" + filter
+                    + " AND type='PAYMENT' AND NOT EXISTS (SELECT 1 FROM journal_entries j WHERE j.reference_id=v.id "
+                    + "AND j.status='REVERSED' AND j.is_deleted=0) HAVING COUNT(*)>0",args);
+        }
         if ("STORE_KEEPER".equals(u.roleCode) && u.canAccessInventory) {
             String where = filter.replace("date", "movement_date");
             if (u.defaultStoreId != null && !u.defaultStoreId.trim().isEmpty()) {

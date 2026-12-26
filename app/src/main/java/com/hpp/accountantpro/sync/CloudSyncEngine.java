@@ -988,7 +988,7 @@ public final class CloudSyncEngine {
                 boolean[] err = new boolean[]{false};
                 List<DocumentSnapshot> boxDocs = new ArrayList<>();
                 User operator = SessionManager.getInstance(appCtx).getCurrentUser();
-                if (com.hpp.accountantpro.utils.DrawerPolicy.cashier(operator)) {
+                if (com.hpp.accountantpro.utils.DrawerPolicy.dedicated(operator)) {
                     try {
                         DocumentSnapshot own = Tasks.await(compRef.collection("boxes")
                                 .document(com.hpp.accountantpro.utils.DrawerPolicy.id(operator)).get(),

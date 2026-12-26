@@ -1776,4 +1776,5 @@ Invoice</string>
     <string name="perm_fin_require_shift_open_label">Require opening a shift before entry</string>
     <string name="perm_fin_transit_shift_close_label">Use cash-in-transit account on shift close</string>
     <string name="staff_daily">Daily activity</string>
+    <string name="role_purchase_rep">Purchasing representative</string>
 </resources>

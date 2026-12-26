@@ -1689,6 +1689,18 @@ public class AccountingEngine {
 
     @Nullable
     private String resolveBoxIdSync(@Nullable String boxId) {
+        User operator = SessionManager.getInstance(appContext).getCurrentUser();
+        if (com.hpp.accountantpro.utils.DrawerPolicy.dedicated(operator)) {
+            String assigned = com.hpp.accountantpro.utils.DrawerPolicy.id(operator);
+            Box own = boxDao.getBoxByIdSync(assigned);
+            if (own == null || own.isDeleted || !assigned.equals(operator.defaultBoxId)
+                    || (boxId != null && !boxId.isEmpty() && !assigned.equals(boxId)))
+                throw new IllegalStateException("يجب ربط صندوق الكاشير ومزامنته قبل الترحيل");
+            var open = db.shiftDao().getOpenShiftForUserSync(operator.id);
+            if (operator.requireShiftOpening && (open == null || !assigned.equals(open.boxId)))
+                throw new IllegalStateException("افتح وردية الصندوق أولاً");
+            return assigned;
+        }
         if (boxId != null && !boxId.trim().isEmpty() && boxDao.getBoxByIdSync(boxId) != null) {
             return boxId;
         }
@@ -2008,7 +2020,14 @@ public class AccountingEngine {
                 }
 
                 // القيود الافتتاحية للصناديق (OPENING) — G1-04 ب
-                List<JournalEntry> openings = journalDao.getEntriesByReferenceTypeSync("OPENING");
+                List<JournalEntry> openings = new java.util.ArrayList<>();
+                // Replaying the ledger must not resurrect cash handed over at closing.
+                for (String type : new String[]{"OPENING", "SHIFT_SHORTAGE", "SHIFT_SURPLUS",
+                        "SHIFT_TRANSIT", "SHIFT_HANDOVER", "SHIFT_APPROVAL",
+                        "SHIFT_HANDOVER_SHORTAGE", "SHIFT_HANDOVER_SURPLUS"}) {
+                    var matching = journalDao.getEntriesByReferenceTypeSync(type);
+                    if (matching != null) openings.addAll(matching);
+                }
                 if (openings != null && !openings.isEmpty()) {
                     for (JournalEntry op : openings) {
                         if ("REVERSED".equals(op.status)) continue;

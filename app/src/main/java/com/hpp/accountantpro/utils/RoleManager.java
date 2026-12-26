@@ -10,6 +10,7 @@ public class RoleManager {
     public static final String ROLE_ACCOUNTANT = "ACCOUNTANT";
     public static final String ROLE_CASHIER = "CASHIER";
     public static final String ROLE_STORE_KEEPER = "STORE_KEEPER";
+    public static final String ROLE_PURCHASE_REP = "PURCHASE_REP";
     public static final String ROLE_SALES_REP = "SALES_REP";
     public static final String ROLE_AUDITOR = "AUDITOR";
 
@@ -53,6 +54,15 @@ public class RoleManager {
                 user.canViewMySales = true;
                 user.canCreateReceipt = true;
                 user.canDoReturn = true;
+                break;
+
+            case ROLE_PURCHASE_REP:
+                user.roleTitle = context != null ? context.getString(R.string.role_purchase_rep) : "Purchasing representative";
+                user.canAccessPurchases = true;
+                user.canAddPurchaseInvoice = true;
+                user.canDoPurchaseReturn = true;
+                user.canCreatePayment = true;
+                user.canCloseShift = true;
                 break;
 
             case ROLE_STORE_KEEPER:

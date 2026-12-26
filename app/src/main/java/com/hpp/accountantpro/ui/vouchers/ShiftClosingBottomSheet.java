@@ -460,7 +460,12 @@ public class ShiftClosingBottomSheet extends ExpressiveBottomSheetDialogFragment
             return;
         }
 
-        double actual = parseActualCash();
+        double actual = com.hpp.accountantpro.utils.NumericInputHelper.parseDouble(
+                String.valueOf(etActualCountedCash.getText()), -1);
+        if (!Double.isFinite(actual) || actual < 0) {
+            etActualCountedCash.setError(getString(R.string.err_invalid_amount));
+            return;
+        }
         boolean postAdj = switchPostVarianceAdjustment.getVisibility() == View.VISIBLE
                 && switchPostVarianceAdjustment.isChecked();
         String notes = etShiftNotes.getText() != null ? etShiftNotes.getText().toString().trim() : "";
@@ -469,6 +474,9 @@ public class ShiftClosingBottomSheet extends ExpressiveBottomSheetDialogFragment
                 ? (currentUser.fullName != null && !currentUser.fullName.isEmpty() ? currentUser.fullName : currentUser.username)
                 : "Admin";
 
+        final String closingBox = selectedBox.id;
+        final double countedAgainst = expectedBookBalance;
+        actShiftBox.setEnabled(false);
         btnConfirmCloseShift.setEnabled(false);
         // P1-7: التقاط السياق على خيط الواجهة قبل النزول للخيط الخلفي
         final android.content.Context shiftCtx = requireContext().getApplicationContext();
@@ -478,12 +486,12 @@ public class ShiftClosingBottomSheet extends ExpressiveBottomSheetDialogFragment
                 var open = db.shiftDao().getOpenShiftForUserSync(uid);
                 final String reference;
                 if (open != null) {
-                    if (!open.boxId.equals(selectedBox.id) || open.openedAt != shiftStartMillis)
+                    if (!open.boxId.equals(closingBox) || open.openedAt != shiftStartMillis)
                         throw new IllegalStateException("تغيرت الوردية، أعد الجرد");
-                    if (Math.abs(actual - expectedBookBalance) >= 0.005 && !postAdj)
+                    if (Math.abs(actual - countedAgainst) >= 0.005 && !postAdj)
                         throw new IllegalStateException("يلزم تأكيد تسوية الفرق");
                     db.runInTransaction(() -> {
-                        if (Math.abs(db.boxDao().getBoxByIdSync(open.boxId).balance - expectedBookBalance) >= 0.005)
+                        if (Math.abs(db.boxDao().getBoxByIdSync(open.boxId).balance - countedAgainst) >= 0.005)
                             throw new IllegalStateException("تغير الرصيد، أعد الجرد");
                         com.hpp.accountantpro.accounting.ShiftAccountingHelper.closeShiftWithSettlementSync(
                                 db, open, currentUser, actual, notes);
@@ -493,13 +501,13 @@ public class ShiftClosingBottomSheet extends ExpressiveBottomSheetDialogFragment
                     if (currentUser == null || currentUser.requireShiftOpening)
                         throw new IllegalStateException("لا توجد وردية مفتوحة");
                     reference = db.runInTransaction(() ->
-                            engine.postShiftClosingSync(selectedBox.id, expectedBookBalance, actual, postAdj, notes, uid, uName)).closingNumber;
+                            engine.postShiftClosingSync(closingBox, countedAgainst, actual, postAdj, notes, uid, uName)).closingNumber;
                 }
                 com.hpp.accountantpro.sync.SyncManager.triggerSync(shiftCtx);
                 long closeNow = System.currentTimeMillis();
                 prefs.saveLong(PrefsManager.KEY_LAST_SHIFT_CLOSE_TIME, closeNow);
                 // P1-7: تخزين وقت آخر إغلاق لكل صندوق على حدة
-                prefs.saveLong(PrefsManager.KEY_LAST_SHIFT_CLOSE_BOX_PREFIX + selectedBox.id, closeNow);
+                prefs.saveLong(PrefsManager.KEY_LAST_SHIFT_CLOSE_BOX_PREFIX + closingBox, closeNow);
 
                 if (!isAdded()) return;
                 requireActivity().runOnUiThread(() -> {
@@ -516,6 +524,7 @@ public class ShiftClosingBottomSheet extends ExpressiveBottomSheetDialogFragment
                 if (!isAdded()) return;
                 requireActivity().runOnUiThread(() -> {
                     if (!isAdded()) return;
+                    actShiftBox.setEnabled(true);
                     btnConfirmCloseShift.setEnabled(true);
                     Toast.makeText(requireContext(), e.getMessage(), Toast.LENGTH_LONG).show();
                 });

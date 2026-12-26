@@ -480,7 +480,7 @@ public class MainActivity extends BasicActivity {
     private boolean isStaffHome() {
         return currentUser != null && !currentUser.isSuperAdmin &&
                 ("CASHIER".equals(currentUser.roleCode) || "SALES_REP".equals(currentUser.roleCode)
-                        || "STORE_KEEPER".equals(currentUser.roleCode));
+                        || "PURCHASE_REP".equals(currentUser.roleCode) || "STORE_KEEPER".equals(currentUser.roleCode));
     }
 
     private void setupStaffHome() {
@@ -509,6 +509,7 @@ public class MainActivity extends BasicActivity {
             c.staffPanel.addView(close);
         }
         if ((("CASHIER".equals(currentUser.roleCode) || "SALES_REP".equals(currentUser.roleCode)) && currentUser.canViewMySales)
+                || ("PURCHASE_REP".equals(currentUser.roleCode) && currentUser.canAccessPurchases)
                 || ("STORE_KEEPER".equals(currentUser.roleCode) && currentUser.canAccessInventory)) {
             ((TextView)summary.findViewById(R.id.tvReportDescription)).setText(R.string.staff_daily);
             View.OnClickListener daily = v -> new com.hpp.accountantpro.ui.reports.DailyMovementSheet()

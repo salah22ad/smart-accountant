@@ -59,6 +59,7 @@ public class UserEditorBottomSheet extends ExpressiveBottomSheetDialogFragment {
     private final String[] rolesCodes = {
             RoleManager.ROLE_CASHIER,
             RoleManager.ROLE_SALES_REP,
+            RoleManager.ROLE_PURCHASE_REP,
             RoleManager.ROLE_STORE_KEEPER,
             RoleManager.ROLE_ACCOUNTANT,
             RoleManager.ROLE_AUDITOR,
@@ -158,6 +159,7 @@ public class UserEditorBottomSheet extends ExpressiveBottomSheetDialogFragment {
         rolesDisplay = new String[]{
                 getString(R.string.role_cashier),
                 getString(R.string.role_sales_rep),
+                getString(R.string.role_purchase_rep),
                 getString(R.string.role_store_keeper),
                 getString(R.string.role_accountant),
                 getString(R.string.role_auditor),
