@@ -202,6 +202,7 @@ public class ShiftOpeningBottomSheet extends ExpressiveBottomSheetDialogFragment
             getActivity().runOnUiThread(() -> {
                 if (!isAdded()) return;
                 Toast.makeText(requireContext(), "تم فتح الوردية بنجاح: " + shift.shiftNumber, Toast.LENGTH_SHORT).show();
+                com.hpp.accountantpro.sync.SyncManager.triggerSync(requireContext());
                 if (listener != null) listener.onShiftOpened(shift);
                 dismissAllowingStateLoss();
             });

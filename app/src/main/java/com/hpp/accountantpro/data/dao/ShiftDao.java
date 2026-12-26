@@ -13,6 +13,9 @@ import java.util.List;
 
 @Dao
 public interface ShiftDao {
+    @Query("UPDATE cash_shifts SET is_synced=1 WHERE id=:id AND updated_at=:stamp AND status=:state")
+    void markUploaded(String id,long stamp,String state);
+
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     void insert(CashShift shift);

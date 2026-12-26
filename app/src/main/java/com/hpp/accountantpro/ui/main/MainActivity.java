@@ -247,6 +247,10 @@ public class MainActivity extends BasicActivity {
         }
 
 
+        if (com.hpp.accountantpro.sync.ShiftSync.supervisor(currentUser)) {
+            list.add(new NavMenuItem("الورديات والتسليمات", R.drawable.ic_assessment,
+                    R.color.icon_reports, R.color.pastel_indigo_bg, "ACT_HANDOVERS"));
+        }
         NavMenuItem accounts = new NavMenuItem(getString(R.string.menu_accounts), R.drawable.ic_account_tree, R.color.icon_accounts, R.color.pastel_indigo_bg);
         if (com.hpp.accountantpro.utils.RoleManager.canAccessChartOfAccounts(currentUser)) {
             accounts.children.add(new NavMenuItem(getString(R.string.accounts_chart), "ACT_ACCOUNTS"));
@@ -298,7 +302,7 @@ public class MainActivity extends BasicActivity {
             if (currentUser.isSuperAdmin || currentUser.canTransferBoxes || currentUser.canManageAccounts || currentUser.canAccessSettings) {
                 finance.children.add(new NavMenuItem(getString(R.string.boxes_banks_title), "ACT_BOXES_BANKS"));
             }
-            finance.children.add(new NavMenuItem(getString(R.string.menu_currencies_rates), "ACT_CURRENCIES"));
+            if (!isStaffHome()) finance.children.add(new NavMenuItem(getString(R.string.menu_currencies_rates), "ACT_CURRENCIES"));
             if (com.hpp.accountantpro.utils.RoleManager.canAccessChartOfAccounts(currentUser)) {
                 finance.children.add(new NavMenuItem(getString(R.string.accounts_chart), "ACT_ACCOUNTS"));
             }
@@ -333,6 +337,9 @@ public class MainActivity extends BasicActivity {
                 loginIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
                 startActivity(loginIntent);
                 finish();
+                return;
+            case "ACT_HANDOVERS":
+                new com.hpp.accountantpro.ui.reports.HandoverSheet().show(getSupportFragmentManager(), "handover");
                 return;
             case "ACT_POS":
             case "ACT_SALES_LIST":

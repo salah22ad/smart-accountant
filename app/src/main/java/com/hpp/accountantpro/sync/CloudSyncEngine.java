@@ -125,6 +125,12 @@ public final class CloudSyncEngine {
                 PENDING_RESYNC.set(false);
                 passes++;
                 int pushedCount = pushAllUnsyncedSync(appCtx, fs, compRef, roomDb, deviceId, branchId, actorId, isSignedInOwner);
+                try {
+                    ShiftSync.exchange(appCtx, roomDb, compRef, deviceId);
+                } catch (Exception failure) {
+                    anyError = true;
+                    Log.w(TAG,"Shift sync pending",failure);
+                }
                 PullOutcome outcome = pullFromCloudSync(appCtx, fs, prefs, compRef, roomDb, deviceId, scope, isSignedInOwner);
                 if (outcome.hadPartialError) {
                     anyError = true;
