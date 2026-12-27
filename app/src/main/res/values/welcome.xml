@@ -1,0 +1,12 @@
+<resources>
+    <style name="WelcomeTheme" parent="Theme.AccountantPro">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">?attr/isLightTheme</item>
+        <item name="android:windowBackground">@color/colorBackground</item>
+        <item name="android:windowSplashScreenBackground">@color/colorBackground</item>
+    </style>
+    <string name="welcome_greeting">Welcome</string>
+    <string name="welcome_product">Safi Pro — Advanced Accounting System</string>
+    <string name="welcome_detail">Built around international accounting standards and systems</string>
+</resources>

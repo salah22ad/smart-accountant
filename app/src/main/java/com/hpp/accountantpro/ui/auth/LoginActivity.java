@@ -201,6 +201,8 @@ public class LoginActivity extends BasicActivity {
         }
         if (!SessionManager.getInstance(this).isLoggedIn()) {
             binding.getRoot().setVisibility(View.INVISIBLE);
+            View welcome = getLayoutInflater().inflate(R.layout.activity_welcome, findViewById(android.R.id.content), false);
+            addContentView(welcome, welcome.getLayoutParams());
             executor.execute(() -> {
                 boolean occupied;
                 try {
@@ -213,6 +215,7 @@ public class LoginActivity extends BasicActivity {
                 runOnUiThread(()->{
                     if (isFinishing() || isDestroyed()) return;
                     if (blocked) { LocalSessionReset.blockOldData(this); return; }
+                    ((android.view.ViewGroup) welcome.getParent()).removeView(welcome);
                     binding.getRoot().setVisibility(View.VISIBLE);
                     initializeLogin();
                 });

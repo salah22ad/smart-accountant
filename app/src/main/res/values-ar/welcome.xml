@@ -1,0 +1,5 @@
+<resources>
+    <string name="welcome_greeting">مرحبًا بك</string>
+    <string name="welcome_product">صافي برو النظام المحاسبي المتقدم</string>
+    <string name="welcome_detail">يتميز بتطبيق المقاييس والأنظمة العالمية المحاسبية</string>
+</resources>
