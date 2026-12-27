@@ -599,3 +599,9 @@
 شيت موحد للاختيار عند أول طباعة وللتبديل من الإعدادات. حفظ الوجهة لكل اتصال وإكمال الطلب بعد الاختيار وإلغاء الإرسال عند الإغلاق. بلوتوث كلاسيكي، شبكة DNS-SD أو إدخال عنوان يدوي، وUSB فئة الطابعات بإذن النظام. إزالة اختيار أول جهاز والتحويل من USB للبلوتوث. نجح بناء Debug و51 اختبار وحدة وتجميع اختبارات Android في نسخة مؤقتة بتوقيع التطوير. لا جهاز موصول. يلزم تجربة الاختيار والإلغاء وإعادة الطباعة والعربية على الورق بمقاسيه. تحديث التطبيق فقط بلا تغيير محاسبي أو سحابي.
 
 الملفات: AndroidManifest.xml SmartAccountantApp.java PrintSettingsActivity.java PrinterSheet.java ThermalPrinterManager.java UsbPrinter.java activity_print_settings.xml include_pdf_design_settings.xml item_thermal_printer.xml sheet_printers.xml printer.xml printer.xml. فحص الفروق النصية ناجح.
+
+### 2026-12-27 — 56 Update launch copy, purchase glow and scrollable keyboard layouts
+
+توحيد شفافية شريط الحالة وتعديل الترحيب وخلفية الشراء. تكييف ارتفاع الشيتات مع لوحة المفاتيح وتمرير اختيار الحساب والصنف تلقائيا بمكونات أندرويد. يلزم فحص الخط الكبير على الهاتف. لا تغيير للبيانات.
+
+الملفات: ExpressiveBottomSheetDialogFragment.java bg_purchase_glow.xml activity_purchases.xml sheet_account_picker.xml sheet_product_picker.xml welcome.xml themes.xml themes.xml. فحص الفروق النصية ناجح.
