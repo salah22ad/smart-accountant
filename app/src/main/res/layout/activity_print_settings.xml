@@ -57,6 +57,11 @@
                     android:text="USB"
                     android:layout_marginEnd="10dp"/>
             </RadioGroup>
+            <com.google.android.material.button.MaterialButton android:id="@+id/findPrinter"
+                style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:text="@string/printer_choose"/>
+            <TextView android:id="@+id/currentPrinter" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:gravity="center" android:visibility="gone"/>
 
             <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/divider_color" android:layout_marginBottom="16dp"/>
 

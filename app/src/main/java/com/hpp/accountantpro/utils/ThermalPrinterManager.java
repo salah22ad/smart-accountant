@@ -30,7 +30,9 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
-import java.util.Set;
+import android.hardware.usb.UsbManager;
+import androidx.fragment.app.FragmentActivity;
+import com.hpp.accountantpro.SmartAccountantApp;
 import java.util.UUID;
 
 import android.os.Looper;
@@ -125,21 +127,10 @@ public class ThermalPrinterManager {
         }
         int paperSize = prefs.getInt(PrefsManager.KEY_PAPER_SIZE, 0);
         int widthChars = (paperSize == 1) ? 32 : 48;
-        int printerType = prefs.getInt(PrefsManager.KEY_PRINTER_TYPE, 0);
 
         byte[] payload = buildEscPosInvoiceBytes(header, details, user, partnerName, vouchers, boxNames, widthChars);
 
-        if (printerType == 1) {
-            String ip = prefs.getString(PrefsManager.KEY_PRINTER_WIFI_IP,
-                    prefs.getString(PrefsManager.KEY_LOCAL_SERVER_IP, "")).trim();
-            if (ip.isEmpty()) {
-                if (callback != null) callback.onError(context.getString(R.string.err_printer_connection_failed, "IP"));
-                return;
-            }
-            sendTcpAsync(ip, 9100, payload, callback);
-        } else {
-            sendBluetoothAsync(payload, callback);
-        }
+        dispatch(payload, callback);
     }
 
 
@@ -150,7 +141,6 @@ public class ThermalPrinterManager {
         }
         int paperSize = prefs.getInt(PrefsManager.KEY_PAPER_SIZE, 0);
         int widthChars = (paperSize == 1) ? 32 : 48;
-        int printerType = prefs.getInt(PrefsManager.KEY_PRINTER_TYPE, 0);
 
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         try {
@@ -173,17 +163,7 @@ public class ThermalPrinterManager {
         } catch (IOException ignored) {}
 
         byte[] payload = out.toByteArray();
-        if (printerType == 1) {
-            String ip = prefs.getString(PrefsManager.KEY_PRINTER_WIFI_IP,
-                    prefs.getString(PrefsManager.KEY_LOCAL_SERVER_IP, "")).trim();
-            if (ip.isEmpty()) {
-                if (callback != null) callback.onError(context.getString(R.string.err_printer_connection_failed, "IP"));
-                return;
-            }
-            sendTcpAsync(ip, 9100, payload, callback);
-        } else {
-            sendBluetoothAsync(payload, callback);
-        }
+        dispatch(payload, callback);
     }
 
     private byte[] buildEscPosInvoiceBytes(InvoiceHeader header,
@@ -327,63 +307,57 @@ public class ThermalPrinterManager {
     }
 
 
-    private void sendBluetoothAsync(byte[] data, PrintCallback callback) {
+    private void dispatch(byte[] data, PrintCallback callback) {
+        int type = prefs.getInt(PrefsManager.KEY_PRINTER_TYPE, 0);
+        String address = prefs.getString(PrinterSheet.key(type), "").trim();
+        int port = prefs.getInt(PrinterSheet.PORT, 9100);
+        UsbManager usb = context.getSystemService(UsbManager.class);
+        boolean missingPermission = type == 0 && Build.VERSION.SDK_INT >= 31 &&
+                ContextCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT)
+                        != PackageManager.PERMISSION_GRANTED;
+        if (address.isEmpty() || missingPermission
+                || (type == 2 && UsbPrinter.authorized(usb, address) == null)) {
+            new android.os.Handler(Looper.getMainLooper()).post(() -> {
+                android.app.Activity host = ((SmartAccountantApp) context).foregroundActivity();
+                PrinterSheet.open(host instanceof FragmentActivity ? (FragmentActivity) host : null,
+                        type, () -> dispatch(data, callback), () -> {
+                            if (callback != null) callback.onError(context.getString(R.string.printer_cancel));
+                        });
+            });
+            return;
+        }
         new Thread(() -> {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                if (ContextCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
-                    if (callback != null) callback.onError(context.getString(R.string.err_no_bluetooth_permission));
-                    return;
-                }
-            }
-            BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
-            if (adapter == null || !adapter.isEnabled()) {
-                if (callback != null) callback.onError(context.getString(R.string.err_no_paired_bluetooth_printer));
-                return;
-            }
-            Set<BluetoothDevice> bonded = adapter.getBondedDevices();
-            if (bonded == null || bonded.isEmpty()) {
-                if (callback != null) callback.onError(context.getString(R.string.err_no_paired_bluetooth_printer));
-                return;
-            }
-            // P1-10: اختيار الطابعة المقترنة المحفوظة أولاً بدل أول جهاز
-            String savedMac = prefs.getString(PrefsManager.KEY_PRINTER_MAC, "");
-            BluetoothDevice target = null;
-            if (savedMac != null && !savedMac.trim().isEmpty()) {
-                for (BluetoothDevice d : bonded) {
-                    if (savedMac.equalsIgnoreCase(d.getAddress())) { target = d; break; }
-                }
-            }
-            if (target == null) target = bonded.iterator().next();
-            BluetoothSocket socket = null;
             try {
-                socket = target.createRfcommSocketToServiceRecord(SPP_UUID);
-                socket.connect();
-                OutputStream os = socket.getOutputStream();
-                os.write(data);
-                os.flush();
-                if (callback != null) callback.onSuccess(context.getString(R.string.msg_print_sent));
+                if (type == 1) {
+                    try (Socket socket = new Socket()) {
+                        socket.connect(new InetSocketAddress(address, port), 4000);
+                        write(socket.getOutputStream(), data);
+                    }
+                } else if (type == 2) {
+                    UsbPrinter printer = UsbPrinter.authorized(usb, address);
+                    if (printer == null) throw new IOException("USB");
+                    printer.send(usb, data);
+                } else {
+                    BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
+                    if (adapter == null || !adapter.isEnabled()) throw new IOException(context.getString(R.string.printer_enable));
+                    BluetoothDevice target = adapter.getRemoteDevice(address);
+                    try (BluetoothSocket socket = target.createRfcommSocketToServiceRecord(SPP_UUID)) {
+                        socket.connect();
+                        write(socket.getOutputStream(), data);
+                    }
+                }
             } catch (Exception e) {
                 if (callback != null) callback.onError(context.getString(R.string.err_printer_connection_failed, e.getMessage()));
-            } finally {
-                if (socket != null) {
-                    try { socket.close(); } catch (IOException ignored) {}
-                }
+                return;
             }
+            if (callback != null) callback.onSuccess(context.getString(R.string.msg_print_sent));
         }).start();
     }
 
-    private void sendTcpAsync(String host, int port, byte[] data, PrintCallback callback) {
-        new Thread(() -> {
-            try (Socket socket = new Socket()) {
-                socket.connect(new InetSocketAddress(host, port), 4000);
-                OutputStream os = socket.getOutputStream();
-                os.write(data);
-                os.flush();
-                if (callback != null) callback.onSuccess(context.getString(R.string.msg_print_sent));
-            } catch (Exception e) {
-                if (callback != null) callback.onError(context.getString(R.string.err_printer_connection_failed, e.getMessage()));
-            }
-        }).start();
+    private static void write(OutputStream stream, byte[] data) throws IOException {
+        for (int i = 0; i < data.length; i += 1024)
+            stream.write(data, i, Math.min(1024, data.length - i));
+        stream.flush();
     }
 
     /**
@@ -408,18 +382,7 @@ public class ThermalPrinterManager {
         } catch (IOException ignored) {}
 
         byte[] payload = out.toByteArray();
-        int printerType = prefs.getInt(PrefsManager.KEY_PRINTER_TYPE, 0);
-        if (printerType == 1) {
-            String ip = prefs.getString(PrefsManager.KEY_PRINTER_WIFI_IP,
-                    prefs.getString(PrefsManager.KEY_LOCAL_SERVER_IP, "")).trim();
-            if (ip.isEmpty()) {
-                if (callback != null) callback.onError(context.getString(R.string.err_printer_connection_failed, "IP"));
-                return;
-            }
-            sendTcpAsync(ip, 9100, payload, callback);
-        } else {
-            sendBluetoothAsync(payload, callback);
-        }
+        dispatch(payload, callback);
     }
 
     private void writeReceipt(ByteArrayOutputStream out, StringBuilder text, int columns) throws IOException {

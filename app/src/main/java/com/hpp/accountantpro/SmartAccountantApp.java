@@ -12,6 +12,10 @@ import com.hpp.accountantpro.ui.base.BasicActivity;
 import com.hpp.accountantpro.utils.AppFontHelper;
 
 public class SmartAccountantApp extends Application {
+    private java.lang.ref.WeakReference<Activity> foreground = new java.lang.ref.WeakReference<>(null);
+
+    public Activity foregroundActivity() { return foreground.get(); }
+
     @Override
     public void onCreate() {
         super.onCreate();
@@ -30,8 +34,8 @@ public class SmartAccountantApp extends Application {
             }
 
             @Override public void onActivityStarted(@NonNull Activity activity) {}
-            @Override public void onActivityResumed(@NonNull Activity activity) {}
-            @Override public void onActivityPaused(@NonNull Activity activity) {}
+            @Override public void onActivityResumed(@NonNull Activity activity) { foreground = new java.lang.ref.WeakReference<>(activity); }
+            @Override public void onActivityPaused(@NonNull Activity activity) { if (foreground.get() == activity) foreground.clear(); }
             @Override public void onActivityStopped(@NonNull Activity activity) {}
             @Override public void onActivitySaveInstanceState(@NonNull Activity activity, @NonNull Bundle outState) {}
             @Override public void onActivityDestroyed(@NonNull Activity activity) {}

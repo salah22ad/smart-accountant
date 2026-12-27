@@ -11,6 +11,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
 import com.google.android.material.switchmaterial.SwitchMaterial;
+import com.hpp.accountantpro.utils.PrinterSheet;
 import com.hpp.accountantpro.ui.common.ListPickerBottomSheet;
 
 public class PrintSettingsActivity extends BasicActivity {
@@ -31,8 +32,25 @@ public class PrintSettingsActivity extends BasicActivity {
 
         loadSettings();
         setupPdfDesignSection();
+        binding.rgConnectionType.setOnCheckedChangeListener((group, id) -> refreshPrinter());
+        refreshPrinter();
+        binding.findPrinter.setOnClickListener(v -> PrinterSheet.open(this, selectedType(), () -> {
+            int type = prefs.getInt(PrefsManager.KEY_PRINTER_TYPE, 0);
+            binding.rgConnectionType.check(type == 0 ? R.id.rbBluetooth : type == 1 ? R.id.rbWifi : R.id.rbUsb);
+            refreshPrinter();
+        }, () -> {}));
 
         binding.btnSavePrintSettings.setOnClickListener(v -> saveSettings());
+    }
+
+    private int selectedType() {
+        return binding.rbWifi.isChecked() ? 1 : binding.rbUsb.isChecked() ? 2 : 0;
+    }
+
+    private void refreshPrinter() {
+        String label = PrinterSheet.label(prefs, selectedType());
+        binding.currentPrinter.setVisibility(label.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
+        binding.currentPrinter.setText(getString(R.string.printer_saved, label));
     }
 
     private void loadSettings() {
@@ -68,9 +86,7 @@ public class PrintSettingsActivity extends BasicActivity {
 
     private void saveSettings() {
         // نوع الطابعة
-        int type = 0;
-        if (binding.rbWifi.isChecked()) type = 1;
-        else if (binding.rbUsb.isChecked()) type = 2;
+        int type = selectedType();
         prefs.saveInt(PrefsManager.KEY_PRINTER_TYPE, type);
 
         // حجم الورق

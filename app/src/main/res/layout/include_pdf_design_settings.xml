@@ -2,7 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent" android:layout_height="wrap_content"
-    android:orientation="vertical" android:padding="12dp">
+    android:orientation="vertical" android:paddingVertical="12dp">
     <com.google.android.material.switchmaterial.SwitchMaterial
         android:id="@+id/swPdfNewDesign"
         android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -14,7 +14,7 @@
         android:id="@+id/swPdfStamp"
         android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        android:text="@string/pdf2_stamp_toggle" android:textSize="14sp" />
+        android:text="@string/pdf2_stamp_toggle" />
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="10dp">
         <View android:id="@+id/viewPdfColorDot" android:layout_width="18dp" android:layout_height="18dp" />

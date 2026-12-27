@@ -1,0 +1,12 @@
+<resources>
+    <string name="printer_choose">البحث عن طابعة حرارية أو تغييرها</string>
+    <string name="printer_scan">إعادة البحث</string>
+    <string name="printer_searching">جارٍ البحث… اختر طابعة تدعم ESC/POS فقط.</string>
+    <string name="printer_bt">الأجهزة المقترنة والقريبة. اختر طابعة بلوتوث كلاسيكي تدعم ESC/POS فقط.</string>
+    <string name="printer_enable">فعّل البلوتوث واسمح بالبحث عن الأجهزة ثم أعد البحث.</string>
+    <string name="printer_none">لم يتم العثور على طابعات. تحقق من الاتصال والأذونات.</string>
+    <string name="printer_host">عنوان IP للطابعة (TCP 9100)</string>
+    <string name="printer_use">اعتماد العنوان</string>
+    <string name="printer_cancel">لم تُحدّد طابعة. لم يُرسل شيء.</string>
+    <string name="printer_saved">الطابعة المختارة · %1$s</string>
+</resources>

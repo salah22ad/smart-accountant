@@ -593,3 +593,9 @@
 رسم العربية مع الأرقام بعرض 384 أو 576 نقطة على شرائح، وإلزام التذييل للحراري وتصميم PDF وإزالة مفتاحه ورسالة التحرير وتوحيد الختم وتقريب تسميات الخيارات. أضيف اختبار Android لحدود الشرائح. يتطلب فحص الورق طابعة فعلية. لا تغيير محاسبي أو سحابي.
 
 الملفات: ThermalRasterTest.java PrintSettingsActivity.java PdfReportDesign.java ThermalPrinterManager.java activity_print_settings.xml include_pdf_design_settings.xml. فحص الفروق النصية ناجح.
+
+### 2026-12-27 — 55 Discover and remember Bluetooth Wi-Fi and USB thermal printers
+
+شيت موحد للاختيار عند أول طباعة وللتبديل من الإعدادات. حفظ الوجهة لكل اتصال وإكمال الطلب بعد الاختيار وإلغاء الإرسال عند الإغلاق. بلوتوث كلاسيكي، شبكة DNS-SD أو إدخال عنوان يدوي، وUSB فئة الطابعات بإذن النظام. إزالة اختيار أول جهاز والتحويل من USB للبلوتوث. نجح بناء Debug و51 اختبار وحدة وتجميع اختبارات Android في نسخة مؤقتة بتوقيع التطوير. لا جهاز موصول. يلزم تجربة الاختيار والإلغاء وإعادة الطباعة والعربية على الورق بمقاسيه. تحديث التطبيق فقط بلا تغيير محاسبي أو سحابي.
+
+الملفات: AndroidManifest.xml SmartAccountantApp.java PrintSettingsActivity.java PrinterSheet.java ThermalPrinterManager.java UsbPrinter.java activity_print_settings.xml include_pdf_design_settings.xml item_thermal_printer.xml sheet_printers.xml printer.xml printer.xml. فحص الفروق النصية ناجح.

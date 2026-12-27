@@ -1,0 +1,12 @@
+<resources>
+    <string name="printer_choose">Find or change thermal printer</string>
+    <string name="printer_scan">Search again</string>
+    <string name="printer_searching">Searching… Select only an ESC/POS printer.</string>
+    <string name="printer_bt">Paired and nearby devices. Select only a Bluetooth Classic ESC/POS printer.</string>
+    <string name="printer_enable">Enable Bluetooth and allow discovery, then search again.</string>
+    <string name="printer_none">No printers found. Check the connection and permissions.</string>
+    <string name="printer_host">Printer IP address (TCP 9100)</string>
+    <string name="printer_use">Use this address</string>
+    <string name="printer_cancel">No printer selected. Nothing was sent.</string>
+    <string name="printer_saved">Selected printer · %1$s</string>
+</resources>
