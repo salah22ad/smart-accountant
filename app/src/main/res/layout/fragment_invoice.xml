@@ -318,12 +318,16 @@
                     android:layout_marginEnd="8dp"
                     app:cornerRadius="8dp" />
 
-                <EditText
+                <com.hpp.accountantpro.ui.sales.PaidAmountField
                     android:id="@+id/etPaidAmount"
                     android:layout_width="110dp"
-                    android:layout_height="40dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    android:gravity="center"
+                    android:singleLine="true"
+                    android:textSize="18sp"
                     android:background="@drawable/bg_edittext_rounded"
-                    android:padding="8dp"
+                    android:padding="4dp"
                     android:inputType="numberDecimal"
                     android:text="0"
                     android:textAlignment="center"

@@ -617,3 +617,9 @@
 خياران معطلان افتراضيا. الأولوية لسعر العميل ثم العام عند تفعيلهما ثم سعر الوحدة. مطابقة العملة والوحدة والمعامل واستبعاد الفاتورة الحالية والمحذوف والمرتجع والمسودة. عرض السعر في الشبكة والمحرر واستخدامه عند الإضافة والباركود قبل منع الخسارة. لا تعديل للقيود السابقة أو السحابة. نجح بناء Debug واختبارات الوحدة وتجميع اختبارات Android وست حالات SQLite. اختبار الجهاز والطابعة معلق.
 
 الملفات: InvoiceDao.java ProductPickerBottomSheet.java SalesViewModel.java InvoiceSettingsActivity.java PrefsManager.java activity_invoice_settings.xml sheet_product_picker.xml price_history.xml price_history.xml price_history.py. فحص الفروق النصية ناجح.
+
+### 2026-12-27 — 59 Fit invoice payment amounts at larger font scales
+
+تعديل حقل المدفوع المشترك للشراء والبيع ليتسع رأسيا مع الخط وتصغير النص بحسب العرض مع السماح بتمرير القيم الطويلة دون تغيير القيمة. يلزم اختبار الهاتف.
+
+الملفات: PaidAmountField.java fragment_invoice.xml. فحص الفروق النصية ناجح.
