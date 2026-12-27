@@ -653,3 +653,6 @@ NotificationsBottomSheet.java build.gradle.kts MainActivity.java activity_main.x
 
 الملفات
 JournalDao.java EmailAuthBottomSheet.java LoginActivity.java ExpressiveBottomSheetDialogFragment.java WelcomeActivity.java InvoiceFragment.java SalesViewModel.java ShopProfileActivity.java UserEditorBottomSheet.java ButtonProgress.java ThermalMath.java ThermalPage.java ThermalPreview.java ThermalPrinterManager.java welcome_glow.xml welcome_glow.xml activity_welcome.xml sheet_notifications.xml thermal_table.xml thermal_table.xml ThermalMathTest.java
+
+### 67 — 2026-12-28 — Lighten launcher emerald to match the liquidity card
+كانت الخلفية معتمة داخل الصورة نفسها. استبدلت موارد ic_launcher وic_launcher_round وic_launcher_foreground لكل الكثافات بتدرج زمردي أفتح وعدّلت ic_launcher_background.xml إلى وسط تدرج البطاقة. أيقونة الإشعارات محفوظة. لا أثر محاسبي أو تغيير للبيانات والمزامنة. نجح بناء Debug واختبارات الوحدة، ولم تختبر على هاتف. يلزم تحديث التطبيق فقط.
