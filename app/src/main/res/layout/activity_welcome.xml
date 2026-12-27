@@ -1,18 +1,18 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="match_parent"
-    android:fillViewport="true" android:background="@color/colorBackground">
+    android:fillViewport="true" android:background="@drawable/welcome_glow">
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:orientation="vertical" android:gravity="center" android:padding="32dp">
         <ImageView android:layout_width="112dp" android:layout_height="112dp"
             android:src="@mipmap/ic_launcher" android:contentDescription="@null"/>
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:layout_marginTop="22dp" android:textSize="28sp" android:textStyle="bold"
-            android:textColor="?attr/colorPrimary" android:text="@string/welcome_greeting"/>
+            android:textColor="#FFFFFF" android:text="@string/welcome_greeting"/>
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:layout_marginTop="12dp" android:textSize="19sp" android:textStyle="bold"
-            android:gravity="center" android:text="@string/welcome_product"/>
+            android:gravity="center" android:textColor="#FFFFFF" android:text="@string/welcome_product"/>
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:layout_marginTop="8dp" android:textSize="15sp" android:gravity="center"
-            android:textColor="?attr/colorOnSurfaceVariant" android:text="@string/welcome_detail"/>
+            android:textColor="#DCF9EF" android:text="@string/welcome_detail"/>
     </LinearLayout>
 </ScrollView>

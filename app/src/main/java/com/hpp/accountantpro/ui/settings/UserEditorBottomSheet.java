@@ -87,6 +87,7 @@ public class UserEditorBottomSheet extends ExpressiveBottomSheetDialogFragment {
     private AutoCompleteTextView actRoleTemplate, actDefaultBox, actDefaultStore, actLinkedEmployee;
     private View cardEmployeeLink;
     private View btnSaveUser;
+    private com.hpp.accountantpro.utils.ButtonProgress progress;
 
     public static UserEditorBottomSheet newInstance(@Nullable String editUserId) {
         UserEditorBottomSheet sheet = new UserEditorBottomSheet();
@@ -124,6 +125,7 @@ public class UserEditorBottomSheet extends ExpressiveBottomSheetDialogFragment {
         actLinkedEmployee = v.findViewById(R.id.actLinkedEmployee);
         cardEmployeeLink = v.findViewById(R.id.cardEmployeeLink);
         btnSaveUser = v.findViewById(R.id.btnSaveUser);
+        progress=new com.hpp.accountantpro.utils.ButtonProgress(btnSaveUser);
 
         tvEditorTitle.setText(isEditMode ? R.string.title_edit_user : R.string.user_details);
         if (isEditMode) {
@@ -622,7 +624,7 @@ public class UserEditorBottomSheet extends ExpressiveBottomSheetDialogFragment {
                 return;
             }
         }
-        btnSaveUser.setEnabled(false);
+        progress.busy(true);
         final Context appCtx = requireContext().getApplicationContext();
         final android.app.Application appObj = requireActivity().getApplication();
         AppExecutors.get().io().execute(() -> {
@@ -641,7 +643,7 @@ public class UserEditorBottomSheet extends ExpressiveBottomSheetDialogFragment {
             } catch (RuntimeException error) {
                 new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
                     if (!isAdded()) return;
-                    btnSaveUser.setEnabled(true);
+                    progress.busy(false);
                     android.widget.Toast.makeText(appCtx, error.getMessage(), android.widget.Toast.LENGTH_LONG).show();
                 });
                 return;
@@ -695,7 +697,7 @@ public class UserEditorBottomSheet extends ExpressiveBottomSheetDialogFragment {
                 if (code != CloudEmployeeRepository.SAVE_OK && !guest) {
                     new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
                         if (!isAdded()) return;
-                        btnSaveUser.setEnabled(true);
+                        progress.busy(false);
                         Toast.makeText(appCtx, R.string.employee_not_registered, Toast.LENGTH_LONG).show();
                     });
                     return;
@@ -725,7 +727,7 @@ public class UserEditorBottomSheet extends ExpressiveBottomSheetDialogFragment {
         if (!isAdded() || getActivity() == null) return;
         getActivity().runOnUiThread(() -> {
             if (!isAdded()) return;
-            btnSaveUser.setEnabled(true);
+            progress.busy(false);
             String msg = getString(msgRes);
             field.setError(msg);
             field.requestFocus();

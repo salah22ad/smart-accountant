@@ -128,9 +128,10 @@ public class ThermalPrinterManager {
         int paperSize = prefs.getInt(PrefsManager.KEY_PAPER_SIZE, 0);
         int widthChars = (paperSize == 1) ? 32 : 48;
 
-        byte[] payload = buildEscPosInvoiceBytes(header, details, user, partnerName, vouchers, boxNames, widthChars);
+        ThermalPage page=new ThermalPage(context,widthChars);
+        byte[] payload = buildEscPosInvoiceBytes(header, details, user, partnerName, vouchers, boxNames, widthChars,page);
 
-        previewOrSend(payload, callback);
+        previewOrSend(payload, callback,page);
     }
 
 
@@ -142,6 +143,7 @@ public class ThermalPrinterManager {
         int paperSize = prefs.getInt(PrefsManager.KEY_PAPER_SIZE, 0);
         int widthChars = (paperSize == 1) ? 32 : 48;
 
+        ThermalPage page=new ThermalPage(context,widthChars);
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         try {
             out.write(new byte[]{0x1B, 0x40});
@@ -158,12 +160,12 @@ public class ThermalPrinterManager {
                 sb.append(body).append("\n");
             }
             sb.append(div).append("\n");
-            writeReceipt(out, sb, widthChars);
+            writeReceipt(out,sb,page,SessionManager.getInstance(context).getCurrentUser());
             out.write(new byte[]{0x1D, 0x56, 0x42, 0x00});
         } catch (IOException ignored) {}
 
         byte[] payload = out.toByteArray();
-        previewOrSend(payload, callback);
+        previewOrSend(payload, callback,page);
     }
 
     private byte[] buildEscPosInvoiceBytes(InvoiceHeader header,
@@ -172,7 +174,7 @@ public class ThermalPrinterManager {
                                            @Nullable String partnerName,
                                            @Nullable List<Voucher> vouchers,
                                            @Nullable Map<String, String> boxNames,
-                                           int cols) {
+                                           int cols,ThermalPage page) {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         try {
             out.write(new byte[]{0x1B, 0x40});
@@ -217,23 +219,16 @@ public class ThermalPrinterManager {
                 sb.append(context.getString(isPurchaseLike ? R.string.label_supplier_colon : R.string.label_customer_colon))
                         .append(" ").append(displayPartner).append("\n");
             }
-            if (user != null && user.fullName != null) {
-                sb.append(context.getString(R.string.label_user_colon)).append(" ").append(user.fullName).append("\n");
-            }
-            sb.append(div).append("\n");
-
+            page.text(sb);
+            page.table(true,context.getString(R.string.proof_item),context.getString(R.string.quantity),
+                    context.getString(R.string.proof_price),context.getString(R.string.total));
             if (details != null) {
                 for (InvoiceDetailItem item : details) {
                     String name = item.productName != null ? item.productName : "-";
                     String uSuffix = (item.unitName != null && !item.unitName.trim().isEmpty())
                             ? (" " + item.unitName.trim()) : "";
-                    String line2 = String.format(Locale.US, "%s%s x %s = %s",
-                            formatQty(item.quantity),
-                            uSuffix,
-                            UIHelper.formatSmartAmount(item.price),
-                            UIHelper.formatSmartAmount(item.total));
-                    sb.append(name).append("\n");
-                    sb.append(line2).append("\n");
+                    page.table(false,name,formatQty(item.quantity)+uSuffix,
+                            UIHelper.formatSmartAmount(item.price),UIHelper.formatSmartAmount(item.total));
                 }
             }
 
@@ -242,9 +237,10 @@ public class ThermalPrinterManager {
             String payBaseCur = (paySummary != null) ? paySummary.baseSymbol : InvoicePaymentDisplayHelper.resolveBaseSymbol(context);
 
             sb.append(div).append("\n");
+            double previous=previousDebit(header);
             if (header != null && paySummary != null) {
                 sb.append(context.getString(R.string.label_total_colon)).append(" ")
-                        .append(UIHelper.formatSmartAmount(header.totalAmount)).append("\n");
+                        .append(UIHelper.formatSmartAmount(header.totalAmount)).append(" ").append(payBaseCur).append("\n");
                 if (header.discountAmount > 0.001) {
                     sb.append(context.getString(R.string.label_discount_colon)).append(" ")
                             .append(UIHelper.formatSmartAmount(header.discountAmount)).append("\n");
@@ -253,8 +249,10 @@ public class ThermalPrinterManager {
                     sb.append(context.getString(R.string.label_tax_colon)).append(" ")
                             .append(UIHelper.formatSmartAmount(header.taxAmount)).append("\n");
                 }
-                sb.append(context.getString(R.string.label_net_colon)).append(" ")
+                if (Math.abs(header.netAmount-header.totalAmount)>0.001) sb.append(context.getString(R.string.label_net_colon)).append(" ")
                         .append(UIHelper.formatSmartAmount(header.netAmount)).append(" ").append(payBaseCur).append("\n");
+                if (Math.abs(previous)>=0.005)
+                    balance(sb,R.string.previous_balance,previous,payBaseCur);
                 if (paySummary.showExtendedSummary) {
                     sb.append(context.getString(R.string.label_total_tendered_colon)).append(" ")
                             .append(UIHelper.formatSmartAmount(paySummary.totalTendered)).append(" ").append(payBaseCur).append("\n");
@@ -300,20 +298,24 @@ public class ThermalPrinterManager {
             }
 
             sb.append(div).append("\n");
-            writeReceipt(out, sb, cols);
+            if (header!=null) {
+                double movement=ThermalMath.movement(header.type,header.netAmount,header.paidAmount);
+                balance(sb,R.string.proof_balance,previous+movement,payBaseCur);
+            }
+            writeReceipt(out,sb,page,user);
             out.write(new byte[]{0x1D, 0x56, 0x42, 0x00});
         } catch (IOException ignored) {}
         return out.toByteArray();
     }
 
 
-    private void previewOrSend(byte[] data, PrintCallback callback) {
+    private void previewOrSend(byte[] data, PrintCallback callback,ThermalPage page) {
         if (!prefs.getBoolean(PrefsManager.KEY_THERMAL_PREVIEW, false)) {
             dispatch(data, callback);
             return;
         }
         new android.os.Handler(Looper.getMainLooper()).post(() ->
-                ThermalPreview.show(((SmartAccountantApp) context).foregroundActivity(), data,
+                ThermalPreview.show(((SmartAccountantApp) context).foregroundActivity(), data,page,
                         () -> dispatch(data, callback), () -> {
                             if (callback != null) callback.onError(context.getString(R.string.thermal_cancelled));
                         }));
@@ -408,37 +410,43 @@ public class ThermalPrinterManager {
         } catch (IOException ignored) {}
 
         byte[] payload = out.toByteArray();
-        previewOrSend(payload, callback);
+        previewOrSend(payload, callback,null);
     }
 
-    private void writeReceipt(ByteArrayOutputStream out, StringBuilder text, int columns) throws IOException {
-        String footer = prefs.getString(PrefsManager.KEY_INVOICE_FOOTER_MSG, "").trim();
-        text.append(footer.isEmpty() ? context.getString(R.string.pdf2_footer_exported) : footer);
-        writeRaster(out, text, columns == 32 ? 384 : 576);
-        out.write(new byte[]{0x1B, 0x64, 0x03});
-    }
-
-    // Shape complete paragraphs once, then stream bounded GS v 0 strips without splitting glyphs.
-    static void writeRaster(ByteArrayOutputStream out, CharSequence text, int width) throws IOException {
-        TextPaint paint = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
-        paint.setTextSize(23);
-        paint.setColor(Color.BLACK);
-        StaticLayout layout = StaticLayout.Builder.obtain(text, 0, text.length(), paint, width - 16)
-                .setAlignment(Layout.Alignment.ALIGN_CENTER)
-                .setBreakStrategy(Layout.BREAK_STRATEGY_SIMPLE)
-                .setIncludePad(true).build();
-        for (int y = 0; y < layout.getHeight(); y += 128) {
-            Bitmap strip = Bitmap.createBitmap(width, Math.min(128, layout.getHeight() - y), Bitmap.Config.ARGB_8888);
-            Canvas canvas = new Canvas(strip);
-            canvas.drawColor(Color.WHITE);
-            canvas.translate(8, -y);
-            layout.draw(canvas);
-            out.write(encodeBitmapEscPosRaster(strip));
-            strip.recycle();
+    private double previousDebit(InvoiceHeader header) {
+        if (header==null || header.partnerId==null || header.partnerId.isEmpty()) return 0;
+        AppDatabase db=AppDatabase.getDatabase(context);
+        Partner partner=db.partnerDao().getPartnerByIdSync(header.partnerId);
+        if (partner==null) return 0;
+        if ("POSTED".equals(header.status)) {
+            Double previous=db.journalDao().beforeInvoice(partner.accountId,header.id);
+            if (previous!=null) return previous;
         }
+        double value="SUPPLIER".equals(partner.type)?-partner.currentBalance:partner.currentBalance;
+        if ("POSTED".equals(header.status)) {
+            value-=ThermalMath.movement(header.type,header.netAmount,header.paidAmount);
+        }
+        return value;
     }
 
-    private static byte[] encodeBitmapEscPosRaster(Bitmap src) {
+    private void balance(StringBuilder sb,int title,double amount,String symbol) {
+        sb.append(context.getString(title)).append(" ").append(UIHelper.formatSmartAmount(Math.abs(amount)))
+                .append(" ").append(symbol);
+        if (Math.abs(amount)>=0.005) sb.append(" ").append(context.getString(amount>0?
+                R.string.account_nature_debit:R.string.account_nature_credit));
+        sb.append("\n");
+    }
+
+    private void writeReceipt(ByteArrayOutputStream out,StringBuilder text,ThermalPage page,User user) throws IOException {
+        if (user==null) user=SessionManager.getInstance(context).getCurrentUser();
+        if (user!=null && user.fullName!=null)
+            text.append(context.getString(R.string.label_user_colon)).append(" ").append(user.fullName);
+        page.text(text);
+        page.write(out);
+        out.write(new byte[]{0x1B,0x64,0x03});
+    }
+
+    static byte[] encodeBitmapEscPosRaster(Bitmap src) {
         int width = src.getWidth();
         int height = src.getHeight();
         int widthBytes = (width + 7) / 8;
@@ -514,9 +522,6 @@ public class ThermalPrinterManager {
         }
         if (v.description != null && !v.description.trim().isEmpty()) {
             sb.append(context.getString(R.string.label_description_colon)).append(" ").append(v.description.trim()).append("\n");
-        }
-        if (user != null && user.fullName != null) {
-            sb.append(context.getString(R.string.label_user_colon)).append(" ").append(user.fullName).append("\n");
         }
         sb.append(Tafqeet.toWords(context, Math.abs(v.amount))).append("\n");
         printPlainText(title, sb.toString(), callback);

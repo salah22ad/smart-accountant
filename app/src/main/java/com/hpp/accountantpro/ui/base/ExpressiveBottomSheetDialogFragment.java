@@ -49,6 +49,7 @@ public abstract class ExpressiveBottomSheetDialogFragment extends BottomSheetDia
     @Override
     public Dialog onCreateDialog(@Nullable Bundle savedInstanceState) {
         BottomSheetDialog dialog = (BottomSheetDialog) super.onCreateDialog(savedInstanceState);
+        if (dialog.getWindow()!=null) dialog.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         setCancelable(isSheetCancelable());
         dialog.setCanceledOnTouchOutside(isSheetCancelable());
         dialog.setOnShowListener(d -> {
@@ -74,12 +75,6 @@ public abstract class ExpressiveBottomSheetDialogFragment extends BottomSheetDia
                              @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
         View shell = inflater.inflate(R.layout.layout_expressive_sheet_shell, container, false);
-        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(shell, (view, insets) -> {
-            int keyboard = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime()).bottom;
-            int nav = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars()).bottom;
-            view.setPadding(0, view.getPaddingTop(), 0, Math.max(0, keyboard - nav));
-            return insets;
-        });
         FrameLayout contentContainer = shell.findViewById(R.id.expressiveSheetContentContainer);
         inflater.inflate(getContentLayoutRes(), contentContainer, true);
         return shell;

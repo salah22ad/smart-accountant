@@ -737,6 +737,10 @@ public class SalesViewModel extends AndroidViewModel {
     }
 
     public void printInvoice(String invoiceId) {
+        printInvoice(invoiceId,null);
+    }
+
+    public void printInvoice(String invoiceId,Double draftPaid) {
         String targetId = invoiceId != null ? invoiceId : activeInvoiceId.getValue();
         if (targetId == null) return;
         executor.execute(() -> {
@@ -763,6 +767,10 @@ public class SalesViewModel extends AndroidViewModel {
             }
             ThermalPrinterManager thermal = new ThermalPrinterManager(getApplication());
             if (thermal.isThermalConfigured()) {
+                if (draftPaid!=null && "DRAFT".equals(header.status) && (vouchers==null || vouchers.isEmpty())) {
+                    header.paidAmount=draftPaid;
+                    header.remainingAmount=Math.max(0,header.netAmount-draftPaid);
+                }
                 thermal.printInvoiceReceipt(header, details, currentUser, partnerName, vouchers, boxNames,
                         new ThermalPrinterManager.PrintCallback() {
                             @Override public void onSuccess(String message) { toastMessage.postValue(message); }

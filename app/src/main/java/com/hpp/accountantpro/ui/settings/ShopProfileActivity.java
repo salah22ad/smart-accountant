@@ -113,16 +113,28 @@ public class ShopProfileActivity extends BasicActivity {
         prefs.saveString(PrefsManager.KEY_TAX_NUMBER, taxNum);
         prefs.saveString(PrefsManager.KEY_CR_NUMBER, crNum);
 
-        syncBrandMetadataToCloud();
+        com.hpp.accountantpro.utils.ButtonProgress progress=new com.hpp.accountantpro.utils.ButtonProgress(binding.btnSaveProfile);
+        progress.busy(true);
+        syncBrandMetadataToCloud().addOnCompleteListener(task -> {
+            if (isDestroyed() || isFinishing()) return;
+            progress.busy(false);
+            if (!task.isSuccessful()) {
+                Toast.makeText(this,getString(R.string.err_save_failed,task.getException().getLocalizedMessage()),Toast.LENGTH_LONG).show();
+                return;
+            }
+            finishSaved();
+        });
+    }
 
+    private void finishSaved() {
         Toast.makeText(this, getString(R.string.msg_saved_successfully), Toast.LENGTH_SHORT).show();
         finish();
     }
 
-    private void syncBrandMetadataToCloud() {
+    private com.google.android.gms.tasks.Task<Void> syncBrandMetadataToCloud() {
         String authType = prefs.getString(PrefsManager.KEY_AUTH_TYPE, "GUEST");
         String companyId = prefs.getString(PrefsManager.KEY_ACTIVE_COMPANY_ID, "");
-        if ("GUEST".equals(authType) || "EMPLOYEE".equals(authType) || companyId.trim().isEmpty()) return;
+        if ("GUEST".equals(authType) || "EMPLOYEE".equals(authType) || companyId.trim().isEmpty()) return com.google.android.gms.tasks.Tasks.forResult(null);
 
         try {
             Map<String, Object> upd = new HashMap<>();
@@ -137,11 +149,12 @@ public class ShopProfileActivity extends BasicActivity {
             upd.put("signatureHash", prefs.getString(PrefsManager.KEY_SIGNATURE_HASH, ""));
             upd.put("serverUpdatedAt", FieldValue.serverTimestamp());
 
-            FirebaseFirestore.getInstance()
+            return FirebaseFirestore.getInstance()
                     .collection("companies")
                     .document(companyId)
                     .set(upd, SetOptions.merge());
-        } catch (Throwable ignored) {
+        } catch (Exception error) {
+            return com.google.android.gms.tasks.Tasks.forException(error);
         }
     }
 

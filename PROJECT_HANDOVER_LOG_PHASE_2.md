@@ -644,3 +644,12 @@
 ### 64 — إشعارات الشركة وأساس رسائل المطور
 ربط الجرس والعداد بعضوية المستخدم، خيارات الموظف، شيت التعميم، فصل جلسة الجهاز عند الخروج، واشتراكات عامة للغات الميكروتيك. شاشة notifications فقط مسموحة الآن. لم تنشر الدوال أو القواعد. فحص بنيوي للموارد فقط لتعذر تشغيل البيئة. يلزم بناء التطبيق وتجربة جهازين وشركتين وتبديل اللغة وإعادة الإرسال.
 NotificationsBottomSheet.java build.gradle.kts MainActivity.java activity_main.xml AndroidManifest.xml sheet_notifications.xml NotificationHelper.java DeveloperMessages.java BroadcastSheet.java sheet_broadcast.xml bell.xml bell.xml LocalSessionReset.java UserEditorBottomSheet.java sheet_user_editor.xml User.java CloudEmployeeRepository.java
+
+### 66 — 2026-12-28 — Fix sheet resizing, thermal receipt layout and busy actions
+
+أزال القالب المشترك حشوة لوحة المفاتيح المكررة واعتمد تغيير حجم النافذة. أضيف توهج أخضر للترحيب الفاتح وإطار للتعميم وتقدم داخل أزرار البريد والموظف والمنشأة. ينتظر حفظ المنشأة رد الكتابة السحابية عند انطباقها بعد الحفظ المحلي.
+تستخدم المعاينة رسم النص مباشرة بدل تكبير نقاط الطابعة، مع فواصل مرسومة وجداول فواتير معكوسة الاتجاه واسم المستخدم بالأسفل. المدفوع في مسودة بلا سندات يؤخذ من الحقل للطباعة فقط. الرصيد السابق يقرأ القيود الأقدم من توقيت إنشاء قيد الفاتورة، وعند غياب القيد المرجعي يقدّر من رصيد الطرف بعد طرح أثر الفاتورة. لا تعديل للقيود أو المخطط أو آلية المزامنة، ولا ترحيل أو نشر Firebase مطلوب. يعتمد على مرحلة 64 في التطبيق 392d920.
+نجح assembleDebug وtestDebugUnitTest مع 56 اختبارًا وأربع حالات SQLite مستقلة لاستعلام السابق وفحص الفروق. يلزم تجربة هاتف وطابعتي 58 و80 ملم والتحقق من التدفق المتصل بالخادم. إصدار تجريبي فقط.
+
+الملفات
+JournalDao.java EmailAuthBottomSheet.java LoginActivity.java ExpressiveBottomSheetDialogFragment.java WelcomeActivity.java InvoiceFragment.java SalesViewModel.java ShopProfileActivity.java UserEditorBottomSheet.java ButtonProgress.java ThermalMath.java ThermalPage.java ThermalPreview.java ThermalPrinterManager.java welcome_glow.xml welcome_glow.xml activity_welcome.xml sheet_notifications.xml thermal_table.xml thermal_table.xml ThermalMathTest.java

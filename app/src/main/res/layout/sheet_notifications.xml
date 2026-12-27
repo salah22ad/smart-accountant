@@ -56,7 +56,7 @@
         </LinearLayout>
     </LinearLayout>
 
-    <Button android:id="@+id/btnBroadcast" android:layout_width="match_parent"
+    <com.google.android.material.button.MaterialButton style="@style/Widget.Material3.Button.OutlinedButton" app:strokeColor="?attr/colorPrimary" app:strokeWidth="1dp" android:id="@+id/btnBroadcast" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:text="@string/bell_compose" android:visibility="gone"/>
 
     <!-- حالة فارغة تعبيرية -->

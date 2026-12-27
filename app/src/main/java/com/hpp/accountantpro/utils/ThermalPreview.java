@@ -12,21 +12,32 @@ import com.hpp.accountantpro.R;
 import java.util.List;
 
 final class ThermalPreview {
-    static void show(Activity host, byte[] data, Runnable print, Runnable cancel) {
+    static void show(Activity host, byte[] data, ThermalPage page, Runnable print, Runnable cancel) {
         if (host == null || host.isFinishing() || host.isDestroyed()) {
-            cancel.run();
-            return;
-        }
-        List<ThermalBands> bands;
-        try {
-            bands = ThermalBands.parse(data);
-        } catch (IllegalArgumentException invalid) {
             cancel.run();
             return;
         }
         RecyclerView list = new RecyclerView(host);
         list.setBackgroundColor(Color.WHITE);
         list.setLayoutManager(new LinearLayoutManager(host));
+        if (page!=null) page.preview(list);
+        else if (!bindRaster(host,data,list)) { cancel.run(); return; }
+        new MaterialAlertDialogBuilder(host)
+                .setTitle(R.string.thermal_proof)
+                .setView(list)
+                .setPositiveButton(R.string.print, (dialog, which) -> print.run())
+                .setNegativeButton(R.string.cancel, (dialog, which) -> cancel.run())
+                .setOnCancelListener(dialog -> cancel.run())
+                .show();
+    }
+
+    private static boolean bindRaster(Activity host,byte[] data,RecyclerView list) {
+        List<ThermalBands> bands;
+        try {
+            bands = ThermalBands.parse(data);
+        } catch (IllegalArgumentException invalid) {
+            return false;
+        }
         list.setAdapter(new RecyclerView.Adapter<Holder>() {
             @Override public int getItemCount() { return bands.size(); }
 
@@ -50,13 +61,7 @@ final class ThermalPreview {
                 image.setImageBitmap(Bitmap.createBitmap(pixels, width, band.rows, Bitmap.Config.RGB_565));
             }
         });
-        new MaterialAlertDialogBuilder(host)
-                .setTitle(R.string.thermal_proof)
-                .setView(list)
-                .setPositiveButton(R.string.print, (dialog, which) -> print.run())
-                .setNegativeButton(R.string.cancel, (dialog, which) -> cancel.run())
-                .setOnCancelListener(dialog -> cancel.run())
-                .show();
+        return true;
     }
 
     private static final class Holder extends RecyclerView.ViewHolder {

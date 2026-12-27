@@ -391,7 +391,16 @@ public class InvoiceFragment extends Fragment {
             }
         });
 
-        binding.btnPrintInvoice.setOnClickListener(v -> viewModel.printInvoice(invoiceId));
+        binding.btnPrintInvoice.setOnClickListener(v -> {
+            if (isPosted) { viewModel.printInvoice(invoiceId); return; }
+            String raw=binding.etPaidAmount.getText().toString().trim();
+            double paid=raw.isEmpty()?0:com.hpp.accountantpro.utils.NumericInputHelper.parseDouble(raw,Double.NaN);
+            if (!Double.isFinite(paid) || paid<0) {
+                binding.etPaidAmount.setError(getString(R.string.err_invalid_amount));
+                return;
+            }
+            viewModel.printInvoice(invoiceId,round2(paid));
+        });
 
         binding.layoutCustomer.setOnClickListener(v -> openHeaderSheet());
         binding.btnEditInvoice.setOnClickListener(v -> openHeaderSheet());

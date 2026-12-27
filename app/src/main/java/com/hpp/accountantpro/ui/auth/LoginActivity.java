@@ -498,6 +498,8 @@ public class LoginActivity extends BasicActivity {
             return;
         }
         setLoading(true, getString(R.string.login_syncing_cloud));
+        EmailAuthBottomSheet form=(EmailAuthBottomSheet)getSupportFragmentManager().findFragmentByTag("sheet_email_auth");
+        if (form!=null) form.lockSignIn(true);
         firebaseAuth.signInWithEmailAndPassword(email, pass)
                 .addOnSuccessListener(authResult -> {
                     if (isFinishing() || isDestroyed()) return;
@@ -512,6 +514,7 @@ public class LoginActivity extends BasicActivity {
                             && email.equalsIgnoreCase(prefs.getString(PrefsManager.KEY_PENDING_NEW_USER_EMAIL, ""));
 
                     if (!fUser.isEmailVerified()) {
+                        closeEmailForm();
                         fUser.sendEmailVerification();
                         setLoading(false, null);
                         showEmailVerificationSheet(email, finalName, isPendingForThisEmail);
@@ -931,6 +934,7 @@ public class LoginActivity extends BasicActivity {
         completeOwnerLocalSession(pendingFullName, pendingEmail, pendingProvider, prefs.getBoolean(PrefsManager.KEY_PENDING_NEW_USER, false));
     }
     private void handleGuestUpgradeDecision(boolean isNewAccount, String newOwnerId, String newCompanyId) {
+        closeEmailForm();
         // Even a guest without sales may have local drawers and accounts.
         if (isNewAccount) {
             // حساب جديد + بيانات موجودة: عرض حوار القرار
@@ -1077,6 +1081,7 @@ public class LoginActivity extends BasicActivity {
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 setLoading(false, null);
+                closeEmailForm();
                 if (showSetupWizard) {
                     handleFirstTimeCurrencyDetection();
                 } else {
@@ -1172,8 +1177,17 @@ public class LoginActivity extends BasicActivity {
         finish();
     }
 
+    private void closeEmailForm() {
+        androidx.fragment.app.Fragment form=getSupportFragmentManager().findFragmentByTag("sheet_email_auth");
+        if (form instanceof EmailAuthBottomSheet) ((EmailAuthBottomSheet)form).dismissAllowingStateLoss();
+    }
+
     private void setLoading(boolean loading, @Nullable String statusMessage) {
         if (binding == null || isFinishing() || isDestroyed()) return;
+        if (!loading) {
+            androidx.fragment.app.Fragment form=getSupportFragmentManager().findFragmentByTag("sheet_email_auth");
+            if (form instanceof EmailAuthBottomSheet) ((EmailAuthBottomSheet)form).lockSignIn(false);
+        }
         binding.layoutLoadingStatus.setVisibility(loading ? View.VISIBLE : View.GONE);
         if (statusMessage != null && !statusMessage.isEmpty()) {
             binding.tvLoginStatus.setText(statusMessage);

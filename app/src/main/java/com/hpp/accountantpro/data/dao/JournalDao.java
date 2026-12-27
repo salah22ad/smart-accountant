@@ -14,6 +14,14 @@ import java.util.List;
 
 @Dao
 public interface JournalDao {
+    @Query("WITH anchor AS (SELECT created_at FROM journal_entries WHERE reference_id=:invoice " +
+           "AND is_deleted=0 AND status='POSTED' ORDER BY created_at LIMIT 1) " +
+           "SELECT (SELECT COALESCE(SUM(l.debit-l.credit),0) FROM journal_entry_lines l " +
+           "JOIN journal_entries e ON e.id=l.journal_entry_id WHERE l.account_id=:account " +
+           "AND l.is_deleted=0 AND e.is_deleted=0 AND e.status IN ('POSTED','REVERSED') " +
+           "AND e.created_at < anchor.created_at) FROM anchor")
+    Double beforeInvoice(String account,String invoice);
+
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     void insertEntry(JournalEntry entry);

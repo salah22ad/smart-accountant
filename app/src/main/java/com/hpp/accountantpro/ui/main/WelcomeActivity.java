@@ -18,6 +18,9 @@ public final class WelcomeActivity extends BasicActivity {
             return;
         }
         setContentView(R.layout.activity_welcome);
+        androidx.core.view.WindowInsetsControllerCompat bars=androidx.core.view.WindowCompat.getInsetsController(getWindow(),getWindow().getDecorView());
+        bars.setAppearanceLightStatusBars(false);
+        bars.setAppearanceLightNavigationBars(false);
     }
 
     @Override protected void onResume() {

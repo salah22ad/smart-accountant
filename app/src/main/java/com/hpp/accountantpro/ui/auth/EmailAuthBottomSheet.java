@@ -66,6 +66,7 @@ public class EmailAuthBottomSheet extends ExpressiveBottomSheetDialogFragment {
 
         MaterialButton btnForgot = contentView.findViewById(R.id.btnSheetForgotPassword);
         MaterialButton btnSubmit = contentView.findViewById(R.id.btnSheetSubmit);
+        progress=new com.hpp.accountantpro.utils.ButtonProgress(btnSubmit);
         MaterialButton btnBackToLogin = contentView.findViewById(R.id.btnBackToLogin);
 
         Runnable renderMode = () -> {
@@ -125,6 +126,7 @@ public class EmailAuthBottomSheet extends ExpressiveBottomSheetDialogFragment {
         });
 
         btnSubmit.setOnClickListener(v -> {
+            if (signingIn) return;
             tilOwnerName.setError(null);
             tilEmail.setError(null);
             tilPassword.setError(null);
@@ -161,9 +163,9 @@ public class EmailAuthBottomSheet extends ExpressiveBottomSheetDialogFragment {
                 return;
             }
 
-            dismiss();
             if (listener != null) {
                 if (currentMode == MODE_REGISTER) {
+                    dismiss();
                     listener.onEmailRegister(ownerName, email, pass);
                 } else {
                     listener.onEmailSignIn(email, pass);
@@ -172,5 +174,21 @@ public class EmailAuthBottomSheet extends ExpressiveBottomSheetDialogFragment {
         });
 
         renderMode.run();
+    }
+
+    private com.hpp.accountantpro.utils.ButtonProgress progress;
+    private boolean signingIn;
+    void lockSignIn(boolean lock) {
+        if (progress==null || getDialog()==null) return;
+        signingIn=lock;
+        progress.busy(lock);
+        setCancelable(!lock);
+        android.view.Window window=getDialog().getWindow();
+        if (window==null) return;
+        int flag=android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
+        if (lock) {
+            androidx.core.view.WindowCompat.getInsetsController(window,window.getDecorView()).hide(androidx.core.view.WindowInsetsCompat.Type.ime());
+            window.addFlags(flag);
+        } else window.clearFlags(flag);
     }
 }
