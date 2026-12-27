@@ -48,6 +48,8 @@ public class PrefsManager {
     public static final String KEY_SHOW_COST_IN_INVOICE = "show_cost_in_invoice";
     public static final String KEY_CHECK_BOX_BALANCE = "check_box_balance";
     public static final String KEY_ALLOW_NEGATIVE_STOCK = "allow_negative_stock";
+    public static final String LAST_PRODUCT_PRICE = "last_product_price";
+    public static final String LAST_CUSTOMER_PRICE = "last_customer_price";
 
     // --- مفاتيح إعدادات الطباعة ---
     public static final String KEY_PRINTER_TYPE = "printer_type"; // 0=Bluetooth, 1=WiFi, 2=USB

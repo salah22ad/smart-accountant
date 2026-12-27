@@ -239,6 +239,29 @@ public class SalesViewModel extends AndroidViewModel {
         com.hpp.accountantpro.utils.AppExecutors.get().io().execute(() -> db.invoiceDao().updateDateSync(headerId, ms));
     }
 
+    private double suggestedPrice(InvoiceHeader h, String product, String unit, double factor, double fallback) {
+        if (h == null || !InvoiceType.SALES.name().equals(h.type)) return fallback;
+        if (prefs.getBoolean(PrefsManager.LAST_CUSTOMER_PRICE, false)
+                && h.partnerId != null && !h.partnerId.trim().isEmpty()) {
+            Double price = db.invoiceDao().lastSalePrice(product, unit, h.currencyId, h.id, h.partnerId, factor);
+            if (price != null) return price;
+        }
+        if (prefs.getBoolean(PrefsManager.LAST_PRODUCT_PRICE, false)) {
+            Double price = db.invoiceDao().lastSalePrice(product, unit, h.currencyId, h.id, null, factor);
+            if (price != null) return price;
+        }
+        return fallback;
+    }
+
+    void previewPrice(Product product, ProductUnit unit, double fallback, java.util.function.DoubleConsumer show) {
+        String invoice = activeInvoiceId.getValue();
+        executor.execute(() -> {
+            double result = suggestedPrice(db.invoiceDao().getInvoiceHeaderByIdSync(invoice), product.id,
+                    unit == null ? null : unit.id, unit == null ? 1 : unit.conversionFactor, fallback);
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> show.accept(result));
+        });
+    }
+
     public void addProductToInvoice(Product product, double quantity) {
         addProductToInvoiceInternal(product, quantity, null, -1.0, true);
     }
@@ -315,6 +338,10 @@ public class SalesViewModel extends AndroidViewModel {
                     unitPrice = isPurchase
                             ? (product.costPrice > 0.0 ? product.costPrice : product.sellPriceRetail)
                             : product.sellPriceRetail;
+                }
+
+                if (!isPurchase && customPriceOverride < 0) {
+                    unitPrice = suggestedPrice(header, product.id, unitId, factor, unitPrice);
                 }
 
                 double unitCostForLine = isPurchase ? unitPrice : (Math.round(product.costPrice * factor * 10000.0) / 10000.0);

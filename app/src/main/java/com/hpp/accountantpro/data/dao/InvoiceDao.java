@@ -13,6 +13,14 @@ import java.util.List;
 
 @Dao
 public interface InvoiceDao {
+    @Query("SELECT d.price FROM invoice_details d JOIN invoice_headers h ON h.id=d.invoice_id " +
+            "WHERE h.type='SALES' AND h.status='POSTED' AND h.is_deleted=0 AND d.is_deleted=0 " +
+            "AND d.product_id=:product AND d.unit_id IS :unit AND h.currency_id IS :currency " +
+            "AND h.id<>:current AND (:customer IS NULL OR h.partner_id=:customer) " +
+            "AND d.conversion_factor=:factor AND d.quantity>0 AND d.price>=0 " +
+            "ORDER BY h.date DESC,h.created_at DESC,d.created_at DESC,d.id DESC LIMIT 1")
+    Double lastSalePrice(String product, String unit, String currency, String current, String customer, double factor);
+
 
     @Insert
     void insertHeader(InvoiceHeader header); // لا نحتاج لإرجاع long لأن الـ ID موجود مسبقاً (UUID)

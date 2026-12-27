@@ -23,6 +23,8 @@
             <include layout="@layout/item_setting_switch" android:id="@+id/swPreventLowCost"/>
             <include layout="@layout/item_setting_switch" android:id="@+id/swNegativeStock"/>
             <include layout="@layout/item_setting_switch" android:id="@+id/swReturnNoInvoice"/>
+            <include layout="@layout/item_setting_switch" android:id="@+id/swLastProduct"/>
+            <include layout="@layout/item_setting_switch" android:id="@+id/swLastCustomer"/>
 
         </LinearLayout>
     </ScrollView>

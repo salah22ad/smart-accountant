@@ -42,6 +42,12 @@ public class InvoiceSettingsActivity extends BasicActivity {
                 getString(R.string.setting_negative_stock_title), getString(R.string.setting_negative_stock_desc),
                 R.drawable.ic_layers_clear, R.color.icon_danger, false);
 
+        setupSwitch(binding.swLastProduct.getRoot(), PrefsManager.LAST_PRODUCT_PRICE,
+                getString(R.string.last_product), getString(R.string.last_product_desc),
+                R.drawable.ic_account_balance_wallet, R.color.icon_sales, false);
+        setupSwitch(binding.swLastCustomer.getRoot(), PrefsManager.LAST_CUSTOMER_PRICE,
+                getString(R.string.last_customer), getString(R.string.last_customer_desc),
+                R.drawable.ic_account_balance_wallet, R.color.icon_sales, false);
         setupSwitch(binding.swReturnNoInvoice.getRoot(), PrefsManager.KEY_ALLOW_RETURN_NO_INVOICE,
                 getString(R.string.setting_free_return_title), getString(R.string.setting_free_return_desc),
                 R.drawable.ic_assignment_return, R.color.icon_purchases, false);

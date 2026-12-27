@@ -1,0 +1,6 @@
+<resources>
+    <string name="last_product">Use last sale price</string>
+    <string name="last_product_desc">Use the latest posted sale for this item, unit and currency</string>
+    <string name="last_customer">Use last customer price</string>
+    <string name="last_customer_desc">Prefer the last price paid by the selected customer for this item</string>
+</resources>

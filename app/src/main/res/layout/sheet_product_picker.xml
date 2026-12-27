@@ -192,7 +192,7 @@
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnConfirmAddProduct"
                     android:layout_width="wrap_content"
-                    android:layout_height="50dp"
+                    android:layout_height="wrap_content" android:minHeight="50dp"
                     android:minWidth="76dp"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
