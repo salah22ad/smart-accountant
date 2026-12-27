@@ -48,7 +48,7 @@ final class UsbPrinter {
             try {
                 for (int offset = 0; offset < data.length;) {
                     int sent = connection.bulkTransfer(output, data, offset, Math.min(8192, data.length - offset), 8000);
-                    if (sent <= 0) throw new IOException("USB");
+                    if (sent <= 0) throw new java.io.InterruptedIOException("USB");
                     offset += sent;
                 }
             } finally {

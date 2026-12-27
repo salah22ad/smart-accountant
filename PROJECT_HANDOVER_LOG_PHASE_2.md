@@ -605,3 +605,9 @@
 توحيد شفافية شريط الحالة وتعديل الترحيب وخلفية الشراء. تكييف ارتفاع الشيتات مع لوحة المفاتيح وتمرير اختيار الحساب والصنف تلقائيا بمكونات أندرويد. يلزم فحص الخط الكبير على الهاتف. لا تغيير للبيانات.
 
 الملفات: ExpressiveBottomSheetDialogFragment.java bg_purchase_glow.xml activity_purchases.xml sheet_account_picker.xml sheet_product_picker.xml welcome.xml themes.xml themes.xml. فحص الفروق النصية ناجح.
+
+### 2026-12-27 — 57 Reopen thermal picker on connection failure before sending
+
+إظهار اختيار الطابعة عند تعذر الاتصال، ومنع إعادة إرسال مستند تلقائيا بعد بدء الكتابة لتفادي التكرار. تمرير خيارات الطابعة والورق عند تكبير الخط. يلزم اختبار جهاز ESC/POS.
+
+الملفات: ThermalPrinterManager.java UsbPrinter.java activity_print_settings.xml. فحص الفروق النصية ناجح.

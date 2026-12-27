@@ -29,9 +29,10 @@
                 android:textColor="@color/primary_color"
                 android:layout_marginBottom="8dp"/>
 
+            <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content">
             <RadioGroup
                 android:id="@+id/rgConnectionType"
-                android:layout_width="match_parent"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:layout_marginBottom="16dp">
@@ -57,6 +58,7 @@
                     android:text="USB"
                     android:layout_marginEnd="10dp"/>
             </RadioGroup>
+            </HorizontalScrollView>
             <com.google.android.material.button.MaterialButton android:id="@+id/findPrinter"
                 style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:text="@string/printer_choose"/>
@@ -73,9 +75,10 @@
                 android:textColor="@color/primary_color"
                 android:layout_marginBottom="8dp"/>
 
+            <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content">
             <RadioGroup
                 android:id="@+id/rgPaperSize"
-                android:layout_width="match_parent"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:layout_marginBottom="16dp">
@@ -95,6 +98,7 @@
                     android:text="58mm"
                     android:layout_marginEnd="10dp"/>
             </RadioGroup>
+            </HorizontalScrollView>
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"

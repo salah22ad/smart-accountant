@@ -307,6 +307,16 @@ public class ThermalPrinterManager {
     }
 
 
+    private void selectPrinter(int type, byte[] data, PrintCallback callback) {
+        new android.os.Handler(Looper.getMainLooper()).post(() -> {
+                android.app.Activity host = ((SmartAccountantApp) context).foregroundActivity();
+                PrinterSheet.open(host instanceof FragmentActivity ? (FragmentActivity) host : null,
+                        type, () -> dispatch(data, callback), () -> {
+                            if (callback != null) callback.onError(context.getString(R.string.printer_cancel));
+                        });
+            });
+    }
+
     private void dispatch(byte[] data, PrintCallback callback) {
         int type = prefs.getInt(PrefsManager.KEY_PRINTER_TYPE, 0);
         String address = prefs.getString(PrinterSheet.key(type), "").trim();
@@ -317,36 +327,40 @@ public class ThermalPrinterManager {
                         != PackageManager.PERMISSION_GRANTED;
         if (address.isEmpty() || missingPermission
                 || (type == 2 && UsbPrinter.authorized(usb, address) == null)) {
-            new android.os.Handler(Looper.getMainLooper()).post(() -> {
-                android.app.Activity host = ((SmartAccountantApp) context).foregroundActivity();
-                PrinterSheet.open(host instanceof FragmentActivity ? (FragmentActivity) host : null,
-                        type, () -> dispatch(data, callback), () -> {
-                            if (callback != null) callback.onError(context.getString(R.string.printer_cancel));
-                        });
-            });
+            selectPrinter(type, data, callback);
             return;
         }
         new Thread(() -> {
+            boolean started = false;
             try {
                 if (type == 1) {
                     try (Socket socket = new Socket()) {
                         socket.connect(new InetSocketAddress(address, port), 4000);
-                        write(socket.getOutputStream(), data);
+                        OutputStream stream = socket.getOutputStream();
+                        started = true;
+                        write(stream, data);
                     }
                 } else if (type == 2) {
                     UsbPrinter printer = UsbPrinter.authorized(usb, address);
                     if (printer == null) throw new IOException("USB");
                     printer.send(usb, data);
+                    started = true;
                 } else {
                     BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
                     if (adapter == null || !adapter.isEnabled()) throw new IOException(context.getString(R.string.printer_enable));
                     BluetoothDevice target = adapter.getRemoteDevice(address);
                     try (BluetoothSocket socket = target.createRfcommSocketToServiceRecord(SPP_UUID)) {
                         socket.connect();
-                        write(socket.getOutputStream(), data);
+                        OutputStream stream = socket.getOutputStream();
+                        started = true;
+                        write(stream, data);
                     }
                 }
             } catch (Exception e) {
+                if (!started && !(type == 2 && e instanceof java.io.InterruptedIOException)) {
+                    selectPrinter(type, data, callback);
+                    return;
+                }
                 if (callback != null) callback.onError(context.getString(R.string.err_printer_connection_failed, e.getMessage()));
                 return;
             }
