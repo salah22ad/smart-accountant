@@ -643,7 +643,6 @@ public final class PdfReportDesign {
     }
 
     private static void drawFooter(Context c, Canvas cv, int W, int H, int M, float S, int id, boolean rtl, int page, int total){
-        if (!PrefsManager.getInstance(c).getBoolean(PrefsManager.KEY_PRINT_FOOTER,true)) return;
         float y=H-M-6*S;
         Paint lp=new Paint(Paint.ANTI_ALIAS_FLAG); lp.setColor(Color.parseColor("#D5DDD9")); lp.setStrokeWidth(0.7f*S); cv.drawLine(M,y-12*S,W-M,y-12*S,lp);
         TextPaint t=tp(c,false,8*S,Color.parseColor("#6B7280")); t.setTextAlign(Paint.Align.CENTER);

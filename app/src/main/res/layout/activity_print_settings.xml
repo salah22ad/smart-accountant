@@ -41,21 +41,21 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Bluetooth"
-                    android:layout_weight="1"/>
+                    android:layout_marginEnd="10dp"/>
 
                 <RadioButton
                     android:id="@+id/rbWifi"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="WiFi"
-                    android:layout_weight="1"/>
+                    android:layout_marginEnd="10dp"/>
 
                 <RadioButton
                     android:id="@+id/rbUsb"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="USB"
-                    android:layout_weight="1"/>
+                    android:layout_marginEnd="10dp"/>
             </RadioGroup>
 
             <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/divider_color" android:layout_marginBottom="16dp"/>
@@ -81,14 +81,14 @@
                     android:layout_height="wrap_content"
                     android:text="80mm"
                     android:checked="true"
-                    android:layout_weight="1"/>
+                    android:layout_marginEnd="10dp"/>
 
                 <RadioButton
                     android:id="@+id/rb58mm"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="58mm"
-                    android:layout_weight="1"/>
+                    android:layout_marginEnd="10dp"/>
             </RadioGroup>
             <TextView
                 android:layout_width="wrap_content"
@@ -186,24 +186,6 @@
                 android:textStyle="bold"
                 android:textColor="@color/primary_color"
                 android:layout_marginBottom="8dp"/>
-
-            <com.google.android.material.materialswitch.MaterialSwitch
-                android:id="@+id/swPrintFooter"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/enable_footer"
-                android:checked="true"/>
-
-            <com.google.android.material.textfield.TextInputLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:hint="@string/footer_message_hint"
-                android:layout_marginBottom="8dp">
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/etFooterMsg"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"/>
-            </com.google.android.material.textfield.TextInputLayout>
 
             <com.google.android.material.materialswitch.MaterialSwitch
                 android:id="@+id/swPrintQr"

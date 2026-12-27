@@ -63,8 +63,6 @@ public class PrintSettingsActivity extends BasicActivity {
         binding.swPrintCrNumber.setChecked(prefs.getBoolean(PrefsManager.KEY_PRINT_CR_NUMBER, false));
 
         // خيارات الفوتر
-        binding.swPrintFooter.setChecked(prefs.getBoolean(PrefsManager.KEY_PRINT_FOOTER, true));
-        binding.etFooterMsg.setText(prefs.getString(PrefsManager.KEY_INVOICE_FOOTER_MSG, ""));
         binding.swPrintQr.setChecked(prefs.getBoolean(PrefsManager.KEY_PRINT_QR, true));
     }
 
@@ -90,8 +88,6 @@ public class PrintSettingsActivity extends BasicActivity {
         prefs.saveBoolean(PrefsManager.KEY_PRINT_TAX_NUMBER, binding.swPrintTaxNumber.isChecked());
         prefs.saveBoolean(PrefsManager.KEY_PRINT_CR_NUMBER, binding.swPrintCrNumber.isChecked());
 
-        prefs.saveBoolean(PrefsManager.KEY_PRINT_FOOTER, binding.swPrintFooter.isChecked());
-        prefs.saveString(PrefsManager.KEY_INVOICE_FOOTER_MSG, binding.etFooterMsg.getText().toString());
         prefs.saveBoolean(PrefsManager.KEY_PRINT_QR, binding.swPrintQr.isChecked());
 
         Toast.makeText(this, getString(R.string.msg_print_settings_saved), Toast.LENGTH_SHORT).show();
@@ -111,7 +107,7 @@ public class PrintSettingsActivity extends BasicActivity {
         sw.setVisibility(View.GONE);
         section.findViewById(R.id.tvPdfNewDesignSub).setVisibility(View.GONE);
         sw.setChecked(true);
-        SwitchMaterial swStamp = section.findViewById(R.id.swPdfStamp);
+        com.google.android.material.materialswitch.MaterialSwitch swStamp = section.findViewById(R.id.swPdfStamp);
         swStamp.setChecked(prefs.getBoolean(PrefsManager.KEY_SHOW_STAMP_ON_STATEMENT, true));
         swStamp.setOnCheckedChangeListener((b, ck) -> prefs.saveBoolean(PrefsManager.KEY_SHOW_STAMP_ON_STATEMENT, ck));
         sw.setOnCheckedChangeListener((b, checked) -> prefs.saveBoolean(PrefsManager.KEY_PDF_NEW_DESIGN, checked));

@@ -587,3 +587,9 @@
 شاشة ترحيب عند التشغيل بأيقونة التطبيق وأشرطة شفافة، وتبقى أثناء فحص بيانات الدخول. لا تغيير في الجلسة أو القيود أو السحابة. يلزم اختبار الإقلاع البارد على الهاتف بعد تثبيت التحديث.
 
 الملفات: AndroidManifest.xml LoginActivity.java WelcomeActivity.java activity_welcome.xml welcome.xml welcome.xml. فحص الفروق النصية ناجح.
+
+### 2026-12-27 — 54 Render Arabic receipts as ESC POS raster and align print settings
+
+رسم العربية مع الأرقام بعرض 384 أو 576 نقطة على شرائح، وإلزام التذييل للحراري وتصميم PDF وإزالة مفتاحه ورسالة التحرير وتوحيد الختم وتقريب تسميات الخيارات. أضيف اختبار Android لحدود الشرائح. يتطلب فحص الورق طابعة فعلية. لا تغيير محاسبي أو سحابي.
+
+الملفات: ThermalRasterTest.java PrintSettingsActivity.java PdfReportDesign.java ThermalPrinterManager.java activity_print_settings.xml include_pdf_design_settings.xml. فحص الفروق النصية ناجح.

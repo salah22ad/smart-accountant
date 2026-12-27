@@ -10,7 +10,7 @@
     <TextView android:id="@+id/tvPdfNewDesignSub" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:text="@string/pdf2_new_design_sub" android:textSize="11sp"
         android:textColor="@color/secondary_text_color" android:layout_marginTop="2dp" />
-    <com.google.android.material.switchmaterial.SwitchMaterial
+    <com.google.android.material.materialswitch.MaterialSwitch
         android:id="@+id/swPdfStamp"
         android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_marginTop="8dp"

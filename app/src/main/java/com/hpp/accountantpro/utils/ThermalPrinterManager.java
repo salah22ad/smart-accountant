@@ -22,7 +22,10 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.net.Socket;
-import java.nio.charset.StandardCharsets;
+import android.graphics.Canvas;
+import android.text.Layout;
+import android.text.StaticLayout;
+import android.text.TextPaint;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.List;
@@ -116,6 +119,10 @@ public class ThermalPrinterManager {
                                     @Nullable List<Voucher> vouchers,
                                     @Nullable Map<String, String> boxNames,
                                     PrintCallback callback) {
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            new Thread(() -> printInvoiceReceipt(header, details, user, partnerName, vouchers, boxNames, callback)).start();
+            return;
+        }
         int paperSize = prefs.getInt(PrefsManager.KEY_PAPER_SIZE, 0);
         int widthChars = (paperSize == 1) ? 32 : 48;
         int printerType = prefs.getInt(PrefsManager.KEY_PRINTER_TYPE, 0);
@@ -137,6 +144,10 @@ public class ThermalPrinterManager {
 
 
     public void printPlainText(String title, String body, PrintCallback callback) {
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            new Thread(() -> printPlainText(title, body, callback)).start();
+            return;
+        }
         int paperSize = prefs.getInt(PrefsManager.KEY_PAPER_SIZE, 0);
         int widthChars = (paperSize == 1) ? 32 : 48;
         int printerType = prefs.getInt(PrefsManager.KEY_PRINTER_TYPE, 0);
@@ -156,8 +167,8 @@ public class ThermalPrinterManager {
             if (body != null) {
                 sb.append(body).append("\n");
             }
-            sb.append(div).append("\n\n\n");
-            out.write(sb.toString().getBytes(StandardCharsets.UTF_8));
+            sb.append(div).append("\n");
+            writeReceipt(out, sb, widthChars);
             out.write(new byte[]{0x1D, 0x56, 0x42, 0x00});
         } catch (IOException ignored) {}
 
@@ -308,14 +319,8 @@ public class ThermalPrinterManager {
                 }
             }
 
-            String footerMsg = prefs.getString(PrefsManager.KEY_INVOICE_FOOTER_MSG, "").trim();
-            if (!footerMsg.isEmpty()) {
-                sb.append(div).append("\n");
-                sb.append(footerMsg).append("\n");
-            }
-            sb.append("\n\n");
-
-            out.write(sb.toString().getBytes(StandardCharsets.UTF_8));
+            sb.append(div).append("\n");
+            writeReceipt(out, sb, cols);
             out.write(new byte[]{0x1D, 0x56, 0x42, 0x00});
         } catch (IOException ignored) {}
         return out.toByteArray();
@@ -417,7 +422,34 @@ public class ThermalPrinterManager {
         }
     }
 
-    private byte[] encodeBitmapEscPosRaster(Bitmap src) {
+    private void writeReceipt(ByteArrayOutputStream out, StringBuilder text, int columns) throws IOException {
+        String footer = prefs.getString(PrefsManager.KEY_INVOICE_FOOTER_MSG, "").trim();
+        text.append(footer.isEmpty() ? context.getString(R.string.pdf2_footer_exported) : footer);
+        writeRaster(out, text, columns == 32 ? 384 : 576);
+        out.write(new byte[]{0x1B, 0x64, 0x03});
+    }
+
+    // Shape complete paragraphs once, then stream bounded GS v 0 strips without splitting glyphs.
+    static void writeRaster(ByteArrayOutputStream out, CharSequence text, int width) throws IOException {
+        TextPaint paint = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
+        paint.setTextSize(23);
+        paint.setColor(Color.BLACK);
+        StaticLayout layout = StaticLayout.Builder.obtain(text, 0, text.length(), paint, width - 16)
+                .setAlignment(Layout.Alignment.ALIGN_CENTER)
+                .setBreakStrategy(Layout.BREAK_STRATEGY_SIMPLE)
+                .setIncludePad(true).build();
+        for (int y = 0; y < layout.getHeight(); y += 128) {
+            Bitmap strip = Bitmap.createBitmap(width, Math.min(128, layout.getHeight() - y), Bitmap.Config.ARGB_8888);
+            Canvas canvas = new Canvas(strip);
+            canvas.drawColor(Color.WHITE);
+            canvas.translate(8, -y);
+            layout.draw(canvas);
+            out.write(encodeBitmapEscPosRaster(strip));
+            strip.recycle();
+        }
+    }
+
+    private static byte[] encodeBitmapEscPosRaster(Bitmap src) {
         int width = src.getWidth();
         int height = src.getHeight();
         int widthBytes = (width + 7) / 8;
