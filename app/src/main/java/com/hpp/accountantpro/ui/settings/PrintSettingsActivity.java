@@ -70,6 +70,7 @@ public class PrintSettingsActivity extends BasicActivity {
         else binding.rbPdfA4.setChecked(true);
 
         // خيارات الرأس (Switches)
+        binding.swThermalPreview.setChecked(prefs.getBoolean(PrefsManager.KEY_THERMAL_PREVIEW, false));
         binding.swPrintHeader.setChecked(prefs.getBoolean(PrefsManager.KEY_PRINT_HEADER, true));
         binding.swPrintLogo.setChecked(prefs.getBoolean(PrefsManager.KEY_PRINT_LOGO, true));
 
@@ -95,6 +96,7 @@ public class PrintSettingsActivity extends BasicActivity {
         prefs.saveInt(PrefsManager.KEY_PAPER_SIZE, size);
 
         // حفظ السويتشات
+        prefs.saveBoolean(PrefsManager.KEY_THERMAL_PREVIEW, binding.swThermalPreview.isChecked());
         prefs.saveBoolean(PrefsManager.KEY_PRINT_HEADER, binding.swPrintHeader.isChecked());
         prefs.saveBoolean(PrefsManager.KEY_PRINT_LOGO, binding.swPrintLogo.isChecked());
 

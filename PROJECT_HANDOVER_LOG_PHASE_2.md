@@ -623,3 +623,9 @@
 تعديل حقل المدفوع المشترك للشراء والبيع ليتسع رأسيا مع الخط وتصغير النص بحسب العرض مع السماح بتمرير القيم الطويلة دون تغيير القيمة. يلزم اختبار الهاتف.
 
 الملفات: PaidAmountField.java fragment_invoice.xml. فحص الفروق النصية ناجح.
+
+### 2026-12-27 — 60 Preview thermal raster before selecting or sending to a printer
+
+عنوان مستقل للحراري ثم الاتصال وحجم الورق ومفتاح المعاينة قبل البحث. المعاينة معطلة افتراضيا وتقرأ شرائح الطباعة نفسها مع تأكيد أو إلغاء قبل الإرسال. إعادة اختيار الطابعة لا تعيد المعاينة. نجح بناء Debug وتجميع اختبارات أندرويد واختبارات الوحدة بما فيها مقاسا الورق والبيانات الناقصة. يحتاج تحقق بصري على الهاتف والطابعة. لا تغيير سحابي.
+
+الملفات: PrintSettingsActivity.java PrefsManager.java ThermalBands.java ThermalPreview.java ThermalPrinterManager.java activity_print_settings.xml printer.xml printer.xml ThermalBandsTest.java. فحص الفروق النصية ناجح.

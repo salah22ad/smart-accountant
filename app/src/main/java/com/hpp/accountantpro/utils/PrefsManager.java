@@ -55,6 +55,7 @@ public class PrefsManager {
     public static final String KEY_PRINTER_TYPE = "printer_type"; // 0=Bluetooth, 1=WiFi, 2=USB
     public static final String KEY_PAPER_SIZE = "paper_size";     // 0=80mm, 1=58mm
     public static final String KEY_PRINT_HEADER = "print_header";
+    public static final String KEY_THERMAL_PREVIEW = "thermal_preview";
     public static final String KEY_PRINT_LOGO = "print_logo";
     public static final String KEY_PRINT_COMPANY_NAME = "print_company_name";
     public static final String KEY_PRINT_HEADER_NAME = KEY_PRINT_COMPANY_NAME;

@@ -130,7 +130,7 @@ public class ThermalPrinterManager {
 
         byte[] payload = buildEscPosInvoiceBytes(header, details, user, partnerName, vouchers, boxNames, widthChars);
 
-        dispatch(payload, callback);
+        previewOrSend(payload, callback);
     }
 
 
@@ -163,7 +163,7 @@ public class ThermalPrinterManager {
         } catch (IOException ignored) {}
 
         byte[] payload = out.toByteArray();
-        dispatch(payload, callback);
+        previewOrSend(payload, callback);
     }
 
     private byte[] buildEscPosInvoiceBytes(InvoiceHeader header,
@@ -307,6 +307,18 @@ public class ThermalPrinterManager {
     }
 
 
+    private void previewOrSend(byte[] data, PrintCallback callback) {
+        if (!prefs.getBoolean(PrefsManager.KEY_THERMAL_PREVIEW, false)) {
+            dispatch(data, callback);
+            return;
+        }
+        new android.os.Handler(Looper.getMainLooper()).post(() ->
+                ThermalPreview.show(((SmartAccountantApp) context).foregroundActivity(), data,
+                        () -> dispatch(data, callback), () -> {
+                            if (callback != null) callback.onError(context.getString(R.string.thermal_cancelled));
+                        }));
+    }
+
     private void selectPrinter(int type, byte[] data, PrintCallback callback) {
         new android.os.Handler(Looper.getMainLooper()).post(() -> {
                 android.app.Activity host = ((SmartAccountantApp) context).foregroundActivity();
@@ -396,7 +408,7 @@ public class ThermalPrinterManager {
         } catch (IOException ignored) {}
 
         byte[] payload = out.toByteArray();
-        dispatch(payload, callback);
+        previewOrSend(payload, callback);
     }
 
     private void writeReceipt(ByteArrayOutputStream out, StringBuilder text, int columns) throws IOException {

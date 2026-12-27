@@ -9,4 +9,8 @@
     <string name="printer_use">Use this address</string>
     <string name="printer_cancel">No printer selected. Nothing was sent.</string>
     <string name="printer_saved">Selected printer · %1$s</string>
+    <string name="thermal_section_title">Thermal printing</string>
+    <string name="thermal_preview_switch">Preview before thermal printing</string>
+    <string name="thermal_proof">Thermal print preview</string>
+    <string name="thermal_cancelled">Printing cancelled</string>
 </resources>

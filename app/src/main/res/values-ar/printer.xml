@@ -9,4 +9,8 @@
     <string name="printer_use">اعتماد العنوان</string>
     <string name="printer_cancel">لم تُحدّد طابعة. لم يُرسل شيء.</string>
     <string name="printer_saved">الطابعة المختارة · %1$s</string>
+    <string name="thermal_section_title">الطباعة الحرارية</string>
+    <string name="thermal_preview_switch">معاينة الطباعة الحرارية قبل الطباعة</string>
+    <string name="thermal_proof">معاينة الطباعة الحرارية</string>
+    <string name="thermal_cancelled">أُلغيت الطباعة</string>
 </resources>
