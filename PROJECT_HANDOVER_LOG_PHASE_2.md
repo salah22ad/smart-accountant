@@ -656,3 +656,7 @@ JournalDao.java EmailAuthBottomSheet.java LoginActivity.java ExpressiveBottomShe
 
 ### 67 — 2026-12-28 — Lighten launcher emerald to match the liquidity card
 كانت الخلفية معتمة داخل الصورة نفسها. استبدلت موارد ic_launcher وic_launcher_round وic_launcher_foreground لكل الكثافات بتدرج زمردي أفتح وعدّلت ic_launcher_background.xml إلى وسط تدرج البطاقة. أيقونة الإشعارات محفوظة. لا أثر محاسبي أو تغيير للبيانات والمزامنة. نجح بناء Debug واختبارات الوحدة، ولم تختبر على هاتف. يلزم تحديث التطبيق فقط.
+
+### 68 — 2026-12-28 — Narrow R8 retention and verify release mapping
+بعد مرحلة 67 (6d902e8) ألغيت الاستثناءات الواسعة في proguard-rules.pro للمحاسبة والمزامنة والسحابة وواجهات الربط، وأبقيت اسم عامل المزامنة لتوافق المهام القديمة. استخدم PdfReportDesign.java استدعاء QR مباشرًا. أضفت tests/release_check.py لفحص الأثر.
+بناءا Release بمفتاح اختبار محلي، من 6864708 إلى 6799100 بايت، وتغيرت نسبة أسماء الدوال المموهة في الخريطة من 870/1367 إلى 959/1085. نجحت اختبارات Debug الـ56 وفحص التوقيع والخريطة. استثني lintVital لنقص اعتماده ورفع الخرائط. لا ترحيل أو تعديل قيود أو تغيير لبروتوكول المزامنة، ولم تُنشر النسخة. يلزم تحقق تشغيلي وتوقيع الإنتاج وحفظ خريطة كل إصدار داخليًا.

@@ -629,16 +629,12 @@ public final class PdfReportDesign {
     private static void drawQr(Context c, Canvas cv, int W, int M, float S, String text, float y){
         if (!PrefsManager.getInstance(c).getBoolean(PrefsManager.KEY_PRINT_QR,true)) return;
         try {
-            Class<?> writer=com.google.zxing.qrcode.QRCodeWriter.class;
-            Class<?> fmt=Class.forName("com.google.zxing.BarcodeFormat");
-            Object qrFmt=Enum.valueOf((Class<Enum>)fmt,"QR_CODE");
-            Object matrix=writer.getMethod("encode",String.class,fmt,int.class,int.class).invoke(writer.newInstance(),text,qrFmt,84,84);
-            int mw=(Integer)matrix.getClass().getMethod("getWidth").invoke(matrix);
-            int mh=(Integer)matrix.getClass().getMethod("getHeight").invoke(matrix);
-            java.lang.reflect.Method get=matrix.getClass().getMethod("get",int.class,int.class);
+            com.google.zxing.common.BitMatrix matrix = new com.google.zxing.qrcode.QRCodeWriter()
+                    .encode(text, com.google.zxing.BarcodeFormat.QR_CODE, 84, 84);
+            int mw=matrix.getWidth(), mh=matrix.getHeight();
             float cell= (60*S)/mw; float qx= rtl(c)? M : (W-M-60*S); float qy= y-70*S;
             Paint qp=new Paint(); qp.setColor(Color.parseColor("#111827"));
-            for (int a=0;a<mw;a++) for (int b=0;b<mh;b++) if ((Boolean)get.invoke(matrix,a,b)) cv.drawRect(qx+a*cell,qy+b*cell,qx+(a+1)*cell,qy+(b+1)*cell,qp);
+            for (int a=0;a<mw;a++) for (int b=0;b<mh;b++) if (matrix.get(a,b)) cv.drawRect(qx+a*cell,qy+b*cell,qx+(a+1)*cell,qy+(b+1)*cell,qp);
         } catch (Throwable ignored){ }
     }
 

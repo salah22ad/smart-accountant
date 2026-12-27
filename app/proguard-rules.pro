@@ -4,7 +4,7 @@
 # ==============================================================================
 -dontusemixedcaseclassnames
 -allowaccessmodification
--repackageclasses 'c.h.d'
+-repackageclasses 'x'
 -overloadaggressively
 -keepattributes Signature,*Annotation*,EnclosingMethod,InnerClasses,JavascriptInterface,SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile
@@ -27,12 +27,6 @@
     java.lang.Object writeReplace();
     java.lang.Object readResolve();
 }
-
--keepclassmembers class com.hpp.accountantpro.data.models.** {
-    public <init>();
-    @com.google.firebase.firestore.PropertyName *;
-}
-
 -keepclassmembers class com.hpp.accountantpro.data.relations.** {
     public <init>();
     @com.google.firebase.firestore.PropertyName *;
@@ -56,17 +50,11 @@
     @com.google.firebase.firestore.PropertyName *;
 }
 
-# 4. واجهات JavaScript و ViewBinding و WorkManager
-# ==============================================================================
--keepclassmembers class * implements androidx.viewbinding.ViewBinding {
-    public static ** inflate(...);
-    public static ** bind(...);
-}
--keepclassmembers class * extends androidx.work.Worker {
+# WorkManager stores the worker class name across app upgrades.
+-keep,allowoptimization class com.hpp.accountantpro.sync.CloudSyncWorker {
     public <init>(android.content.Context, androidx.work.WorkerParameters);
 }
 
-# ==============================================================================
 # 5. Gson (@SerializedName مع السماح بالتمويه الكامل)
 # ==============================================================================
 -keepclassmembers,allowobfuscation class * {
@@ -107,51 +95,21 @@
 }
 
 # ==============================================================================
-# 8. قواعد ضيقة وآمنة لـ Firebase Auth
-# ==============================================================================
--keep class com.google.firebase.auth.FirebaseAuth { *; }
--keep class com.google.firebase.auth.FirebaseUser { *; }
--keep class com.google.zxing.qrcode.QRCodeWriter { *; }
--keep class com.google.zxing.BarcodeFormat { *; }
--keep class com.google.zxing.EncodeHintType { *; }
--keep class com.google.zxing.common.BitMatrix { *; }
-
-# ==============================================================================
-# 9. حماية مسجّلات Firebase (ComponentRegistrar) و Crashlytics
-# ==============================================================================
+# Firebase supplies consumer rules for the public SDK. Discovery uses class names.
 -keep class com.google.firebase.components.ComponentDiscoveryService {
     <init>();
 }
 -keep class * implements com.google.firebase.components.ComponentRegistrar {
     <init>();
 }
--keep class com.google.firebase.crashlytics.CrashlyticsRegistrar { *; }
--keep class com.google.firebase.crashlytics.FirebaseCrashlytics { *; }
-
-# ==============================================================================
-# 10. قواعد MPAndroidChart و Material
-# ==============================================================================
--keep class com.github.mikephil.charting.animation.ChartAnimator { *; }
--keepclassmembers class com.github.mikephil.charting.** {
-    public void set*(...);
-    public *** get*();
+# MPAndroidChart uses ObjectAnimator properties by name.
+-keepclassmembers,allowoptimization class com.github.mikephil.charting.animation.ChartAnimator {
+    public void setPhaseX(float);
+    public void setPhaseY(float);
+    public float getPhaseX();
+    public float getPhaseY();
 }
--keep class com.google.android.material.focus.** { *; }
--keep class com.google.android.material.shape.** { *; }
-
-# ==============================================================================
-# 11. حماية AccountingEngine (مهم جداً - لا يتم تمويهه)
-# ==============================================================================
--keep class com.hpp.accountantpro.accounting.AccountingEngine { *; }
--keep class com.hpp.accountantpro.accounting.AccountingEngine$* { *; }
-
-# ==============================================================================
-# 12. حماية SyncManager و Cloud Repositories
-# ==============================================================================
--keep class com.hpp.accountantpro.sync.** { *; }
--keep class com.hpp.accountantpro.data.cloud.** { *; }
 
 # Generic JSON types must retain their runtime type token in a minified build.
--keepattributes Signature
 -keep,allowobfuscation,allowoptimization class com.google.gson.reflect.TypeToken
 -keep,allowobfuscation,allowoptimization class * extends com.google.gson.reflect.TypeToken
