@@ -8,8 +8,6 @@
     <color name="primary_gradient_end">#022C22</color>
 
     <color name="colorPrimary">#10B981</color>
-    <color name="colorPrimaryDark">#047857</color>
-    <color name="colorPrimaryLight">#123026</color>
     <color name="colorOnPrimary">#032219</color>
     <color name="colorPrimaryContainer">#103529</color>
     <color name="colorOnPrimaryContainer">#A7F3D0</color>
@@ -40,7 +38,6 @@
 
     <color name="primary_text_color">#ECF3F0</color>
     <color name="secondary_text_color">#93A59E</color>
-    <color name="textSecondary">#93A59E</color>
     <color name="textDisabled">#64756F</color>
     <color name="navigation_item_color">#DCE8E3</color>
     <color name="tab_unselected_color">#93A59E</color>
@@ -53,8 +50,6 @@
     <color name="table_header_bg">#1B2622</color>
     <color name="soft_highlight_bg">#103529</color>
     <color name="input_fill_soft">#1A2420</color>
-    <color name="cartItemBackground">#141C19</color>
-    <color name="cartItemSelected">#103529</color>
     <color name="rippleColor">#2610B981</color>
 
     <!-- حاويات باستيل للوضع الداكن -->
@@ -81,7 +76,6 @@
     <color name="icon_danger">#F87171</color>
     <color name="icon_success">#34D399</color>
     <color name="icon_warning">#FBBF24</color>
-    <color name="icon_info">#38BDF8</color>
 
     <!-- Multi-Payment Modal Sheet -->
     <color name="mp_sheet_bg">#121212</color>

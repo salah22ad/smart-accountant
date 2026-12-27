@@ -15,7 +15,6 @@
     <string name="exec_rep_chart_title_cashflow">مقارنة الدخل والخرج (التدفقات)</string>
     <string name="exec_rep_chart_title_tax">تطور صافي الضريبة عبر الفترة</string>
     <string name="exec_rep_chart_title_zakat">الوعاء الزكوي والمخصص المقدر</string>
-    <string name="exec_rep_chart_title_default">مقارنة الأداء المالي</string>
     <string name="exec_rep_legend_revenues">الإيرادات</string>
     <string name="exec_rep_legend_expenses">المصروفات</string>
     <string name="exec_rep_legend_zakat_tax">الزكاة والضرائب</string>
@@ -29,7 +28,6 @@
     <string name="exec_rep_title_balance_sheet">الميزانية العمومية</string>
     <string name="exec_rep_title_trial_balance">ميزان المراجعة</string>
     <string name="exec_rep_title_expenses">ملخص المصروفات</string>
-    <string name="exec_rep_title_sales">ملخص المبيعات</string>
     <string name="exec_rep_title_inventory">تقييم وجرد المخزون</string>
     <string name="exec_rep_title_statement">كشف حساب تفصيلي</string>
     <string name="exec_rep_subtitle_fiscal">الفترة: %1$s | العملة: %2$s</string>
@@ -43,13 +41,9 @@
     <string name="exec_rep_net_before_tax">صافي الربح (قبل الزكاة والضريبة)</string>
     <string name="exec_rep_net_after_tax">صافي الربح (قبل الزكاة والضريبة)</string>
     <string name="exec_rep_grp_rev">1. الإيرادات التشغيلية</string>
-    <string name="exec_rep_grp_cogs">2. تكلفة المبيعات</string>
-    <string name="exec_rep_grp_opex">3. المصروفات التشغيلية والإدارية</string>
-    <string name="exec_rep_grp_tax">4. الزكاة والضرائب المقدرة</string>
     <string name="exec_rep_total_rev">إجمالي الإيرادات</string>
     <string name="exec_rep_total_cogs">تكلفة البضاعة المباعة</string>
     <string name="exec_rep_total_opex">إجمالي المصروفات</string>
-    <string name="exec_rep_total_tax">إجمالي الزكاة والضرائب</string>
     <string name="exec_rep_filter_all">الكل</string>
     <string name="exec_rep_filter_invoices">الفواتير</string>
     <string name="exec_rep_filter_receipts">سندات القبض</string>
@@ -77,11 +71,9 @@
     <string name="exec_rep_tag_journal">قيد</string>
     <string name="exec_rep_tag_opening">افتتاحي</string>
     <string name="exec_rep_empty_data">لا توجد بيانات ضمن الفترة المحددة.</string>
-    <string name="exec_rep_export_not_bound">اربط معالج التصدير الحي لتفعيل %1$s.</string>
     <string name="exec_rep_demo_badge">معاينة تصميم</string>
     <string name="exec_rep_select_range">اختر الفترة الزمنية</string>
     <string name="exec_rep_range_all">الكل</string>
-    <string name="exec_rep_loading">جارٍ تحميل بيانات التقرير...</string>
     <string name="exec_rep_default_currency_code">ر.ي</string>
     <string name="exec_rep_subtitle_all_period">الفترة: الكل حتى %1$s | العملة: %2$s</string>
     <string name="exec_rep_amount_words">المبلغ كتابةً: %1$s</string>
@@ -126,7 +118,6 @@
     <string name="exec_rep_total_profit">إجمالي الأرباح</string>
     <string name="exec_rep_total_stock">إجمالي قيمة المخزون</string>
     <string name="exec_rep_total_debit">إجمالي المدين</string>
-    <string name="exec_rep_total_credit">إجمالي الدائن</string>
     <string name="exec_rep_net_cashflow">صافي التدفق النقدي</string>
     <string name="exec_rep_net_vat">صافي الضريبة</string>
     <string name="exec_rep_balance_check">حالة الاتزان</string>
@@ -134,9 +125,7 @@
     <string name="exec_rep_trial_unbalanced">فرق: %1$s</string>
     <string name="exec_rep_pick_account">اختر شريكاً أو حساباً</string>
     <string name="exec_rep_pick_account_hint">اضغط لاختيار عميل أو مورد أو حساب</string>
-    <string name="exec_rep_tab_partners">الشركاء (عملاء / موردون)</string>
     <string name="exec_rep_tab_accounts">دليل الحسابات</string>
-    <string name="exec_rep_no_accounts">لا توجد حسابات أو شركاء لعرضهم.</string>
     <string name="exec_rep_printer_not_configured">الطابعة الحرارية غير مضبوطة. سيتم فتح إعدادات الطباعة.</string>
     <string name="exec_rep_print_success">تمت الطباعة بنجاح.</string>
     <string name="exec_rep_print_failed">فشلت الطباعة: %1$s</string>
@@ -165,8 +154,6 @@
     <string name="exec_rep_grp_opex_alt">3. المصروفات التشغيلية والإدارية</string>
     <string name="exec_rep_grp_vat_details">4. ملخص ضريبة القيمة المضافة (للعلم)</string>
     <string name="exec_rep_grp_profit_sheet">ملخص الأرباح</string>
-    <string name="exec_rep_tag_sale">فاتورة</string>
-    <string name="exec_rep_net_label">صافي النتيجة</string>
     <string name="exec_rep_legend_net_vat">صافي الضريبة</string>
     <string name="exec_rep_grp_vat_standalone">ملخص الضريبة</string>
     <string name="exec_rep_grp_expenses_detail">تفاصيل المصروفات</string>
@@ -180,7 +167,6 @@
     <string name="exec_rep_badge_credit">دائن</string>
     <string name="exec_rep_badge_balanced">متوازن</string>
     <string name="exec_rep_btn_pick_account">اختيار عميل / مورد / حساب</string>
-    <string name="exec_rep_search_picker_hint">بحث بالاسم أو الكود أو الهاتف...</string>
     <string name="exec_rep_range_this_month_short">الشهر</string>
     <string name="exec_rep_empty_pick_hint">اختر عميلاً أو مورداً أو حساباً لعرض كشف الحساب التفصيلي.</string>
     <string name="exec_rep_tb_col_totals">مدين: %1$s  |  دائن: %2$s</string>

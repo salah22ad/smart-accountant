@@ -2,21 +2,6 @@
 <resources>
     <string name="app_name">Safi Pro</string>
     <string name="app_logo">App Logo</string>
-    <string name="ic_app_logo">ic_app_logo</string>
-    <string name="ic_menu">ic_menu</string>
-    <string name="ic_arrow_back">ic_arrow_back</string>
-    <string name="ic_add">ic_add</string>
-    <string name="ic_search">ic_search</string>
-    <string name="ic_person">ic_person</string>
-    <string name="ic_lock">ic_lock</string>
-    <string name="ic_image_placeholder">ic_image_placeholder</string>
-    <string name="ic_camera_alt">ic_camera_alt</string>
-    <string name="ic_camera">camera</string>
-    <string name="ic_shopping_bag">ic_shopping_bag</string>
-    <string name="ic_shopping_cart">ic_shopping_cart</string>
-    <string name="ic_money">ic_money</string>
-    <string name="ic_settings">ic_settings</string>
-    <string name="ic_logout">ic_logout</string>
     <string name="login">Login</string>
     <string name="username">Username</string>
     <string name="password">Password</string>
@@ -24,53 +9,27 @@
     <string name="version_info">Version 1.0.0</string>
     <string name="sales">Sales</string>
     <string name="cash_balance">Cash Balance</string>
-    <string name="profit">Profit</string>
-    <string name="low_stock">Low Stock</string>
-    <string name="financial_analysis">Financial Analysis</string>
     <string name="quick_sale">Quick Sale</string>
     <string name="quick_purchase">Quick Purchase</string>
-    <string name="recent_operations">Recent Operations</string>
-    <string name="add_sale">Add Sale</string>
-    <string name="sales_settings">Sales Settings</string>
     <string name="show_current_balance">Show Current Balance</string>
-    <string name="prevent_sell_below_cost">Prevent Selling Below Cost</string>
-    <string name="show_mobile_in_invoice">Show Phone in Invoice</string>
     <string name="sales_permissions">Sales Permissions</string>
     <string name="can_open_pos">Open POS</string>
-    <string name="can_apply_discount">Apply Discount</string>
-    <string name="can_change_price">Change Price</string>
-    <string name="can_do_return">Process Returns</string>
     <string name="purchases">Purchases</string>
     <string name="add_purchase">Add Purchase</string>
     <string name="product_image">Product Image</string>
     <string name="product_name">Product Name</string>
     <string name="barcode">Barcode</string>
-    <string name="product_type">Product Type</string>
-    <string name="goods">Goods</string>
-    <string name="service">Service</string>
     <string name="basic_info">Basic Information</string>
-    <string name="pricing">Pricing</string>
-    <string name="cost_price">Cost Price</string>
     <string name="sell_price">Sell Price</string>
-    <string name="units_tax">Units &amp; Tax</string>
     <string name="unit">Unit</string>
-    <string name="tax_percent">Tax Percentage</string>
     <string name="default_store">Default Warehouse</string>
-    <string name="save_product">Save Product</string>
     <string name="vouchers">Vouchers</string>
-    <string name="voucher_number">Voucher Number</string>
-    <string name="voucher_type">Voucher Type</string>
-    <string name="receipt_voucher">Receipt Voucher</string>
-    <string name="payment_voucher">Payment Voucher</string>
-    <string name="date">Date</string>
-    <string name="account">Account</string>
     <string name="amount">Amount</string>
     <string name="description">Description</string>
     <string name="cash_box">Cash Box</string>
     <string name="save_voucher">Save Voucher</string>
     <string name="cancel">Cancel</string>
     <string name="accounts_chart">Chart of Accounts</string>
-    <string name="search_accounts">Search Accounts</string>
     <string name="total_debit">Total Debit</string>
     <string name="total_credit">Total Credit</string>
     <string name="add_account">Add Account</string>
@@ -80,23 +39,17 @@
     <string name="account_type">Account Type</string>
     <string name="account_nature">Account Nature</string>
     <string name="opening_balance">Opening Balance</string>
-    <string name="tree_view">Tree View</string>
     <string name="show_balances">Show Balances</string>
     <string name="trial_balance">Trial Balance</string>
     <string name="export_accounts">Export Accounts</string>
     <string name="account_details">Account Details</string>
     <string name="reports">Reports</string>
-    <string name="date_filter">Date Filter</string>
     <string name="today">Today</string>
     <string name="week">Week</string>
     <string name="month">Month</string>
     <string name="year">Year</string>
-    <string name="add_custom_report">Add Custom Report</string>
-    <string name="share_report">Share Report</string>
     <string name="export_pdf">Export PDF</string>
     <string name="export_excel">Export Excel</string>
-    <string name="print_report">Print Report</string>
-    <string name="report_settings">Report Settings</string>
     <string name="search_reports">Search Reports</string>
     <string name="date_from">From Date</string>
     <string name="date_to">To Date</string>
@@ -114,66 +67,21 @@
     <string name="export_statement">Export Statement</string>
     <string name="print_statement">Print Statement</string>
     <string name="share_statement">Share Statement</string>
-    <string name="display_settings">Display Settings</string>
     <string name="settings">Settings</string>
     <string name="general_settings">General Settings</string>
-    <string name="inventory_settings">Inventory Settings</string>
-    <string name="return_settings">Return Settings</string>
-    <string name="allow_return_no_invoice">Allow Return Without Invoice</string>
-    <string name="allow_negative_stock">Allow Negative Stock</string>
-    <string name="check_box_balance">Check Cash Box Balance</string>
-    <string name="save_settings">Save Settings</string>
     <string name="shop_info">Business Information</string>
-    <string name="shop_name_arabic">Business Name (Arabic)</string>
-    <string name="shop_name_english">Business Name (English)</string>
     <string name="address">Address</string>
     <string name="mobile_number">Phone Number</string>
-    <string name="tax_info">Tax Information</string>
     <string name="tax_number">Tax Number</string>
-    <string name="digital_signature">Digital Signature</string>
     <string name="signature">Signature</string>
-    <string name="tap_to_add_signature">Tap to add signature</string>
-    <string name="save_profile">Save Profile</string>
-    <string name="shop_logo">Business Logo</string>
     <string name="print_settings">Print Settings</string>
-    <string name="header_settings">Header Settings</string>
-    <string name="show_name_in_print">Show Name in Print</string>
-    <string name="show_address_in_print">Show Address in Print</string>
-    <string name="show_phone_in_print">Show Phone in Print</string>
-    <string name="date_time_settings">Date &amp; Time Settings</string>
-    <string name="show_date_in_print">Show Date in Print</string>
-    <string name="show_time_in_print">Show Time in Print</string>
-    <string name="repeat_settings">Repeat Settings</string>
-    <string name="repeat_header_each_page">Repeat Header on Every Page</string>
-    <string name="tafqeet_settings">Amount in Words Settings</string>
-    <string name="show_tafqeet_in_print">Show Amount in Words in Print</string>
-    <string name="stamp_settings">Stamp Settings</string>
-    <string name="show_stamp_on_invoice">Show Stamp on Invoices</string>
-    <string name="show_stamp_on_voucher">Show Stamp on Vouchers</string>
-    <string name="show_stamp_on_statement">Show Stamp on Statement</string>
     <string name="paper_size">Paper Size</string>
-    <string name="a4_paper">A4 Paper</string>
-    <string name="p80mm_paper">80mm Paper</string>
     <string name="users_management">Users Management</string>
-    <string name="search_users">Search Users</string>
-    <string name="no_users">No Users</string>
     <string name="no_users_found">No Users Found</string>
-    <string name="tap_add_to_create_user">Tap Add to create a new user</string>
-    <string name="add_user">Add User</string>
-    <string name="personal_info">Personal Information</string>
     <string name="full_name">Full Name</string>
-    <string name="permissions">Permissions</string>
-    <string name="user_type">User Type</string>
-    <string name="detailed_permissions">Detailed Permissions</string>
-    <string name="inventory_permissions">Inventory Permissions</string>
-    <string name="can_access_inventory">Access Inventory</string>
-    <string name="can_edit_stock">Edit Stock</string>
-    <string name="active_user">Active User</string>
-    <string name="save_user">Save User</string>
     <string name="export_users">Export Users</string>
     <string name="bulk_permissions">Bulk Permissions</string>
     <string name="backup_users">Users Backup</string>
-    <string name="user_settings">User Settings</string>
     <string name="subscription_plans">Subscription Plans</string>
     <string name="free_plan">Free Plan</string>
     <string name="free">Free</string>
@@ -200,67 +108,31 @@
     <string name="go_to_setting">Go to Setting</string>
     <string name="group_icon">Group Icon</string>
     <string name="expand_arrow">Expand Arrow</string>
-    <string name="child_indicator">Child Indicator</string>
-    <string name="items">Items</string>
-    <string name="records_count">Records Count</string>
-    <string name="average_value">Average Value</string>
-    <string name="last_update">Last Update</string>
     <string name="now">Now</string>
     <string name="records">Records</string>
     <string name="check">Check</string>
-    <string name="card_icon">Card Icon</string>
-    <string name="trend_icon">Trend Icon</string>
     <string name="add_partner">Add Partner</string>
     <string name="partner_type">Partner Type</string>
     <string name="customer">Customer</string>
-    <string name="supplier">Supplier</string>
-    <string name="personal_name">Personal Name</string>
-    <string name="business_name">Business Name</string>
     <string name="phone_number">Phone Number</string>
-    <string name="bank_account">Bank Account</string>
-    <string name="credit_limit">Credit Limit</string>
-    <string name="online">Online</string>
-    <string name="verified_user">Verified User</string>
     <string name="more_options">More Options</string>
-    <string name="filter_by_date">Filter by Date</string>
-    <string name="filter_by_customer">Filter by Customer</string>
     <string name="show_all">Show All</string>
     <string name="go_to_report">Go to Report</string>
-    <string name="go_to_account">Go to Account</string>
     <string name="expand_permission_group">Expand Permission Group</string>
     <string name="permission_group_icon">Permission Group Icon</string>
-    <string name="feature_icon">Feature Icon</string>
     <string name="plan_required">Plan Required</string>
-    <string name="subtotal">Subtotal</string>
-    <string name="total_discount">Total Discount</string>
-    <string name="tax">Tax</string>
-    <string name="net_total">Net Total</string>
     <string name="piece">Piece</string>
-    <string name="item_total">Item Total</string>
     <string name="balance_type">Balance Type</string>
-    <string name="expand_collapse">Expand / Collapse</string>
     <string name="transaction_type">Transaction Type</string>
     <string name="setting_icon">Setting Icon</string>
-    <string name="online_status">Online Status</string>
-    <string name="offline">Offline</string>
-    <string name="verified">Verified</string>
-    <string name="pending">Pending</string>
-    <string name="status">Status</string>
     <string name="active">Active</string>
-    <string name="inactive">Inactive</string>
-    <string name="toggle">Toggle</string>
-    <string name="switch_on">Switch On</string>
-    <string name="switch_off">Switch Off</string>
     <string name="camera">Camera</string>
     <string name="search">Search</string>
     <string name="add_invoice">Add Invoice</string>
     <string name="quantity">Quantity</string>
     <string name="price">Price</string>
     <string name="discount">Discount</string>
-    <string name="account_icon">Account Icon</string>
-    <string name="payment_method">Payment Method</string>
     <string name="cash">Cash</string>
-    <string name="user">User</string>
     <string name="nav_home">Home</string>
     <string name="nav_sales">Sales</string>
     <string name="nav_products">Products</string>
@@ -269,42 +141,21 @@
     <string name="total_profit">Net Profit</string>
     <string name="today_orders">Today\'s Orders</string>
     <string name="low_stock_count">Low Stock Items</string>
-    <string name="vs_last_period">vs Last Period</string>
-    <string name="add_to_cart">Add to Cart</string>
-    <string name="cart">Cart</string>
-    <string name="empty_cart">Cart is empty</string>
     <string name="delete_item">Delete Item</string>
-    <string name="change_quantity">Change Quantity</string>
-    <string name="checkout">Checkout</string>
     <string name="total">Total</string>
-    <string name="search_product">Search product</string>
     <string name="scan_barcode">Scan Barcode</string>
-    <string name="clear">Clear</string>
     <string name="notifications">Notifications</string>
     <string name="activity_icon">Activity Icon</string>
-    <string name="no_products">No products</string>
-    <string name="out_of_stock">Out of Stock</string>
     <string name="no_products_found">No products found</string>
-    <string name="welcome_back">Welcome back</string>
-    <string name="dashboard">Dashboard</string>
-    <string name="quick_actions">Quick Actions</string>
     <string name="recent_activities">Recent Activities</string>
     <string name="see_all">See All</string>
     <string name="no_activities">No activities</string>
-    <string name="sales_comparison">Sales Comparison</string>
-    <string name="profit_trend">Profit Trend</string>
-    <string name="daily">Daily</string>
-    <string name="weekly">Weekly</string>
-    <string name="monthly">Monthly</string>
     <string name="icon_description">Icon Description</string>
-    <string name="change_indicator">Change Indicator</string>
-    <string name="add_product">Add Product</string>
 
     <!-- Extracted from layout & menu XML (Step 1.2) -->
     <string name="search_account_number_or_name">Search by account number or name...</string>
     <string name="current_balance">Current Balance</string>
     <string name="new_account">New Account</string>
-    <string name="partner_details">Partner Details</string>
     <string name="save_data">Save Data</string>
     <string name="add_new_item">Add New Item</string>
     <string name="item_name">Item Name</string>
@@ -319,10 +170,6 @@
     <string name="main_supplier">Main Supplier</string>
     <string name="save_item">Save Item</string>
     <string name="user_details">User Details</string>
-    <string name="login_username">Login Username</string>
-    <string name="job_role_auto_permissions">Job Role (Auto-assign Permissions)</string>
-    <string name="custom">Custom</string>
-    <string name="account_status_active">Account Status (Active)</string>
     <string name="invoice_settings">Invoice Settings</string>
     <string name="printer_connection_type">Printer Connection Type</string>
     <string name="invoice_content">Invoice Content</string>
@@ -334,8 +181,6 @@
     <string name="print_tax_number">Print Tax Number</string>
     <string name="print_cr_number">Print Commercial Registration</string>
     <string name="footer_section">Footer</string>
-    <string name="enable_footer">Enable Footer</string>
-    <string name="footer_message_hint">Footer message (e.g. Thank you for visiting)</string>
     <string name="print_qr_e_invoice">Print QR Code (E-Invoice)</string>
     <string name="save_print_settings">Save Print Settings</string>
     <string name="manage_items">Manage Items</string>
@@ -358,25 +203,12 @@
     <string name="general_account_expenses">General Account (Expenses)</string>
     <string name="select_customer_supplier">Select Customer / Supplier</string>
     <string name="description_notes">Description (Transaction Details)</string>
-    <string name="for_selected_period">For selected period</string>
     <string name="default_currency_symbol">YER</string>
-    <string name="this_week">This Week</string>
-    <string name="this_month">This Month</string>
-    <string name="invoice_details">Invoice Details</string>
     <string name="select_customer">Select Customer</string>
-    <string name="credit_deferred">Credit (Deferred)</string>
     <string name="ok">OK</string>
-    <string name="receipt_or_post_invoice">Receipt / Post Invoice</string>
     <string name="total_invoice_due">Total Invoice Due:</string>
-    <string name="receiving_cash_box">Receiving Cash Box</string>
-    <string name="payment_currency">Payment Currency</string>
-    <string name="received_amount_currency">Received Amount (Currency)</string>
     <string name="exchange_rate">Exchange Rate</string>
-    <string name="local_currency_equivalent">Local Currency Equivalent:</string>
-    <string name="voucher_notes">Voucher Notes</string>
     <string name="confirm_posting">Confirm Posting</string>
-    <string name="search_item">Search Item</string>
-    <string name="search_by_name_or_barcode">Search by name or barcode</string>
     <string name="cash_customer">Cash Customer</string>
     <string name="invoice_is_empty">Invoice is Empty</string>
     <string name="use_search_or_barcode_hint">Use search or barcode to add items</string>
@@ -385,12 +217,7 @@
     <string name="paid_amount">Paid Amount</string>
     <string name="remaining_balance">Remaining Balance</string>
     <string name="save_and_post">Save &amp; Post</string>
-    <string name="sample_sales_invoice">Sales Invoice #12345</string>
-    <string name="sample_customer">Customer: Ahmed Mohammed</string>
-    <string name="sample_time_ago">5 mins ago</string>
     <string name="point_of_sale">Point of Sale</string>
-    <string name="feature_pos_title">Advanced POS System</string>
-    <string name="feature_pos_desc">Integrated sales and inventory system</string>
     <string name="sample_price_placeholder">0.00</string>
     <string name="customer_name">Customer Name</string>
     <string name="balance">Balance</string>
@@ -402,12 +229,8 @@
     <string name="sample_statement_desc">Sales Invoice #INV-001</string>
     <string name="system_admin">System Admin</string>
     <string name="add_item">Add Item</string>
-    <string name="options">Options</string>
-    <string name="filter_by_supplier">Filter by Supplier</string>
-    <string name="custom_period">Custom Period...</string>
 
     <!-- Extracted from Java batch 1.3a -->
-    <string name="seed_admin_full_name">General Manager</string>
     <string name="seed_currency_name">Yemeni Rial</string>
     <string name="seed_main_store_name">Main Warehouse</string>
     <string name="seed_main_store_location">Headquarters</string>
@@ -446,7 +269,6 @@
     <string name="invoice_type_sales_return">Sales Return</string>
     <string name="invoice_type_purchase_return">Purchase Return</string>
     <string name="invoice_type_quotation">Quotation</string>
-    <string name="partner_type_both">Customer &amp; Supplier</string>
     <string name="product_type_goods">Inventory Item</string>
     <string name="product_type_service">Service Item</string>
     <string name="voucher_desc_invoice_payment">Payment for Invoice #%1$s (%2$s)</string>
@@ -455,7 +277,6 @@
     <string name="err_account_disabled">Sorry, this account is administratively disabled</string>
     <string name="err_invalid_credentials">Invalid username or password</string>
     <string name="err_restricted_parent_account">Cannot add sub-accounts manually here. Use the (Customers / Suppliers / Cash Boxes) screen.</string>
-    <string name="err_operation_not_allowed_parent">Operation not allowed for this parent account</string>
     <string name="err_name_and_code_required">Name and code are required</string>
     <string name="msg_added_successfully">Added successfully</string>
     <string name="msg_saved_successfully">Saved successfully</string>
@@ -467,10 +288,7 @@
     <string name="err_scan_failed">Scan failed: %s</string>
     <string name="err_name_and_price_required">Name and selling price are required</string>
     <string name="err_barcode_exists_other">Error: Barcode is already registered for another item</string>
-    <string name="err_barcode_exists">Error: Barcode is already registered</string>
     <string name="msg_product_saved">Item saved successfully</string>
-    <string name="msg_feature_under_dev">This feature is under development: %s</string>
-    <string name="msg_item_clicked">Clicked: %s</string>
     <string name="title_add_partner">Add Customer / Supplier</string>
     <string name="partner_option_customer">Customer</string>
     <string name="partner_option_supplier">Supplier</string>
@@ -490,8 +308,6 @@
     <string name="label_quantity_value">Qty: %s</string>
     <string name="menu_accounts">Accounts</string>
     <string name="menu_customers_suppliers">Customers &amp; Suppliers</string>
-    <string name="menu_sales_list">Sales List</string>
-    <string name="menu_purchases_list">Purchases List</string>
     <string name="menu_items_warehouses">Items &amp; Warehouses</string>
     <string name="menu_finance">Finance</string>
     <string name="menu_receipt_payment_voucher">Receipt / Payment Voucher</string>
@@ -504,26 +320,10 @@
     <string name="day_wed">Wed</string>
     <string name="day_thu">Thu</string>
     <string name="day_fri">Fri</string>
-    <string name="sample_receipt_voucher">Receipt Voucher #789</string>
-    <string name="sample_from_company_1">From: Al-Amal Co.</string>
-    <string name="sample_sales_invoice_2">Sales Invoice #12344</string>
-    <string name="sample_customer_2">Customer: Sarah Ali</string>
-    <string name="sample_purchase_invoice">Purchase Invoice #456</string>
-    <string name="sample_from_supplier_1">From: Supply Co.</string>
-    <string name="sample_sales_invoice_3">Sales Invoice #12343</string>
-    <string name="sample_customer_3">Customer: Khalid Hassan</string>
 
     <!-- Extracted from Java batch 1.3b -->
-    <string name="default_item_label">Item</string>
-    <string name="label_edit_item">Edit: %s</string>
     <string name="msg_barcode_scanner_under_dev">Barcode scanner feature is under development</string>
-    <string name="msg_preparing_checkout">Preparing for checkout...</string>
-    <string name="title_clear_cart">Clear Cart</string>
-    <string name="msg_confirm_clear_cart">Are you sure you want to clear all items?</string>
-    <string name="label_price_value">Price: %s</string>
     <string name="action_add">Add</string>
-    <string name="title_new_customer">New Customer</string>
-    <string name="msg_customer_added">Customer added</string>
     <string name="msg_wait_or_empty_invoice">Please wait for data to load or invoice is empty</string>
     <string name="credit_short">Credit</string>
     <string name="print_invoice">Print Invoice</string>
@@ -534,24 +334,11 @@
     <string name="msg_item_added">Added: %s</string>
     <string name="msg_invoice_posted">Invoice posted successfully</string>
     <string name="msg_invoice_posted_with_voucher">Invoice posted and receipt voucher created successfully</string>
-    <string name="default_auto_box_name">Auto Cash Box</string>
-    <string name="msg_sending_to_printer">Sending command to printer...</string>
-    <string name="err_search_failed">Search error: %s</string>
     <string name="err_generic">An error occurred: %s</string>
-    <string name="msg_item_removed_from_cart">Item removed from cart</string>
-    <string name="err_requested_qty_unavailable">Requested quantity is unavailable</string>
-    <string name="msg_cart_cleared">Cart cleared</string>
-    <string name="product_search_info">Price: %1$s | Stock: %2$s</string>
     <string name="label_new">New</string>
     <string name="err_no_purchases_section_permission">Sorry, you do not have access to Purchases</string>
-    <string name="title_purchase_invoices">Purchase Invoices</string>
-    <string name="msg_no_matching_invoices">No invoices match the filter</string>
-    <string name="title_select_period">Select Period</string>
-    <string name="msg_showing_all">Showing all</string>
     <string name="msg_no_data_to_export">No data to export</string>
-    <string name="msg_exporting_pdf">Exporting PDF...</string>
     <string name="title_open_report">Open Report</string>
-    <string name="err_no_create_purchase_permission">You do not have permission to create a purchase invoice</string>
     <string name="msg_purchase_posted">Purchase invoice posted and inventory updated</string>
     <string name="title_comprehensive_reports">Comprehensive Reports</string>
     <string name="tab_financial">Financial</string>
@@ -586,7 +373,6 @@
     <string name="role_cashier">Cashier</string>
     <string name="role_store_keeper">Store Keeper</string>
     <string name="role_accountant">Accountant</string>
-    <string name="err_password_required">Password is required</string>
     <string name="msg_user_added_successfully">Added successfully</string>
     <string name="setting_show_balance_desc">Display customer balance in invoice</string>
     <string name="setting_prevent_loss_title">Prevent Selling at a Loss</string>
@@ -610,9 +396,6 @@
     <string name="csv_header_invoice_items">Item,Quantity,Price,Total</string>
     <string name="msg_exported_to">Exported to: %s</string>
     <string name="err_export_error">Export error: %s</string>
-    <string name="notif_user_login_msg">Employee %s logged into the system.</string>
-    <string name="notif_new_operation_title">New operation: %s</string>
-    <string name="notif_new_operation_msg">%1$s performed an operation of %2$s</string>
     <string name="label_date_colon">Date:</string>
     <string name="msg_report_saved">Report saved: %s</string>
     <string name="err_save_failed">Save failed: %s</string>
@@ -646,7 +429,6 @@
     <string name="theme_system">System Default</string>
     <string name="theme_light">Light Mode</string>
     <string name="theme_dark">Dark Mode</string>
-    <string name="nav_back">Back</string>
     <string name="nav_menu">Menu</string>
 
     <!-- Added in Step 2.1 (Core Accounting Engine) -->
@@ -706,13 +488,11 @@
     <string name="total_receivables">Receivables (Customers)</string>
     <string name="total_payables">Payables (Suppliers)</string>
     <string name="title_edit_partner">Edit Partner Details</string>
-    <string name="action_statement">Statement</string>
     <string name="opening_balance_row">Opening Balance</string>
     <string name="no_transactions_in_period">No transactions in this period</string>
     <string name="debit_short">Debit</string>
     <string name="credit_short_label">Credit</string>
     <string name="statement_period_label">Period: %1$s to %2$s</string>
-    <string name="statement_opening_label">Opening Balance: %s</string>
     <string name="statement_totals_label">Total Debit: %1$s | Total Credit: %2$s</string>
     <string name="statement_net_label">Closing Balance: %s</string>
     <string name="csv_header_statement">Date,Reference,Description,Debit,Credit,Balance</string>
@@ -722,9 +502,7 @@
     <string name="msg_statement_exported">Statement exported: %s</string>
     <string name="msg_no_account_selected">Tap header to select a customer or supplier</string>
     <string name="select_partner_title">Select Customer or Supplier</string>
-    <string name="label_phone_colon">Phone:</string>
     <string name="label_code_colon">Account Code:</string>
-    <string name="page_number_label">Page %d</string>
 
     <!-- Added in Step 3.3 (Financial Reports & Journal Entries) -->
     <string name="report_trial_balance_desc">Debit &amp; credit balances for all leaf accounts</string>
@@ -748,7 +526,6 @@
 
     <!-- Added in Step 3.4 (Users Permissions, Accounts Tree & Thermal Print) -->
     <string name="perm_group_sales">Sales Permissions</string>
-    <string name="perm_group_purchases_inv">Purchases &amp; Inventory Permissions</string>
     <string name="perm_group_finance">Finance Permissions</string>
     <string name="perm_group_admin">Administration Permissions</string>
     <string name="perm_pos_discount_label">Apply Discount</string>
@@ -768,9 +545,6 @@
     <string name="perm_fin_payment_label">Create Payment Vouchers</string>
     <string name="perm_admin_users_label">Manage Users &amp; Permissions</string>
     <string name="perm_admin_settings_label">Access System Settings</string>
-    <string name="err_username_required">Username is required</string>
-    <string name="err_no_bluetooth_permission">Bluetooth permission is required</string>
-    <string name="err_no_paired_bluetooth_printer">No paired Bluetooth printer found</string>
     <string name="err_printer_connection_failed">Printer connection failed: %s</string>
     <string name="msg_print_sent">Receipt sent to thermal printer</string>
     <string name="csv_header_accounts">Code,Name,Type,Nature,Balance</string>
@@ -783,24 +557,19 @@
     <string name="mode_advanced_label">Advanced Mode (Accountants &amp; Companies)</string>
 
     <!-- Added in Functional Fix 1 -->
-    <string name="err_username_exists">Username already exists</string>
     <string name="title_edit_user">Edit User &amp; Permissions</string>
     <string name="msg_user_updated_successfully">User updated successfully</string>
 
     <!-- Added in Functional Fix 2 (Purchases) -->
     <string name="select_supplier">Select Supplier</string>
     <string name="cash_supplier">Cash Supplier</string>
-    <string name="empty_purchase_invoice">No items added yet. Tap + to add items.</string>
     <string name="confirm_post_purchase_msg">The purchase invoice will be posted, inventory increased, and weighted average cost updated. Continue?</string>
     <string name="purchase_unit_cost">Purchase Unit Cost</string>
 
     <!-- Added in Restore Section 1/3 -->
-    <string name="msg_edit_mode_enabled">Invoice ready for editing</string>
     <string name="msg_already_posted_readonly">Posted invoice cannot be modified directly</string>
 
     <!-- Added in Phase A.1 (Welcome, Auth, GMS & Country Currency) -->
-    <string name="welcome_headline">Welcome to Safi Pro</string>
-    <string name="welcome_subtitle">Manage sales, inventory, and accounts with clarity and zero complexity</string>
     <string name="tab_owner_new">Owner / New User</string>
     <string name="tab_employee_login">Employee Login</string>
     <string name="continue_with_google">Continue with Google</string>
@@ -817,8 +586,6 @@
     <string name="err_invalid_email">Please enter a valid email address</string>
     <string name="err_weak_password">Password must be at least 6 characters</string>
     <string name="err_google_not_configured">Google Sign-In is not configured for this build yet. You can sign in with Email or continue as Guest.</string>
-    <string name="gms_available_badge">Google Services Active</string>
-    <string name="gms_unavailable_badge">Offline / No GMS Mode</string>
     <string name="employee_login_hint">Use the username and password provided by your system administrator</string>
     <string name="guest_owner_name">Business Owner</string>
     <string name="location_currency_title">Auto-Detect Local Currency</string>
@@ -834,33 +601,20 @@
 
     <!-- Added in Phase A.2 (Onboarding, Demo Sandbox & Guided Tour) -->
     <string name="onboarding_step_indicator">Step %1$d of %2$d</string>
-    <string name="onboarding_step1_title">Business Identity &amp; Currency</string>
-    <string name="onboarding_step1_desc">Enter your business name and verify your default currency</string>
-    <string name="onboarding_step2_title">Choose Business Activity</string>
     <string name="onboarding_step2_desc">We prepare tailored categories and defaults for your store</string>
-    <string name="onboarding_step3_title">Experience Mode &amp; Start</string>
-    <string name="onboarding_step3_desc">Choose your preferred interface complexity; you can switch anytime</string>
     <string name="business_name_hint">Business / Shop Name</string>
     <string name="currency_name_hint">Currency Name (e.g. Yemeni Rial)</string>
     <string name="currency_code_hint">Currency Code (e.g. YER)</string>
     <string name="currency_symbol_hint">Symbol (e.g. ﷼)</string>
-    <string name="quick_currency_presets">Quick Currency Presets</string>
-    <string name="preset_yer">Yemeni Rial (﷼)</string>
-    <string name="preset_sar">Saudi Riyal (﷼)</string>
-    <string name="preset_usd">US Dollar ($)</string>
-    <string name="preset_local">Local</string>
     <string name="tpl_supermarket">Supermarket &amp; Grocery</string>
     <string name="tpl_electronics">Mobiles &amp; Electronics</string>
     <string name="tpl_hardware">Spare Parts &amp; Building Materials</string>
     <string name="tpl_services">Services &amp; Maintenance</string>
     <string name="tpl_general">General Trade</string>
-    <string name="mode_simple_desc">Clean merchant view: Sales, Purchases, Stock, Customers &amp; Profit (double-entry runs automatically in background)</string>
-    <string name="mode_advanced_desc">Full accounting view: Chart of Accounts, Trial Balance, Journal Entries &amp; Reversals</string>
     <string name="enable_demo_data_title">Explore with Sample Demo Data</string>
     <string name="enable_demo_data_desc">Adds sample items, customers, and a posted invoice so you can test charts and statements immediately. Removable in one tap.</string>
     <string name="btn_next">Next</string>
     <string name="btn_previous">Back</string>
-    <string name="btn_finish_start">Start Now</string>
     <string name="demo_banner_title">Demo Sandbox Mode Active</string>
     <string name="demo_banner_desc">You are browsing sample data. Clear it anytime to start real work.</string>
     <string name="btn_clear_demo_data">Clear &amp; Start Real</string>
@@ -952,9 +706,6 @@
     <string name="mode_simple_short_desc">Sales, purchases, stock &amp; profits without complex accounting terms</string>
     <string name="mode_advanced_short_desc">Shows Trial Balance, Journal Entries, Reversals &amp; Chart of Accounts</string>
     <string name="btn_skip">Skip</string>
-    <string name="cur_short_yer">YER</string>
-    <string name="cur_short_sar">SAR</string>
-    <string name="cur_short_usd">$</string>
     <string name="cur_short_local">Local</string>
     <string name="tour_step_badge">Step %1$d of %2$d</string>
 
@@ -1013,7 +764,6 @@ Invoice</string>
     <string name="login_syncing_cloud">Syncing your cloud profile…</string>
     <string name="gms_cloud_ready_badge">● Cloud + Local</string>
     <string name="gms_local_only_badge">● Local Mode</string>
-    <string name="err_gms_update_needed">Google Play Services needs an update to sign in with Google</string>
     <string name="err_google_signin_cancelled">Google sign-in was cancelled</string>
 
     <!-- Phase A.7: Onboarding 2-Currency Pills & 10 Business Activities -->
@@ -1052,7 +802,6 @@ Invoice</string>
     <string name="voucher_payment_out">Payment (Out)</string>
     <string name="voucher_btn_post_receipt">Post Receipt &amp; Update Box</string>
     <string name="voucher_btn_post_payment">Post Payment &amp; Update Box</string>
-    <string name="voucher_currency_label">Currency &amp; Rate</string>
     <string name="voucher_local_equivalent_fmt">Base equivalent: %s</string>
     <string name="box_balance_fmt">Balance: %s</string>
     <string name="msg_voucher_posted_live">Voucher posted and balances updated</string>
@@ -1123,12 +872,10 @@ Invoice</string>
     <string name="currency_manager_subtitle">Tap any currency to update its exchange rate, or add a new currency</string>
     <string name="currency_base_badge">Base</string>
     <string name="currency_rate_preview_fmt">1 %1$s = %2$s %3$s</string>
-    <string name="currency_add_edit_title">Add / Edit Currency</string>
     <string name="currency_name_input_hint">Currency Name</string>
     <string name="currency_code_input_hint">ISO Code (USD)</string>
     <string name="currency_symbol_input_hint">Symbol (﷼ / $)</string>
     <string name="currency_rate_input_hint">Rate vs Base Currency</string>
-    <string name="btn_save_currency">Save Currency &amp; Rate</string>
     <string name="msg_currency_saved">Currency saved successfully</string>
     <string name="err_invalid_exchange_rate">Exchange rate must be greater than zero</string>
     <string name="currency_base_rate_locked_hint">Base currency rate is always 1.0</string>
@@ -1340,7 +1087,6 @@ Invoice</string>
     <string name="err_no_chart_of_accounts_permission">Chart of Accounts is restricted to System Admin and Accountant only</string>
     <string name="err_system_account_protected">Protected core system account — cannot be modified or deleted</string>
     <string name="err_parent_must_be_group">Parent must be a grouping account only; cannot branch under a leaf or control account</string>
-    <string name="account_actions_title">Manage Account</string>
     <string name="action_open_statement">View Account Statement</string>
     <string name="action_edit_account_name">Rename Account</string>
     <string name="action_delete_account">Delete Account</string>
@@ -1350,7 +1096,6 @@ Invoice</string>
     <string name="msg_account_renamed">Account renamed successfully</string>
     <string name="msg_account_deleted">Account deleted successfully</string>
     <string name="hint_new_account_name">New Account Name</string>
-    <string name="badge_system_account">Core</string>
 
     <!-- Phase F.3: Employees Module, General Ledger Link & User Editor Reorder -->
     <string name="menu_employees">Employees (HR)</string>
@@ -1488,10 +1233,8 @@ Invoice</string>
     <string name="multi_payment_fill_remaining">Fill Remaining</string>
     <string name="multi_payment_total_paid">Total Paid (Base):</string>
     <string name="multi_payment_remaining_due">Remaining:</string>
-    <string name="multi_payment_overpaid_warning">Exceeds Invoice Net by:</string>
     <string name="multi_payment_projected_balance">Projected Balance After Posting:</string>
     <string name="multi_payment_cash_exact_required">For walk-in cash invoices, total payments must equal the invoice net.</string>
-    <string name="multi_payment_exceeds_net">Total payments cannot exceed the invoice net.</string>
     <string name="multi_payment_no_boxes">No active cashboxes found. Please add a cashbox first.</string>
     <string name="multi_payment_confirm_credit_zero">Post as Full Credit (0 Paid)</string>
     <string name="multi_payment_confirm_post">Confirm &amp; Post Invoice</string>
@@ -1514,12 +1257,8 @@ Invoice</string>
     <string name="msg_multi_payment_posted_fmt">Invoice posted with %d receipt voucher(s)</string>
     <string name="msg_purchase_multi_posted_fmt">Purchase posted with %d payment voucher(s)</string>
     <string name="voucher_leg_suffix_fmt">[%1$d/%2$d]</string>
-    <string name="err_paid_exceeds_net">Total payments exceed the invoice net amount.</string>
-    <string name="err_cash_must_match_net">Walk-in cash payments must equal the invoice net amount.</string>
 
     <!-- Multi-Payment Currency Hints -->
-    <string name="multi_payment_currency_missing">No Currency</string>
-    <string name="multi_payment_currency_missing_hint">Box has no linked currency</string>
 
     <!-- Multi-Currency Drawer & Change Handling -->
     <string name="voucher_change_prefix_sales">Change returned</string>
@@ -1549,7 +1288,6 @@ Invoice</string>
     <string name="box_opening_balance_hint">Opening balance (optional, in box currency)</string>
     <string name="box_set_opening_title">Post Opening Balance</string>
     <string name="box_set_opening_msg">Enter the opening balance for %1$s (%2$s). A balanced opening entry will be posted against Capital.</string>
-    <string name="box_tap_for_opening">Tap to post opening balance</string>
     <string name="msg_box_opening_posted">Opening balance entry posted successfully</string>
     <string name="err_box_name_duplicate">A box or bank with this name already exists</string>
     <string name="box_type_cash_badge">Cash</string>
@@ -1606,12 +1344,7 @@ Invoice</string>
     <string name="fr_amount_in_words">Amount in words: %1$s</string>
     <string name="fr_exp_total">Total expenses</string>
     <string name="fr_pp_total">Total profit</string>
-    <string name="sc_pick_item">Select item</string>
-    <string name="sc_no_items">No items found</string>
     <string name="sc_period">Period: %1$s - %2$s</string>
-    <string name="sc_opening">Opening balance</string>
-    <string name="sc_summary">Total in: %1$s | Total out: %2$s | Closing balance: %3$s</string>
-    <string name="sc_row_flow">In %1$s | Out %2$s | Balance %3$s</string>
     <string name="sc_no_movements">No movements in this period</string>
     <string name="sc_move_sale">Sales invoice</string>
     <string name="sc_move_purchase">Purchase invoice</string>
@@ -1640,22 +1373,17 @@ Invoice</string>
     <!-- Print Footer & Templates (A4/A5/Thermal) -->
     <string name="pdf_footer_created_by_app">Created by %1$s</string>
     <string name="pdf_footer_page_fmt">Page %1$d</string>
-    <string name="pdf_footer_page_of_fmt">Page %1$d of %2$d</string>
     <string name="pdf_col_index">#</string>
     <string name="pdf_col_unit">Unit</string>
     <string name="pdf_col_discount">Disc.</string>
     <string name="pdf_col_tax">Tax</string>
     <string name="pdf_sig_accountant">Accountant</string>
     <string name="pdf_sig_receiver">Received By</string>
-    <string name="pdf_sig_storekeeper">Storekeeper</string>
     <string name="pdf_sig_delivered_by">Delivered By</string>
-    <string name="pdf_tax_number_colon">Tax No:</string>
-    <string name="pdf_ref_invoice_colon">Ref. Invoice:</string>
     <string name="pdf_payment_method_colon">Payment Method:</string>
     <string name="pdf_receipt_from_colon">Received From:</string>
     <string name="pdf_paid_to_colon">Paid To:</string>
     <string name="pdf_for_purpose_colon">Being:</string>
-    <string name="pdf_badge_return">RETURN</string>
     <string name="pdf_receipt_voucher_title">Cash Receipt Voucher</string>
     <string name="pdf_payment_voucher_title">Cash Payment Voucher</string>
 
@@ -1668,8 +1396,6 @@ Invoice</string>
     <string name="pdf_amount_in_words_colon">Amount in Words:</string>
 
     <!-- Default PDF Paper Size -->
-    <string name="pref_pdf_paper_size_title">Default PDF Paper Size</string>
-    <string name="pref_pdf_paper_size_desc">Used automatically when exporting invoices and reports</string>
     <string name="print_pdf_paper_size_label">Report paper size (PDF)</string>
 
     <string name="sc_filter_all_stores">All stores</string>
@@ -1698,7 +1424,6 @@ Invoice</string>
     <string name="pdf2_meta_tax">Tax No: %1$s</string>
     <string name="pdf2_meta_cr">CR No: %1$s</string>
     <string name="pdf2_meta_printed">Printed: %1$s</string>
-    <string name="pdf2_meta_period">Period: %1$s</string>
     <string name="pdf2_meta_currency">Currency: %1$s</string>
     <string name="pdf2_col_code">Account Code</string>
     <string name="pdf2_col_account">Account Name</string>
@@ -1775,7 +1500,6 @@ Invoice</string>
 
     <string name="perm_fin_require_shift_open_label">Require opening a shift before entry</string>
     <string name="perm_fin_transit_shift_close_label">Use cash-in-transit account on shift close</string>
-    <string name="staff_daily">Daily activity</string>
     <string name="role_purchase_rep">Purchasing representative</string>
     <string name="company_lookup_failed">Could not verify the company. Check your connection and retry.</string>
     <string name="store_sync_required">No warehouse available. Sync company data first.</string>
@@ -1796,7 +1520,6 @@ Invoice</string>
     <string name="personal_period">My activity for this period</string>
     <string name="personal_item">My movements by item</string>
     <string name="personal_customer">Sales and collections by customer</string>
-    <string name="personal_error">Could not load report. Retry.</string>
     <string name="float_title">Opening float</string>
     <string name="float_confirm">Did you receive %1$s from the main safe? This posts a transfer to your drawer. If already recorded, cancel and sync first.</string>
     <string name="float_received">Confirm receipt and open shift</string>

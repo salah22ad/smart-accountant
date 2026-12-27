@@ -12,8 +12,6 @@
 
     <!-- ألوان Material 3 الكاملة (تقضي على اللون البنفسجي الافتراضي نهائياً) -->
     <color name="colorPrimary">#006B4F</color>
-    <color name="colorPrimaryDark">#004D38</color>
-    <color name="colorPrimaryLight">#E4F2EC</color>
     <color name="colorOnPrimary">#FFFFFF</color>
     <color name="colorPrimaryContainer">#E4F2EC</color>
     <color name="colorOnPrimaryContainer">#004D38</color>
@@ -40,13 +38,8 @@
     <color name="colorOutline">#C8D5D0</color>
     <color name="colorOutlineVariant">#E1E9E6</color>
 
-    <color name="colorAccent">#0D9488</color>
     <color name="colorPositive">#059669</color>
     <color name="colorNegative">#DC2626</color>
-    <color name="colorNeutral">#7A8B85</color>
-    <color name="colorWarning">#D97706</color>
-    <color name="colorError">#DC2626</color>
-    <color name="colorSuccess">#059669</color>
 
     <!-- ألوان حالات العمليات -->
     <color name="success_color">#059669</color>
@@ -54,13 +47,8 @@
     <color name="error_color">#DC2626</color>
     <color name="red_accounting">#DC2626</color>
     <color name="warning_color">#D97706</color>
-    <color name="info_color">#0284C7</color>
 
     <!-- ألوان البطاقات الإحصائية -->
-    <color name="sales_card_color">#006B4F</color>
-    <color name="cash_card_color">#0F766E</color>
-    <color name="inventory_card_color">#D97706</color>
-    <color name="profit_color">#059669</color>
 
     <!-- ألوان الحسابات المالية -->
     <color name="debit_color">#DC2626</color>
@@ -74,43 +62,20 @@
     <color name="divider_color">#E4ECE9</color>
     <color name="background_color">#F2F6F4</color>
     <color name="surface_color">#FFFFFF</color>
-    <color name="navigation_header_background">#006B4F</color>
     <color name="notification_badge_color">#EF4444</color>
-    <color name="colorNetProfit">#006B4F</color>
 
     <!-- ألوان الرسوم البيانية -->
-    <color name="chartRevenue">#006B4F</color>
-    <color name="chartCost">#DC2626</color>
     <color name="chartProfit">#D97706</color>
-    <color name="chartGrid">#E4ECE9</color>
 
     <!-- ألوان حالة المخزون والفواتير -->
     <color name="stockAvailable">#059669</color>
     <color name="stockLow">#D97706</color>
     <color name="stockOut">#DC2626</color>
-    <color name="invoiceDraft">#7A8B85</color>
-    <color name="invoicePaid">#059669</color>
-    <color name="invoicePending">#D97706</color>
-    <color name="invoiceOverdue">#DC2626</color>
 
     <!-- نقطة البيع -->
-    <color name="cartItemBackground">#FFFFFF</color>
-    <color name="cartItemSelected">#E4F2EC</color>
-    <color name="totalAmountBackground">#006B4F</color>
-    <color name="totalAmountText">#FFFFFF</color>
 
     <!-- توافق قديم للداكن -->
-    <color name="colorSurfaceDark">#141C19</color>
-    <color name="colorBackgroundDark">#0B100E</color>
-    <color name="colorOnSurfaceDark">#EDF4F1</color>
-    <color name="colorOnBackgroundDark">#EDF4F1</color>
-    <color name="textPrimaryDark">#FFFFFF</color>
-    <color name="textSecondaryDark">#94A69F</color>
-    <color name="textDisabledDark">#667670</color>
-    <color name="dividerColorDark">#222E2A</color>
-    <color name="textSecondary">#63736D</color>
     <color name="textDisabled">#9AA8A3</color>
-    <color name="cardBackgroundDark">#1A2420</color>
     <color name="rippleColor">#1A006B4F</color>
 
     <!-- الكارد العائم والبطاقات -->
@@ -146,7 +111,6 @@
     <color name="icon_danger">#DC2626</color>
     <color name="icon_success">#059669</color>
     <color name="icon_warning">#D97706</color>
-    <color name="icon_info">#0284C7</color>
 
     <!-- Multi-Payment Modal Sheet -->
     <color name="mp_sheet_bg">#FFFFFF</color>

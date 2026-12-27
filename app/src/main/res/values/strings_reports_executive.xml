@@ -15,7 +15,6 @@
     <string name="exec_rep_chart_title_cashflow">Cash Inflows vs Outflows</string>
     <string name="exec_rep_chart_title_tax">Net VAT Trend Across Period</string>
     <string name="exec_rep_chart_title_zakat">Zakat Base &amp; Provision Trend</string>
-    <string name="exec_rep_chart_title_default">Financial Performance Trend</string>
     <string name="exec_rep_legend_revenues">Revenues</string>
     <string name="exec_rep_legend_expenses">Expenses</string>
     <string name="exec_rep_legend_zakat_tax">Zakat &amp; Tax</string>
@@ -29,7 +28,6 @@
     <string name="exec_rep_title_balance_sheet">Balance Sheet</string>
     <string name="exec_rep_title_trial_balance">Trial Balance</string>
     <string name="exec_rep_title_expenses">Expenses Summary</string>
-    <string name="exec_rep_title_sales">Sales Summary</string>
     <string name="exec_rep_title_inventory">Inventory Valuation</string>
     <string name="exec_rep_title_statement">Detailed Account Statement</string>
     <string name="exec_rep_subtitle_fiscal">Fiscal Period: %1$s | Currency: %2$s</string>
@@ -43,13 +41,9 @@
     <string name="exec_rep_net_before_tax">Net Profit (Before Zakat &amp; Tax)</string>
     <string name="exec_rep_net_after_tax">Net Profit (Before Zakat &amp; Tax)</string>
     <string name="exec_rep_grp_rev">1. Operating Revenues</string>
-    <string name="exec_rep_grp_cogs">2. Cost of Sales</string>
-    <string name="exec_rep_grp_opex">3. Operating &amp; Admin Expenses</string>
-    <string name="exec_rep_grp_tax">4. Estimated Zakat &amp; Taxes</string>
     <string name="exec_rep_total_rev">Total Revenues</string>
     <string name="exec_rep_total_cogs">Total Cost of Goods Sold</string>
     <string name="exec_rep_total_opex">Total Expenses</string>
-    <string name="exec_rep_total_tax">Total Zakat &amp; Taxes</string>
     <string name="exec_rep_filter_all">All</string>
     <string name="exec_rep_filter_invoices">Invoices</string>
     <string name="exec_rep_filter_receipts">Receipts</string>
@@ -77,11 +71,9 @@
     <string name="exec_rep_tag_journal">Journal</string>
     <string name="exec_rep_tag_opening">Opening</string>
     <string name="exec_rep_empty_data">No records found for this period.</string>
-    <string name="exec_rep_export_not_bound">Connect live export handler to enable %1$s.</string>
     <string name="exec_rep_demo_badge">Preview Data</string>
     <string name="exec_rep_select_range">Select Date Range</string>
     <string name="exec_rep_range_all">All</string>
-    <string name="exec_rep_loading">Loading report data...</string>
     <string name="exec_rep_default_currency_code">YER</string>
     <string name="exec_rep_subtitle_all_period">Period: All up to %1$s | Currency: %2$s</string>
     <string name="exec_rep_amount_words">Amount in words: %1$s</string>
@@ -126,7 +118,6 @@
     <string name="exec_rep_total_profit">Total Profit</string>
     <string name="exec_rep_total_stock">Total Inventory Value</string>
     <string name="exec_rep_total_debit">Total Debit</string>
-    <string name="exec_rep_total_credit">Total Credit</string>
     <string name="exec_rep_net_cashflow">Net Cash Flow</string>
     <string name="exec_rep_net_vat">Net VAT</string>
     <string name="exec_rep_balance_check">Balance Check</string>
@@ -134,9 +125,7 @@
     <string name="exec_rep_trial_unbalanced">Diff: %1$s</string>
     <string name="exec_rep_pick_account">Select Partner or Account</string>
     <string name="exec_rep_pick_account_hint">Tap to choose partner or account</string>
-    <string name="exec_rep_tab_partners">Partners (Customers / Suppliers)</string>
     <string name="exec_rep_tab_accounts">Chart of Accounts</string>
-    <string name="exec_rep_no_accounts">No partners or accounts available.</string>
     <string name="exec_rep_printer_not_configured">Thermal printer is not configured. Opening print settings.</string>
     <string name="exec_rep_print_success">Printed successfully.</string>
     <string name="exec_rep_print_failed">Print failed: %1$s</string>
@@ -165,8 +154,6 @@
     <string name="exec_rep_grp_opex_alt">3. Operating &amp; Admin Expenses</string>
     <string name="exec_rep_grp_vat_details">4. VAT Summary (Info Only)</string>
     <string name="exec_rep_grp_profit_sheet">Profit Summary Sheet</string>
-    <string name="exec_rep_tag_sale">Invoice</string>
-    <string name="exec_rep_net_label">Net Result</string>
     <string name="exec_rep_legend_net_vat">Net VAT</string>
     <string name="exec_rep_grp_vat_standalone">VAT Summary</string>
     <string name="exec_rep_grp_expenses_detail">Expenses Breakdown</string>
@@ -180,7 +167,6 @@
     <string name="exec_rep_badge_credit">Credit</string>
     <string name="exec_rep_badge_balanced">Zero</string>
     <string name="exec_rep_btn_pick_account">Choose Partner / Account</string>
-    <string name="exec_rep_search_picker_hint">Search by name, code or phone...</string>
     <string name="exec_rep_range_this_month_short">Month</string>
     <string name="exec_rep_empty_pick_hint">Select a partner or account to view its full ledger statement.</string>
     <string name="exec_rep_tb_col_totals">Dr: %1$s  |  Cr: %2$s</string>

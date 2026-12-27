@@ -37,7 +37,6 @@ import com.hpp.accountantpro.data.models.ProductWithStock;
 import com.hpp.accountantpro.data.relations.InvoiceDetailItem;
 import com.hpp.accountantpro.databinding.ActivitySalesBinding;
 import com.hpp.accountantpro.ui.base.BasicActivity;
-import com.hpp.accountantpro.ui.sales.adapter.ProductSearchAdapter;
 import com.hpp.accountantpro.ui.sales.adapter.SalesPagerAdapter;
 import com.hpp.accountantpro.utils.ExportHelper;
 import com.hpp.accountantpro.utils.PdfReportManager;

@@ -8,7 +8,9 @@ public class ThermalRasterTest {
     @Test public void mixedArabicReceiptsUseBoundedRasterBands() throws Exception {
         for (int width : new int[]{384, 576}) {
             ByteArrayOutputStream out = new ByteArrayOutputStream();
-            ThermalPrinterManager.writeRaster(out, "فاتورة رقم 123\nصافي المبيعات ١٢٠٫٥٠\nUSD 25\nصندوق\nمرتجع\nشكرًا لكم", width);
+            ThermalPage page = new ThermalPage(androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().getTargetContext(), width == 384 ? 32 : 48);
+            page.text(new StringBuilder("فاتورة رقم 123\nصافي المبيعات ١٢٠٫٥٠\nUSD 25\nصندوق\nمرتجع\nشكرًا لكم"));
+            page.write(out);
             byte[] data = out.toByteArray();
             int bands = 0;
             boolean ink = false;
