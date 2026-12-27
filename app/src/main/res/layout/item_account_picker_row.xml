@@ -18,28 +18,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
-        android:orientation="horizontal"
+        android:orientation="vertical"
         android:padding="12dp">
-
-        <TextView
-            android:id="@+id/tvAccountRowCode"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_account_code_chip"
-            android:gravity="center"
-            android:minWidth="76dp"
-            android:paddingHorizontal="8dp"
-            android:paddingVertical="5dp"
-            android:textColor="?attr/colorOnPrimaryContainer"
-            android:textSize="12sp"
-            android:textStyle="bold" />
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
-            android:layout_weight="1"
-            android:orientation="vertical">
 
             <TextView
                 android:id="@+id/tvAccountRowName"
@@ -52,15 +32,29 @@
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:layout_marginTop="4dp">
+        <TextView
+            android:id="@+id/tvAccountRowCode"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_account_code_chip"
+            android:gravity="center"
+            android:maxWidth="112dp"
+            android:paddingHorizontal="8dp"
+            android:paddingVertical="5dp"
+            android:textColor="?attr/colorOnPrimaryContainer"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
             <TextView
                 android:id="@+id/tvAccountRowMeta"
-                android:layout_width="match_parent"
+                android:layout_width="0dp" android:layout_weight="1" android:layout_marginStart="6dp"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:textAlignment="viewStart"
                 android:textColor="@color/secondary_text_color"
                 android:textSize="11sp" />
-        </LinearLayout>
+
 
         <TextView
             android:id="@+id/tvAccountRowBalance"
@@ -80,5 +74,6 @@
             android:contentDescription="@null"
             android:src="@drawable/ic_account_picker_chevron"
             app:tint="@color/secondary_text_color" />
+        </LinearLayout>
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

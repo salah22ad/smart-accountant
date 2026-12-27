@@ -635,3 +635,7 @@
 اعتماد الدفتر والأعمدة دون سهم بخمس كثافات ونسخة أحادية اللون وتحديد مورد الإشعار الافتراضي. لا تفعيل للإرسال أو تغيير لقواعد الشركات قبل مناقشة العزل. نجح بناء Debug واختبارات الوحدة. يتطلب فحص الأقنعة على هاتف.
 
 الملفات: AndroidManifest.xml ic_safi_notification.png ic_safi_notification.png ic_safi_notification.png ic_safi_notification.png ic_safi_notification.png ic_launcher_background.xml safi_ledger.xml ic_launcher.xml ic_launcher_round.xml ic_launcher.xml ic_launcher_round.xml ic_launcher.webp ic_launcher_foreground.webp ic_launcher_round.webp ic_launcher.webp ic_launcher_foreground.webp ic_launcher_round.webp ic_launcher.webp ic_launcher_foreground.webp ic_launcher_round.webp ic_launcher.webp ic_launcher_foreground.webp ic_launcher_round.webp ic_launcher.webp ic_launcher_foreground.webp ic_launcher_round.webp. فحص الفروق النصية ناجح.
+
+
+### 62 — واجهة التقارير والحسابات
+إخفاء بطاقتي التصفية في قائمة التقارير فقط وفصل اسم الحساب بسطر كامل. ملفات activity_reports وfragment_report_list وitem_account_picker_row. تعذر بناء Android بسبب توقف البيئة. لا تغيير محاسبي.
