@@ -629,3 +629,9 @@
 عنوان مستقل للحراري ثم الاتصال وحجم الورق ومفتاح المعاينة قبل البحث. المعاينة معطلة افتراضيا وتقرأ شرائح الطباعة نفسها مع تأكيد أو إلغاء قبل الإرسال. إعادة اختيار الطابعة لا تعيد المعاينة. نجح بناء Debug وتجميع اختبارات أندرويد واختبارات الوحدة بما فيها مقاسا الورق والبيانات الناقصة. يحتاج تحقق بصري على الهاتف والطابعة. لا تغيير سحابي.
 
 الملفات: PrintSettingsActivity.java PrefsManager.java ThermalBands.java ThermalPreview.java ThermalPrinterManager.java activity_print_settings.xml printer.xml printer.xml ThermalBandsTest.java. فحص الفروق النصية ناجح.
+
+### 2026-12-27 — 61 Adopt emerald ledger launcher and transparent notification glyph
+
+اعتماد الدفتر والأعمدة دون سهم بخمس كثافات ونسخة أحادية اللون وتحديد مورد الإشعار الافتراضي. لا تفعيل للإرسال أو تغيير لقواعد الشركات قبل مناقشة العزل. نجح بناء Debug واختبارات الوحدة. يتطلب فحص الأقنعة على هاتف.
+
+الملفات: AndroidManifest.xml ic_safi_notification.png ic_safi_notification.png ic_safi_notification.png ic_safi_notification.png ic_safi_notification.png ic_launcher_background.xml safi_ledger.xml ic_launcher.xml ic_launcher_round.xml ic_launcher.xml ic_launcher_round.xml ic_launcher.webp ic_launcher_foreground.webp ic_launcher_round.webp ic_launcher.webp ic_launcher_foreground.webp ic_launcher_round.webp ic_launcher.webp ic_launcher_foreground.webp ic_launcher_round.webp ic_launcher.webp ic_launcher_foreground.webp ic_launcher_round.webp ic_launcher.webp ic_launcher_foreground.webp ic_launcher_round.webp. فحص الفروق النصية ناجح.
