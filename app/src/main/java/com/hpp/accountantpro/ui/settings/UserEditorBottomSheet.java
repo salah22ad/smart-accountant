@@ -3,6 +3,8 @@ import com.hpp.accountantpro.utils.AppExecutors;
 
 import android.content.Context;
 import android.os.Bundle;
+import com.hpp.accountantpro.utils.NotificationHelper;
+import com.google.firebase.firestore.Source;
 import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.AutoCompleteTextView;
@@ -50,6 +52,8 @@ public class UserEditorBottomSheet extends ExpressiveBottomSheetDialogFragment {
 
     private static final String ARG_USER_ID = "arg_user_id";
 
+    private boolean bellReady;
+    private static final String[] BELL_KEYS = {"sales","purchases","returns","vouchers","shifts","inventory","access","credit"};
     private User tempUser = new User();
     private boolean isEditMode = false;
     private String originalEmail = null;
@@ -131,6 +135,34 @@ public class UserEditorBottomSheet extends ExpressiveBottomSheetDialogFragment {
         setupOperationalSpinners();
         setupEmployeeLinkDropdown();
         buildPermissionGroups(v);
+        bellReady=false;
+        View group=v.findViewById(R.id.groupBell);
+        group.setVisibility(View.GONE);
+        String company=NotificationHelper.company(requireContext()), uid=NotificationHelper.uid();
+        if (NotificationHelper.active(requireContext(),company,uid)) {
+            NotificationHelper.member(company,uid).get(Source.SERVER).addOnSuccessListener(manager -> {
+                if (!isAdded() || !group.isAttachedToWindow() || !NotificationHelper.manager(manager)) return;
+                populateGroup(group,R.string.bell_group,R.drawable.ic_notifications,new String[][]{
+                    {"bell_sales",String.valueOf(R.string.bell_sales)},
+                    {"bell_purchases",String.valueOf(R.string.bell_purchases)},
+                    {"bell_returns",String.valueOf(R.string.bell_returns)},
+                    {"bell_vouchers",String.valueOf(R.string.bell_vouchers)},
+                    {"bell_shifts",String.valueOf(R.string.bell_shifts)},
+                    {"bell_inventory",String.valueOf(R.string.bell_inventory)},
+                    {"bell_access",String.valueOf(R.string.bell_access)},
+                    {"bell_credit",String.valueOf(R.string.bell_credit)}
+                });
+                if (!isEditMode) {
+                    bellReady=true;
+                    group.setVisibility(View.VISIBLE);
+                } else NotificationHelper.member(company,editId).get(Source.SERVER).addOnSuccessListener(member -> {
+                    if (!group.isAttachedToWindow() || !member.exists()) return;
+                    for (String key:BELL_KEYS) setBox("bell_"+key,Boolean.TRUE.equals(member.get("notificationPrefs."+key)));
+                    bellReady=true;
+                    group.setVisibility(View.VISIBLE);
+                });
+            });
+        }
 
         v.findViewById(R.id.btnSelectAllPerms).setOnClickListener(btn -> {
             RoleManager.grantAllPermissions(tempUser);
@@ -536,6 +568,10 @@ public class UserEditorBottomSheet extends ExpressiveBottomSheetDialogFragment {
             tempUser.passwordHash = SecurityHelper.hashPassword(rawPass);
         }
         tempUser.isActive = swIsActive.isChecked();
+        if (bellReady) {
+            tempUser.notificationPrefs=new java.util.HashMap<>();
+            for (String key:BELL_KEYS) tempUser.notificationPrefs.put(key,isBoxChecked("bell_"+key));
+        }
         if (tempUser.maxDevices < 1) tempUser.maxDevices = 1;
         String roleInput = actRoleTemplate.getText() != null ? actRoleTemplate.getText().toString().trim() : "";
         if (!roleInput.isEmpty()) {

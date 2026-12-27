@@ -261,6 +261,7 @@ public class CloudEmployeeRepository {
         data.put("maxDiscountPercent", u.maxDiscountPercent);
         data.put("isActive", u.isActive);
         data.put("permissions", perms);
+        if (u.notificationPrefs != null) data.put("notificationPrefs",u.notificationPrefs);
         data.put("updatedAt", FieldValue.serverTimestamp());
         data.put("serverUpdatedAt", FieldValue.serverTimestamp());
 

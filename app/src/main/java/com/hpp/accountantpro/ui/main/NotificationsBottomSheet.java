@@ -15,7 +15,8 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.card.MaterialCardView;
 import com.hpp.accountantpro.R;
-import com.hpp.accountantpro.data.AppDatabase;
+import com.hpp.accountantpro.utils.NotificationHelper;
+import com.google.firebase.firestore.*;
 import com.hpp.accountantpro.data.entities.AppNotification;
 import com.hpp.accountantpro.ui.base.ExpressiveBottomSheetDialogFragment;
 import com.hpp.accountantpro.utils.AppFontHelper;
@@ -28,6 +29,28 @@ import java.util.List;
  * يطابق openNotificationsSheet في صفحة الرؤية.
  */
 public class NotificationsBottomSheet extends ExpressiveBottomSheetDialogFragment {
+
+    private ListenerRegistration listener;
+    @Override public void onDestroyView() {
+        if (listener!=null) listener.remove();
+        listener=null;
+        super.onDestroyView();
+    }
+    private int label(String key) {
+        switch (key) {
+            case "sales": return R.string.bell_sales;
+            case "purchases": return R.string.bell_purchases;
+            case "returns": return R.string.bell_returns;
+            case "vouchers": return R.string.bell_vouchers;
+            case "shifts": return R.string.bell_shifts;
+            case "inventory": return R.string.bell_inventory;
+            case "access": return R.string.bell_access;
+            case "credit": return R.string.bell_credit;
+            case "login": return R.string.bell_login;
+            case "announcement": return R.string.bell_announcement;
+            default: return R.string.bell_group;
+        }
+    }
 
     public static NotificationsBottomSheet newInstance() {
         return new NotificationsBottomSheet();
@@ -43,24 +66,48 @@ public class NotificationsBottomSheet extends ExpressiveBottomSheetDialogFragmen
         RecyclerView rv = contentView.findViewById(R.id.rvNotifications);
         View emptyCard = contentView.findViewById(R.id.cardEmptyNotifications);
 
-        NotificationsAdapter adapter = new NotificationsAdapter();
+        String company=NotificationHelper.company(requireContext()), uid=NotificationHelper.uid();
+        if (!NotificationHelper.active(requireContext(),company,uid)) {
+            emptyCard.setVisibility(View.VISIBLE);
+            return;
+        }
+        CollectionReference inbox=NotificationHelper.inbox(company,uid);
+        NotificationsAdapter adapter = new NotificationsAdapter(inbox);
         rv.setLayoutManager(new LinearLayoutManager(requireContext()));
         rv.setAdapter(adapter);
 
-        AppDatabase.getDatabase(requireContext())
-                .notificationDao()
-                .getAllNotifications()
-                .observe(getViewLifecycleOwner(), list -> {
-                    boolean empty = (list == null || list.isEmpty());
-                    emptyCard.setVisibility(empty ? View.VISIBLE : View.GONE);
-                    rv.setVisibility(empty ? View.GONE : View.VISIBLE);
-                    if (!empty) {
-                        adapter.setItems(list);
-                    }
-                });
+        View broadcast=contentView.findViewById(R.id.btnBroadcast);
+        NotificationHelper.member(company,uid).get(Source.SERVER).addOnSuccessListener(member -> {
+            if (isAdded() && NotificationHelper.manager(member) && NotificationHelper.active(requireContext(),company,uid)) {
+                broadcast.setVisibility(View.VISIBLE);
+                broadcast.setOnClickListener(v -> BroadcastSheet.create(company,uid).show(getParentFragmentManager(),"broadcast"));
+            }
+        });
+        listener=inbox.orderBy("createdAt",Query.Direction.DESCENDING).addSnapshotListener((docs,error)->{
+            if (!isAdded() || !NotificationHelper.active(requireContext(),company,uid)) return;
+            List<AppNotification> list=new ArrayList<>();
+            if (error!=null) android.widget.Toast.makeText(requireContext(),R.string.bell_error,0).show();
+            else if (docs!=null) for (DocumentSnapshot doc:docs) {
+                String category=doc.getString("category");
+                if (category==null) continue;
+                String title="announcement".equals(category)?doc.getString("title"):getString(label(category));
+                String body=doc.getString("message");
+                java.util.Date date=doc.getDate("createdAt");
+                if (date!=null) body=(body==null?"":body)+"  "+java.text.DateFormat.getDateTimeInstance(3,3).format(date);
+                AppNotification item=new AppNotification(title,body,uid,"inventory".equals(category)?"ALERT":"INFO");
+                item.isRead=Boolean.TRUE.equals(doc.getBoolean("read"));
+                item.id=doc.getId();
+                list.add(item);
+            }
+            adapter.setItems(list);
+            emptyCard.setVisibility(list.isEmpty()?View.VISIBLE:View.GONE);
+            rv.setVisibility(list.isEmpty()?View.GONE:View.VISIBLE);
+        });
     }
 
     private static class NotificationsAdapter extends RecyclerView.Adapter<NotificationsAdapter.VH> {
+        final CollectionReference inbox;
+        NotificationsAdapter(CollectionReference inbox) { this.inbox=inbox; }
         private final List<AppNotification> items = new ArrayList<>();
 
         void setItems(List<AppNotification> list) {
@@ -83,7 +130,11 @@ public class NotificationsBottomSheet extends ExpressiveBottomSheetDialogFragmen
         @Override
         public void onBindViewHolder(@NonNull VH h, int position) {
             AppNotification n = items.get(position);
-            h.tvTitle.setText(n.title != null ? n.title : "");
+            h.tvTitle.setText((n.isRead?"":"● ")+(n.title != null ? n.title : ""));
+            h.itemView.setOnClickListener(v -> {
+                if (!n.isRead && NotificationHelper.active(v.getContext(),inbox.getParent().getParent().getParent().getId(),n.targetUserId))
+                    inbox.document(n.id).update("read",true);
+            });
             h.tvMessage.setText(n.message != null ? n.message : "");
 
             int bgColorRes = R.color.pastel_emerald_bg;

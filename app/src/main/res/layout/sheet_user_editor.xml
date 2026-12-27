@@ -424,6 +424,7 @@
             <include android:id="@+id/groupFinance" layout="@layout/item_permission_group" />
             <include android:id="@+id/groupAccounting" layout="@layout/item_permission_group" />
             <include android:id="@+id/groupAdmin" layout="@layout/item_permission_group" />
+            <include android:id="@+id/groupBell" android:visibility="gone" layout="@layout/item_permission_group" />
 
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>

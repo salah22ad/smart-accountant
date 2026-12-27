@@ -24,7 +24,7 @@ import com.github.mikephil.charting.data.BarEntry;
 import com.github.mikephil.charting.formatter.IndexAxisValueFormatter;
 import com.hpp.accountantpro.R;
 import com.hpp.accountantpro.utils.LocalSessionReset;
-import com.hpp.accountantpro.data.entities.AppNotification;
+import com.hpp.accountantpro.utils.NotificationHelper;
 import com.hpp.accountantpro.data.entities.User;
 import com.hpp.accountantpro.databinding.ActivityMainBinding;
 import com.hpp.accountantpro.ui.accounts.AccountsActivity;
@@ -77,7 +77,7 @@ public class MainActivity extends BasicActivity {
     private StatsCardAdapter statsCardAdapter;
     private ActivityAdapter activityAdapter;
     private boolean isPrivacyMode = false;
-    private List<AppNotification> latestNotifications = new ArrayList<>();
+    private com.google.firebase.firestore.ListenerRegistration bell;
 
     private double latestCashBalance = 0.0;
     private double latestPeriodProfit = 0.0;
@@ -189,10 +189,6 @@ public class MainActivity extends BasicActivity {
             setThemeMode(this, currentlyDark ? THEME_LIGHT : THEME_DARK);
         });
 
-        viewModel.getNotifications().observe(this, list -> {
-            latestNotifications = list != null ? list : new ArrayList<>();
-            binding.viewNotifDot.setVisibility(latestNotifications.isEmpty() ? View.GONE : View.VISIBLE);
-        });
         binding.btnNotifications.setOnClickListener(v ->
                 NotificationsBottomSheet.newInstance().show(getSupportFragmentManager(), "sheet_notifications"));
 
@@ -1023,6 +1019,7 @@ public class MainActivity extends BasicActivity {
         super.onStart();
         if (isFinishing() || LocalSessionReset.pending(this)) return;
         deviceSessionWatcher.start(this, this::handleRemoteSessionRevoked);
+        bell = NotificationHelper.start(this,binding.viewNotifDot);
         // P2-5: يديره AppSyncLifecycleManager
         com.hpp.accountantpro.sync.CloudSyncEngine.addSyncListener(cloudSyncRefreshListener);
         com.hpp.accountantpro.sync.SyncManager.triggerSyncNow(this);
@@ -1032,6 +1029,7 @@ public class MainActivity extends BasicActivity {
     @Override
     protected void onStop() {
         deviceSessionWatcher.stop();
+        if (bell!=null) { bell.remove(); bell=null; }
         // P2-5: يديره AppSyncLifecycleManager
         com.hpp.accountantpro.sync.CloudSyncEngine.removeSyncListener(cloudSyncRefreshListener);
         super.onStop();
@@ -1064,5 +1062,23 @@ public class MainActivity extends BasicActivity {
             startActivity(intent);
             finish();
         });
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+    }
+
+    @Override protected void onPostResume() {
+        super.onPostResume();
+        if (isFinishing() || binding==null) return;
+        Intent intent=getIntent();
+        boolean company=intent.getBooleanExtra("openInbox",false);
+        boolean inbox=company ? NotificationHelper.prefs(this).getString("session","").equals(intent.getStringExtra("session"))
+                : "notifications".equals(intent.getStringExtra("screen"));
+        intent.removeExtra("openInbox");
+        intent.removeExtra("screen");
+        if (inbox && getSupportFragmentManager().findFragmentByTag("sheet_notifications")==null)
+            binding.btnNotifications.performClick();
     }
 }

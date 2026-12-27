@@ -118,10 +118,10 @@
                             android:src="@drawable/ic_notifications"
                             app:tint="@color/primary_text_color" />
 
-                        <View
+                        <TextView android:minWidth="18dp" android:minHeight="18dp" android:textSize="11sp" android:gravity="center" android:textStyle="bold" android:textColor="#FFFFFFFF"
                             android:id="@+id/viewNotifDot"
-                            android:layout_width="8dp"
-                            android:layout_height="8dp"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
                             android:layout_gravity="top|end"
                             android:layout_marginTop="6dp"
                             android:layout_marginEnd="6dp"

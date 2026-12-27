@@ -6,6 +6,7 @@ import com.google.gson.annotations.SerializedName;
 
 @Entity(tableName = "users")
 public class User extends BaseEntity {
+    @androidx.room.Ignore public transient java.util.Map<String,Boolean> notificationPrefs;
 
     // --- البيانات الشخصية والتعريفية ---
     @ColumnInfo(name = "full_name")

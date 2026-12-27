@@ -1,43 +1,93 @@
 package com.hpp.accountantpro.utils;
 
-import com.hpp.accountantpro.R;
+import android.app.Activity;
 import android.content.Context;
-import com.hpp.accountantpro.data.AppDatabase;
-import com.hpp.accountantpro.data.entities.AppNotification;
-import com.hpp.accountantpro.data.entities.User;
-import java.util.concurrent.Executors;
+import android.content.SharedPreferences;
+import android.os.Build;
+import android.widget.TextView;
+import android.view.View;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.firestore.*;
+import com.google.firebase.functions.FirebaseFunctions;
+import com.google.firebase.messaging.FirebaseMessaging;
+import java.util.*;
 
-public class NotificationHelper {
-
-    // 1. إرسال إشعار من المدير للجميع
-    public static void sendBroadcastNotification(Context context, String title, String message) {
-        AppNotification notif = new AppNotification(title, message, "ALL", "INFO");
-        saveAndPush(context, notif);
+public final class NotificationHelper {
+    private NotificationHelper() {}
+    public static String company(Context c) {
+        return PrefsManager.getInstance(c).getString(PrefsManager.KEY_ACTIVE_COMPANY_ID,"");
     }
-
-    // 2. إشعار للمدير عند دخول موظف
-    public static void notifyAdminUserLogin(Context context, User user) {
-        String title = context.getString(R.string.login);
-        String message = context.getString(R.string.notif_user_login_msg, user.fullName);
-        AppNotification notif = new AppNotification(title, message, "ADMIN", "ALERT");
-        saveAndPush(context, notif);
+    public static String uid() {
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        return user == null ? "" : user.getUid();
     }
-
-    // 3. إشعار للمدير عند حفظ فاتورة
-    public static void notifyAdminTransaction(Context context, String action, String amount) {
-        User currentUser = SessionManager.getInstance(context).getCurrentUser();
-        String title = context.getString(R.string.notif_new_operation_title, action);
-        String message = context.getString(R.string.notif_new_operation_msg, currentUser.fullName, amount);
-        AppNotification notif = new AppNotification(title, message, "ADMIN", "TRANSACTION");
-        saveAndPush(context, notif);
+    public static boolean active(Context c, String company, String uid) {
+        return !company.isEmpty() && !uid.isEmpty() && company.equals(company(c)) && uid.equals(uid())
+                && SessionManager.getInstance(c).isLoggedIn() && !LocalSessionReset.pending(c);
     }
-
-    private static void saveAndPush(Context context, AppNotification notification) {
-        // حفظ محلي
-        Executors.newSingleThreadExecutor().execute(() -> {
-            AppDatabase.getDatabase(context).notificationDao().insert(notification);
-            // هنا يتم استدعاء دالة الإرسال للسيرفر (Firebase Cloud Functions)
-            // sendToCloud(notification);
+    public static DocumentReference member(String company, String uid) {
+        return FirebaseFirestore.getInstance().collection("companies").document(company).collection("members").document(uid);
+    }
+    public static boolean manager(DocumentSnapshot doc) {
+        return Boolean.TRUE.equals(doc.getBoolean("isActive")) &&
+                ("owner".equals(doc.getString("role")) || "admin".equals(doc.getString("role")));
+    }
+    public static CollectionReference inbox(String company, String uid) {
+        return FirebaseFirestore.getInstance().collection("companies").document(company)
+                .collection("notifications").document(uid).collection("items");
+    }
+    public static ListenerRegistration start(Activity host, TextView badge) {
+        badge.setVisibility(View.GONE);
+        if (Build.VERSION.SDK_INT >= 33 && host.checkSelfPermission("android.permission.POST_NOTIFICATIONS") != 0
+                && !prefs(host).getBoolean("asked",false)) {
+            prefs(host).edit().putBoolean("asked",true).apply();
+            host.requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 832);
+        }
+        DeveloperMessages.subscribe(host);
+        String company = company(host), uid = uid();
+        if (!active(host,company,uid)) return null;
+        FirebaseMessaging.getInstance().getToken().addOnSuccessListener(host, token -> {
+            if (active(host,company,uid)) register(host,token);
         });
+        return inbox(company,uid).whereEqualTo("read",false).addSnapshotListener((docs,error)->{
+            int count = error == null && docs != null && active(host,company,uid) ? docs.size() : 0;
+            badge.setText(count > 99 ? "99+" : String.valueOf(count));
+            badge.setVisibility(count == 0 ? View.GONE : View.VISIBLE);
+        });
+    }
+    public static SharedPreferences prefs(Context c) {
+        return c.getSharedPreferences("safi_push",Context.MODE_PRIVATE);
+    }
+    static synchronized void register(Context c,String token) {
+        String company = company(c), uid = uid();
+        if (!active(c,company,uid)) return;
+        SharedPreferences p = prefs(c);
+        String session = p.getString("session","");
+        if (session.isEmpty() || !company.equals(p.getString("company","")) || !uid.equals(p.getString("uid","")))
+            session = UUID.randomUUID().toString();
+        if (session.equals(p.getString("registered","")) && token.equals(p.getString("token",""))) return;
+        p.edit().putString("company",company).putString("uid",uid).putString("token",token)
+                .putString("session",session).remove("registered").apply();
+        String current = session;
+        deviceCall("registerAnnouncementDevice",company,session,token).addOnSuccessListener(result -> {
+            if (current.equals(p.getString("session","")) && token.equals(p.getString("token","")))
+                p.edit().putString("registered",current).apply();
+        });
+    }
+    private static com.google.android.gms.tasks.Task<com.google.firebase.functions.HttpsCallableResult> deviceCall(
+            String method,String company,String session,String token) {
+        Map<String,Object> data = new HashMap<>();
+        data.put("companyId",company);
+        data.put("token",token);
+        data.put("session",session);
+        return FirebaseFunctions.getInstance().getHttpsCallable(method).call(data);
+    }
+    public static synchronized void release(Context c) {
+        SharedPreferences p = prefs(c);
+        String old = p.getString("session","");
+        p.edit().remove("session").remove("registered").apply();
+        c.getSystemService(android.app.NotificationManager.class).cancelAll();
+        if (!old.isEmpty()) deviceCall("releaseAnnouncementDevice",p.getString("company",""),old,p.getString("token",""));
     }
 }

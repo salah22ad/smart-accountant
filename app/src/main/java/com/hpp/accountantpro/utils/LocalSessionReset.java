@@ -77,6 +77,7 @@ public final class LocalSessionReset {
         Context ctx=host.getApplicationContext();
         ctx.getSharedPreferences(FILE,0).edit().putBoolean("pending",true).commit();
         AppSyncLifecycleManager.stopAllOnLogout();
+        try { NotificationHelper.release(ctx); } catch (RuntimeException ignored) { /* continue local wipe */ }
         host.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);
         android.widget.ProgressBar waiting=new android.widget.ProgressBar(host);
         host.setContentView(waiting,new android.widget.FrameLayout.LayoutParams(

@@ -1,0 +1,22 @@
+<resources>
+    <string name="bell_sales">المبيعات</string>
+    <string name="bell_purchases">المشتريات</string>
+    <string name="bell_returns">المرتجعات</string>
+    <string name="bell_vouchers">السندات</string>
+    <string name="bell_shifts">الورديات</string>
+    <string name="bell_inventory">نواقص المخزون</string>
+    <string name="bell_access">الصلاحيات</string>
+    <string name="bell_credit">حد الائتمان</string>
+    <string name="bell_login">تسجيل الدخول</string>
+    <string name="bell_announcement">تعميم الشركة</string>
+    <string name="bell_news">أخبار التطبيق</string>
+    <string name="bell_group">إشعارات الموظف</string>
+    <string name="bell_compose">إرسال تعميم لكل الموظفين</string>
+    <string name="bell_limit">٣ تعاميم يوميًا كحد أقصى للشركة</string>
+    <string name="bell_send">إرسال</string>
+    <string name="bell_failed">تعذّر الإرسال. أعد المحاولة.</string>
+    <string name="bell_quota">استنفدت الشركة تعاميم اليوم</string>
+    <string name="bell_sent">تم تسجيل التعميم للإرسال</string>
+    <string name="bell_cancel">إلغاء</string>
+    <string name="bell_error">تعذّر تحميل الإشعارات</string>
+</resources>

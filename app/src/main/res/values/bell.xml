@@ -1,0 +1,22 @@
+<resources>
+    <string name="bell_sales">Sales</string>
+    <string name="bell_purchases">Purchases</string>
+    <string name="bell_returns">Returns</string>
+    <string name="bell_vouchers">Vouchers</string>
+    <string name="bell_shifts">Shifts</string>
+    <string name="bell_inventory">Low stock</string>
+    <string name="bell_access">Permissions</string>
+    <string name="bell_credit">Credit limit</string>
+    <string name="bell_login">Sign in</string>
+    <string name="bell_announcement">Company announcement</string>
+    <string name="bell_news">App news</string>
+    <string name="bell_group">Employee notifications</string>
+    <string name="bell_compose">Send an announcement to all employees</string>
+    <string name="bell_limit">Up to 3 announcements per company per day</string>
+    <string name="bell_send">Send</string>
+    <string name="bell_failed">Unable to send. Retry.</string>
+    <string name="bell_quota">Daily limit reached</string>
+    <string name="bell_sent">Announcement submitted</string>
+    <string name="bell_cancel">Cancel</string>
+    <string name="bell_error">Cannot load notifications</string>
+</resources>

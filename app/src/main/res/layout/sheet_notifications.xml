@@ -56,6 +56,9 @@
         </LinearLayout>
     </LinearLayout>
 
+    <Button android:id="@+id/btnBroadcast" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:text="@string/bell_compose" android:visibility="gone"/>
+
     <!-- حالة فارغة تعبيرية -->
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/cardEmptyNotifications"

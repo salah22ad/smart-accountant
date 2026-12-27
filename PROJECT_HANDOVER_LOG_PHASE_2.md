@@ -639,3 +639,8 @@
 
 ### 62 — واجهة التقارير والحسابات
 إخفاء بطاقتي التصفية في قائمة التقارير فقط وفصل اسم الحساب بسطر كامل. ملفات activity_reports وfragment_report_list وitem_account_picker_row. تعذر بناء Android بسبب توقف البيئة. لا تغيير محاسبي.
+
+
+### 64 — إشعارات الشركة وأساس رسائل المطور
+ربط الجرس والعداد بعضوية المستخدم، خيارات الموظف، شيت التعميم، فصل جلسة الجهاز عند الخروج، واشتراكات عامة للغات الميكروتيك. شاشة notifications فقط مسموحة الآن. لم تنشر الدوال أو القواعد. فحص بنيوي للموارد فقط لتعذر تشغيل البيئة. يلزم بناء التطبيق وتجربة جهازين وشركتين وتبديل اللغة وإعادة الإرسال.
+NotificationsBottomSheet.java build.gradle.kts MainActivity.java activity_main.xml AndroidManifest.xml sheet_notifications.xml NotificationHelper.java DeveloperMessages.java BroadcastSheet.java sheet_broadcast.xml bell.xml bell.xml LocalSessionReset.java UserEditorBottomSheet.java sheet_user_editor.xml User.java CloudEmployeeRepository.java

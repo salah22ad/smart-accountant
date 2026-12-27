@@ -1,0 +1,17 @@
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="20dp">
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/bell_compose" android:textStyle="bold" android:textSize="19sp"/>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/bell_limit"/>
+        <EditText android:id="@+id/announcementBody" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:minLines="3" android:maxLength="600"
+            android:inputType="textMultiLine" android:hint="@string/bell_announcement"/>
+        <Button android:id="@+id/submitBroadcast" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:text="@string/bell_send"/>
+        <Button android:id="@+id/cancelBroadcast" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:text="@string/bell_cancel"/>
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>
