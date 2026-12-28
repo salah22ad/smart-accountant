@@ -10,6 +10,27 @@ import java.util.List;
 
 @Dao
 public interface ReportsDao {
+    class IdleStock {
+        public String name, unit, barcode;
+        public double quantity, amount;
+        public long since;
+        public boolean sold;
+    }
+
+    @Query("WITH balances AS (SELECT b.product_id pid,SUM(b.quantity) qty FROM stock_balances b " +
+            "JOIN stores s ON s.id=b.store_id AND s.is_deleted=0 GROUP BY b.product_id HAVING SUM(b.quantity)>0), " +
+            "sales AS (SELECT d.product_id pid,MAX(h.date) lastSale FROM invoice_headers h " +
+            "JOIN invoice_details d ON h.id=d.invoice_id AND d.is_deleted=0 AND d.quantity>0 " +
+            "WHERE h.type='SALES' AND h.status='POSTED' AND h.is_deleted=0 AND h.date>0 AND h.date<=:now GROUP BY d.product_id), " +
+            "receipts AS (SELECT product_id pid,MIN(movement_date) firstIn FROM stock_movements " +
+            "WHERE is_deleted=0 AND quantity_in>0 AND movement_date>0 GROUP BY product_id) " +
+            "SELECT p.name,p.unit_name AS unit,p.barcode,b.qty AS quantity,b.qty*p.cost_price AS amount," +
+            "COALESCE(s.lastSale,r.firstIn) AS since,s.lastSale IS NOT NULL AS sold FROM products p " +
+            "JOIN balances b ON b.pid=p.id LEFT JOIN sales s ON s.pid=p.id LEFT JOIN receipts r ON r.pid=p.id " +
+            "WHERE p.is_deleted=0 AND COALESCE(p.type,'')<>'SERVICE' AND COALESCE(s.lastSale,r.firstIn)<=:cutoff " +
+            "ORDER BY amount DESC,p.name")
+    List<IdleStock> idleStock(long now,long cutoff);
+
     class CountLine {
         public String storeId, storeName, groupName, productId, name, barcode, unit;
         public double quantity;

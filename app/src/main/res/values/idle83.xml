@@ -1,0 +1,13 @@
+<resources>
+    <string name="idle83_title">Slow-moving inventory</string>
+    <string name="idle83_desc">Days without sales and stock at current cost</string>
+    <string name="idle83_days">%1$d days</string>
+    <string name="idle83_value">Stock at cost %1$s</string>
+    <string name="idle83_sale">Last sale</string>
+    <string name="idle83_first">First recorded receipt • No sales</string>
+    <string name="idle83_review">Review display and replenishment</string>
+    <string name="idle83_offer">Consider a promotion after reviewing margin</string>
+    <string name="idle83_clear">Review clearance or supplier return</string>
+    <string name="idle83_error">Unable to load inventory</string>
+    <string name="idle83_note">All warehouses combined. Items without a recorded sale or receipt date are excluded.</string>
+</resources>

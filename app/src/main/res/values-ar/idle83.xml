@@ -1,0 +1,13 @@
+<resources>
+    <string name="idle83_title">الأصناف الراكدة</string>
+    <string name="idle83_desc">مدة الركود وقيمة المخزون بالتكلفة الحالية</string>
+    <string name="idle83_days">%1$d يومًا</string>
+    <string name="idle83_value">قيمة المخزون بالتكلفة %1$s</string>
+    <string name="idle83_sale">آخر بيع</string>
+    <string name="idle83_first">أول إدخال مسجل • دون مبيعات</string>
+    <string name="idle83_review">راجع عرض الصنف وكمية إعادة الطلب</string>
+    <string name="idle83_offer">ادرس عرضًا ترويجيًا بعد مراجعة الهامش</string>
+    <string name="idle83_clear">راجع التصفية أو الإرجاع للمورد</string>
+    <string name="idle83_error">تعذر تحميل بيانات المخزون</string>
+    <string name="idle83_note">يشمل مجموع المخازن ويستبعد الصنف إذا لم يُعرف تاريخ بيعه أو إدخاله.</string>
+</resources>
