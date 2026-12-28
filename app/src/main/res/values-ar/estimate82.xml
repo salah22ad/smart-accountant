@@ -1,0 +1,4 @@
+<resources>
+    <string name="estimate82_summary">مجمل الربح المتوقع %1$s • الهامش %2$s</string>
+    <string name="estimate82_detail">إجمالي البيع %1$s\nالخصم %2$s\nالصافي قبل الضريبة %3$s\nالتكلفة المقدرة %4$s</string>
+</resources>

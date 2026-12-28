@@ -182,7 +182,40 @@ public class InvoiceFragment extends Fragment {
         });
     }
 
+    private boolean canEstimate() {
+        var user=com.hpp.accountantpro.utils.SessionManager.getInstance(requireContext()).getCurrentUser();
+        return user!=null && (user.isSuperAdmin || ("ACCOUNTANT".equals(user.roleCode) && user.canViewCostPrice));
+    }
+
+    private void showEstimate(com.hpp.accountantpro.data.dao.InvoiceDao.Estimate row) {
+        if(binding==null) return;
+        var card=binding.draftProfit;
+        card.setVisibility(View.GONE);
+        card.setOnClickListener(null);
+        if(row==null || !canEstimate()) return;
+        double discount=round2(Math.min(row.sales,Math.max(0,row.discount)));
+        double net=round2(row.sales-discount);
+        double profit=round2(net-row.cost);
+        String margin=net>0?String.format(java.util.Locale.getDefault(),"%.2f%%",100*profit/net):"—";
+        String summary=getString(R.string.estimate82_summary,
+                com.hpp.accountantpro.utils.UIHelper.formatSmartAmount(profit),margin);
+        card.setText(summary);
+        card.setVisibility(View.VISIBLE);
+        card.setOnClickListener(v->{
+            if(!canEstimate() || isPosted || isPurchaseInvoice) return;
+            new com.hpp.accountantpro.ui.base.ActionSheet(requireContext()).title(summary)
+                    .setMessage(getString(R.string.estimate82_detail,
+                        com.hpp.accountantpro.utils.UIHelper.formatSmartAmount(row.sales),
+                        com.hpp.accountantpro.utils.UIHelper.formatSmartAmount(discount),
+                        com.hpp.accountantpro.utils.UIHelper.formatSmartAmount(net),
+                        com.hpp.accountantpro.utils.UIHelper.formatSmartAmount(row.cost)))
+                    .setNegativeButton(R.string.close,null).show();
+        });
+    }
+
     private void setupObservers() {
+        if(canEstimate()) com.hpp.accountantpro.data.AppDatabase.getDatabase(requireContext()).invoiceDao()
+                .draftEstimate(invoiceId).observe(getViewLifecycleOwner(),this::showEstimate);
         viewModel.getInvoiceHeaderLive(invoiceId).observe(getViewLifecycleOwner(), header -> {
             if (header != null && binding != null && isAdded()) {
                 updateHeaderUI(header);

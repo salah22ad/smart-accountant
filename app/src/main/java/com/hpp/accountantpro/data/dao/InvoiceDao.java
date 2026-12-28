@@ -49,12 +49,26 @@ public interface InvoiceDao {
     @Query("SELECT * FROM invoice_headers WHERE id = :id LIMIT 1")
     LiveData<InvoiceHeader> getInvoiceHeaderById(String id);
 
+    class Estimate {
+        public double sales, cost, discount;
+    }
+
+    @Query("SELECT ROUND(SUM(d.total),2) AS sales, h.discount_amount AS discount, " +
+            "ROUND(SUM(CASE WHEN p.type='SERVICE' THEN 0 ELSE p.cost_price * ROUND(d.quantity * " +
+            "CASE WHEN d.conversion_factor>1.0001 THEN d.conversion_factor " +
+            "WHEN u.conversion_factor>0 THEN u.conversion_factor WHEN d.conversion_factor>0 THEN d.conversion_factor " +
+            "ELSE 1 END,4) END),2) AS cost FROM invoice_headers h " +
+            "JOIN invoice_details d ON d.invoice_id=h.id JOIN products p ON p.id=d.product_id " +
+            "LEFT JOIN product_units u ON u.id=d.unit_id AND TRIM(d.unit_id)<>'' " +
+            "WHERE h.id=:invoiceId AND h.type='SALES' AND h.status='DRAFT' AND h.is_deleted=0 AND d.is_deleted=0 GROUP BY h.id")
+    LiveData<Estimate> draftEstimate(String invoiceId);
+
     // جلب التفاصيل للعرض
     @Query("SELECT d.id, d.invoice_id, p.name as product_name, d.store_id, d.quantity, d.price, d.total, d.product_id, " +
             "COALESCE(d.unit_name, p.unit_name) as unit_name, d.unit_id, " +
             "CASE WHEN d.conversion_factor > 0 THEN d.conversion_factor ELSE 1.0 END as conversion_factor " +
             "FROM invoice_details d JOIN products p ON d.product_id = p.id " +
-            "WHERE d.invoice_id = :invoiceId")
+            "WHERE d.invoice_id = :invoiceId AND d.is_deleted=0")
     LiveData<List<InvoiceDetailItem>> getInvoiceDetails(String invoiceId);
 
     // 1. الفواتير المسودة (الافتراضي)

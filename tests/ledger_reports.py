@@ -352,3 +352,15 @@ query=sql('Reports','countLines')
 assert [(x[0],x[2],x[3],x[-1]) for x in db.execute(query,dict(scope=None))]==[('north','A','soap',5),('north','A','zero',0),('south','A','soap',-1.5)]
 assert len(db.execute(query,dict(scope='south')).fetchall())==1
 print('PASS stock count by warehouse, category, zero, negative, excluded service and archived rows')
+insert('invoice_headers',id='quote82',type='SALES',status='DRAFT',discount_amount=5000,tax_amount=15000)
+insert('products',id='pack82',cost_price=2500,type='GOODS')
+insert('product_units',id='u82',product_id='pack82',conversion_factor=10)
+for key,pid,n,total in [('pack','pack82',3,90000),('svc','service',1,10000),('void','pack82',5,80000)]:
+    insert('invoice_details',id='line82'+key,invoice_id='quote82',product_id=pid,unit_id='u82',quantity=n,total=total,is_deleted=int(key=='void'))
+estimate=lambda:db.execute(sql('Invoice','draftEstimate'),dict(invoiceId='quote82')).fetchone()
+assert estimate()==(100000,5000,75000)
+db.execute("UPDATE invoice_details SET conversion_factor=12 WHERE id='line82pack'")
+assert estimate()==(100000,5000,90000)
+db.execute("UPDATE invoice_headers SET status='POSTED' WHERE id='quote82'")
+assert estimate() is None
+print('PASS draft gross profit, tax exclusion, service, removed rows, stored factor and posting')

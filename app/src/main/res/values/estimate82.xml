@@ -1,0 +1,4 @@
+<resources>
+    <string name="estimate82_summary">Expected gross profit %1$s • Margin %2$s</string>
+    <string name="estimate82_detail">Sales %1$s\nDiscount %2$s\nNet before tax %3$s\nEstimated cost %4$s</string>
+</resources>

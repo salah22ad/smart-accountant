@@ -700,3 +700,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 81 — 2026-12-29 — Browse staff history by employee, device and operation
 أضيف في ReportListFragment وStaffHistory وموارد staff81 شيت للرقابة ضمن المالية للمخولين. يعرض 40 حدثاً في الصفحة مع تحميل المزيد والبحث ضمن المحمّل وتفاصيل التعديل قبل وبعد. كان سجل الدخول والاستبدال غير متاح. لا تغيير مالي أو ترحيل محلي. يقرأ مباشرة من الخادم بعد نشر تعديل Firebase f938058 وقواعده. نجح بناء Debug واختبار الوحدة. لم تختبر الواجهة على هاتف أو بيانات حية.
+
+### 82 — 2026-12-29 — Show estimated gross profit on authorized sales drafts
+كان عرض المسودة لا يبيّن ربحها. أضيفت في InvoiceDao وInvoiceFragment وfragment_invoice وموارد estimate82 بطاقة للمستخدم الأعلى والمحاسب المخول بالتكلفة مع شيت تفصيل قبل الضريبة. تطابق تكلفة الكمية الأساسية وتستبعد الخدمات من التكلفة والسطور المحذوفة من الحساب والعرض. لا تغيير في الترحيل أو المزامنة أو بنية البيانات. نجح بناء Debug واختبارات الوحدة وledger_reports.py للخصم والتحويل والحذف والإخفاء بعد الترحيل. لم يجر اختبار مرئي على هاتف. يكفي تحديث التطبيق.
