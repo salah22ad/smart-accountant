@@ -706,6 +706,9 @@ public class LoginActivity extends BasicActivity {
         DeviceLimitBottomSheet sheet = DeviceLimitBottomSheet.newInstance(maxDevices, activeDevices, targetDocPath, isMemberDoc);
         sheet.setActionListener(new DeviceLimitBottomSheet.OnDeviceLimitActionListener() {
             @Override
+            public void onReplaceEmployeeDevice(String id) { attemptEmployeeLogin(id); }
+
+            @Override
             public void onDeviceSlotFreed() {
                 onSlotFreed.run();
             }
@@ -752,7 +755,9 @@ public class LoginActivity extends BasicActivity {
     // =========================================================================
     // 4. دخول الموظف بالبريد الإلكتروني أو رقم الهاتف + كلمة المرور (بدون Firebase Auth)
     // =========================================================================
-    private void attemptEmployeeLogin() {
+    private void attemptEmployeeLogin() { attemptEmployeeLogin(null); }
+
+    private void attemptEmployeeLogin(String replaceId) {
         if (SessionManager.getInstance(this).isLoggedIn()) {
             LocalSessionReset.confirm(this,()->{});
             return;
@@ -787,7 +792,7 @@ public class LoginActivity extends BasicActivity {
         }
 
         setLoading(true, getString(R.string.msg_employee_checking_cloud));
-        CloudEmployeeRepository.authenticateEmployee(this, identifierRaw, password, new CloudEmployeeRepository.EmployeeLoginCallback() {
+        CloudEmployeeRepository.authenticateEmployee(this, identifierRaw, password, replaceId, new CloudEmployeeRepository.EmployeeLoginCallback() {
             @Override
             public void onSuccess(@NonNull User employee, @NonNull String companyId, int maxDevices) {
                 runOnUiThread(() -> completeEmployeeSession(employee, companyId, maxDevices));

@@ -281,6 +281,7 @@ public class CloudEmployeeRepository {
     public static void authenticateEmployee(@NonNull Context context,
                                             @NonNull String rawIdentifier,
                                             @NonNull String rawPassword,
+                                            String replaceId,
                                             @NonNull EmployeeLoginCallback callback) {
         final Context appCtx = context.getApplicationContext();
         final String lookupKey = EmployeeAuthHelper.buildLookupKeyForInput(rawIdentifier);
@@ -291,6 +292,7 @@ public class CloudEmployeeRepository {
         final String passwordHash = SecurityHelper.hashPassword(rawPassword);
         final String currentDeviceId = DeviceInfoHelper.getOrCreateDeviceId(appCtx);
         final Map<String, Object> deviceMap = CloudAuthRepository.buildEnrichedDeviceMap(appCtx);
+        if (replaceId != null) deviceMap.put("replaceId",replaceId);
 
         final AtomicBoolean done = new AtomicBoolean(false);
         final Handler mainHandler = new Handler(Looper.getMainLooper());

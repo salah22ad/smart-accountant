@@ -37,6 +37,7 @@ public class DeviceLimitBottomSheet extends ExpressiveBottomSheetDialogFragment 
 
     public interface OnDeviceLimitActionListener {
         void onDeviceSlotFreed();
+        void onReplaceEmployeeDevice(String id);
         void onCancelled();
     }
 
@@ -128,6 +129,14 @@ public class DeviceLimitBottomSheet extends ExpressiveBottomSheetDialogFragment 
         isBusy = true;
         adapter.notifyDataSetChanged();
 
+        if (isMemberDoc) {
+            if (listener != null) {
+                slotFreedDispatched = true;
+                listener.onReplaceEmployeeDevice(device.deviceId);
+            }
+            dismiss();
+            return;
+        }
         CloudAuthRepository.removeDeviceFromDoc(targetDocPath, device.deviceId, isMemberDoc, (success, errorMsg) -> {
             if (!isAdded() || getActivity() == null) return;
             getActivity().runOnUiThread(() -> {

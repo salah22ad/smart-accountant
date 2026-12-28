@@ -82,8 +82,8 @@
             android:id="@+id/tab_layout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:tabMode="auto"
-            app:tabGravity="fill"
+            app:tabMode="scrollable" app:tabMaxWidth="500dp"
+            app:tabGravity="start"
             app:tabIndicatorColor="?attr/colorPrimary"
             app:tabSelectedTextColor="?attr/colorPrimary"/>
 

@@ -282,7 +282,7 @@ public class UsersActivity extends BasicActivity {
 
             holder.b.btnEditUser.setVisibility(canModifyTarget ? View.VISIBLE : View.GONE);
             holder.b.btnResetPassword.setVisibility(canModifyTarget ? View.VISIBLE : View.GONE);
-            holder.b.btnAuditLog.setVisibility((canManage || isSelf) ? View.VISIBLE : View.GONE);
+            holder.b.btnAuditLog.setVisibility(View.GONE);
 
             holder.b.getRoot().setOnClickListener(v -> listener.onEdit(u));
             holder.b.btnEditUser.setOnClickListener(v -> listener.onEdit(u));

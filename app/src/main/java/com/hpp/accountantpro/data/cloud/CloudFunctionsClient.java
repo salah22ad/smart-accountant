@@ -89,6 +89,7 @@ public final class CloudFunctionsClient {
         device.put("deviceName", deviceMap.get("deviceName"));
         device.put("deviceModel", deviceMap.get("deviceModel"));
         device.put("appVersion", deviceMap.get("appVersion"));
+        if (deviceMap.containsKey("replaceId")) payload.put("replaceId",deviceMap.get("replaceId"));
         payload.put("deviceMap", device);
         call(FN_RESOLVE_EMPLOYEE_LOGIN, payload, callback);
     }
