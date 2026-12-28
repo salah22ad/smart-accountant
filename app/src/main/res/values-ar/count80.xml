@@ -1,0 +1,16 @@
+<resources>
+    <string name="count80_title">جرد الأصناف</string>
+    <string name="count80_desc">حسب المخزن والمجموعة • الأرصدة المحلية</string>
+    <string name="count80_stores">كل المخازن</string>
+    <string name="count80_groups">كل المجموعات</string>
+    <string name="count80_none">بدون مجموعة</string>
+    <string name="count80_item">الصنف / الباركود</string>
+    <string name="count80_unit">الوحدة</string>
+    <string name="count80_qty">المسجل</string>
+    <string name="count80_actual">الفعلي</string>
+    <string name="count80_diff">الفرق</string>
+    <string name="count80_pdf">مشاركة PDF</string>
+    <string name="count80_error">تعذر إعداد تقرير الجرد</string>
+    <string name="count80_sign">التوقيع</string>
+    <string name="count80_rows">عدد السطور</string>
+</resources>

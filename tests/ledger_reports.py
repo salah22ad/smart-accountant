@@ -342,3 +342,13 @@ db.execute("UPDATE boxes SET balance=50")
 assert not db.execute(sql('Reports','inconsistentBaseBoxes')).fetchall()
 assert db.execute(sql('Reports','stockLedgerDifference')).fetchone()[0]==0
 print('PASS local draft guard, repeated entries, till and stock review')
+for key in ['north','south','hidden']:
+    insert('stores',id=key,name=key,is_deleted=int(key=='hidden'))
+for key in ['soap','zero','service','deleted']:
+    insert('products',id=key,name=key,default_store_id='north',category_name=' A ',type='SERVICE' if key=='service' else 'GOODS',is_deleted=int(key=='deleted'))
+for key,n in [('north',5),('south',-1.5),('hidden',13)]:
+    insert('stock_balances',product_id='soap',store_id=key,quantity=n)
+query=sql('Reports','countLines')
+assert [(x[0],x[2],x[3],x[-1]) for x in db.execute(query,dict(scope=None))]==[('north','A','soap',5),('north','A','zero',0),('south','A','soap',-1.5)]
+assert len(db.execute(query,dict(scope='south')).fetchall())==1
+print('PASS stock count by warehouse, category, zero, negative, excluded service and archived rows')

@@ -195,6 +195,7 @@ public class ReportListFragment extends Fragment {
 
     private void openReportDetails(ReportItem item) {
         if (item == null || item.reportType == null) return;
+        if ("COUNT_SHEET".equals(item.reportType)) { StockCountReport.open(requireActivity()); return; }
         if ("PERIOD".equals(item.reportType)) { PeriodReview.open(requireActivity()); return; }
         if ("REVIEW".equals(item.reportType)) {
             LedgerReview.open(requireActivity());
@@ -246,6 +247,8 @@ public class ReportListFragment extends Fragment {
     private List<ReportItem> getReportsForCategory(int index) {
         List<ReportItem> list = new ArrayList<>();
         if (!com.hpp.accountantpro.utils.StaffReports.allowed(user)) return list;
+        if (index == 3 && StockCountReport.allowed(user))
+            list.add(new ReportItem(getString(R.string.count80_title),getString(R.string.count80_desc),R.drawable.ic_inventory,"COUNT_SHEET"));
         if (personal != 0) {
             if (index != personal) return list;
             int title = personal == 3 ? R.string.personal_item : personal == 2 ? R.string.personal_purchases_chart : R.string.personal_sales_chart;
@@ -296,7 +299,7 @@ public class ReportListFragment extends Fragment {
         if (!BasicActivity.isAdvancedMode(requireContext())) {
             list.removeIf(item -> {
                 int[] labels = MerchantReports.labels(item.reportType);
-                if (labels == null) return !"REVIEW".equals(item.reportType)
+                if (labels == null) return !"REVIEW".equals(item.reportType) && !"COUNT_SHEET".equals(item.reportType)
                         && !com.hpp.accountantpro.ui.reports.executive.OperationsReport.managerMode(item.reportType);
                 item.title = getString(labels[0]);
                 item.description = getString(labels[1]);

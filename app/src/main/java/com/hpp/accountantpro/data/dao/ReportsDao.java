@@ -10,6 +10,21 @@ import java.util.List;
 
 @Dao
 public interface ReportsDao {
+    class CountLine {
+        public String storeId, storeName, groupName, productId, name, barcode, unit;
+        public double quantity;
+    }
+
+    @Query("WITH assigned AS (SELECT product_id pid,store_id sid FROM stock_balances " +
+            "UNION SELECT id,default_store_id FROM products WHERE default_store_id IS NOT NULL) " +
+            "SELECT s.id AS storeId,s.name AS storeName,COALESCE(TRIM(p.category_name),'') AS groupName," +
+            "p.id AS productId,p.name AS name,p.barcode AS barcode,p.unit_name AS unit," +
+            "COALESCE(SUM(b.quantity),0.0) AS quantity FROM assigned a JOIN products p ON p.id=a.pid " +
+            "JOIN stores s ON s.id=a.sid LEFT JOIN stock_balances b ON b.product_id=p.id AND b.store_id=s.id " +
+            "WHERE s.is_deleted=0 AND p.is_deleted=0 AND COALESCE(p.type,'')<>'SERVICE' " +
+            "AND (:scope IS NULL OR s.id=:scope) GROUP BY s.id,p.id ORDER BY s.name,s.id,groupName,p.name,p.id")
+    List<CountLine> countLines(String scope);
+
     @Query("SELECT EXISTS(SELECT 1 FROM invoice_headers h JOIN invoice_details d ON d.invoice_id=h.id WHERE h.status='DRAFT' AND h.is_deleted=0 AND d.is_deleted=0)")
     boolean hasLocalInvoiceDrafts();
 

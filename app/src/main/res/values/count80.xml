@@ -1,0 +1,16 @@
+<resources>
+    <string name="count80_title">Stock count</string>
+    <string name="count80_desc">By warehouse and group • Local balances</string>
+    <string name="count80_stores">All warehouses</string>
+    <string name="count80_groups">All groups</string>
+    <string name="count80_none">Ungrouped</string>
+    <string name="count80_item">Item / barcode</string>
+    <string name="count80_unit">Unit</string>
+    <string name="count80_qty">Recorded</string>
+    <string name="count80_actual">Actual</string>
+    <string name="count80_diff">Variance</string>
+    <string name="count80_pdf">Share PDF</string>
+    <string name="count80_error">Could not prepare stock count</string>
+    <string name="count80_sign">Signature</string>
+    <string name="count80_rows">Rows</string>
+</resources>
