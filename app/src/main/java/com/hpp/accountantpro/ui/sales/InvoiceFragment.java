@@ -202,7 +202,15 @@ public class InvoiceFragment extends Fragment {
         binding.tvInvoiceNumber.setText(header.invoiceNumber != null ? header.invoiceNumber : "#");
         long dateVal = (header.date != null) ? header.date : System.currentTimeMillis();
         binding.tvInvoiceDate.setText(dateFormat.format(new Date(dateVal)));
-        binding.tvInvoiceDate.setOnClickListener(v -> openInvoiceDatePicker(header));
+        binding.tvInvoiceDate.setOnClickListener(v -> openInvoiceDatePicker(header, false));
+        binding.tvDueDate.setVisibility("CASH".equals(header.paymentType) || header.paymentType == null ? View.GONE : View.VISIBLE);
+        binding.tvDueDate.setText(getString(R.string.due_date) + " · " +
+                (header.dueDate == null ? getString(R.string.title_invoice_date) : dateFormat.format(new Date(header.dueDate))));
+        binding.tvDueDate.setOnClickListener(v -> openInvoiceDatePicker(header, true));
+        binding.tvDueDate.setOnLongClickListener(v -> {
+            if (!isPosted) viewModel.setDueDate(header.id, null);
+            return true;
+        });
 
         isPosted = "POSTED".equals(header.status);
         isPurchaseInvoice = InvoiceType.PURCHASE.name().equals(header.type);
@@ -540,15 +548,15 @@ public class InvoiceFragment extends Fragment {
         sheet.show(getParentFragmentManager(), "MULTI_PAYMENT_" + invoiceId);
     }
 
-    private void openInvoiceDatePicker(com.hpp.accountantpro.data.entities.InvoiceHeader header){
+    private void openInvoiceDatePicker(com.hpp.accountantpro.data.entities.InvoiceHeader header, boolean due){
         if (isPosted) {
             Toast.makeText(getContext(), getString(R.string.msg_already_posted_readonly), Toast.LENGTH_SHORT).show();
             return;
         }
-        long cur = (header.date != null) ? header.date : System.currentTimeMillis();
+        long cur = due && header.dueDate != null ? header.dueDate : (header.date != null) ? header.date : System.currentTimeMillis();
         com.google.android.material.datepicker.MaterialDatePicker<Long> picker =
                 com.google.android.material.datepicker.MaterialDatePicker.Builder.datePicker()
-                        .setTitleText(R.string.title_invoice_date)
+                        .setTitleText(due ? R.string.due_date : R.string.title_invoice_date)
                         .setSelection(cur)
                         .build();
         picker.addOnPositiveButtonClickListener(sel -> {
@@ -558,7 +566,12 @@ public class InvoiceFragment extends Fragment {
                 java.util.Calendar local = java.util.Calendar.getInstance();
                 local.set(utc.get(java.util.Calendar.YEAR), utc.get(java.util.Calendar.MONTH), utc.get(java.util.Calendar.DAY_OF_MONTH), 12, 0, 0);
                 local.set(java.util.Calendar.MILLISECOND, 0);
-                viewModel.setInvoiceDate(header.id, local.getTimeInMillis());
+                long selected = local.getTimeInMillis();
+                if (!due) viewModel.setInvoiceDate(header.id, selected);
+                else if (header.date == null || selected >= header.date) viewModel.setDueDate(header.id, selected);
+                else if (dateFormat.format(new Date(selected)).equals(dateFormat.format(new Date(header.date))))
+                    viewModel.setDueDate(header.id, header.date);
+                else Toast.makeText(getContext(), R.string.invalid_due, Toast.LENGTH_SHORT).show();
             }
         });
         picker.show(getParentFragmentManager(), "invoice_date");

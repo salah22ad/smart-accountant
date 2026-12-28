@@ -175,6 +175,34 @@
                     android:textStyle="bold" />
 
                 <TextView
+                    android:id="@+id/pillAgingFuture"
+                    android:layout_width="0dp"
+                    android:layout_height="32dp"
+                    android:layout_marginEnd="4dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_currency_pill_normal"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:text="@string/future_debt"
+                    android:textColor="@color/secondary_text_color"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+                <TextView
+                    android:id="@+id/pillAgingUnknown"
+                    android:layout_width="0dp"
+                    android:layout_height="32dp"
+                    android:layout_marginEnd="4dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_currency_pill_normal"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:text="@string/unknown_debt"
+                    android:textColor="@color/secondary_text_color"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+                <TextView
                     android:id="@+id/pillAging0_30"
                     android:layout_width="0dp"
                     android:layout_height="32dp"

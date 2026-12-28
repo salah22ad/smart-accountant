@@ -86,7 +86,7 @@ public interface InvoiceDao {
     @Query("SELECT d.id, d.invoice_id, p.name as product_name, d.store_id, d.quantity, d.price, d.total, d.product_id, " +
             "COALESCE(d.unit_name, p.unit_name) as unit_name, d.unit_id, " +
             "CASE WHEN d.conversion_factor > 0 THEN d.conversion_factor ELSE 1.0 END as conversion_factor " +
-            "FROM invoice_details d JOIN products p ON d.product_id = p.id WHERE d.invoice_id = :invoiceId")
+            "FROM invoice_details d JOIN products p ON d.product_id = p.id WHERE d.invoice_id = :invoiceId AND d.is_deleted=0")
     List<InvoiceDetailItem> getInvoiceDetailsSync(String invoiceId);
     @Update
     void updateDetail(InvoiceDetail detail);
@@ -125,7 +125,7 @@ public interface InvoiceDao {
            "JOIN invoice_headers h ON h.id = d.invoice_id " +
            "WHERE h.reference_invoice_id = :invoiceId AND h.status = 'POSTED' AND h.is_deleted = 0 " +
            "AND h.type IN ('SALES_RETURN', 'PURCHASE_RETURN') " +
-           "AND d.product_id = :productId " +
+           "AND d.product_id = :productId AND d.is_deleted=0 " +
            "AND ((:unitId IS NULL AND d.unit_id IS NULL) OR d.unit_id = :unitId)")
     double getReturnedQuantitySync(String invoiceId, String productId, String unitId);
 
@@ -147,7 +147,10 @@ public interface InvoiceDao {
     }
 
 
-    @Query("UPDATE invoice_headers SET date = :ms WHERE id = :id")
+    @Query("UPDATE invoice_headers SET due_date=:ms WHERE id=:id AND status='DRAFT' AND (:ms IS NULL OR date IS NULL OR :ms>=date)")
+    void updateDueDateSync(String id, Long ms);
+
+    @Query("UPDATE invoice_headers SET date=:ms, due_date=CASE WHEN due_date>=:ms THEN due_date END WHERE id=:id AND status='DRAFT'")
     void updateDateSync(String id, long ms);
 
     // ===== Usage Limit: count posted invoices only =====

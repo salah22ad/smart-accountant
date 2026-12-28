@@ -5,7 +5,7 @@ from pathlib import Path
 root = Path(__file__).resolve().parents[1] / 'app'
 src = root / 'src/main/java/com/hpp/accountantpro'
 db = sqlite3.connect(':memory:')
-for entity in json.loads(next((root/'schemas').glob('*/13.json')).read_text())['database']['entities']:
+for entity in json.loads(next((root/'schemas').glob('*/14.json')).read_text())['database']['entities']:
     db.execute(entity['createSql'].replace('${TABLE_NAME}',entity['tableName']))
 
 def insert(table, **data):
@@ -188,7 +188,7 @@ print('PASS settled customer retains debit and credit turnover')
 # One independent company, three consecutive roles. Use real Room queries over fixture entries.
 db=sqlite3.connect(':memory:')
 db.row_factory=sqlite3.Row
-for entity in json.loads(next((root/'schemas').glob('*/13.json')).read_text())['database']['entities']:
+for entity in json.loads(next((root/'schemas').glob('*/14.json')).read_text())['database']['entities']:
     db.execute(entity['createSql'].replace('${TABLE_NAME}',entity['tableName']))
 for key,code,section in [('safe','110101','ASSET'),('bank','110201','ASSET'),('drawer','110102','ASSET'),
                          ('goods','110401','ASSET'),('debtor','1103001','ASSET'),('staff','2103001','LIABILITY'),
@@ -279,7 +279,7 @@ print('PASS age-independent eligibility, prior vouchers, paid invoices, shifts a
 reset=(src/'utils/LocalSessionReset.java').read_text()
 catalog=re.search(r'sql.query\("(SELECT name FROM sqlite_master[^"]+)"',reset).group(1)
 db=sqlite3.connect(':memory:')
-entities=json.loads(next((root/'schemas').glob('*/13.json')).read_text())['database']['entities']
+entities=json.loads(next((root/'schemas').glob('*/14.json')).read_text())['database']['entities']
 for entity in entities:
     db.execute(entity['createSql'].replace('${TABLE_NAME}',entity['tableName']))
 for meta in ['android_metadata','room_master_table']:
@@ -298,3 +298,25 @@ for name in sorted(tables):
     db.execute('RELEASE single')
 assert not occupied()
 print('PASS login gate covers',len(tables),'Room tables, ignores metadata and accepts empty schema')
+
+# Phase 75: execute the actual return and aging queries in an isolated ledger.
+db = sqlite3.connect(':memory:')
+for entity in entities:
+    db.execute(entity['createSql'].replace('${TABLE_NAME}',entity['tableName']))
+insert('accounts',id='ar',nature='DEBIT')
+insert('partners',id='client',account_id='ar',current_balance=75)
+insert('products',id='p',name='item')
+insert('invoice_headers',id='sale',invoice_number='S1',status='POSTED',type='SALES',date=10,due_date=30)
+insert('invoice_headers',id='linked',invoice_number='R1',status='POSTED',type='SALES_RETURN',date=20,reference_invoice_id='sale')
+insert('invoice_headers',id='free',invoice_number='R2',status='POSTED',type='SALES_RETURN',date=21)
+for key,qty,deleted in [('linked',2,0),('free',3,0),('deleted',5,1)]:
+    insert('invoice_details',id=key,invoice_id='linked' if deleted else key,product_id='p',quantity=qty,is_deleted=deleted)
+assert db.execute(sql('Invoice','getReturnedQuantitySync'),dict(invoiceId='sale',productId='p',unitId=None)).fetchone()==(2,)
+assert len(db.execute(sql('Invoice','getInvoiceDetailsSync'),dict(invoiceId='linked')).fetchall())==1
+for i,(key,kind,amount) in enumerate([('sale','SALES',100),('linked','SALES_RETURN',-10),('free','SALES_RETURN',-15),('rv','REVERSAL',-50)]):
+    insert('journal_entries',id=key,reference_id=key,reference_type=kind,entry_date=10+i,status='POSTED')
+    insert('journal_entry_lines',id=key,journal_entry_id=key,account_id='ar',debit=max(0,amount),credit=max(0,-amount))
+movements=db.execute(sql('Partner','debtMovements')).fetchall()
+assert len(movements)==3 and movements[0][4]==30 and sum(m[-1] for m in movements)==75
+assert movements[1][2]=='sale' and movements[2][2] is None
+print('PASS linked vs free returns, deleted details, due date, reversal exclusion and net receivable')

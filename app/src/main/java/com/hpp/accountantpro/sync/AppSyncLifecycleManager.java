@@ -27,6 +27,7 @@ public final class AppSyncLifecycleManager {
         if (SessionManager.getInstance(appCtx).isLoggedIn()) {
             if (!beaconStarted || count == 1) {
                 BEACON_WATCHER.start(appCtx);
+                PeriodLock.watch(appCtx);
                 SyncManager.schedulePeriodicSync(appCtx);
                 beaconStarted = true;
             }
@@ -38,12 +39,14 @@ public final class AppSyncLifecycleManager {
         if (count <= 0) {
             FOREGROUND_ACTIVITIES.set(0);
             BEACON_WATCHER.stop();
+            PeriodLock.stop();
             beaconStarted = false;
         }
     }
 
     public static synchronized void stopAllOnLogout() {
         BEACON_WATCHER.stop();
+        PeriodLock.stop();
         beaconStarted = false;
     }
 }

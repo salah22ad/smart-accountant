@@ -235,6 +235,10 @@ public class SalesViewModel extends AndroidViewModel {
         return mainStore.id;
     }
 
+    public void setDueDate(String id, Long ms) {
+        com.hpp.accountantpro.utils.AppExecutors.get().io().execute(() -> db.invoiceDao().updateDueDateSync(id, ms));
+    }
+
     public void setInvoiceDate(String headerId, long ms){
         com.hpp.accountantpro.utils.AppExecutors.get().io().execute(() -> db.invoiceDao().updateDateSync(headerId, ms));
     }

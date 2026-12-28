@@ -1,6 +1,7 @@
 package com.hpp.accountantpro.ui.partners;
 import com.hpp.accountantpro.utils.AppExecutors;
 
+import com.hpp.accountantpro.utils.DebtAging;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -57,7 +58,7 @@ public class DebtCollectionBottomSheet extends ExpressiveBottomSheetDialogFragme
 
     private TextView tabDebtCustomers, tabDebtSuppliers;
     private TextView tvDebtTotalLabel, tvDebtTotalAmount, tvDebtEmpty;
-    private TextView pillAgingAll, pillAging0_30, pillAging31_60, pillAging61Plus;
+    private TextView pillAgingAll, pillAging0_30, pillAging31_60, pillAging61Plus, future, unknown;
     private TextInputEditText etDebtSearch;
     private RecyclerView rvDebts;
 
@@ -91,6 +92,10 @@ public class DebtCollectionBottomSheet extends ExpressiveBottomSheetDialogFragme
         tvDebtTotalLabel = view.findViewById(R.id.tvDebtTotalLabel);
         tvDebtTotalAmount = view.findViewById(R.id.tvDebtTotalAmount);
         tvDebtEmpty = view.findViewById(R.id.tvDebtEmpty);
+        future = view.findViewById(R.id.pillAgingFuture);
+        unknown = view.findViewById(R.id.pillAgingUnknown);
+        future.setOnClickListener(v -> selectAgingBucket(DebtAging.FUTURE));
+        unknown.setOnClickListener(v -> selectAgingBucket(DebtAging.UNKNOWN));
         pillAgingAll = view.findViewById(R.id.pillAgingAll);
         pillAging0_30 = view.findViewById(R.id.pillAging0_30);
         pillAging31_60 = view.findViewById(R.id.pillAging31_60);
@@ -126,7 +131,16 @@ public class DebtCollectionBottomSheet extends ExpressiveBottomSheetDialogFragme
 
     private void loadDebts() {
         AppExecutors.get().io().execute(() -> {
-            List<PartnerDao.PartnerDebtRow> rows = db.partnerDao().getPartnersWithDebtSync();
+            List<PartnerDao.PartnerDebtRow> rows = db.runInTransaction(() -> {
+                List<PartnerDao.PartnerDebtRow> result = db.partnerDao().getPartnersWithDebtSync();
+                java.util.Map<String,List<DebtAging.Movement>> groups = new java.util.HashMap<>();
+                for (DebtAging.Movement m : db.partnerDao().debtMovements())
+                    groups.computeIfAbsent(m.partnerId, id -> new ArrayList<>()).add(m);
+                long now = System.currentTimeMillis();
+                for (PartnerDao.PartnerDebtRow row : result)
+                    row.aging = new DebtAging(groups.getOrDefault(row.id, java.util.Collections.emptyList()), row.currentBalance, now);
+                return result;
+            });
             if (!isAdded()) return;
             requireActivity().runOnUiThread(() -> {
                 if (!isAdded()) return;
@@ -152,12 +166,12 @@ public class DebtCollectionBottomSheet extends ExpressiveBottomSheetDialogFragme
 
     private void selectAgingBucket(int bucket) {
         activeBucket = bucket;
-        TextView[] pills = {pillAgingAll, pillAging0_30, pillAging31_60, pillAging61Plus};
+        TextView[] pills = {pillAgingAll, pillAging0_30, pillAging31_60, pillAging61Plus, future, unknown};
         int[] values = {
                 DebtCollectionHelper.BUCKET_ALL,
                 DebtCollectionHelper.BUCKET_0_30,
                 DebtCollectionHelper.BUCKET_31_60,
-                DebtCollectionHelper.BUCKET_61_PLUS
+                DebtCollectionHelper.BUCKET_61_PLUS, DebtAging.FUTURE, DebtAging.UNKNOWN
         };
         int activeColor = ContextCompat.getColor(requireContext(), android.R.color.white);
         int mutedColor = ContextCompat.getColor(requireContext(), R.color.secondary_text_color);
@@ -179,8 +193,7 @@ public class DebtCollectionBottomSheet extends ExpressiveBottomSheetDialogFragme
             if (!groupOk) continue;
 
             if (activeBucket != DebtCollectionHelper.BUCKET_ALL) {
-                int b = DebtCollectionHelper.classifyAgingBucket(r.lastActivityDate, now);
-                if (b != activeBucket) continue;
+                if (r.aging.amount(activeBucket) == 0) continue;
             }
             if (!searchQuery.isEmpty()) {
                 boolean nameHit = r.name != null && r.name.toLowerCase(Locale.ROOT).contains(searchQuery);
@@ -188,7 +201,7 @@ public class DebtCollectionBottomSheet extends ExpressiveBottomSheetDialogFragme
                 if (!nameHit && !phoneHit) continue;
             }
             filtered.add(r);
-            total += r.currentBalance;
+            total += r.aging.amount(activeBucket);
         }
 
         tvDebtTotalAmount.setText(UIHelper.formatCurrency(total, prefs));
@@ -209,7 +222,7 @@ public class DebtCollectionBottomSheet extends ExpressiveBottomSheetDialogFragme
                 : "";
         boolean isArabic = "ar".equals(com.hpp.accountantpro.ui.base.BasicActivity.getSavedLanguage(requireContext())); // P1-7
         String message = DebtCollectionHelper.buildWhatsAppReminderMessage(
-                shopName, row.name, row.currentBalance, sym, lastDate, isArabic);
+                shopName, row.name, row.aging.amount(activeBucket), sym, lastDate, isArabic);
 
         String normalized = DebtCollectionHelper.normalizePhoneForWhatsApp(row.phone);
         if (!normalized.isEmpty()) {
@@ -244,7 +257,7 @@ public class DebtCollectionBottomSheet extends ExpressiveBottomSheetDialogFragme
             }
         }
         QuickVoucherBottomSheet sheet = QuickVoucherBottomSheet.newInstanceForPartner(
-                isPay ? "PAYMENT" : "RECEIPT", row.id, Math.abs(row.currentBalance)); // P1-8: المبلغ المقترح بقيمة مطلقة
+                isPay ? "PAYMENT" : "RECEIPT", row.id, Math.abs(row.aging.amount(activeBucket))); // P1-8: المبلغ المقترح بقيمة مطلقة
         sheet.setOnVoucherPostedListener(() -> {
             loadDebts();
             if (listener != null) listener.onDebtUpdated();
@@ -279,26 +292,39 @@ public class DebtCollectionBottomSheet extends ExpressiveBottomSheetDialogFragme
         @Override
         public void onBindViewHolder(@NonNull VH h, int position) {
             PartnerDao.PartnerDebtRow row = items.get(position);
-            long now = System.currentTimeMillis();
-            int days = DebtCollectionHelper.daysSinceActivity(row.lastActivityDate, now);
-            int bucket = DebtCollectionHelper.classifyAgingBucket(row.lastActivityDate, now);
-
+            DebtAging.Part first = row.aging.parts.get(0);
+            for (DebtAging.Part part : row.aging.parts)
+                if (part.bucket == activeBucket) { first = part; break; }
+            int bucket = first.bucket;
+            int days = first.days;
             h.tvName.setText(row.name != null ? row.name : "-");
             h.tvPhone.setText((row.phone != null && !row.phone.trim().isEmpty())
                     ? row.phone.trim()
                     : getString(R.string.debt_no_phone));
-            h.tvBalance.setText(UIHelper.formatCurrency(row.currentBalance, prefs));
+            h.tvBalance.setText(UIHelper.formatCurrency(row.aging.amount(activeBucket), prefs));
             h.tvBalance.setTextColor(ContextCompat.getColor(requireContext(),
                     showSuppliers ? R.color.error_color : R.color.primary_color));
 
-            h.tvAging.setText(getString(R.string.debt_days_ago_fmt, days));
+            h.tvAging.setText(bucket == DebtAging.UNKNOWN ? getString(R.string.unknown_debt)
+                    : bucket == DebtAging.FUTURE ? getString(R.string.future_debt) : getString(R.string.oldest_due, days));
+            h.tvAging.setOnClickListener(v -> {
+                StringBuilder details = new StringBuilder();
+                SimpleDateFormat date = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+                for (DebtAging.Part part : row.aging.parts) {
+                    if (activeBucket != -1 && part.bucket != activeBucket) continue;
+                    details.append(part.due <= 0 ? getString(R.string.unknown_debt) : part.label + " · " + date.format(new Date(part.due)))
+                            .append("\n").append(UIHelper.formatCurrency(part.cents / 100.0, prefs)).append("\n\n");
+                }
+                new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+                        .setTitle(R.string.debt_breakdown).setMessage(details).setPositiveButton(android.R.string.ok, null).show();
+            });
             int badgeColor = (bucket == DebtCollectionHelper.BUCKET_61_PLUS)
                     ? R.color.error_color
                     : (bucket == DebtCollectionHelper.BUCKET_31_60 ? R.color.icon_purchases : R.color.primary_color);
             h.tvAging.setTextColor(ContextCompat.getColor(requireContext(), badgeColor));
 
             h.btnCollect.setText(showSuppliers ? R.string.btn_quick_pay : R.string.btn_quick_collect);
-            h.btnWhatsApp.setVisibility(showSuppliers ? View.GONE : View.VISIBLE);
+            h.btnWhatsApp.setVisibility(showSuppliers || row.currentBalance <= 0 || bucket >= DebtAging.FUTURE ? View.GONE : View.VISIBLE);
 
             h.btnWhatsApp.setOnClickListener(v -> sendWhatsAppReminder(row));
             h.btnCollect.setOnClickListener(v -> openQuickCollectVoucher(row));

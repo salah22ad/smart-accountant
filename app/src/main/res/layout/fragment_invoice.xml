@@ -47,6 +47,9 @@
                     app:drawableStartCompat="@drawable/ic_calendar_today"
                     android:text="2026-01-01" />
             </LinearLayout>
+            <TextView android:id="@+id/tv_due_date" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:minHeight="48dp" android:gravity="center_vertical"
+                android:textColor="@color/primary_color" android:visibility="gone" />
 
             <LinearLayout
                 android:layout_width="match_parent"

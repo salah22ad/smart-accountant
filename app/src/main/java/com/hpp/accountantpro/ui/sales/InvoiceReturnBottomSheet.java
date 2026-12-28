@@ -329,7 +329,8 @@ public class InvoiceReturnBottomSheet extends ExpressiveBottomSheetDialogFragmen
     }
 
     private boolean hasReturnPermission(boolean isPurchase) {
-        if (currentUser == null || currentUser.isSuperAdmin) return true;
+        if (currentUser == null) return false;
+        if (currentUser.isSuperAdmin) return true;
         return isPurchase ? currentUser.canDoPurchaseReturn : currentUser.canDoReturn;
     }
 
@@ -837,6 +838,8 @@ public class InvoiceReturnBottomSheet extends ExpressiveBottomSheetDialogFragmen
                     final double suggested = last;
                     requireActivity().runOnUiThread(() -> {
                         if (!isAdded()) return;
+                        if (draft.edited || !btnPostReturn.isEnabled() || !returnLines.contains(draft)
+                                || !java.util.Objects.equals(freeSelectedPartnerId, custId)) return;
                         dto.price = suggested;
                         dto.total = round2(draft.returnQty * suggested);
                         linesAdapter.notifyDataSetChanged();
@@ -886,6 +889,7 @@ public class InvoiceReturnBottomSheet extends ExpressiveBottomSheetDialogFragmen
                     etEditLinePrice.setError(getString(R.string.err_invalid_amount));
                     return;
                 }
+                editingLine.edited = true;
                 editingLine.original.price = round2(newPrice);
             }
         }
@@ -948,7 +952,7 @@ public class InvoiceReturnBottomSheet extends ExpressiveBottomSheetDialogFragmen
     private void recalculateGrandTotal() {
         double subTotal = 0.0;
         for (ReturnLineDraft d : returnLines) {
-            subTotal += d.returnQty * d.original.price;
+            subTotal += round2(d.returnQty * d.original.price);
         }
         subTotal = round2(subTotal);
 
@@ -1022,7 +1026,16 @@ public class InvoiceReturnBottomSheet extends ExpressiveBottomSheetDialogFragmen
                     Toast.makeText(requireContext(), R.string.err_invalid_amount, Toast.LENGTH_SHORT).show();
                     return;
                 }
-                chosen.add(d);
+                InvoiceDetailItem line = new InvoiceDetailItem();
+                line.productId = d.original.productId;
+                line.productName = d.original.productName;
+                line.price = d.original.price;
+                line.quantity = d.original.quantity;
+                line.unitName = d.original.unitName;
+                line.unitId = d.original.unitId;
+                line.storeId = d.original.storeId;
+                line.conversionFactor = d.original.conversionFactor;
+                chosen.add(new ReturnLineDraft(line,d.returnQty,d.maxReturnable,d.alreadyReturned,d.isFreeLine));
                 checkSub += d.returnQty * d.original.price;
             }
         }
@@ -1084,7 +1097,7 @@ public class InvoiceReturnBottomSheet extends ExpressiveBottomSheetDialogFragmen
                     db.invoiceDao().insertHeader(returnHeader);
 
                     double retSub = 0.0;
-                    for (ReturnLineDraft d0 : chosen) retSub += d0.returnQty * d0.original.price;
+                    for (ReturnLineDraft d0 : chosen) retSub += round2(d0.returnQty * d0.original.price);
                     retSub = round2(retSub);
 
                     if (!freeMode && origInv.totalAmount > 0.0) {
@@ -1208,6 +1221,7 @@ public class InvoiceReturnBottomSheet extends ExpressiveBottomSheetDialogFragmen
         double returnQty;
         final double maxReturnable;
         final double alreadyReturned;
+        boolean edited;
         final boolean isFreeLine;
 
         ReturnLineDraft(InvoiceDetailItem orig, double qty, double maxReturnable, double alreadyReturned, boolean isFreeLine) {

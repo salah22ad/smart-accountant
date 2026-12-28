@@ -195,6 +195,7 @@ public class ReportListFragment extends Fragment {
 
     private void openReportDetails(ReportItem item) {
         if (item == null || item.reportType == null) return;
+        if ("PERIOD".equals(item.reportType)) { PeriodReview.open(requireActivity()); return; }
         if ("REVIEW".equals(item.reportType)) {
             LedgerReview.open(requireActivity());
             return;
@@ -271,6 +272,9 @@ public class ReportListFragment extends Fragment {
             list.add(new ReportItem(getString(R.string.fr_report_pf_title), getString(R.string.fr_report_pf_desc), R.drawable.ic_assignment, "PROFITS"));
             list.add(new ReportItem(getString(R.string.fr_report_exp_title), getString(R.string.fr_report_exp_desc), R.drawable.ic_assignment, "EXPENSES"));
             list.add(new ReportItem(getString(R.string.fr_report_pp_title), getString(R.string.fr_report_pp_desc), R.drawable.ic_trending_up, "PRODUCT_PROFIT"));
+            if (LedgerReview.allowed(user) && com.hpp.accountantpro.sync.ShiftSync.supervisor(user)
+                    && com.hpp.accountantpro.sync.SyncManager.canRunCloudSync(requireContext()))
+                list.add(new ReportItem(getString(R.string.period_title),getString(R.string.period_desc),R.drawable.ic_assignment,"PERIOD"));
             if (LedgerReview.allowed(user))
                 list.add(new ReportItem(getString(R.string.review_center),getString(R.string.review_desc),R.drawable.ic_assignment,"REVIEW"));
             if (hasStaff && com.hpp.accountantpro.sync.ShiftSync.supervisor(user)) {

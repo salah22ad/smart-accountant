@@ -32,6 +32,9 @@ public class InvoiceHeader extends BaseEntity {
     @ColumnInfo(name = "date")
     @SerializedName("date")
     public Long date;
+    @ColumnInfo(name = "due_date")
+    @SerializedName("due_date")
+    public Long dueDate;
 
     @ColumnInfo(name = "type")
     @SerializedName("type")

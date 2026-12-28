@@ -1,0 +1,21 @@
+<resources>
+    <string name="due_date">Due date</string>
+    <string name="invalid_due">Due date cannot precede invoice date</string>
+    <string name="future_debt">Not due</string>
+    <string name="unknown_debt">Unallocated</string>
+    <string name="oldest_due">Oldest due · %1$d days</string>
+    <string name="debt_breakdown">Debt breakdown</string>
+    <string name="period_title">Monthly close</string>
+    <string name="period_desc">Request or review a period lock</string>
+    <string name="locked_period">Closed through</string>
+    <string name="period_open">No locked months</string>
+    <string name="period_close">Close through month</string>
+    <string name="period_reopen">Reopen last month</string>
+    <string name="period_approve">Approve</string>
+    <string name="period_reject">Reject</string>
+    <string name="period_request">Submit request</string>
+    <string name="period_reason">Reason (required, up to 300 characters)</string>
+    <string name="period_warn">Sync every device first. Closing locks this and all earlier months in Aden time. Requests expire after 24 hours.</string>
+    <string name="period_blocked">Check local ledger and sync before closing</string>
+    <string name="period_error">Check connection, permissions, month and reason</string>
+</resources>
