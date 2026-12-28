@@ -674,3 +674,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 73 — 2026-12-28 — Refine cart grid and shrink dollar on invoice icon
 بعد c035151 استبدلت الفتحة الواحدة بست فتحات وصغرت الدولار وأضفت حافة العملة في ic_launcher_foreground.xml وic_launcher-playstore.png لمقاربة المرجع. نجح assembleDebug وفحص المعاينة دون تجربة هاتف. يلزم تحديث التطبيق فقط. لم ينشر ولا أثر على الحسابات والبيانات والمزامنة.
+
+### 74 — 2026-12-28 — Adapt merchant reports and review ledger and inbox delivery
+بعد 2cb8afa كان الفرق محصورًا في تقريرين. خصصت MerchantReports وReportListFragment وReportsActivity والتقرير التنفيذي والرئيسية للوضع السهل، مع بقاء تقارير الموظفين ضمن صلاحياتهم. أضيف WindowGrid وموارد عرض للفواتير والتقارير والقوائم والشيتات. أضيف LedgerReview واستعلامات ReportsDao وطلب مزامنة عبر SyncManager. الفحص محلي للقراءة ويعرض أول 20 مثالًا لكل مجموعة. لا ترحيل أو تعديل للأرصدة أو نسخ يدوية. عُدلت BroadcastSheet وNotificationsBottomSheet وNotificationHelper وDeveloperMessages بالتنسيق مع safi-firebase 2861fbe لعرض نتيجة التوزيع واستعادة أحدث مئة إشعار عند فشل المستمع. يلزم نشر قواعد ودوال الخادم وتحديث التطبيق. نجح بناء Debug و59 اختبارًا وفحوص ledger_reports وprice_history وupgrade_sql. لم يُختبر على هاتف أو تابلت أو FCM حي، ولا نشر. المراحل اللاحقة لم تُنفذ بهذا التعديل.

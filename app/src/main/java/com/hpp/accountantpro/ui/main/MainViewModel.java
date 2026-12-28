@@ -130,13 +130,14 @@ public class MainViewModel extends AndroidViewModel {
     }
 
     private synchronized void publishStatsCardsSnapshot() {
+        boolean advanced = com.hpp.accountantpro.ui.base.BasicActivity.isAdvancedMode(getApplication());
         List<StatsCardAdapter.StatsCardData> cards = new ArrayList<>(5);
 
         cards.add(new StatsCardAdapter.StatsCardData(
-                "sales", R.string.total_sales, cachedSales,
+                "sales", advanced ? R.string.total_sales : R.string.easy_sales, cachedSales,
                 R.drawable.ic_trending_up, salesChangePct, salesChangePct >= 0, StatsCardAdapter.CardType.CURRENCY));
         cards.add(new StatsCardAdapter.StatsCardData(
-                "profit", R.string.total_profit, cachedProfit,
+                "profit", advanced ? R.string.total_profit : R.string.easy_profit, cachedProfit,
                 R.drawable.ic_monetization_on, profitChangePct, profitChangePct >= 0, StatsCardAdapter.CardType.CURRENCY));
         cards.add(new StatsCardAdapter.StatsCardData(
                 "inventory", R.string.low_stock_count, cachedLowStock,
@@ -145,7 +146,7 @@ public class MainViewModel extends AndroidViewModel {
                 "orders", R.string.today_orders, cachedOrders,
                 R.drawable.ic_receipt, ordersChangePct, ordersChangePct >= 0, StatsCardAdapter.CardType.COUNT));
         cards.add(new StatsCardAdapter.StatsCardData(
-                "cash", R.string.cash_balance, cachedCashBalance,
+                "cash", advanced ? R.string.cash_balance : R.string.easy_cash, cachedCashBalance,
                 R.drawable.ic_account_balance_wallet, 0.0, true, StatsCardAdapter.CardType.CURRENCY));
 
         statsCardsData.postValue(cards);

@@ -12,7 +12,7 @@ import androidx.annotation.NonNull;
 import androidx.core.util.Pair;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
-import androidx.recyclerview.widget.LinearLayoutManager;
+import com.hpp.accountantpro.ui.base.BasicActivity;
 
 import com.google.android.material.datepicker.MaterialDatePicker;
 import com.hpp.accountantpro.R;
@@ -31,6 +31,7 @@ import java.util.TimeZone;
 public class ReportListFragment extends Fragment {
 
     private FragmentReportListBinding binding;
+    private boolean showSummary;
     private int categoryIndex;
     private ReportsViewModel viewModel;
     private ReportsViewModel sharedViewModel;
@@ -79,18 +80,25 @@ public class ReportListFragment extends Fragment {
             });
         }
         setupListeners();
-        setupSummaryObservers();
+        showSummary = personal != 0 || BasicActivity.isAdvancedMode(requireContext());
+        if (showSummary) {
+            binding.summaryCountLabel.setText(personal != 0 ? R.string.summary_rows :
+                    categoryIndex==0 ? R.string.summary_accounts : categoryIndex==3 ? R.string.summary_stock : R.string.summary_invoices);
+            binding.summaryAmountLabel.setText(categoryIndex==0 ? R.string.total_debit :
+                    categoryIndex==1 ? R.string.summary_sale : categoryIndex==2 ? R.string.summary_purchase : R.string.easy_stock_valuation);
+            setupSummaryObservers();
+        }
+        else binding.categorySummary.setVisibility(View.GONE);
 
         sharedViewModel.getSharedDateRange().observe(getViewLifecycleOwner(), range -> {
             if (range != null && range.length == 2) {
                 fromDate = range[0];
                 toDate = range[1];
                 updateDateFields();
-                viewModel.calculateCategorySummary(categoryIndex, fromDate, toDate);
+                if (showSummary) viewModel.calculateCategorySummary(categoryIndex, fromDate, toDate);
             }
         });
 
-        viewModel.calculateCategorySummary(categoryIndex, fromDate, toDate);
     }
 
     private void initDefaultDates() {
@@ -119,7 +127,7 @@ public class ReportListFragment extends Fragment {
     private void setupRecyclerView() {
         List<ReportItem> items = getReportsForCategory(categoryIndex);
         adapter = new ReportAdapter(items, this::openReportDetails);
-        binding.rvReportsList.setLayoutManager(new LinearLayoutManager(requireContext()));
+        com.hpp.accountantpro.ui.base.WindowGrid.install(binding.rvReportsList, 320, 3);
         binding.rvReportsList.setAdapter(adapter);
         checkEmptyState();
     }
@@ -150,7 +158,7 @@ public class ReportListFragment extends Fragment {
                 fromDate = utcPickerDayToLocalMillis(selection.first, false);
                 toDate = utcPickerDayToLocalMillis(selection.second, true);
                 updateDateFields();
-                viewModel.calculateCategorySummary(categoryIndex, fromDate, toDate);
+                if (showSummary) viewModel.calculateCategorySummary(categoryIndex, fromDate, toDate);
             }
         });
 
@@ -187,6 +195,10 @@ public class ReportListFragment extends Fragment {
 
     private void openReportDetails(ReportItem item) {
         if (item == null || item.reportType == null) return;
+        if ("REVIEW".equals(item.reportType)) {
+            LedgerReview.open(requireActivity());
+            return;
+        }
         if (personal != 0 || com.hpp.accountantpro.ui.reports.executive.OperationsReport.managerMode(item.reportType)) {
             if ("X".equals(item.reportType)) {
                 JournalEntriesActivity.openShift(requireContext(),null,item.title);
@@ -259,6 +271,8 @@ public class ReportListFragment extends Fragment {
             list.add(new ReportItem(getString(R.string.fr_report_pf_title), getString(R.string.fr_report_pf_desc), R.drawable.ic_assignment, "PROFITS"));
             list.add(new ReportItem(getString(R.string.fr_report_exp_title), getString(R.string.fr_report_exp_desc), R.drawable.ic_assignment, "EXPENSES"));
             list.add(new ReportItem(getString(R.string.fr_report_pp_title), getString(R.string.fr_report_pp_desc), R.drawable.ic_trending_up, "PRODUCT_PROFIT"));
+            if (LedgerReview.allowed(user))
+                list.add(new ReportItem(getString(R.string.review_center),getString(R.string.review_desc),R.drawable.ic_assignment,"REVIEW"));
             if (hasStaff && com.hpp.accountantpro.sync.ShiftSync.supervisor(user)) {
                 list.add(new ReportItem(getString(R.string.ops_shifts),"الفتح والإغلاق والفروقات وقيود كل وردية",R.drawable.ic_assignment,"SHIFTS"));
                 list.add(new ReportItem(getString(R.string.ops_handovers),"التسليم المباشر والعهد المعلقة والمعتمدة",R.drawable.ic_receipt,"HANDOVERS"));
@@ -274,6 +288,16 @@ public class ReportListFragment extends Fragment {
             list.add(new ReportItem(getString(R.string.report_stock_valuation_title), getString(R.string.report_stock_valuation_desc), R.drawable.ic_inventory, "STOCK_VALUATION"));
             list.add(new ReportItem(getString(R.string.report_low_stock_title), getString(R.string.report_low_stock_desc), R.drawable.ic_warning, "STOCK_LOW"));
             list.add(new ReportItem(getString(R.string.fr_report_sc_title), getString(R.string.fr_report_sc_desc), R.drawable.ic_receipt, "OPEN_STOCK_CARD"));
+        }
+        if (!BasicActivity.isAdvancedMode(requireContext())) {
+            list.removeIf(item -> {
+                int[] labels = MerchantReports.labels(item.reportType);
+                if (labels == null) return !"REVIEW".equals(item.reportType)
+                        && !com.hpp.accountantpro.ui.reports.executive.OperationsReport.managerMode(item.reportType);
+                item.title = getString(labels[0]);
+                item.description = getString(labels[1]);
+                return false;
+            });
         }
         return list;
     }

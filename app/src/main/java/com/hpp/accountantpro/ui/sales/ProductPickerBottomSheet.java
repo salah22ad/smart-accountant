@@ -16,7 +16,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.lifecycle.ViewModelProvider;
-import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -155,7 +154,7 @@ public class ProductPickerBottomSheet extends ExpressiveBottomSheetDialogFragmen
 
     private void applyLayoutMode() {
         if (isGridMode) {
-            rvPickerProducts.setLayoutManager(new GridLayoutManager(requireContext(), 2));
+            rvPickerProducts.setLayoutManager(com.hpp.accountantpro.ui.base.WindowGrid.manager(rvPickerProducts, 155, 5));
             btnToggleLayout.setText(R.string.list_mode);
         } else {
             rvPickerProducts.setLayoutManager(new LinearLayoutManager(requireContext()));

@@ -51,11 +51,33 @@ public final class NotificationHelper {
             if (active(host,company,uid)) register(host,token);
         });
         return inbox(company,uid).whereEqualTo("read",false).addSnapshotListener((docs,error)->{
+            if (error != null && active(host,company,uid)) {
+                refreshUnread(host,badge,company,uid);
+                return;
+            }
             int count = error == null && docs != null && active(host,company,uid) ? docs.size() : 0;
             badge.setText(count > 99 ? "99+" : String.valueOf(count));
             badge.setVisibility(count == 0 ? View.GONE : View.VISIBLE);
         });
     }
+    public static com.google.android.gms.tasks.Task<Map<?,?>> inboxCall(String company,String action,String id) {
+        Map<String,Object> data=new HashMap<>();
+        data.put("companyId",company);
+        data.put("action",action);
+        if (id!=null) data.put("id",id);
+        return FirebaseFunctions.getInstance().getHttpsCallable("companyInbox").call(data)
+                .continueWith(task -> (Map<?,?>)task.getResult().getData());
+    }
+
+    public static void refreshUnread(Activity host, TextView badge, String company, String uid) {
+        inboxCall(company,"unread",null).addOnSuccessListener(host,values->{
+            if (!active(host,company,uid) || !(values.get("count") instanceof Number)) return;
+            int count=((Number)values.get("count")).intValue();
+            badge.setText(count>99?"99+":String.valueOf(count));
+            badge.setVisibility(count==0?View.GONE:View.VISIBLE);
+        });
+    }
+
     public static SharedPreferences prefs(Context c) {
         return c.getSharedPreferences("safi_push",Context.MODE_PRIVATE);
     }
@@ -66,13 +88,14 @@ public final class NotificationHelper {
         String session = p.getString("session","");
         if (session.isEmpty() || !company.equals(p.getString("company","")) || !uid.equals(p.getString("uid","")))
             session = UUID.randomUUID().toString();
-        if (session.equals(p.getString("registered","")) && token.equals(p.getString("token",""))) return;
+        if (session.equals(p.getString("registered","")) && token.equals(p.getString("token",""))
+                && Math.abs(System.currentTimeMillis()-p.getLong("registeredAt",0))<86400000L) return;
         p.edit().putString("company",company).putString("uid",uid).putString("token",token)
                 .putString("session",session).remove("registered").apply();
         String current = session;
         deviceCall("registerAnnouncementDevice",company,session,token).addOnSuccessListener(result -> {
             if (current.equals(p.getString("session","")) && token.equals(p.getString("token","")))
-                p.edit().putString("registered",current).apply();
+                p.edit().putString("registered",current).putLong("registeredAt",System.currentTimeMillis()).apply();
         });
     }
     private static com.google.android.gms.tasks.Task<com.google.firebase.functions.HttpsCallableResult> deviceCall(

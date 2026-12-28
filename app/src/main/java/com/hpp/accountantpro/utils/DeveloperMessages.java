@@ -51,7 +51,15 @@ public final class DeveloperMessages extends FirebaseMessagingService {
                 if (!"announcement".equals(doc.getString("category")) || Boolean.TRUE.equals(doc.getBoolean("read"))) return;
                 title=doc.getString("title");
                 body=doc.getString("message");
-            } catch (Exception unavailable) { return; }
+            } catch (Exception unavailable) {
+                if (!current(d)) return;
+                try {
+                    Map<?,?> item=Tasks.await(NotificationHelper.inboxCall(d.get("companyId"),"announcement",d.get("id")),
+                            8,TimeUnit.SECONDS);
+                    title=(String)item.get("title");
+                    body=(String)item.get("message");
+                } catch (Exception failed) { return; }
+            }
         } else if (msg.getNotification()!=null) {
             if (title==null) title=msg.getNotification().getTitle();
             if (body==null) body=msg.getNotification().getBody();

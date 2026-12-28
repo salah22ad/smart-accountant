@@ -7,7 +7,6 @@ import android.text.TextWatcher;
 import android.view.View;
 
 import androidx.lifecycle.ViewModelProvider;
-import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.hpp.accountantpro.R;
 import com.hpp.accountantpro.data.entities.Partner;
@@ -69,7 +68,7 @@ public class PartnersListActivity extends BasicActivity {
                     startActivity(intent);
                 }
         );
-        binding.rvPartners.setLayoutManager(new LinearLayoutManager(this));
+        com.hpp.accountantpro.ui.base.WindowGrid.install(binding.rvPartners, 380, 3);
         binding.rvPartners.setAdapter(adapter);
     }
 

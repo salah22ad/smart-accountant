@@ -23,6 +23,7 @@ import com.hpp.accountantpro.utils.AppFontHelper;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * شيت الإشعارات والتنبيهات التعبيري (Android 17 Material 3 Expressive)
@@ -83,11 +84,53 @@ public class NotificationsBottomSheet extends ExpressiveBottomSheetDialogFragmen
                 broadcast.setOnClickListener(v -> BroadcastSheet.create(company,uid).show(getParentFragmentManager(),"broadcast"));
             }
         });
+        subscribe(contentView,company,uid,inbox,adapter,emptyCard,rv);
+    }
+
+    private void subscribe(View root,String company,String uid,CollectionReference inbox,
+                           NotificationsAdapter adapter,View emptyCard,RecyclerView rv) {
+        if (listener!=null) listener.remove();
+        TextView status=root.findViewById(R.id.inboxStatus);
+        TextView hint=root.findViewById(R.id.inboxHint);
+        emptyCard.setOnClickListener(null);
+        emptyCard.setVisibility(View.GONE);
         listener=inbox.orderBy("createdAt",Query.Direction.DESCENDING).addSnapshotListener((docs,error)->{
-            if (!isAdded() || !NotificationHelper.active(requireContext(),company,uid)) return;
+            if (!isAdded() || getView()==null || !NotificationHelper.active(requireContext(),company,uid)) return;
             List<AppNotification> list=new ArrayList<>();
-            if (error!=null) android.widget.Toast.makeText(requireContext(),R.string.bell_error,0).show();
-            else if (docs!=null) for (DocumentSnapshot doc:docs) {
+            if (error!=null) {
+                NotificationHelper.inboxCall(company,"list",null).addOnCompleteListener(task->{
+                    if (!isAdded() || !root.isAttachedToWindow() || !NotificationHelper.active(requireContext(),company,uid)) return;
+                    if (task.isSuccessful() && task.getResult().get("items") instanceof List) {
+                        for (Object value:(List<?>)task.getResult().get("items")) {
+                            Map<?,?> row=(Map<?,?>)value;
+                            String category=(String)row.get("category");
+                            if (category==null) continue;
+                            String title="announcement".equals(category)?(String)row.get("title"):getString(label(category));
+                            String date=java.text.DateFormat.getDateTimeInstance(3,3).format(new java.util.Date(((Number)row.get("time")).longValue()));
+                            AppNotification item=new AppNotification(title,row.get("message")+"  "+date,uid,
+                                    "inventory".equals(category)?"ALERT":"INFO");
+                            item.isRead=Boolean.TRUE.equals(row.get("read"));
+                            item.id=(String)row.get("id");
+                            list.add(item);
+                        }
+                        adapter.serverMode=true;
+                        adapter.setItems(list);
+                        emptyCard.setVisibility(list.isEmpty()?View.VISIBLE:View.GONE);
+                        rv.setVisibility(list.isEmpty()?View.GONE:View.VISIBLE);
+                        return;
+                    }
+                    rv.setVisibility(View.GONE);
+                    emptyCard.setVisibility(View.VISIBLE);
+                    status.setText(error.getCode()==FirebaseFirestoreException.Code.PERMISSION_DENIED
+                            ? R.string.bell_denied : R.string.bell_error);
+                    hint.setText(getString(R.string.bell_again)+" · "+error.getCode().name());
+                    emptyCard.setOnClickListener(v->subscribe(root,company,uid,inbox,adapter,emptyCard,rv));
+                });
+                return;
+            }
+            status.setText(R.string.no_notifications);
+            hint.setText(R.string.notifications_empty_desc);
+            if (docs!=null) for (DocumentSnapshot doc:docs) {
                 String category=doc.getString("category");
                 if (category==null) continue;
                 String title="announcement".equals(category)?doc.getString("title"):getString(label(category));
@@ -105,7 +148,8 @@ public class NotificationsBottomSheet extends ExpressiveBottomSheetDialogFragmen
         });
     }
 
-    private static class NotificationsAdapter extends RecyclerView.Adapter<NotificationsAdapter.VH> {
+    private class NotificationsAdapter extends RecyclerView.Adapter<NotificationsAdapter.VH> {
+        boolean serverMode;
         final CollectionReference inbox;
         NotificationsAdapter(CollectionReference inbox) { this.inbox=inbox; }
         private final List<AppNotification> items = new ArrayList<>();
@@ -132,8 +176,19 @@ public class NotificationsBottomSheet extends ExpressiveBottomSheetDialogFragmen
             AppNotification n = items.get(position);
             h.tvTitle.setText((n.isRead?"":"● ")+(n.title != null ? n.title : ""));
             h.itemView.setOnClickListener(v -> {
-                if (!n.isRead && NotificationHelper.active(v.getContext(),inbox.getParent().getParent().getParent().getId(),n.targetUserId))
+                String company=inbox.getParent().getParent().getParent().getId();
+                if (n.isRead || !NotificationHelper.active(v.getContext(),company,n.targetUserId)) return;
+                if (!serverMode) {
                     inbox.document(n.id).update("read",true);
+                    return;
+                }
+                NotificationHelper.inboxCall(company,"read",n.id).addOnSuccessListener(result->{
+                    if (!isAdded() || !NotificationHelper.active(requireContext(),company,n.targetUserId)) return;
+                    n.isRead=true;
+                    notifyDataSetChanged();
+                    TextView badge=requireActivity().findViewById(R.id.viewNotifDot);
+                    if (badge!=null) NotificationHelper.refreshUnread(requireActivity(),badge,company,n.targetUserId);
+                });
             });
             h.tvMessage.setText(n.message != null ? n.message : "");
 
@@ -161,7 +216,7 @@ public class NotificationsBottomSheet extends ExpressiveBottomSheetDialogFragmen
             return items.size();
         }
 
-        static class VH extends RecyclerView.ViewHolder {
+        class VH extends RecyclerView.ViewHolder {
             final MaterialCardView cardIcon;
             final ImageView ivIcon;
             final TextView tvTitle;

@@ -49,6 +49,7 @@ public abstract class ExpressiveBottomSheetDialogFragment extends BottomSheetDia
     @Override
     public Dialog onCreateDialog(@Nullable Bundle savedInstanceState) {
         BottomSheetDialog dialog = (BottomSheetDialog) super.onCreateDialog(savedInstanceState);
+        dialog.getBehavior().setMaxWidth(Math.round(840 * getResources().getDisplayMetrics().density));
         if (dialog.getWindow()!=null) dialog.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         setCancelable(isSheetCancelable());
         dialog.setCanceledOnTouchOutside(isSheetCancelable());

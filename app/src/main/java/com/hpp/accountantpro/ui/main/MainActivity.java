@@ -589,6 +589,7 @@ public class MainActivity extends BasicActivity {
     }
 
     private void setupEnhancedDashboard() {
+        if (!isAdvancedMode(this)) binding.content.heroCaption.setText(R.string.easy_cash);
         setupStatsCards();
         setupRecentActivities();
         setupGroupedBarChart(binding.content.chartSalesComparison);

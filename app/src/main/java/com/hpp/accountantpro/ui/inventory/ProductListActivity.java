@@ -7,7 +7,6 @@ import android.text.TextWatcher;
 
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.ViewModelProvider;
-import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.hpp.accountantpro.R;
 import com.hpp.accountantpro.data.models.ProductWithStock;
@@ -87,7 +86,7 @@ public class ProductListActivity extends BasicActivity {
             intent.putExtra("PRODUCT_ID", item.product.id);
             startActivity(intent);
         });
-        binding.rvProducts.setLayoutManager(new LinearLayoutManager(this));
+        com.hpp.accountantpro.ui.base.WindowGrid.install(binding.rvProducts, 380, 3);
         binding.rvProducts.setAdapter(adapter);
     }
 

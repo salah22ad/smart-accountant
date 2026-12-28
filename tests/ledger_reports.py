@@ -44,6 +44,21 @@ post('purchase','cash','supplier',2150.25,owner='b')
 post('salary','cash','employee',550)
 post('error','employee','cash',20,'REVERSED')
 post('undo','cash','employee',20,kind='REVERSAL',ref='error')
+# Read-only checks on the same schema and SQL as the on-device review.
+assert not db.execute(sql('Reports','suspectEntries')).fetchall()
+assert sorted(x[0] for x in db.execute(sql('Reports','missingInvoiceEntries')))==['old','other']
+assert db.execute(sql('Reports','pendingUploads')).fetchone()[0]==19
+db.execute('SAVEPOINT broken')
+db.execute("UPDATE journal_entry_lines SET debit=debit+1 WHERE id='salecustomer'")
+assert db.execute(sql('Reports','suspectEntries')).fetchall()==[('sale',)]
+db.execute("UPDATE cash_shifts SET status='PENDING_HANDOVER',shift_number='SH-1' WHERE id='s'")
+assert db.execute(sql('Reports','pendingHandovers')).fetchall()==[('SH-1',)]
+insert('partners',id='client-test',account_id='customer',name='client',current_balance=30)
+assert db.execute(sql('Reports','inconsistentPartners')).fetchall()==[('client',)]
+assert ('1103001',) in db.execute(sql('Reports','inconsistentAccounts')).fetchall()
+db.execute('ROLLBACK TO broken')
+db.execute('RELEASE broken')
+print('PASS local ledger review, partial uploads and pending handovers')
 db.row_factory=sqlite3.Row
 balances={r['id']:r['current_balance'] for r in db.execute(sql('Account','observeLedgerTree'))}
 for parent,leaf,total in [('1103','customer',3200),('2101','supplier',2150.25),('2103','employee',550),('1101','cash',-499.75)]:

@@ -27,7 +27,7 @@ public class ReportsActivity extends BasicActivity {
         sharedViewModel = new ViewModelProvider(this).get(ReportsViewModel.class);
 
         initFloatingToolbar(binding.getRoot(), binding.topBar.getRoot(), binding.topBar.toolbar,
-                getString(R.string.title_comprehensive_reports), R.drawable.ic_back_arrow, null);
+                getString(personal == 0 && !isAdvancedMode(this) ? R.string.merchant_reports : R.string.title_comprehensive_reports), R.drawable.ic_back_arrow, null);
 
         binding.viewPager.setAdapter(new androidx.viewpager2.adapter.FragmentStateAdapter(this) {
             @Override

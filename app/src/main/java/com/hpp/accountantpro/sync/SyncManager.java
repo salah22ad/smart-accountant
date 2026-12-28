@@ -27,7 +27,7 @@ public class SyncManager {
     private static final String UNIQUE_CLOUD_SYNC = "safi_unique_cloud_sync";
     private static final String UNIQUE_PERIODIC_SYNC = "safi_periodic_cloud_sync";
 
-    private static boolean canRunCloudSync(@NonNull Context context) {
+    public static boolean canRunCloudSync(@NonNull Context context) {
         Context appCtx = context.getApplicationContext();
         PrefsManager prefs = PrefsManager.getInstance(appCtx);
         String authType = prefs.getString(PrefsManager.KEY_AUTH_TYPE, "GUEST");

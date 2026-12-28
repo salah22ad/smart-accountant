@@ -51,8 +51,21 @@ public final class BroadcastSheet extends ExpressiveBottomSheetDialogFragment {
                 Exception e=task.getException();
                 boolean limit=e instanceof FirebaseFunctionsException &&
                     ((FirebaseFunctionsException)e).getCode()==FirebaseFunctionsException.Code.RESOURCE_EXHAUSTED;
-                Toast.makeText(requireContext(),task.isSuccessful()?R.string.bell_sent:
-                    limit?R.string.bell_quota:R.string.bell_failed,Toast.LENGTH_LONG).show();
+                String status = getString(limit ? R.string.bell_quota : R.string.bell_failed);
+                if (task.isSuccessful()) {
+                    status = getString(R.string.bell_sent);
+                    Object response = task.getResult().getData();
+                    if (response instanceof Map && ((Map<?,?>)response).get("inboxes") instanceof Number) {
+                        Map<?,?> values=(Map<?,?>)response;
+                        Number n=(Number)values.get("inboxes");
+                        Object accepted = values.get("accepted");
+                        status = getString(R.string.bell_delivery,n.intValue(),accepted == null ? "…" : accepted.toString());
+                    }
+                } else if (e instanceof FirebaseFunctionsException && !limit) {
+                    status = ((FirebaseFunctionsException)e).getCode()==FirebaseFunctionsException.Code.FAILED_PRECONDITION
+                            ? getString(R.string.bell_none) : status+" · "+((FirebaseFunctionsException)e).getCode().name();
+                }
+                Toast.makeText(requireContext(),status,Toast.LENGTH_LONG).show();
                 if (task.isSuccessful()) dismissAllowingStateLoss();
             });
         });

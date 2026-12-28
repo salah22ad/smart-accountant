@@ -143,7 +143,7 @@
     </LinearLayout>
 
     <!-- شريط المجاميع -->
-    <com.google.android.material.card.MaterialCardView
+    <com.google.android.material.card.MaterialCardView android:id="@+id/categorySummary"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         app:cardElevation="8dp">
@@ -165,7 +165,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="@string/total_reports"
+                    android:id="@+id/summary_count_label"
                     android:textSize="14sp" />
 
                 <TextView
@@ -189,7 +189,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="@string/total_amount"
+                    android:id="@+id/summary_amount_label"
                     android:textSize="14sp" />
 
                 <TextView

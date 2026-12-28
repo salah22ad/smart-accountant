@@ -300,7 +300,10 @@ public class ExecutiveFinancialReportActivity extends BasicActivity {
 
     private void renderPayload(@NonNull FinancialReportPayload p) {
         String cur = !p.currencySymbol.isEmpty() ? p.currencySymbol : currencySymbol;
-        binding.tvReportTitle.setText(p.title);
+        int[] labels = operation != null || com.hpp.accountantpro.ui.base.BasicActivity.isAdvancedMode(this)
+                ? null : com.hpp.accountantpro.ui.reports.MerchantReports.labels(reportType.name());
+        if (labels == null) binding.tvReportTitle.setText(p.title);
+        else binding.tvReportTitle.setText(labels[0]);
         if (p.countsOnly) {
             cur = "";
             binding.tvReportSubtitle.setText(ExecutiveDateRangeHelper.formatRange(startMs, endMs));
@@ -357,7 +360,15 @@ public class ExecutiveFinancialReportActivity extends BasicActivity {
 
         boolean isEmpty = p.groups.isEmpty();
         binding.tvEmptyState.setVisibility(isEmpty ? View.VISIBLE : View.GONE);
-        binding.llGroupsContainer.setVisibility(isEmpty ? View.GONE : View.VISIBLE);
+        boolean compact = labels != null && !isEmpty && p.kpi1 != null;
+        binding.toggleDetails.setVisibility(compact ? View.VISIBLE : View.GONE);
+        binding.toggleDetails.setText(R.string.merchant_more);
+        binding.llGroupsContainer.setVisibility(isEmpty || compact ? View.GONE : View.VISIBLE);
+        binding.toggleDetails.setOnClickListener(view -> {
+            boolean expand = binding.llGroupsContainer.getVisibility() != View.VISIBLE;
+            binding.llGroupsContainer.setVisibility(expand ? View.VISIBLE : View.GONE);
+            binding.toggleDetails.setText(expand ? R.string.merchant_less : R.string.merchant_more);
+        });
         if (!isEmpty) {
             ExecutiveGroupViewBinder.bindGroups(this, binding.llGroupsContainer, p.groups, cur);
         } else {

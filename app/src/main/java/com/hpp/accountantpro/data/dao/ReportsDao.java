@@ -10,6 +10,41 @@ import java.util.List;
 
 @Dao
 public interface ReportsDao {
+    @Query("WITH net AS (SELECT l.account_id AS id, SUM(ROUND(l.debit*100)-ROUND(l.credit*100)) AS amount " +
+           "FROM journal_entry_lines l JOIN journal_entries e ON e.id=l.journal_entry_id " +
+           "WHERE e.is_deleted=0 AND l.is_deleted=0 AND e.status IN ('POSTED','REVERSED') GROUP BY l.account_id) " +
+           "SELECT a.code FROM accounts a LEFT JOIN net ON net.id=a.id WHERE a.is_deleted=0 AND a.is_leaf=1 " +
+           "AND ROUND(a.current_balance*100)<>COALESCE(net.amount,0)*CASE a.nature WHEN 'CREDIT' THEN -1 ELSE 1 END")
+    List<String> inconsistentAccounts();
+
+    @Query("SELECT p.name FROM partners p JOIN accounts a ON a.id=p.account_id " +
+           "WHERE p.is_deleted=0 AND a.is_deleted=0 AND ROUND(p.current_balance*100)<>ROUND(a.current_balance*100)")
+    List<String> inconsistentPartners();
+
+    @Query("SELECT COALESCE(shift_number,'—') FROM cash_shifts WHERE status='PENDING_HANDOVER'")
+    List<String> pendingHandovers();
+
+    @Query("SELECT COALESCE(NULLIF(e.entry_number,''), '—') FROM journal_entries e " +
+           "LEFT JOIN journal_entry_lines l ON l.journal_entry_id=e.id AND l.is_deleted=0 " +
+           "WHERE e.is_deleted=0 AND e.status IN ('POSTED','REVERSED') GROUP BY e.id " +
+           "HAVING COUNT(l.id)<2 OR ROUND(SUM(l.debit)-SUM(l.credit),2)<>0 " +
+           "OR ROUND(SUM(l.debit)-e.total_debit,2)<>0 OR ROUND(SUM(l.credit)-e.total_credit,2)<>0")
+    List<String> suspectEntries();
+
+    @Query("SELECT COALESCE(NULLIF(h.invoice_number,''),'—') FROM invoice_headers h " +
+           "WHERE h.is_deleted=0 AND h.status='POSTED' AND h.type IN ('SALES','PURCHASE','SALES_RETURN','PURCHASE_RETURN') " +
+           "AND NOT EXISTS (SELECT 1 FROM journal_entries e WHERE e.reference_id=h.id AND e.reference_type=h.type " +
+           "AND e.status='POSTED' AND e.is_deleted=0)")
+    List<String> missingInvoiceEntries();
+
+    @Query("SELECT (SELECT COUNT(*) FROM invoice_headers WHERE is_synced=0 AND status='POSTED')+" +
+           "(SELECT COUNT(*) FROM vouchers WHERE is_synced=0)+(SELECT COUNT(*) FROM cash_shifts WHERE is_synced=0)+" +
+           "(SELECT COUNT(*) FROM journal_entries WHERE is_synced=0)+(SELECT COUNT(*) FROM stock_movements WHERE is_synced=0)+" +
+           "(SELECT COUNT(*) FROM accounts WHERE is_synced=0)+(SELECT COUNT(*) FROM boxes WHERE is_synced=0)+" +
+           "(SELECT COUNT(*) FROM partners WHERE is_synced=0)+(SELECT COUNT(*) FROM employees WHERE is_synced=0)+" +
+           "(SELECT COUNT(*) FROM currencies WHERE is_synced=0)+(SELECT COUNT(*) FROM stores WHERE is_synced=0)+" +
+           "(SELECT COUNT(*) FROM products WHERE is_synced=0)")
+    long pendingUploads();
 
     // ============================================================
     // 1. تقارير المبيعات (Sales Reports)
