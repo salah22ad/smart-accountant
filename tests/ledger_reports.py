@@ -328,3 +328,17 @@ movements=db.execute(sql('Partner','debtMovements')).fetchall()
 assert len(movements)==3 and movements[0][4]==30 and sum(m[-1] for m in movements)==75
 assert movements[1][2]=='sale' and movements[2][2] is None
 print('PASS linked vs free returns, deleted details, due date, reversal exclusion and net receivable')
+assert not db.execute(sql('Reports','hasLocalInvoiceDrafts')).fetchone()[0]
+db.execute("UPDATE invoice_headers SET status='DRAFT' WHERE id='free'")
+assert db.execute(sql('Reports','hasLocalInvoiceDrafts')).fetchone()[0]
+assert not db.execute(sql('Reports','repeatedDocuments')).fetchall()
+insert('journal_entries',id='dup',entry_number='DUP',reference_id='sale',reference_type='SALES',status='POSTED')
+assert len(db.execute(sql('Reports','repeatedDocuments')).fetchall())==1
+insert('currencies',id='base',is_base_currency=1)
+insert('accounts',id='box',current_balance=50)
+insert('boxes',id='b',name='till',balance=25,account_id='box',currency_id='base')
+assert db.execute(sql('Reports','inconsistentBaseBoxes')).fetchone()[0]=='till'
+db.execute("UPDATE boxes SET balance=50")
+assert not db.execute(sql('Reports','inconsistentBaseBoxes')).fetchall()
+assert db.execute(sql('Reports','stockLedgerDifference')).fetchone()[0]==0
+print('PASS local draft guard, repeated entries, till and stock review')

@@ -1,0 +1,10 @@
+<resources>
+    <string name="sync_exit">مزامنة ثم خروج</string>
+    <string name="sync_exit_wait">جارٍ التحقق من رفع العمليات قبل الخروج…</string>
+    <string name="sync_exit_failed">لم تكتمل المزامنة أو توجد وردية مفتوحة أو مسودة فاتورة بأصناف. احتفظنا ببياناتك. تحقق من الاتصال والعمليات المعلقة ثم أعد المحاولة.</string>
+    <string name="review_boxes">صناديق وبنوك العملة الأساسية المختلفة عن حساباتها</string>
+    <string name="review_duplicates">قيود مكررة محتملة للمستند نفسه</string>
+    <string name="review_stock">قيمة المخزون بالتكلفة الحالية ناقص رصيد الأستاذ 1104</string>
+    <string name="review_docs">الفواتير والسندات والقيود بانتظار الرفع</string>
+    <string name="review_success">آخر مزامنة مكتملة دون سجلات معلقة</string>
+</resources>

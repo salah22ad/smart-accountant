@@ -10,6 +10,28 @@ import java.util.List;
 
 @Dao
 public interface ReportsDao {
+    @Query("SELECT EXISTS(SELECT 1 FROM invoice_headers h JOIN invoice_details d ON d.invoice_id=h.id WHERE h.status='DRAFT' AND h.is_deleted=0 AND d.is_deleted=0)")
+    boolean hasLocalInvoiceDrafts();
+
+    @Query("SELECT b.name FROM boxes b JOIN currencies c ON c.id=b.currency_id LEFT JOIN accounts a ON a.id=b.account_id " +
+            "WHERE b.is_deleted=0 AND c.is_base_currency=1 AND (a.id IS NULL OR a.is_deleted=1 OR ROUND(b.balance-a.current_balance,2)<>0)")
+    List<String> inconsistentBaseBoxes();
+
+    @Query("SELECT GROUP_CONCAT(entry_number, ' / ') FROM journal_entries WHERE status='POSTED' AND is_deleted=0 " +
+            "AND reference_id IS NOT NULL AND reference_id<>'' AND reference_type IN ('SALES','SALES_RETURN','PURCHASE','PURCHASE_RETURN','PAYMENT','RECEIPT','COGS','COGS_RETURN') " +
+            "GROUP BY reference_type,reference_id HAVING COUNT(*)>1")
+    List<String> repeatedDocuments();
+
+    @Query("SELECT ROUND((SELECT COALESCE(SUM(s.quantity*p.cost_price),0) FROM stock_balances s JOIN products p ON p.id=s.product_id WHERE p.is_deleted=0) " +
+            "- (SELECT COALESCE(SUM(l.debit-l.credit),0) FROM journal_entry_lines l JOIN journal_entries e ON e.id=l.journal_entry_id " +
+            "JOIN accounts a ON a.id=l.account_id WHERE a.code LIKE '1104%' AND e.status IN ('POSTED','REVERSED') AND l.is_deleted=0 AND e.is_deleted=0),2)")
+    double stockLedgerDifference();
+
+    @Query("SELECT invoice_number FROM invoice_headers WHERE is_synced=0 AND status='POSTED' " +
+            "UNION ALL SELECT voucher_number FROM vouchers WHERE is_synced=0 " +
+            "UNION ALL SELECT entry_number FROM journal_entries WHERE is_synced=0")
+    List<String> waitingDocuments();
+
     @Query("WITH net AS (SELECT l.account_id AS id, SUM(ROUND(l.debit*100)-ROUND(l.credit*100)) AS amount " +
            "FROM journal_entry_lines l JOIN journal_entries e ON e.id=l.journal_entry_id " +
            "WHERE e.is_deleted=0 AND l.is_deleted=0 AND e.status IN ('POSTED','REVERSED') GROUP BY l.account_id) " +

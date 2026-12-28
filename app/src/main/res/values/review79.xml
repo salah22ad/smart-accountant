@@ -1,0 +1,10 @@
+<resources>
+    <string name="sync_exit">Sync and sign out</string>
+    <string name="sync_exit_wait">Checking uploads before sign-out…</string>
+    <string name="sync_exit_failed">Sync incomplete or an open shift or invoice draft remains. Your data was kept. Retry after checking the connection and pending records.</string>
+    <string name="review_boxes">Base currency boxes differing from their accounts</string>
+    <string name="review_duplicates">Possible duplicate entries per document</string>
+    <string name="review_stock">Stock at current cost less ledger inventory (1104)</string>
+    <string name="review_docs">Pending invoices, vouchers and journals</string>
+    <string name="review_success">Last completed sync with no pending records</string>
+</resources>

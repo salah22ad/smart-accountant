@@ -56,6 +56,13 @@ final class LedgerReview {
                     result.append("\n\n").append(host.getString(R.string.review_accounts)).append(" · ").append(findings(dao.inconsistentAccounts()));
                     result.append("\n\n").append(host.getString(R.string.review_partners)).append(" · ").append(findings(dao.inconsistentPartners()));
                     result.append("\n\n").append(host.getString(R.string.review_handovers)).append(" · ").append(findings(dao.pendingHandovers()));
+                    result.append("\n\n").append(host.getString(R.string.review_boxes)).append(" · ").append(findings(dao.inconsistentBaseBoxes()));
+                    result.append("\n\n").append(host.getString(R.string.review_duplicates)).append(" · ").append(findings(dao.repeatedDocuments()));
+                    result.append("\n\n").append(host.getString(R.string.review_stock)).append(" · ").append(com.hpp.accountantpro.utils.UIHelper.formatCurrency(dao.stockLedgerDifference(),prefs));
+                    result.append("\n\n").append(host.getString(R.string.review_docs)).append(" · ").append(findings(dao.waitingDocuments()));
+                    long ok=prefs.getLong("sync.ok."+company,0);
+                    if (sync && ok>0) result.append("\n\n").append(host.getString(R.string.review_success)).append(" · ")
+                            .append(java.text.DateFormat.getDateTimeInstance(3,3).format(new java.util.Date(ok)));
                     long last = prefs.getLong(PrefsManager.KEY_LAST_SYNC_TIME,0);
                     if (sync && last>0) result.append("\n\n").append(host.getString(R.string.review_time)).append(" · ")
                             .append(java.text.DateFormat.getDateTimeInstance(3,3).format(new java.util.Date(last)));

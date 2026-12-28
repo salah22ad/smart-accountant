@@ -90,8 +90,16 @@ public final class CloudSyncEngine {
     }
 
     public static boolean syncNowSync(@NonNull Context context) {
+        return syncNowSync(context,false);
+    }
+
+    public static boolean flushBeforeLogout(Context context) {
+        return syncNowSync(context,true);
+    }
+
+    private static boolean syncNowSync(Context context, boolean logout) {
         if (com.hpp.accountantpro.utils.LocalSessionReset.pending(context)
-                || !SessionManager.getInstance(context).isLoggedIn()) return true;
+                || !SessionManager.getInstance(context).isLoggedIn()) return !logout;
         final Context appCtx = context.getApplicationContext();
         final PrefsManager prefs = PrefsManager.getInstance(appCtx);
         final String authType = prefs.getString(PrefsManager.KEY_AUTH_TYPE, "GUEST");
@@ -99,14 +107,14 @@ public final class CloudSyncEngine {
 
         if ("GUEST".equals(authType) || companyId.trim().isEmpty()
                 || !prefs.getBoolean(PrefsManager.KEY_ONBOARDING_DONE, false)) {
-            return true;
+            return !logout;
         }
         if (!prefs.getBoolean(PrefsManager.KEY_ENABLE_CLOUD_SYNC, true)) {
-            return true;
+            return !logout;
         }
         if (!IS_RUNNING.compareAndSet(false, true)) {
             PENDING_RESYNC.set(true);
-            return true;
+            return !logout;
         }
 
         try {
@@ -157,7 +165,11 @@ public final class CloudSyncEngine {
                 }
             } while (PENDING_RESYNC.get() && passes < 3);
 
-            return !anyError;
+            if (!anyError && !SyncScopeHelper.hasAnyUnsyncedRecordsSync(roomDb)) {
+                prefs.saveLong("sync.ok."+companyId,System.currentTimeMillis());
+                return true;
+            }
+            return !logout && !anyError;
         } catch (Throwable t) {
             Log.w(TAG, "CloudSyncEngine run failed: " + t.getMessage());
             return false;

@@ -52,18 +52,52 @@ public final class LocalSessionReset {
             int warning=message;
             host.runOnUiThread(() -> {
                 if (host.isFinishing() || host.isDestroyed() || pending(host)) return;
-                new MaterialAlertDialogBuilder(host).setTitle(R.string.menu_logout)
+                var warningDialog = new MaterialAlertDialogBuilder(host).setTitle(R.string.menu_logout)
                     .setMessage(host.getString(warning)+"\n\n"+host.getString(R.string.reset_effect))
                     .setNegativeButton(R.string.cancel,null)
                     .setPositiveButton(R.string.reset_now,(d,w)->{
                         stopWatcher.run();
                         begin(host,true);
-                    }).show();
+                    });
+                if (com.hpp.accountantpro.sync.SyncManager.canRunCloudSync(ctx) && warning!=R.string.reset_shift)
+                    warningDialog.setNeutralButton(R.string.sync_exit,(d,w)->syncExit(host,stopWatcher));
+                warningDialog.show();
             });
         });
     }
 
     // Previous versions removed session keys without erasing Room. No account may inherit these rows.
+    private static void syncExit(Activity host,Runnable stopWatcher) {
+        String cid=NotificationHelper.company(host),uid=NotificationHelper.uid();
+        var wait=new MaterialAlertDialogBuilder(host).setMessage(R.string.sync_exit_wait)
+                .setCancelable(false).show();
+        AppExecutors.get().io().execute(()->{
+            boolean ready=false;
+            try {
+                AppDatabase db=AppDatabase.getDatabase(host.getApplicationContext());
+                var actor=SessionManager.getInstance(host).getCurrentUser();
+                ready=actor!=null && NotificationHelper.active(host,cid,uid)
+                        && com.hpp.accountantpro.sync.CloudSyncEngine.flushBeforeLogout(host)
+                        && !SyncScopeHelper.hasAnyUnsyncedRecordsSync(db)
+                        && !db.reportsDao().hasLocalInvoiceDrafts()
+                        && db.shiftDao().getOpenShiftForUserSync(actor.id)==null;
+            } catch (RuntimeException ignored) { /* Keep local data on failure. */ }
+            boolean success=ready;
+            host.runOnUiThread(()->{
+                if (host.isFinishing() || host.isDestroyed()) return;
+                wait.dismiss();
+                if (success && NotificationHelper.active(host,cid,uid)) {
+                    stopWatcher.run();
+                    begin(host,true);
+                } else {
+                    FeedbackTone.play(host,true);
+                    new MaterialAlertDialogBuilder(host).setMessage(R.string.sync_exit_failed)
+                            .setPositiveButton(android.R.string.ok,null).show();
+                }
+            });
+        });
+    }
+
     public static void blockOldData(Activity host) {
         if (host.isFinishing() || host.isDestroyed()) return;
         new MaterialAlertDialogBuilder(host).setTitle(R.string.reset_old)
