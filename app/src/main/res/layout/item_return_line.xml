@@ -27,11 +27,11 @@
                 android:id="@+id/tvReturnItemName"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
                 android:textColor="?attr/colorOnSurface"
                 android:textSize="13sp"
-                android:textStyle="bold"
-                android:maxLines="1"
-                android:ellipsize="end" />
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvReturnItemOrigMeta"
@@ -58,18 +58,30 @@
             android:orientation="horizontal">
 
             <ImageButton
+                android:id="@+id/btnReturnEditLine"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_marginEnd="4dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/edit"
+                android:src="@drawable/ic_edit"
+                android:visibility="gone"
+                app:tint="@color/icon_accounts" />
+
+            <ImageButton
                 android:id="@+id/btnReturnDec"
                 android:layout_width="34dp"
                 android:layout_height="34dp"
                 android:background="@drawable/bg_currency_pill_normal"
-                android:contentDescription="@string/cancel"
+                android:contentDescription="@string/decrease_qty"
                 android:src="@drawable/ic_minus"
                 app:tint="?attr/colorOnSurface" />
 
             <TextView
                 android:id="@+id/tvReturnQty"
-                android:layout_width="36dp"
-                android:layout_height="wrap_content"
+                android:layout_width="38dp"
+                android:layout_height="34dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
                 android:gravity="center"
                 android:text="0"
                 android:textColor="?attr/colorOnSurface"
@@ -81,9 +93,20 @@
                 android:layout_width="34dp"
                 android:layout_height="34dp"
                 android:background="@drawable/bg_currency_pill_normal"
-                android:contentDescription="@string/action_add"
+                android:contentDescription="@string/increase_qty"
                 android:src="@drawable/ic_add"
                 app:tint="@color/primary_color" />
+
+            <ImageButton
+                android:id="@+id/btnReturnRemoveLine"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_marginStart="4dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/delete_item"
+                android:src="@drawable/ic_delete"
+                android:visibility="gone"
+                app:tint="@color/error_color" />
         </LinearLayout>
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

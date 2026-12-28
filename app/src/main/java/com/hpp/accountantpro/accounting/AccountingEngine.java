@@ -781,7 +781,7 @@ public class AccountingEngine {
     // 6. مرتجع المبيعات ومرتجع المشتريات
     // =========================================================================
 
-    public InvoiceHeader postSalesReturnSync(@NonNull InvoiceHeader header,
+    public InvoiceHeader postSalesReturnSync_old(@NonNull InvoiceHeader header,
                                              @Nullable List<InvoiceDetailItem> items,
                                              boolean isCashRefund,
                                              @Nullable String boxId,
@@ -913,6 +913,465 @@ public class AccountingEngine {
                 logAuditSync(header.userId, userName, "POST_SALES_RETURN", header.invoiceNumber + " (" + grandNet + ")");
         return header;
     }
+
+// =========================================================================
+// 6. مرتجع المبيعات ومرتجع المشتريات (المرتبط بفاتورة + الإرجاع الحر)
+// =========================================================================
+
+public InvoiceHeader postSalesReturnSync(@NonNull InvoiceHeader header,
+                                         @Nullable List<InvoiceDetailItem> items,
+                                         boolean isCashRefund,
+                                         @Nullable String boxId,
+                                         @Nullable String userName) {
+    if (!db.inTransaction()) {
+        return db.runInTransaction(() -> postSalesReturnSync(header, items, isCashRefund, boxId, userName));
+    }
+    UsageLimitGuard.checkOperationLimit(appContext);
+
+    double grandNet = 0.0;
+    try { // INTERNAL_VOUCHER_GUARD
+        INTERNAL_VOUCHER.set(true);
+        if (InvoiceStatus.POSTED.name().equals(header.status)) {
+            throw new IllegalStateException(appContext.getString(R.string.err_invoice_already_posted));
+        }
+
+        boolean isFreeReturn = (header.referenceInvoiceId == null || header.referenceInvoiceId.trim().isEmpty());
+        if (isFreeReturn && !PrefsManager.getInstance(appContext)
+                .getBoolean(PrefsManager.KEY_ALLOW_RETURN_NO_INVOICE, false)) {
+            throw new IllegalStateException(appContext.getString(R.string.err_free_return_disabled));
+        }
+
+        List<InvoiceDetailItem> effectiveItems = (items != null && !items.isEmpty())
+                ? items : invoiceDao.getInvoiceDetailsSync(header.id);
+        if (effectiveItems == null || effectiveItems.isEmpty()) {
+            throw new IllegalStateException(appContext.getString(R.string.err_empty_invoice_items));
+        }
+
+        long now = System.currentTimeMillis();
+        long invDate = (header.date != null && header.date > 0L) ? header.date : now;
+        if (needsOfficialNumber(header.invoiceNumber, InvoiceType.SALES_RETURN.name())) {
+            header.invoiceNumber = nextDocumentNumberSync(InvoiceType.SALES_RETURN.name(), invDate, header.userId);
+        }
+
+        double subTotal = 0.0;
+        for (InvoiceDetailItem it : effectiveItems) {
+            if (it == null || !Double.isFinite(it.quantity) || it.quantity <= 0.0) continue;
+            subTotal += it.total;
+        }
+        subTotal = round2(subTotal);
+        double discount = round2(Math.min(subTotal, Math.max(0.0, header.discountAmount)));
+        double tax = round2(Math.max(0.0, header.taxAmount));
+        double returnNet = round2(Math.max(0.0, subTotal - discount));
+        grandNet = round2(returnNet + tax);
+        if (grandNet < 0.01) {
+            throw new IllegalStateException(appContext.getString(R.string.err_invalid_amount));
+        }
+
+        boolean hasPartner = header.partnerId != null && !header.partnerId.trim().isEmpty();
+        boolean effectiveCashRefund = isCashRefund || !hasPartner;
+        // لا نطلب صندوقاً أو وردية صندوق في المرتجع الآجل (خصم من حساب الشريك)
+        String resolvedBoxId = effectiveCashRefund
+                ? resolveBoxIdSync(boxId != null ? boxId : header.boxId)
+                : null;
+        if (effectiveCashRefund && resolvedBoxId == null) {
+            throw new IllegalStateException(appContext.getString(R.string.err_select_box));
+        }
+
+        Currency boxCurrency = effectiveCashRefund ? resolveBoxCurrencySync(resolvedBoxId) : null;
+        double boxRate = (boxCurrency != null && boxCurrency.exchangeRate > 0.0) ? boxCurrency.exchangeRate : 1.0;
+        double foreignRefund = effectiveCashRefund ? round2(grandNet / boxRate) : 0.0;
+        Currency baseCurrency = db.currencyDao().getBaseCurrencySync();
+
+        header.type = InvoiceType.SALES_RETURN.name();
+        header.status = InvoiceStatus.POSTED.name();
+        header.paymentType = effectiveCashRefund ? "CASH" : "CREDIT";
+        header.referenceInvoiceId = isFreeReturn ? null : header.referenceInvoiceId.trim();
+        header.date = invDate;
+        header.discountAmount = discount;
+        header.taxAmount = tax;
+        header.boxId = effectiveCashRefund ? resolvedBoxId : null;
+        header.currencyId = baseCurrency != null ? baseCurrency.id : header.currencyId;
+        header.exchangeRate = effectiveCashRefund ? boxRate : 1.0;
+        header.totalAmount = subTotal;
+        header.netAmount = grandNet;
+        header.paidAmount = effectiveCashRefund ? grandNet : 0.0;
+        header.remainingAmount = effectiveCashRefund ? 0.0 : grandNet;
+        header.receivedAmount = foreignRefund;
+        header.localEquivalent = effectiveCashRefund ? grandNet : 0.0;
+        header.userId = resolveValidUserIdSync(header.userId);
+        header.updatedAt = now;
+        header.isSynced = false;
+        header.shiftId = activeShift(header.userId);
+        invoiceDao.updateHeader(header);
+
+        String defaultStoreId = resolveDefaultStoreIdSync();
+        double totalCogs = 0.0;
+        String baseNote = appContext.getString(R.string.stock_move_sales_return, header.invoiceNumber);
+        if (isFreeReturn) {
+            baseNote = baseNote + " [" + appContext.getString(R.string.free_return_note_tag) + "]";
+        }
+
+        for (InvoiceDetailItem item : effectiveItems) {
+            if (item == null || item.quantity <= 0.0) continue;
+            Product product = productDao.getProductByIdSync(item.productId);
+            if (product != null && "SERVICE".equals(product.type)) continue;
+
+            String storeId = resolveItemStoreId(item.storeId, product != null ? product.defaultStoreId : null, defaultStoreId);
+            double factor = resolveFactorSync(item);
+            double baseQty = UnitConversionHelper.toBaseQuantity(item.quantity, factor);
+            // المرتبط: التكلفة التاريخية للفاتورة الأصلية | الحر: متوسط التكلفة المرجّح الحالي (WAC)
+            double baseUnitCost = Math.max(0.0, resolveHistoricalCostSync(header, item, product));
+
+            // حفظ تكلفة السطر وقت الإرجاع لضمان دقة تقارير الربحية لاحقاً
+            if (item.id != null) {
+                InvoiceDetail persisted = invoiceDao.getDetailByIdSync(item.id);
+                if (persisted != null) {
+                    persisted.costPrice = round4(baseUnitCost * factor);
+                    persisted.updatedAt = now;
+                    persisted.isSynced = false;
+                    invoiceDao.updateDetail(persisted);
+                }
+            }
+
+            double newBal = adjustStockBalanceSync(item.productId, storeId, baseQty, now);
+            recordStockMovementSync(item.productId, storeId, "SALES_RETURN", baseQty, 0.0, baseUnitCost,
+                    newBal, InvoiceType.SALES_RETURN.name(), header.id,
+                    buildStockUnitNote(baseNote, item, factor), header.userId, invDate);
+            totalCogs += baseQty * baseUnitCost;
+        }
+        totalCogs = round2(totalCogs);
+
+        String returnsAccId = getOptionalAccountId(AccountConstants.CODE_SALES_RETURNS,
+                requireSystemAccountId(AccountConstants.CODE_SALES_REVENUE));
+        String vatAccId = getOptionalAccountId(AccountConstants.CODE_VAT_OUTPUT, returnsAccId);
+        String desc = appContext.getString(R.string.journal_desc_sales_return, header.invoiceNumber);
+        if (isFreeReturn) {
+            desc = desc + " (" + appContext.getString(R.string.free_return_note_tag) + ")";
+        }
+
+        List<JournalEntryLine> lines = new ArrayList<>();
+        if (returnNet > 0.0) {
+            lines.add(new JournalEntryLine(returnsAccId, header.partnerId, desc, returnNet, 0.0));
+        }
+        if (tax > 0.0) {
+            lines.add(new JournalEntryLine(vatAccId, header.partnerId, desc, tax, 0.0));
+        }
+
+        if (effectiveCashRefund) {
+            String cashAccId = resolveBoxAccountIdSync(resolvedBoxId);
+            JournalEntryLine cashLine = new JournalEntryLine(cashAccId, header.partnerId, desc, 0.0, grandNet);
+            tagBoxLine(cashLine, boxCurrency, boxRate, foreignRefund);
+            lines.add(cashLine);
+            boxDao.updateBoxBalance(resolvedBoxId, -foreignRefund);
+        } else {
+            String custAccId = resolvePartnerAccountIdSync(header.partnerId, AccountConstants.CODE_CUSTOMERS);
+            lines.add(new JournalEntryLine(custAccId, header.partnerId, desc, 0.0, grandNet));
+        }
+
+        JournalEntry retEntry = new JournalEntry();
+        retEntry.entryDate = invDate;
+        retEntry.referenceType = InvoiceType.SALES_RETURN.name();
+        retEntry.referenceId = header.id;
+        retEntry.description = desc;
+        retEntry.userId = header.userId;
+        postJournalEntrySync(retEntry, lines);
+
+        if (totalCogs > 0.0) {
+            String invAccId = requireSystemAccountId(AccountConstants.CODE_INVENTORY);
+            String cogsAccId = requireSystemAccountId(AccountConstants.CODE_COGS);
+            List<JournalEntryLine> cogsRev = new ArrayList<>();
+            cogsRev.add(new JournalEntryLine(invAccId, null, desc, totalCogs, 0.0));
+            cogsRev.add(new JournalEntryLine(cogsAccId, null, desc, 0.0, totalCogs));
+
+            JournalEntry cogsEntry = new JournalEntry();
+            cogsEntry.entryDate = invDate;
+            cogsEntry.referenceType = "COGS_RETURN";
+            cogsEntry.referenceId = header.id;
+            cogsEntry.description = desc;
+            cogsEntry.userId = header.userId;
+            postJournalEntrySync(cogsEntry, cogsRev);
+        }
+    } finally { // INTERNAL_VOUCHER_GUARD_END
+        INTERNAL_VOUCHER.set(false);
+    }
+
+    UsageLimitGuard.recordOperationSuccess(appContext);
+    logAuditSync(header.userId, userName,
+            header.referenceInvoiceId == null ? "POST_FREE_SALES_RETURN" : "POST_SALES_RETURN",
+            header.invoiceNumber + " (" + grandNet + ")");
+    return header;
+}
+
+private double resolveHistoricalCostSync(@NonNull InvoiceHeader returnHeader,
+                                         @NonNull InvoiceDetailItem item,
+                                         @Nullable Product product) {
+    try {
+        String refId = returnHeader.referenceInvoiceId;
+        if (refId != null && !refId.trim().isEmpty()) {
+            double cost = 0.0, sold = 0.0;
+            for (StockMovement movement : stockMovementDao.getMovementsByReferenceSync(refId.trim())) {
+                if (item.productId.equals(movement.productId)
+                        && movement.quantityOut > 0.0
+                        && "SALE".equals(movement.movementType)) {
+                    cost += movement.quantityOut * movement.unitCost;
+                    sold += movement.quantityOut;
+                }
+            }
+            if (sold > 0.0) return round4(cost / sold);
+            InvoiceDetail orig = invoiceDao.getDetailByProductSync(refId.trim(), item.productId);
+            if (orig != null && orig.quantity > 0.0 && orig.costPrice > 0.0) {
+                double f = orig.conversionFactor > 0.0 ? orig.conversionFactor : 1.0;
+                return round4(orig.costPrice / f);
+            }
+        }
+    } catch (Exception ignored) {
+    }
+    return product != null ? Math.max(0.0, product.costPrice) : 0.0;
+}
+
+public InvoiceHeader postPurchaseReturnSync(@NonNull InvoiceHeader header,
+                                            @Nullable List<InvoiceDetailItem> items,
+                                            boolean isCashRefund,
+                                            @Nullable String boxId,
+                                            @Nullable String userName) {
+    if (!db.inTransaction()) {
+        return db.runInTransaction(() -> postPurchaseReturnSync(header, items, isCashRefund, boxId, userName));
+    }
+    UsageLimitGuard.checkOperationLimit(appContext);
+
+    double grandNet = 0.0;
+    try { // INTERNAL_VOUCHER_GUARD
+        INTERNAL_VOUCHER.set(true);
+        if (InvoiceStatus.POSTED.name().equals(header.status)) {
+            throw new IllegalStateException(appContext.getString(R.string.err_invoice_already_posted));
+        }
+
+        boolean isFreeReturn = (header.referenceInvoiceId == null || header.referenceInvoiceId.trim().isEmpty());
+        if (isFreeReturn && !PrefsManager.getInstance(appContext)
+                .getBoolean(PrefsManager.KEY_ALLOW_RETURN_NO_INVOICE, false)) {
+            throw new IllegalStateException(appContext.getString(R.string.err_free_return_disabled));
+        }
+
+        List<InvoiceDetailItem> effectiveItems = (items != null && !items.isEmpty())
+                ? items : invoiceDao.getInvoiceDetailsSync(header.id);
+        if (effectiveItems == null || effectiveItems.isEmpty()) {
+            throw new IllegalStateException(appContext.getString(R.string.err_empty_invoice_items));
+        }
+
+        long now = System.currentTimeMillis();
+        long invDate = (header.date != null && header.date > 0L) ? header.date : now;
+        if (needsOfficialNumber(header.invoiceNumber, InvoiceType.PURCHASE_RETURN.name())) {
+            header.invoiceNumber = nextDocumentNumberSync(InvoiceType.PURCHASE_RETURN.name(), invDate, header.userId);
+        }
+
+        double subTotal = 0.0;
+        int lastAllocIdx = -1;
+        for (int i = 0; i < effectiveItems.size(); i++) {
+            InvoiceDetailItem it = effectiveItems.get(i);
+            if (it == null || !Double.isFinite(it.quantity) || it.quantity <= 0.0) continue;
+            subTotal += it.total;
+            if (it.total > 0.0) lastAllocIdx = i;
+        }
+        subTotal = round2(subTotal);
+        double discount = round2(Math.min(subTotal, Math.max(0.0, header.discountAmount)));
+        double tax = round2(Math.max(0.0, header.taxAmount));
+        double returnNet = round2(Math.max(0.0, subTotal - discount));
+        grandNet = round2(returnNet + tax);
+        if (grandNet < 0.01) {
+            throw new IllegalStateException(appContext.getString(R.string.err_invalid_amount));
+        }
+
+        boolean hasSupplier = header.partnerId != null && !header.partnerId.trim().isEmpty();
+        boolean effectiveCashRefund = isCashRefund || !hasSupplier;
+        String resolvedBoxId = effectiveCashRefund
+                ? resolveBoxIdSync(boxId != null ? boxId : header.boxId)
+                : null;
+        if (effectiveCashRefund && resolvedBoxId == null) {
+            throw new IllegalStateException(appContext.getString(R.string.err_select_box));
+        }
+
+        Currency boxCurrency = effectiveCashRefund ? resolveBoxCurrencySync(resolvedBoxId) : null;
+        double boxRate = (boxCurrency != null && boxCurrency.exchangeRate > 0.0) ? boxCurrency.exchangeRate : 1.0;
+        double foreignRefund = effectiveCashRefund ? round2(grandNet / boxRate) : 0.0;
+        Currency baseCurrency = db.currencyDao().getBaseCurrencySync();
+
+        header.type = InvoiceType.PURCHASE_RETURN.name();
+        header.status = InvoiceStatus.POSTED.name();
+        header.paymentType = effectiveCashRefund ? "CASH" : "CREDIT";
+        header.referenceInvoiceId = isFreeReturn ? null : header.referenceInvoiceId.trim();
+        header.date = invDate;
+        header.discountAmount = discount;
+        header.taxAmount = tax;
+        header.boxId = effectiveCashRefund ? resolvedBoxId : null;
+        header.currencyId = baseCurrency != null ? baseCurrency.id : header.currencyId;
+        header.exchangeRate = effectiveCashRefund ? boxRate : 1.0;
+        header.totalAmount = subTotal;
+        header.netAmount = grandNet;
+        header.paidAmount = effectiveCashRefund ? grandNet : 0.0;
+        header.remainingAmount = effectiveCashRefund ? 0.0 : grandNet;
+        header.receivedAmount = foreignRefund;
+        header.localEquivalent = effectiveCashRefund ? grandNet : 0.0;
+        header.userId = resolveValidUserIdSync(header.userId);
+        header.updatedAt = now;
+        header.isSynced = false;
+        header.shiftId = activeShift(header.userId);
+        invoiceDao.updateHeader(header);
+
+        String defaultStoreId = resolveDefaultStoreIdSync();
+        String baseNote = appContext.getString(R.string.stock_move_purchase_return, header.invoiceNumber);
+        if (isFreeReturn) {
+            baseNote = baseNote + " [" + appContext.getString(R.string.free_return_note_tag) + "]";
+        }
+
+        double allocatedDiscountSoFar = 0.0;
+        double totalInventoryCredit = 0.0;
+        double totalPriceVariance = 0.0; // موجب = استرداد أعلى من الدفتري (دائن 5102)، سالب = أقل (مدين 5102)
+
+        for (int i = 0; i < effectiveItems.size(); i++) {
+            InvoiceDetailItem item = effectiveItems.get(i);
+            if (item == null || item.quantity <= 0.0) continue;
+
+            double itemDiscount = 0.0;
+            if (discount > 0.0 && subTotal > 0.0 && item.total > 0.0) {
+                if (i == lastAllocIdx) {
+                    itemDiscount = round2(discount - allocatedDiscountSoFar);
+                } else {
+                    itemDiscount = round2(discount * (item.total / subTotal));
+                    allocatedDiscountSoFar += itemDiscount;
+                }
+                itemDiscount = Math.max(0.0, Math.min(itemDiscount, item.total));
+            }
+            double netItemTotal = round2(Math.max(0.0, item.total - itemDiscount));
+
+            Product product = productDao.getProductByIdSync(item.productId);
+            if (product != null && "SERVICE".equals(product.type)) {
+                totalInventoryCredit = round2(totalInventoryCredit + netItemTotal);
+                continue;
+            }
+
+            String storeId = resolveItemStoreId(item.storeId, product != null ? product.defaultStoreId : null, defaultStoreId);
+            double factor = resolveFactorSync(item);
+            double baseQty = UnitConversionHelper.toBaseQuantity(item.quantity, factor);
+            double returnBaseUnitPrice = baseQty > 0.0
+                    ? round4(netItemTotal / baseQty)
+                    : UnitConversionHelper.calculateBaseUnitCost(item.price, factor);
+
+            double oldTotal = stockDao.getQuantity(item.productId);
+            double oldWac = (product != null && product.costPrice > 0.0) ? product.costPrice : returnBaseUnitPrice;
+            double oldBookValue = round2(Math.max(0.0, oldTotal) * oldWac);
+            double newTotal = round4(oldTotal - baseQty);
+
+            double newBal = adjustStockBalanceSync(item.productId, storeId, -baseQty, now);
+
+            double invCreditLine;
+            double varianceLine = 0.0;
+            double movementUnitCost;
+
+            if (product == null || oldTotal <= 0.0001) {
+                invCreditLine = netItemTotal;
+                movementUnitCost = returnBaseUnitPrice;
+            } else if (newTotal > 0.0001 && (oldBookValue - netItemTotal) >= -0.005) {
+                // الحالة القياسية: تبقّى مخزون موجب وقيمته الدفترية تغطي الإرجاع -> إعادة حساب WAC بدقة
+                double remainingVal = Math.max(0.0, oldBookValue - netItemTotal);
+                double newWac = round4(remainingVal / newTotal);
+                if (Math.abs(newWac - product.costPrice) > 0.0001) {
+                    productDao.updateCostPrice(item.productId, newWac, now);
+                    productUnitDao.updateUnitCostsFromBaseSync(item.productId, newWac, now);
+                }
+                invCreditLine = netItemTotal;
+                movementUnitCost = returnBaseUnitPrice;
+            } else {
+                // إرجاع كامل الرصيد أو سعر الاسترداد يتجاوز القيمة الدفترية المتبقية:
+                // نستبعد التكلفة الدفترية من المخزون 1104 ونرحّل فرق السعر لحساب 5102 لمنع رصيد سالب
+                double removedBookVal = (newTotal <= 0.0001)
+                        ? oldBookValue
+                        : round2(Math.min(oldBookValue, baseQty * oldWac));
+                invCreditLine = round2(Math.max(0.0, removedBookVal));
+                varianceLine = round2(netItemTotal - invCreditLine);
+                movementUnitCost = baseQty > 0.0 ? round4(invCreditLine / baseQty) : oldWac;
+            }
+
+            if (item.id != null) {
+                InvoiceDetail persisted = invoiceDao.getDetailByIdSync(item.id);
+                if (persisted != null) {
+                    persisted.costPrice = round4(movementUnitCost * factor);
+                    persisted.updatedAt = now;
+                    persisted.isSynced = false;
+                    invoiceDao.updateDetail(persisted);
+                }
+            }
+
+            totalInventoryCredit = round2(totalInventoryCredit + invCreditLine);
+            totalPriceVariance = round2(totalPriceVariance + varianceLine);
+
+            recordStockMovementSync(item.productId, storeId, "PURCHASE_RETURN", 0.0, baseQty, movementUnitCost,
+                    newBal, InvoiceType.PURCHASE_RETURN.name(), header.id,
+                    buildStockUnitNote(baseNote, item, factor), header.userId, invDate);
+        }
+
+        // تسوية فرق تقريب الهللة إن وُجد
+        double roundingDrift = round2(returnNet - (totalInventoryCredit + totalPriceVariance));
+        if (Math.abs(roundingDrift) >= 0.01 && Math.abs(roundingDrift) <= 0.05) {
+            totalInventoryCredit = round2(Math.max(0.0, totalInventoryCredit + roundingDrift));
+        }
+
+        String invAccId = requireSystemAccountId(AccountConstants.CODE_INVENTORY);
+        String vatAccId = getOptionalAccountId(AccountConstants.CODE_VAT_OUTPUT, invAccId);
+        String desc = appContext.getString(R.string.journal_desc_purchase_return, header.invoiceNumber);
+        if (isFreeReturn) {
+            desc = desc + " (" + appContext.getString(R.string.free_return_note_tag) + ")";
+        }
+
+        List<JournalEntryLine> lines = new ArrayList<>();
+        if (effectiveCashRefund) {
+            String cashAccId = resolveBoxAccountIdSync(resolvedBoxId);
+            JournalEntryLine cashLine = new JournalEntryLine(cashAccId, header.partnerId, desc, grandNet, 0.0);
+            tagBoxLine(cashLine, boxCurrency, boxRate, foreignRefund);
+            lines.add(cashLine);
+            boxDao.updateBoxBalance(resolvedBoxId, foreignRefund);
+        } else {
+            String supAccId = resolvePartnerAccountIdSync(header.partnerId, AccountConstants.CODE_SUPPLIERS);
+            lines.add(new JournalEntryLine(supAccId, header.partnerId, desc, grandNet, 0.0));
+        }
+
+        if (totalInventoryCredit > 0.0) {
+            lines.add(new JournalEntryLine(invAccId, header.partnerId, desc, 0.0, totalInventoryCredit));
+        }
+        if (Math.abs(totalPriceVariance) >= 0.01) {
+            String adjAccId = ensureSystemLeafAccountSync(
+                    AccountConstants.CODE_INVENTORY_ADJUSTMENTS,
+                    appContext.getString(R.string.acc_inventory_adjustments),
+                    "51", AccountConstants.CODE_EXPENSES,
+                    com.hpp.accountantpro.data.enums.AccountType.EXPENSE.name(),
+                    AccountNature.DEBIT.name());
+            if (totalPriceVariance > 0.0) {
+                lines.add(new JournalEntryLine(adjAccId, header.partnerId, desc, 0.0, totalPriceVariance));
+            } else {
+                lines.add(new JournalEntryLine(adjAccId, header.partnerId, desc, Math.abs(totalPriceVariance), 0.0));
+            }
+        }
+        if (tax > 0.0) {
+            lines.add(new JournalEntryLine(vatAccId, header.partnerId, desc, 0.0, tax));
+        }
+
+        JournalEntry retEntry = new JournalEntry();
+        retEntry.entryDate = invDate;
+        retEntry.referenceType = InvoiceType.PURCHASE_RETURN.name();
+        retEntry.referenceId = header.id;
+        retEntry.description = desc;
+        retEntry.userId = header.userId;
+        postJournalEntrySync(retEntry, lines);
+    } finally { // INTERNAL_VOUCHER_GUARD_END
+        INTERNAL_VOUCHER.set(false);
+    }
+
+    UsageLimitGuard.recordOperationSuccess(appContext);
+    logAuditSync(header.userId, userName,
+            header.referenceInvoiceId == null ? "POST_FREE_PURCHASE_RETURN" : "POST_PURCHASE_RETURN",
+            header.invoiceNumber + " (" + grandNet + ")");
+    return header;
+}
+
 
     // P1-4: التكلفة التاريخية من تفاصيل الفاتورة الأصلية بدل التكلفة الحالية للمنتج
     private double resolveHistoricalCostSync(@NonNull InvoiceHeader returnHeader,

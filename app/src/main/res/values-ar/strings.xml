@@ -1522,4 +1522,20 @@
     <string name="float_received">تأكيد الاستلام وفتح الوردية</string>
     <string name="shift_read_only">للقراءة فقط · %1$d قيد</string>
     <string name="invoice_add_tab">إضافة تبويب</string>
+    <!-- Free Return & Remaining Returnable Logic -->
+    <string name="btn_start_free_return">مرتجع حر (بدون فاتورة)</string>
+    <string name="free_return_badge_sales">مرتجع مبيعات حر — بدون فاتورة مرجعية</string>
+    <string name="free_return_badge_purchase">مرتجع مشتريات حر — بدون فاتورة مرجعية</string>
+    <string name="free_return_back_to_invoices">اختيار فاتورة</string>
+    <string name="free_return_note_tag">مرتجع حر</string>
+    <string name="err_free_return_disabled">الإرجاع الحر غير مفعّل — يمكنك تفعيله من إعدادات الفاتورة</string>
+    <string name="err_all_items_already_returned">تم إرجاع كامل كميات هذه الفاتورة مسبقاً</string>
+    <string name="return_remaining_qty_fmt">المتبقي للإرجاع: %s</string>
+    <string name="return_discount_tax_hint_fmt">المجموع: %1$s | الخصم: -%2$s | الضريبة: +%3$s</string>
+    <string name="return_box_refund_eq_fmt">يعادل بعملة الصندوق: %1$s (سعر الصرف: %2$s)</string>
+    <string name="free_return_empty_items">أضف صنفاً واحداً على الأقل بالبحث أو الباركود لإتمام الإرجاع الحر</string>
+    <string name="free_return_edit_line_title">تعديل الكمية والسعر</string>
+    <string name="return_price_label">سعر الإرجاع</string>
+    <string name="free_return_partner_optional_hint">العميل / المورد (اختياري — افتراضياً نقدي)</string>
+
 </resources>

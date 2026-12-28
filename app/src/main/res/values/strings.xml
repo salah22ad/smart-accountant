@@ -1525,4 +1525,20 @@ Invoice</string>
     <string name="float_received">Confirm receipt and open shift</string>
     <string name="shift_read_only">Read only · %1$d entries</string>
     <string name="invoice_add_tab">Add tab</string>
+    <!-- Free Return & Remaining Returnable Logic -->
+    <string name="btn_start_free_return">Free Return (No Invoice)</string>
+    <string name="free_return_badge_sales">Free Sales Return — No Reference Invoice</string>
+    <string name="free_return_badge_purchase">Free Purchase Return — No Reference Invoice</string>
+    <string name="free_return_back_to_invoices">Pick Invoice</string>
+    <string name="free_return_note_tag">Free Return</string>
+    <string name="err_free_return_disabled">Free return is disabled — enable it from Invoice Settings</string>
+    <string name="err_all_items_already_returned">All quantities on this invoice have already been returned</string>
+    <string name="return_remaining_qty_fmt">Returnable left: %s</string>
+    <string name="return_discount_tax_hint_fmt">Subtotal: %1$s | Discount: -%2$s | Tax: +%3$s</string>
+    <string name="return_box_refund_eq_fmt">Box currency eq.: %1$s (Rate: %2$s)</string>
+    <string name="free_return_empty_items">Add at least one item via search or barcode to complete the free return</string>
+    <string name="free_return_edit_line_title">Edit Quantity &amp; Price</string>
+    <string name="return_price_label">Return Price</string>
+    <string name="free_return_partner_optional_hint">Customer / Supplier (optional — defaults to cash)</string>
+
 </resources>
