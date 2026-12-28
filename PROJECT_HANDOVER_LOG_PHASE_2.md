@@ -671,3 +671,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 72 — 2026-12-28 — Adopt invoice launcher and receipt notification vectors
 استبدلنا الكتاب الذي التبس على المستخدم بفاتورة وعملة تحمل رمز الدولار في ic_launcher_foreground وic_launcher_background وأيقونة المتجر. حُدثت موارد mipmap المتكيفة وأزيلت صور الكثافات القديمة، وأصبح ic_safi_notification فاتورة بعلامة صح أحادية اللون للإشعارات والأيقونة الملوّنة بثيم الهاتف. نجح assembleDebug بعد إضافة الدولار وفُحصت المعاينة. لم تُجرّب على هاتف أو تُنشر. يلزم تحديث التطبيق فقط، ولا أثر على المحاسبة أو البيانات أو المزامنة ولا يلزم ترحيل.
+
+### 73 — 2026-12-28 — Refine cart grid and shrink dollar on invoice icon
+بعد c035151 استبدلت الفتحة الواحدة بست فتحات وصغرت الدولار وأضفت حافة العملة في ic_launcher_foreground.xml وic_launcher-playstore.png لمقاربة المرجع. نجح assembleDebug وفحص المعاينة دون تجربة هاتف. يلزم تحديث التطبيق فقط. لم ينشر ولا أثر على الحسابات والبيانات والمزامنة.
