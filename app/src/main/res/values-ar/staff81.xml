@@ -1,0 +1,17 @@
+<resources>
+    <string name="staff81_title">الرقابة على الموظفين</string>
+    <string name="staff81_desc">الدخول واستبدال الأجهزة وتغييرات الصلاحيات</string>
+    <string name="staff81_search">الموظف أو الجهاز أو المعرّف</string>
+    <string name="staff81_all">كل العمليات</string>
+    <string name="staff81_login">تسجيل دخول</string>
+    <string name="staff81_replace">استبدال جهاز</string>
+    <string name="staff81_create">إضافة موظف</string>
+    <string name="staff81_update">تعديل موظف</string>
+    <string name="staff81_more">تحميل المزيد</string>
+    <string name="staff81_error">تعذر جلب السجل. تحقق من صلاحية الوصول والاتصال.</string>
+    <string name="staff81_empty">لا توجد نتائج ضمن السجلات المحمّلة</string>
+    <string name="staff81_by">بواسطة</string>
+    <string name="staff81_old">الجهاز السابق</string>
+    <string name="staff81_change">قبل ← بعد</string>
+    <string name="staff81_retry">إعادة المحاولة</string>
+</resources>

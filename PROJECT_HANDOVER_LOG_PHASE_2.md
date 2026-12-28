@@ -697,3 +697,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 80 — 2026-12-29 — Add warehouse and group stock count sheets with PDF export
 لم يكن للجرد كشف ميداني مفصل. أضيف في ReportListFragment وStockCountReport وReportsDao وموارد count80 اختيار المخزن والمجموعة مع فصل رصيد كل مخزن وتقييد أمين المخزن بمخزنه. يشمل المخزن الافتراضي بلا حركة ويستبعد الخدمات والمحذوف ولا يشمل صنفاً بلا مخزن ولا رصيد. يصدر StockCountPdf للمصرح له كشف A4 أو A5 بخانتين للعد والفرق. التقرير لقطة محلية للقراءة فقط ولا يرحل تسويات ولا يغير البيانات أو المزامنة. نجح بناء Debug واختبار الوحدة واختبارات ledger_reports.py بما فيها العزل والصفر والكسور، وprice_history.py وupgrade_sql.py. لم تُختبر الطباعة أو المشاركة على جهاز. يكفي تحديث التطبيق دون ترحيل.
+
+### 81 — 2026-12-29 — Browse staff history by employee, device and operation
+أضيف في ReportListFragment وStaffHistory وموارد staff81 شيت للرقابة ضمن المالية للمخولين. يعرض 40 حدثاً في الصفحة مع تحميل المزيد والبحث ضمن المحمّل وتفاصيل التعديل قبل وبعد. كان سجل الدخول والاستبدال غير متاح. لا تغيير مالي أو ترحيل محلي. يقرأ مباشرة من الخادم بعد نشر تعديل Firebase f938058 وقواعده. نجح بناء Debug واختبار الوحدة. لم تختبر الواجهة على هاتف أو بيانات حية.

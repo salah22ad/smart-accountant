@@ -195,6 +195,7 @@ public class ReportListFragment extends Fragment {
 
     private void openReportDetails(ReportItem item) {
         if (item == null || item.reportType == null) return;
+        if ("STAFF_HISTORY".equals(item.reportType)) { StaffHistory.open(requireActivity()); return; }
         if ("COUNT_SHEET".equals(item.reportType)) { StockCountReport.open(requireActivity()); return; }
         if ("PERIOD".equals(item.reportType)) { PeriodReview.open(requireActivity()); return; }
         if ("REVIEW".equals(item.reportType)) {
@@ -275,6 +276,8 @@ public class ReportListFragment extends Fragment {
             list.add(new ReportItem(getString(R.string.fr_report_pf_title), getString(R.string.fr_report_pf_desc), R.drawable.ic_assignment, "PROFITS"));
             list.add(new ReportItem(getString(R.string.fr_report_exp_title), getString(R.string.fr_report_exp_desc), R.drawable.ic_assignment, "EXPENSES"));
             list.add(new ReportItem(getString(R.string.fr_report_pp_title), getString(R.string.fr_report_pp_desc), R.drawable.ic_trending_up, "PRODUCT_PROFIT"));
+            if (StaffHistory.allowed(user) && com.hpp.accountantpro.sync.SyncManager.canRunCloudSync(requireContext()))
+                list.add(new ReportItem(getString(R.string.staff81_title),getString(R.string.staff81_desc),R.drawable.ic_person,"STAFF_HISTORY"));
             if (LedgerReview.allowed(user) && com.hpp.accountantpro.sync.ShiftSync.supervisor(user)
                     && com.hpp.accountantpro.sync.SyncManager.canRunCloudSync(requireContext()))
                 list.add(new ReportItem(getString(R.string.period_title),getString(R.string.period_desc),R.drawable.ic_assignment,"PERIOD"));
@@ -299,7 +302,7 @@ public class ReportListFragment extends Fragment {
         if (!BasicActivity.isAdvancedMode(requireContext())) {
             list.removeIf(item -> {
                 int[] labels = MerchantReports.labels(item.reportType);
-                if (labels == null) return !"REVIEW".equals(item.reportType) && !"COUNT_SHEET".equals(item.reportType)
+                if (labels == null) return !"STAFF_HISTORY".equals(item.reportType) && !"REVIEW".equals(item.reportType) && !"COUNT_SHEET".equals(item.reportType)
                         && !com.hpp.accountantpro.ui.reports.executive.OperationsReport.managerMode(item.reportType);
                 item.title = getString(labels[0]);
                 item.description = getString(labels[1]);

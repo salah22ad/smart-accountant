@@ -1,0 +1,17 @@
+<resources>
+    <string name="staff81_title">Staff oversight</string>
+    <string name="staff81_desc">Sign-ins, device replacements and access changes</string>
+    <string name="staff81_search">Employee, device or ID</string>
+    <string name="staff81_all">All operations</string>
+    <string name="staff81_login">Login</string>
+    <string name="staff81_replace">Device replaced</string>
+    <string name="staff81_create">Employee created</string>
+    <string name="staff81_update">Employee updated</string>
+    <string name="staff81_more">Load more</string>
+    <string name="staff81_error">History unavailable. Check access and connection.</string>
+    <string name="staff81_empty">No matches in loaded records</string>
+    <string name="staff81_by">By</string>
+    <string name="staff81_old">Previous device</string>
+    <string name="staff81_change">Before → After</string>
+    <string name="staff81_retry">Retry</string>
+</resources>
