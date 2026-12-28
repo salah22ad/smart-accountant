@@ -668,3 +668,6 @@ JournalDao.java EmailAuthBottomSheet.java LoginActivity.java ExpressiveBottomShe
 ### 71 — 2026-12-28 — Move invoice tab action and separate thermal receipts
 نقل الزر العائم إلى صف التبويبات في المبيعات والمشتريات وإخفاء الأوامر داخل قائمة النقاط مع إبقاء منطق المسودات. استبدال القص الجزئي للفواتير والتقارير بخمسة أسطر ثم قص كامل وتجميع عمليات الإرسال في طابور. لم يتغير مسار قص الملصقات أو المحاسبة أو البيانات أو المزامنة. حُدث اختبار موضع الزر القديم وأضيف اختبار إيصالين متتاليين. نجح بناء Debug واختبارات الوحدة الـ57. يلزم تحديث التطبيق وتجربة طابعة فعلية، ولا يلزم ترحيل.
 PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.java ic_invoice_tabs.xml activity_purchases.xml activity_sales.xml menu_purchases.xml menu_sales.xml strings.xml strings.xml PhaseBVerificationTest.java ReceiptEndTest.java
+
+### 72 — 2026-12-28 — Adopt invoice launcher and receipt notification vectors
+استبدلنا الكتاب الذي التبس على المستخدم بفاتورة وعملة تحمل رمز الدولار في ic_launcher_foreground وic_launcher_background وأيقونة المتجر. حُدثت موارد mipmap المتكيفة وأزيلت صور الكثافات القديمة، وأصبح ic_safi_notification فاتورة بعلامة صح أحادية اللون للإشعارات والأيقونة الملوّنة بثيم الهاتف. نجح assembleDebug بعد إضافة الدولار وفُحصت المعاينة. لم تُجرّب على هاتف أو تُنشر. يلزم تحديث التطبيق فقط، ولا أثر على المحاسبة أو البيانات أو المزامنة ولا يلزم ترحيل.
