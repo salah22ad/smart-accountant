@@ -1,0 +1,14 @@
+<resources>
+    <string name="com84_title">حاسبة عمولات المبيعات</string>
+    <string name="com84_desc">تقدير شهري لكل بائع قبل الضريبة</string>
+    <string name="com84_gross">قبل المرتجعات</string>
+    <string name="com84_net">بعد المرتجعات المرتبطة</string>
+    <string name="com84_rate">نسبة العمولة ٪</string>
+    <string name="com84_note">للمراجعة فقط دون ترحيل للرواتب. تُستبعد المرتجعات غير المسندة من العمولات.</string>
+    <string name="com84_unknown">غير مسند • يُراجع منفصلًا</string>
+    <string name="com84_empty">لا توجد مبيعات أو مرتجعات مرحّلة</string>
+    <string name="com84_estimate">العمولة المقدرة</string>
+    <string name="com84_invalid">أدخل نسبة بين 0 و100</string>
+    <string name="com84_error">تعذر جلب المبيعات</string>
+    <string name="com84_refunds">المرتجعات</string>
+</resources>

@@ -377,3 +377,14 @@ assert idle(100)[0][3:]==(3.5,35,100,1)
 db.execute("UPDATE invoice_headers SET status='POSTED' WHERE id='h83recent'")
 assert not idle(100)
 print('PASS idle stock age, receipt fallback, active stores, draft exclusion and cost')
+for key,kind,actor,ref,net,tax,date in [
+    ('prior','SALES','A',None,110,10,999),
+    ('sale','SALES','A',None,220,20,1000),
+    ('return','SALES_RETURN','B','prior',55,5,1001),
+    ('free','SALES_RETURN','B',None,33,3,1001),
+    ('next','SALES','B',None,550,50,2000)]:
+    insert('invoice_headers',id='84'+key,type=kind,user_id=actor,reference_invoice_id='84'+ref if ref else None,
+           net_amount=net,tax_amount=tax,date=date,status='POSTED')
+bases=db.execute(sql('Reports','commissionBases'),dict(start=1000,end=2000)).fetchall()
+assert [(r[0],r[2],r[3]) for r in bases]==[('A',200,50),(None,0,30)]
+print('PASS seller attribution, cross-month and free returns, tax and month boundaries')

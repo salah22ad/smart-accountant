@@ -1,0 +1,14 @@
+<resources>
+    <string name="com84_title">Sales commission calculator</string>
+    <string name="com84_desc">Monthly estimate by seller before tax</string>
+    <string name="com84_gross">Before returns</string>
+    <string name="com84_net">After linked returns</string>
+    <string name="com84_rate">Commission rate %</string>
+    <string name="com84_note">Review only • No payroll posting. Unassigned returns are excluded.</string>
+    <string name="com84_unknown">Unassigned • Review separately</string>
+    <string name="com84_empty">No posted sales or returns</string>
+    <string name="com84_estimate">Estimated commission</string>
+    <string name="com84_invalid">Enter a rate between 0 and 100</string>
+    <string name="com84_error">Unable to load sales</string>
+    <string name="com84_refunds">Returns</string>
+</resources>

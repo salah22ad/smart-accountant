@@ -1,0 +1,112 @@
+package com.hpp.accountantpro.ui.reports;
+
+import android.app.Activity;
+import android.text.*;
+import android.widget.*;
+import com.hpp.accountantpro.R;
+import com.hpp.accountantpro.data.AppDatabase;
+import com.hpp.accountantpro.data.dao.ReportsDao.CommissionBase;
+import com.hpp.accountantpro.data.entities.User;
+import com.hpp.accountantpro.ui.base.ActionSheet;
+import com.hpp.accountantpro.utils.*;
+import java.math.*;
+import java.time.*;
+import java.util.*;
+import static com.hpp.accountantpro.utils.UIHelper.formatSmartAmount;
+
+final class CommissionReview {
+    private final Activity host;
+    private final String company,uid;
+    private static final ZoneId ZONE=ZoneId.of("Asia/Aden");
+
+    static boolean allowed(User u){
+        return LedgerReview.allowed(u) && (u.isSuperAdmin || "ADMIN".equals(u.roleCode) ||
+                ("ACCOUNTANT".equals(u.roleCode) && u.canManageUsers));
+    }
+    private CommissionReview(Activity host,User user){
+        this.host=host;
+        uid=user.id;
+        company=PrefsManager.getInstance(host).getString(PrefsManager.KEY_ACTIVE_COMPANY_ID);
+    }
+    private boolean active(){
+        if(host.isFinishing() || host.isDestroyed()) return false;
+        User user=SessionManager.getInstance(host).getCurrentUser();
+        return allowed(user) && Objects.equals(uid,user.id) &&
+                Objects.equals(company,PrefsManager.getInstance(host).getString(PrefsManager.KEY_ACTIVE_COMPANY_ID));
+    }
+    static void open(Activity host){
+        User user=SessionManager.getInstance(host).getCurrentUser();
+        if(!allowed(user)) return;
+        CommissionReview review=new CommissionReview(host,user);
+        YearMonth month=YearMonth.now(ZONE);
+        String[] months=new String[12];
+        for(int i=0;i<months.length;i++) months[i]=month.minusMonths(i).toString();
+        new ActionSheet(host).title(R.string.com84_title).setMessage(host.getString(R.string.com84_note))
+                .setItems(months,(d,i)->review.load(month.minusMonths(i))).show();
+    }
+    private void load(YearMonth month){
+        if(!active()) return;
+        long start=month.atDay(1).atStartOfDay(ZONE).toInstant().toEpochMilli();
+        long end=month.plusMonths(1).atDay(1).atStartOfDay(ZONE).toInstant().toEpochMilli();
+        AppExecutors.get().io().execute(()->{
+            try {
+                var rows=AppDatabase.getDatabase(host.getApplicationContext()).reportsDao().commissionBases(start,end);
+                host.runOnUiThread(()->{ if(active()) show(month,rows); });
+            } catch(RuntimeException e){
+                host.runOnUiThread(()->{ if(active()) Toast.makeText(host,R.string.com84_error,Toast.LENGTH_LONG).show(); });
+            }
+        });
+    }
+    private void show(YearMonth month,List<CommissionBase> rows){
+        var sheet=new ActionSheet(host).title(host.getString(R.string.com84_title)+" • "+month);
+        if(rows.isEmpty()){
+            sheet.setMessage(host.getString(R.string.com84_empty)).setNegativeButton(R.string.close,null).show();
+            return;
+        }
+        String[] labels=new String[rows.size()];
+        for(int i=0;i<rows.size();i++){
+            var row=rows.get(i);
+            labels[i]=(TextUtils.isEmpty(row.seller)?host.getString(R.string.com84_unknown):
+                    (TextUtils.isEmpty(row.name)?row.seller:row.name+" • "+row.seller))
+                    +"\n"+host.getString(R.string.com84_gross)+" "+formatSmartAmount(row.sales)
+                    +" • "+host.getString(R.string.com84_refunds)+" "+formatSmartAmount(row.refunds);
+        }
+        sheet.setItems(labels,(d,i)->{
+            if(!active()) return;
+            var row=rows.get(i);
+            if(TextUtils.isEmpty(row.seller)){
+                Toast.makeText(host,R.string.com84_unknown,Toast.LENGTH_LONG).show();
+                return;
+            }
+            var box=new LinearLayout(host);
+            box.setOrientation(LinearLayout.VERTICAL);
+            CheckBox net=new CheckBox(host);
+            net.setChecked(true);
+            net.setText(host.getString(R.string.com84_net)+" "+formatSmartAmount(row.sales-row.refunds));
+            box.addView(net);
+            EditText rate=new EditText(host);
+            rate.setHint(R.string.com84_rate);
+            rate.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL);
+            box.addView(rate);
+            TextView result=new TextView(host);
+            result.setTextSize(18);
+            box.addView(result);
+            Runnable calculate=()->{
+                BigDecimal amount=CommissionMath.estimate(row.sales,row.refunds,net.isChecked(),rate.getText().toString());
+                if(amount==null){
+                    result.setText(R.string.com84_invalid);
+                    return;
+                }
+                result.setText(host.getString(R.string.com84_estimate)+"  "+amount.toPlainString());
+            };
+            net.setOnCheckedChangeListener((v,checked)->calculate.run());
+            rate.addTextChangedListener(new TextWatcher(){
+                public void beforeTextChanged(CharSequence s,int i,int n,int m){}
+                public void onTextChanged(CharSequence s,int i,int n,int m){}
+                public void afterTextChanged(Editable e){ calculate.run(); }
+            });
+            new ActionSheet(host).title(month+" • "+labels[i]).setMessage(host.getString(R.string.com84_note))
+                    .setView(box).setNegativeButton(R.string.close,null).show();
+        }).show();
+    }
+}
