@@ -161,7 +161,6 @@ public class ThermalPrinterManager {
             }
             sb.append(div).append("\n");
             writeReceipt(out,sb,page,SessionManager.getInstance(context).getCurrentUser());
-            out.write(new byte[]{0x1D, 0x56, 0x42, 0x00});
         } catch (IOException ignored) {}
 
         byte[] payload = out.toByteArray();
@@ -303,7 +302,6 @@ public class ThermalPrinterManager {
                 balance(sb,R.string.proof_balance,previous+movement,payBaseCur);
             }
             writeReceipt(out,sb,page,user);
-            out.write(new byte[]{0x1D, 0x56, 0x42, 0x00});
         } catch (IOException ignored) {}
         return out.toByteArray();
     }
@@ -331,6 +329,10 @@ public class ThermalPrinterManager {
             });
     }
 
+    // Keep consecutive jobs on one transport queue through feed and cut.
+    private static final java.util.concurrent.Executor PRINT_QUEUE =
+            java.util.concurrent.Executors.newSingleThreadExecutor();
+
     private void dispatch(byte[] data, PrintCallback callback) {
         int type = prefs.getInt(PrefsManager.KEY_PRINTER_TYPE, 0);
         String address = prefs.getString(PrinterSheet.key(type), "").trim();
@@ -344,7 +346,7 @@ public class ThermalPrinterManager {
             selectPrinter(type, data, callback);
             return;
         }
-        new Thread(() -> {
+        PRINT_QUEUE.execute(() -> {
             boolean started = false;
             try {
                 if (type == 1) {
@@ -379,7 +381,7 @@ public class ThermalPrinterManager {
                 return;
             }
             if (callback != null) callback.onSuccess(context.getString(R.string.msg_print_sent));
-        }).start();
+        });
     }
 
     private static void write(OutputStream stream, byte[] data) throws IOException {
@@ -443,7 +445,7 @@ public class ThermalPrinterManager {
             text.append(context.getString(R.string.label_user_colon)).append(" ").append(user.fullName);
         page.text(text);
         page.write(out);
-        out.write(new byte[]{0x1B,0x64,0x03});
+        ReceiptEnd.appendTo(out);
     }
 
     static byte[] encodeBitmapEscPosRaster(Bitmap src) {

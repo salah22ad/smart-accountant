@@ -7,19 +7,19 @@
         android:id="@+id/action_search"
         android:title="@string/add_item"
         android:icon="@drawable/ic_search"
-        app:showAsAction="always" />
+        app:showAsAction="never" />
 
     <item
         android:id="@+id/action_sales_return"
         android:title="@string/return_type_sales"
         android:icon="@drawable/ic_assignment_return"
-        app:showAsAction="always" />
+        app:showAsAction="never" />
 
     <item
         android:id="@+id/action_invoice_settings"
         android:title="@string/invoice_settings"
         android:icon="@drawable/ic_settings"
-        app:showAsAction="always" />
+        app:showAsAction="never" />
 
     <item
         android:id="@+id/action_shift_closing"

@@ -91,7 +91,7 @@ public class PhaseBVerificationTest {
     }
 
     @Test
-    public void phaseB6UiPolish_buttonsSheetsToolbarsFabAndCloseableTabsVerified() throws Exception {
+    public void phaseB6UiPolish_buttonsSheetsToolbarsAddTabAndCloseableTabsVerified() throws Exception {
         File resRoot = resolveResRoot();
         File javaRoot = resolveJavaRoot();
 
@@ -124,11 +124,18 @@ public class PhaseBVerificationTest {
         assertFalse(purchasesMenu.contains("action_more"));
         assertFalse(purchasesMenu.contains("ic_more_vert"));
 
-        // 4. Both Sales & Purchases FABs anchored at center_vertical|right
+        // 4. Keep the labeled add-tab control beside the tabs, before the pager.
         String salesLayout = readFile(new File(resRoot, "layout/activity_sales.xml"));
         String purchasesLayout = readFile(new File(resRoot, "layout/activity_purchases.xml"));
-        assertTrue(salesLayout.contains("center_vertical|right"));
-        assertTrue(purchasesLayout.contains("center_vertical|right"));
+        for (String layout : new String[]{salesLayout, purchasesLayout}) {
+            assertFalse(layout.contains("FloatingActionButton"));
+            assertTrue(layout.contains("@string/invoice_add_tab"));
+            int button = layout.indexOf("@+id/btnAddTab");
+            assertTrue(layout.contains("tabs.TabLayout") && button > layout.indexOf("tabs.TabLayout"));
+            assertTrue(button < layout.indexOf("widget.ViewPager2"));
+        }
+        assertFalse(salesMenu.contains("showAsAction=\"always\""));
+        assertFalse(purchasesMenu.contains("showAsAction=\"always\""));
 
         // 5. Custom tab layout with red X close button + ViewModel/Activity wiring
         String tabLayout = readFile(new File(resRoot, "layout/item_invoice_tab.xml"));

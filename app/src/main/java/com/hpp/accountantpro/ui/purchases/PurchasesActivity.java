@@ -89,7 +89,7 @@ public class PurchasesActivity extends BasicActivity {
                 getString(R.string.purchases), R.drawable.ic_back_arrow, null);
 
         setupViewPager();
-        setupFab();
+        setupAddTab();
         observeMessages();
     }
 
@@ -173,8 +173,8 @@ public class PurchasesActivity extends BasicActivity {
         });
     }
 
-    private void setupFab() {
-        binding.fabAddPurchase.setOnClickListener(v -> {
+    private void setupAddTab() {
+        binding.btnAddTab.setOnClickListener(v -> {
             selectNewestTabOnNextUpdate = true;
             viewModel.createNewPurchaseTab();
         });

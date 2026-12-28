@@ -15,17 +15,43 @@
             android:id="@+id/topBar"
             layout="@layout/layout_floating_appbar" />
 
-        <com.google.android.material.tabs.TabLayout
-            android:id="@+id/tabLayout"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="12dp"
-            android:background="@android:color/transparent"
-            app:tabMode="scrollable"
-            app:tabSelectedTextColor="@color/primary_color"
-            app:tabTextColor="@color/tab_unselected_color"
-            app:tabIndicatorColor="@color/primary_color"
-            app:tabIndicatorHeight="3dp" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <com.google.android.material.tabs.TabLayout
+                android:id="@+id/tabLayout"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:background="@android:color/transparent"
+                app:tabMode="scrollable"
+                app:tabSelectedTextColor="@color/primary_color"
+                app:tabTextColor="@color/tab_unselected_color"
+                app:tabIndicatorColor="@color/primary_color"
+                app:tabIndicatorHeight="3dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnAddTab"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:minHeight="48dp"
+                android:paddingHorizontal="10dp"
+                android:text="@string/invoice_add_tab"
+                android:textAllCaps="false"
+                android:textColor="@color/icon_sales"
+                android:textSize="13sp"
+                app:cornerRadius="12dp"
+                app:icon="@drawable/ic_invoice_tabs"
+                app:iconSize="18dp"
+                app:iconTint="@color/icon_sales"
+                app:strokeColor="@color/icon_sales" />
+        </LinearLayout>
 
         <androidx.viewpager2.widget.ViewPager2
             android:id="@+id/viewPager"
@@ -34,18 +60,5 @@
             android:layout_weight="1" />
 
     </LinearLayout>
-
-    <com.google.android.material.floatingactionbutton.FloatingActionButton
-        android:id="@+id/fabNewInvoice"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center_vertical|right"
-        android:layout_marginRight="10dp"
-        android:src="@drawable/ic_add"
-        app:fabSize="mini"
-        app:elevation="6dp"
-        app:backgroundTint="@color/icon_sales"
-        app:tint="@android:color/white"
-        android:contentDescription="@string/add_invoice" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

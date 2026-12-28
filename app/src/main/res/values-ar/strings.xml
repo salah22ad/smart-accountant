@@ -1521,4 +1521,5 @@
     <string name="float_confirm">هل استلمت %1$s من الخزينة الرئيسية؟ سيُسجّل تحويل بهذا المبلغ إلى صندوقك. إذا سبق تسجيل التحويل، ألغِ العملية وزامن البيانات أولًا.</string>
     <string name="float_received">تأكيد الاستلام وفتح الوردية</string>
     <string name="shift_read_only">للقراءة فقط · %1$d قيد</string>
+    <string name="invoice_add_tab">إضافة تبويب</string>
 </resources>

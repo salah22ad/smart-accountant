@@ -7,19 +7,19 @@
         android:id="@+id/action_add_product_to_invoice"
         android:title="@string/add_item"
         android:icon="@drawable/ic_shopping_bag"
-        app:showAsAction="always" />
+        app:showAsAction="never" />
 
     <item
         android:id="@+id/action_purchase_return"
         android:title="@string/return_type_purchase"
         android:icon="@drawable/ic_assignment_return"
-        app:showAsAction="always" />
+        app:showAsAction="never" />
 
     <item
         android:id="@+id/action_invoice_settings"
         android:title="@string/invoice_settings"
         android:icon="@drawable/ic_settings"
-        app:showAsAction="always" />
+        app:showAsAction="never" />
 
     <item
         android:id="@+id/action_export_pdf"

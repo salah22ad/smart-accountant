@@ -664,3 +664,7 @@ JournalDao.java EmailAuthBottomSheet.java LoginActivity.java ExpressiveBottomShe
 ### 69 — 2026-12-28 — Remove unused resources and obsolete product search adapter
 بعد تمويه الإصدار 6eec66c فُحصت مراجع Java وXML ومخرجات R8 وموارد APK. حُذف ProductSearchAdapter واستيراداه في المبيعات والمشتريات وPartnerType و5 تخطيطات و17 رسماً و3 أصوات غير مستخدمة و291 مفتاح نص وترجماتها و36 لوناً و51 مقياساً. بقي محرك الإقفال السنوي وموارد التوسعات المحتملة للزكاة والخطط والمستخدمين والوحدات. حُدّث ThermalRasterTest لاستخدام ThermalPage.
 نجح بناء Debug واختبارات الوحدة أثناء التنظيف وفحوص ledger_reports وprice_history وupgrade_sql. عند الدفع لا يزال التحقق النهائي بعد حذف آخر الموارد جاريًا، ولم يُختبر على جهاز. لا تغيير محاسبي أو ترحيل بيانات أو تغيير مزامنة أو نشر خدمات. الملفات المعنية موضحة في قائمة تغييرات الكوميت.
+
+### 71 — 2026-12-28 — Move invoice tab action and separate thermal receipts
+نقل الزر العائم إلى صف التبويبات في المبيعات والمشتريات وإخفاء الأوامر داخل قائمة النقاط مع إبقاء منطق المسودات. استبدال القص الجزئي للفواتير والتقارير بخمسة أسطر ثم قص كامل وتجميع عمليات الإرسال في طابور. لم يتغير مسار قص الملصقات أو المحاسبة أو البيانات أو المزامنة. حُدث اختبار موضع الزر القديم وأضيف اختبار إيصالين متتاليين. نجح بناء Debug واختبارات الوحدة الـ57. يلزم تحديث التطبيق وتجربة طابعة فعلية، ولا يلزم ترحيل.
+PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.java ic_invoice_tabs.xml activity_purchases.xml activity_sales.xml menu_purchases.xml menu_sales.xml strings.xml strings.xml PhaseBVerificationTest.java ReceiptEndTest.java

@@ -1524,4 +1524,5 @@ Invoice</string>
     <string name="float_confirm">Did you receive %1$s from the main safe? This posts a transfer to your drawer. If already recorded, cancel and sync first.</string>
     <string name="float_received">Confirm receipt and open shift</string>
     <string name="shift_read_only">Read only · %1$d entries</string>
+    <string name="invoice_add_tab">Add tab</string>
 </resources>

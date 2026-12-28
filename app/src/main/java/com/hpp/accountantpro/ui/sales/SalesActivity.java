@@ -80,7 +80,7 @@ public class SalesActivity extends BasicActivity {
                 getString(R.string.sales), R.drawable.ic_back_arrow, null);
 
         setupViewPager();
-        setupFab();
+        setupAddTab();
         observeMessages();
     }
 
@@ -164,8 +164,8 @@ public class SalesActivity extends BasicActivity {
         });
     }
 
-    private void setupFab() {
-        binding.fabNewInvoice.setOnClickListener(v -> {
+    private void setupAddTab() {
+        binding.btnAddTab.setOnClickListener(v -> {
             selectNewestTabOnNextUpdate = true;
             viewModel.createNewInvoiceTab();
         });
