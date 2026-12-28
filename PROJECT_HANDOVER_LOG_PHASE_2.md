@@ -709,3 +709,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 84 — 2026-12-29 — Preview monthly seller commissions with linked returns
 أضيفت حاسبة تقديرية في تقارير المبيعات عبر ReportsDao وReportListFragment وCommissionReview وCommissionMath وموارد commission84. تعتمد الشهر بتوقيت عدن والبيع قبل الضريبة بعد الخصومات مع خيار خصم المرتجعات المرتبطة للبائع الأصلي في شهر الإرجاع. يعرض غير المسند منفصلاً ولا تنشأ استقطاعات سالبة. لا حفظ لنسب أو مزامنة أو قيد راتب. نجح Debug و67 اختبار وحدة واختبار ledger_reports.py لحدود الشهر والمرتجع الحر والمرتبط. لم تختبر الواجهة على هاتف. يكفي تحديث التطبيق.
+
+### 85 — 2026-12-29 — Review payroll accruals and pay employees from base currency boxes
+بعد الحاسبة أضيف مسير شهري عبر PayrollSheet وPayrollMath وReportListFragment وpay85 مع منع العكس المنفصل في AccountingEngine. يستعرض آخر 12 شهراً ويحسب البدلات والعمولة والخصومات وتسويات المبالغ المقيدة سابقاً، ثم يعتمد الموظف ويصرف مستقلًا. إدخال التسوية يدوي ويتطلب مراجعة الحساب ورصيد الصندوق، ولا يتم تحويل مصرفي. القيدان يصلان بالمزامنة دون ترحيل محلي جديد. نجح Debug و69 اختبار وحدة وفحص SQL والترقية. لم تختبر على جهاز. يتطلب نشر Firebase 0483d66 بالقواعد وpostPayroll وreverseJournalEntry قبل التحديث.

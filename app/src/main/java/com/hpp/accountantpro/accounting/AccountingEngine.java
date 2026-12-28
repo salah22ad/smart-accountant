@@ -299,7 +299,7 @@ public class AccountingEngine {
         String refType = original.referenceType != null
                 ? original.referenceType.trim().toUpperCase(java.util.Locale.US)
                 : "";
-        if ("SALES".equals(refType) || "PURCHASE".equals(refType)
+        if (refType.startsWith("PAYROLL_") || "SALES".equals(refType) || "PURCHASE".equals(refType)
                 || "SALES_RETURN".equals(refType) || "PURCHASE_RETURN".equals(refType)
                 || "COGS".equals(refType) || "COGS_RETURN".equals(refType)
                 || "STOCK_AUDIT".equals(refType) || "OPENING_STOCK".equals(refType)

@@ -1,0 +1,30 @@
+<resources>
+    <string name="pay85_title">Monthly payroll</string>
+    <string name="pay85_desc">Accruals and separate payments in base currency</string>
+    <string name="pay85_salary">Basic salary</string>
+    <string name="pay85_allowance">Allowances</string>
+    <string name="pay85_bonus">Bonus</string>
+    <string name="pay85_commission">Commission</string>
+    <string name="pay85_deduction">Deductions</string>
+    <string name="pay85_advance">Prior advances</string>
+    <string name="pay85_shortage">Prior approved shortage</string>
+    <string name="pay85_expense">Salary expense</string>
+    <string name="pay85_net">Net payment</string>
+    <string name="pay85_review">Preview</string>
+    <string name="pay85_accrue">Post accrual</string>
+    <string name="pay85_pay">Pay from box</string>
+    <string name="pay85_paid">Paid</string>
+    <string name="pay85_accrued">Accrued</string>
+    <string name="pay85_settled">Settled</string>
+    <string name="pay85_pending">Pending</string>
+    <string name="pay85_invalid">Enter nonnegative amounts with up to two decimals. Review net pay.</string>
+    <string name="pay85_note">Only include advances and shortages already debited to this employee. Verify supporting entries before approval.</string>
+    <string name="pay85_empty">No synced employees for this month</string>
+    <string name="pay85_nobox">No active base currency box</string>
+    <string name="pay85_success">Posted on server. Refresh balances after sync.</string>
+    <string name="pay85_error">Check permissions, connection, open periods and synced accounts.</string>
+    <string name="pay85_refresh">Refresh payroll to check current status.</string>
+    <string name="pay85_check">Base currency • Verify the box balance before confirming</string>
+    <string name="pay85_outstanding">Outstanding</string>
+    <string name="pay85_sync">Synchronized records only</string>
+</resources>

@@ -1,0 +1,30 @@
+<resources>
+    <string name="pay85_title">مسير الرواتب الشهري</string>
+    <string name="pay85_desc">الاستحقاق والصرف المستقل بالعملة الأساسية</string>
+    <string name="pay85_salary">الراتب الأساسي</string>
+    <string name="pay85_allowance">البدلات</string>
+    <string name="pay85_bonus">المكافآت</string>
+    <string name="pay85_commission">العمولة</string>
+    <string name="pay85_deduction">الخصومات</string>
+    <string name="pay85_advance">سلف مقيدة سابقًا</string>
+    <string name="pay85_shortage">عجز معتمد ومقيّد سابقًا</string>
+    <string name="pay85_expense">مصروف الرواتب</string>
+    <string name="pay85_net">صافي الصرف</string>
+    <string name="pay85_review">مراجعة</string>
+    <string name="pay85_accrue">ترحيل الاستحقاق</string>
+    <string name="pay85_pay">الصرف من الصندوق</string>
+    <string name="pay85_paid">مصروف</string>
+    <string name="pay85_accrued">مستحق</string>
+    <string name="pay85_settled">تمت التسوية</string>
+    <string name="pay85_pending">بانتظار الاعتماد</string>
+    <string name="pay85_invalid">أدخل مبالغ موجبة أو صفرًا بمنزلتين عشريتين كحد أقصى وراجع صافي الصرف.</string>
+    <string name="pay85_note">أدخل فقط السلف والعجز المسجلين سابقًا على حساب الموظف. راجع قيودهما قبل الاعتماد.</string>
+    <string name="pay85_empty">لا يوجد موظفون متزامنون لهذا الشهر</string>
+    <string name="pay85_nobox">لا يوجد صندوق نشط بالعملة الأساسية</string>
+    <string name="pay85_success">رُحّل القيد في الخادم. راجع الأرصدة بعد المزامنة.</string>
+    <string name="pay85_error">تحقق من الصلاحية والاتصال والفترة المفتوحة ومزامنة الحسابات.</string>
+    <string name="pay85_refresh">حدّث المسير للتحقق من حالة العملية.</string>
+    <string name="pay85_check">بالعملة الأساسية • تحقق من رصيد الصندوق قبل التأكيد</string>
+    <string name="pay85_outstanding">المتبقي للصرف</string>
+    <string name="pay85_sync">السجلات المتزامنة فقط</string>
+</resources>
