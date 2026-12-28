@@ -1374,7 +1374,7 @@ public InvoiceHeader postPurchaseReturnSync(@NonNull InvoiceHeader header,
 
 
     // P1-4: التكلفة التاريخية من تفاصيل الفاتورة الأصلية بدل التكلفة الحالية للمنتج
-    private double resolveHistoricalCostSync(@NonNull InvoiceHeader returnHeader,
+    private double resolveHistoricalCostSync_old(@NonNull InvoiceHeader returnHeader,
                                              @NonNull InvoiceDetailItem item,
                                              @Nullable Product product) {
         try {
@@ -1402,7 +1402,7 @@ public InvoiceHeader postPurchaseReturnSync(@NonNull InvoiceHeader header,
         return product != null ? product.costPrice : 0.0;
     }
 
-    public InvoiceHeader postPurchaseReturnSync(@NonNull InvoiceHeader header,
+    public InvoiceHeader postPurchaseReturnSync_old(@NonNull InvoiceHeader header,
                                                 @Nullable List<InvoiceDetailItem> items,
                                                 boolean isCashRefund,
                                                 @Nullable String boxId,
