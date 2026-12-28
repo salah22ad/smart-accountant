@@ -136,6 +136,7 @@ public class StatsCardAdapter extends RecyclerView.Adapter<StatsCardAdapter.Stat
             return sym.isEmpty() ? ctx.getString(R.string.local_currency_symbol)
                     : com.hpp.accountantpro.utils.CurrencySubunitHelper.normalizeSymbol(code, sym);
         }
+        if ("top".equals(card.id)) return "";
         if ("inventory".equals(card.id)) return ctx.getString(R.string.label_items_unit);
         if ("orders".equals(card.id)) return ctx.getString(R.string.label_invoices_unit);
         return "";

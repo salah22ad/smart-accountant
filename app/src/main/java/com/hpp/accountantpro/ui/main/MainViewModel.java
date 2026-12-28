@@ -232,7 +232,7 @@ public class MainViewModel extends AndroidViewModel {
                         rowCal.setTimeInMillis(r.date);
                         int idx = Math.min(5, Math.max(0, rowCal.get(Calendar.HOUR_OF_DAY) / 4));
                         revBuckets[idx] += r.revenue;
-                        profBuckets[idx] += personal ? r.cost : (r.revenue - r.cost);
+                        profBuckets[idx] += personal ? r.cost : r.profit;
                     }
                     for (int i = 0; i < 6; i++) {
                         salesPoints.add(new ChartDataPoint(labels[i], revBuckets[i]));
@@ -273,7 +273,7 @@ public class MainViewModel extends AndroidViewModel {
                         int idx = (int) ((r.date - start) / 86400000L);
                         if (idx >= 0 && idx < 7) {
                             revBuckets[idx] += r.revenue;
-                            profBuckets[idx] += personal ? r.cost : (r.revenue - r.cost);
+                            profBuckets[idx] += personal ? r.cost : r.profit;
                         }
                     }
                     for (int i = 0; i < 7; i++) {
@@ -293,7 +293,7 @@ public class MainViewModel extends AndroidViewModel {
                         int dayOfMonth = rowCal.get(Calendar.DAY_OF_MONTH);
                         int idx = Math.min(4, Math.max(0, (dayOfMonth - 1) / 7));
                         revBuckets[idx] += r.revenue;
-                        profBuckets[idx] += personal ? r.cost : (r.revenue - r.cost);
+                        profBuckets[idx] += personal ? r.cost : r.profit;
                     }
                     for (int i = 0; i < 5; i++) {
                         String label = String.format(Locale.US, "W%d", i + 1);

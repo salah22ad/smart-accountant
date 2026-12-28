@@ -685,3 +685,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 76 — 2026-12-29 — Fix employee device handoff and compact layouts
 ارتبط بتحديث Firebase ce6085e. عوض حذف الجهاز قبل المصادقة، يمرر DeviceLimitBottomSheet وLoginActivity ومستودع الموظف وCloudFunctionsClient الجهاز المختار للتحقق والاستبدال عند الدخول. انشر resolveEmployeeLogin أولًا. عدلت أسماء التقارير العربية وتمرير التبويبات ونمو شريط الرئيسية وفصل السعر عن المخزون وأزرار طباعة الملصقات وأخفيت زر النشاط في UsersActivity. نجح بناء Debug واختبارات الوحدة. لم يختبر على هاتفين أو بخط مكبر فعليًا. لا تغيير محاسبي أو ترحيل أو تغيير مزامنة المستندات.
+
+### 77 — 2026-12-29 — Add personal dashboard cards and ledger-based profit
+كان الربح في الرئيسية قبل المصروفات. يعتمد DashboardDao وMainViewModel الآن على قيود الإيرادات والمصروفات للبطاقات والمخطط، وتبقى بيانات الموظفين الشخصية منفصلة. أضيف HomeCards مع MainActivity وStatsCardAdapter وموارد الرئيسية لترتيب وإخفاء المؤشرات وعرض موجز محلي وقوائم الأعلى للمالك والمحاسب المخول. التفضيلات خاصة بالمستخدم والشركة على الجهاز. لا تعديل للقيود أو المزامنة أو ترحيل. نجحت اختبارات الوحدة وبناء Debug وledger_reports بصافي 5000 بعد المصروفات. لم تختبر على هاتف أو بيانات كبيرة. يتطلب تحديث التطبيق فقط.

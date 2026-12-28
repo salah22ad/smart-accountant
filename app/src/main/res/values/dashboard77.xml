@@ -1,0 +1,15 @@
+<resources>
+    <string name="brief_today">Today’s briefing</string>
+    <string name="custom_cards">Edit cards</string>
+    <string name="brief_text">Hello %1$s\nNet sales today %2$s · Yesterday %3$s\nNet profit %4$s\nOverdue customers %5$d · Low stock %6$d\nPending shortages %7$s</string>
+    <string name="home_purchases">Net purchases</string>
+    <string name="home_stock">Stock value</string>
+    <string name="home_expenses">Operating expenses</string>
+    <string name="home_due">Customer receivables</string>
+    <string name="home_payable">Supplier payables</string>
+    <string name="home_required">Show at least one card</string>
+    <string name="home_up">Move up</string>
+    <string name="home_down">Move down</string>
+    <string name="home_top">Top item · base units</string>
+    <string name="home_staff">Top employee · net sales</string>
+</resources>

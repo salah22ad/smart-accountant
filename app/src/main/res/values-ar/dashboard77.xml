@@ -1,0 +1,15 @@
+<resources>
+    <string name="brief_today">موجز اليوم</string>
+    <string name="custom_cards">تخصيص البطاقات</string>
+    <string name="brief_text">مرحبًا %1$s\nصافي مبيعات اليوم %2$s مقابل %3$s أمس\nصافي الربح %4$s\nعملاء متأخرون %5$d • أصناف منخفضة المخزون %6$d\nعجز بانتظار التسليم %7$s</string>
+    <string name="home_purchases">صافي المشتريات</string>
+    <string name="home_stock">قيمة المخزون</string>
+    <string name="home_expenses">المصروفات دون تكلفة المبيعات</string>
+    <string name="home_due">لي عند العملاء</string>
+    <string name="home_payable">عليّ للموردين</string>
+    <string name="home_required">اختر بطاقة واحدة على الأقل</string>
+    <string name="home_up">تحريك لأعلى</string>
+    <string name="home_down">تحريك لأسفل</string>
+    <string name="home_top">الأكثر مبيعًا بالوحدة الأساسية</string>
+    <string name="home_staff">أعلى صافي مبيعات لموظف</string>
+</resources>

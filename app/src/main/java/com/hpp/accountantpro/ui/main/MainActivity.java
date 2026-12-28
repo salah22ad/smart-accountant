@@ -75,6 +75,7 @@ public class MainActivity extends BasicActivity {
     private PrefsManager prefsManager;
 
     private StatsCardAdapter statsCardAdapter;
+    private HomeCards homeCards;
     private ActivityAdapter activityAdapter;
     private boolean isPrivacyMode = false;
     private com.google.firebase.firestore.ListenerRegistration bell;
@@ -164,6 +165,7 @@ public class MainActivity extends BasicActivity {
         updatePrivacyIcon();
         binding.btnPrivacyToggle.setOnClickListener(v -> {
             isPrivacyMode = !isPrivacyMode;
+            if (homeCards!=null) homeCards.visibility(isPrivacyMode);
             prefsManager.saveBoolean(PrefsManager.KEY_PRIVACY_MODE, isPrivacyMode);
             updatePrivacyIcon();
             updateHeroCardDisplay();
@@ -602,15 +604,27 @@ public class MainActivity extends BasicActivity {
         statsCardAdapter.setPrivacyMode(isPrivacyMode);
         statsCardAdapter.setOnStatsClickListener(card -> {
             if (card == null || card.id == null) return;
+            if (homeCards!=null && ("top".equals(card.id) || "staff".equals(card.id))) {
+                homeCards.rankings("top".equals(card.id));
+                return;
+            }
             openFinancialReport(card.id);
         });
 
         rvStatsCards.setLayoutManager(new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
         rvStatsCards.setAdapter(statsCardAdapter);
+        if (currentUser!=null && (currentUser.isSuperAdmin || ("ACCOUNTANT".equals(currentUser.roleCode) && currentUser.canViewReports && currentUser.canViewCostPrice && currentUser.canViewCapital))) {
+            var c=binding.content;
+            homeCards=new HomeCards(this,statsCardAdapter,currentUser,c.briefBody,c.briefToggle);
+            c.briefPanel.setVisibility(View.VISIBLE);
+            homeCards.visibility(isPrivacyMode);
+            c.customCards.setOnClickListener(v->homeCards.edit());
+        }
 
         viewModel.getStatsCardsData().observe(this, cards -> {
             if (cards != null && !cards.isEmpty()) {
-                statsCardAdapter.setCards(cards);
+                if (homeCards==null) statsCardAdapter.setCards(cards);
+                else homeCards.refresh(cards,viewModel.getActiveDateRange(),viewModel.getLowStockCount().getValue()==null?0:viewModel.getLowStockCount().getValue());
             }
         });
 
@@ -801,6 +815,10 @@ public class MainActivity extends BasicActivity {
         }
         com.hpp.accountantpro.ui.reports.executive.ExecutiveReportModels.ReportType type;
         switch (cardId == null ? "" : cardId) {
+            case "expenses": type=com.hpp.accountantpro.ui.reports.executive.ExecutiveReportModels.ReportType.EXPENSES_SUMMARY; break;
+            case "stockValue": type=com.hpp.accountantpro.ui.reports.executive.ExecutiveReportModels.ReportType.INVENTORY_VALUATION; break;
+            case "purchases": type=com.hpp.accountantpro.ui.reports.executive.ExecutiveReportModels.ReportType.PURCHASE_ITEM; break;
+            case "receivable": case "payable": type=com.hpp.accountantpro.ui.reports.executive.ExecutiveReportModels.ReportType.BALANCE_SHEET; break;
             case "sales":   type = com.hpp.accountantpro.ui.reports.executive.ExecutiveReportModels.ReportType.SALES_SUMMARY; break;
             case "orders":  type = com.hpp.accountantpro.ui.reports.executive.ExecutiveReportModels.ReportType.SALES_SUMMARY; break;
             case "profit":  type = com.hpp.accountantpro.ui.reports.executive.ExecutiveReportModels.ReportType.INCOME_STATEMENT; break;

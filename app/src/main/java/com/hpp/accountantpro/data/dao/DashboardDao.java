@@ -45,35 +45,42 @@ public interface DashboardDao {
     @Query("SELECT COUNT(*) FROM invoice_headers WHERE type = 'SALES' AND status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :start AND :end")
     int getInvoiceCountSync(long start, long end);
 
-    @Query("SELECT " +
-            "(SELECT COALESCE(SUM(CASE WHEN type = 'SALES' THEN net_amount WHEN type = 'SALES_RETURN' THEN -net_amount ELSE 0.0 END), 0.0) " +
-            "FROM invoice_headers WHERE type IN ('SALES', 'SALES_RETURN') AND status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :start AND :end) as revenue, " +
-            "(SELECT COALESCE(SUM((CASE WHEN h.type = 'SALES' THEN 1.0 WHEN h.type = 'SALES_RETURN' THEN -1.0 ELSE 0.0 END) * d.quantity * " +
-            "CASE WHEN d.cost_price > 0 THEN d.cost_price ELSE (p.cost_price * CASE WHEN d.conversion_factor > 0 THEN d.conversion_factor ELSE 1.0 END) END), 0.0) " +
-            "FROM invoice_details d " +
-            "INNER JOIN invoice_headers h ON d.invoice_id = h.id " +
-            "INNER JOIN products p ON d.product_id = p.id " +
-            "WHERE h.type IN ('SALES', 'SALES_RETURN') AND h.status = 'POSTED' AND h.is_deleted = 0 AND h.date BETWEEN :start AND :end) as cost")
-    LiveData<ProfitLossData> getProfitLoss(long start, long end);
+    class Ranking {
+        public String label;
+        public double amount;
+    }
+    @Query("SELECT p.name label,SUM(CASE WHEN h.type='SALES' THEN 1 ELSE -1 END*d.quantity*CASE WHEN d.conversion_factor>0 THEN d.conversion_factor ELSE 1 END) amount " +
+            "FROM invoice_headers h JOIN invoice_details d ON d.invoice_id=h.id JOIN products p ON p.id=d.product_id " +
+            "WHERE h.type IN ('SALES','SALES_RETURN') AND h.status='POSTED' AND h.is_deleted=0 AND d.is_deleted=0 AND h.date BETWEEN :start AND :end " +
+            "GROUP BY p.id HAVING amount>0 ORDER BY amount DESC,p.id LIMIT 10")
+    List<Ranking> topProducts(long start,long end);
+    @Query("SELECT u.full_name label,SUM(CASE WHEN h.type='SALES' THEN h.net_amount ELSE -h.net_amount END) amount " +
+            "FROM invoice_headers h JOIN users u ON u.id=h.user_id WHERE h.type IN ('SALES','SALES_RETURN') AND h.status='POSTED' " +
+            "AND h.is_deleted=0 AND h.date BETWEEN :start AND :end GROUP BY u.id ORDER BY amount DESC,u.id LIMIT 10")
+    List<Ranking> topStaff(long start,long end);
 
-    @Query("SELECT " +
-            "(SELECT COALESCE(SUM(CASE WHEN type = 'SALES' THEN net_amount WHEN type = 'SALES_RETURN' THEN -net_amount ELSE 0.0 END), 0.0) " +
-            "FROM invoice_headers WHERE type IN ('SALES', 'SALES_RETURN') AND status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :start AND :end) as revenue, " +
-            "(SELECT COALESCE(SUM((CASE WHEN h.type = 'SALES' THEN 1.0 WHEN h.type = 'SALES_RETURN' THEN -1.0 ELSE 0.0 END) * d.quantity * " +
-            "CASE WHEN d.cost_price > 0 THEN d.cost_price ELSE (p.cost_price * CASE WHEN d.conversion_factor > 0 THEN d.conversion_factor ELSE 1.0 END) END), 0.0) " +
-            "FROM invoice_details d " +
-            "INNER JOIN invoice_headers h ON d.invoice_id = h.id " +
-            "INNER JOIN products p ON d.product_id = p.id " +
-            "WHERE h.type IN ('SALES', 'SALES_RETURN') AND h.status = 'POSTED' AND h.is_deleted = 0 AND h.date BETWEEN :start AND :end) as cost")
+    String LEDGER = " FROM journal_entry_lines l JOIN journal_entries e ON e.id=l.journal_entry_id " +
+            "JOIN accounts a ON a.id=l.account_id WHERE e.status IN ('POSTED','REVERSED') AND e.is_deleted=0 AND l.is_deleted=0 " +
+            "AND COALESCE(e.reference_type,'')!='YEAR_CLOSING' AND a.type IN ('REVENUE','EXPENSE') AND e.entry_date BETWEEN :start AND :end ";
+    String INCOME = "SELECT COALESCE(SUM(CASE WHEN a.type='REVENUE' THEN l.credit-l.debit ELSE 0 END),0) revenue, " +
+            "COALESCE(SUM(CASE WHEN a.type='EXPENSE' THEN l.debit-l.credit ELSE 0 END),0) cost " + LEDGER;
+    @Query(INCOME)
+    LiveData<ProfitLossData> getProfitLoss(long start, long end);
+    @Query(INCOME)
     ProfitLossData getProfitLossSync(long start, long end);
 
-    @Query("SELECT h.date AS date, " +
-            "CASE WHEN h.type = 'SALES_RETURN' THEN -h.net_amount ELSE h.net_amount END AS revenue, " +
-            "(CASE WHEN h.type = 'SALES_RETURN' THEN -1.0 ELSE 1.0 END) * COALESCE((SELECT SUM(d.quantity * CASE WHEN d.cost_price > 0 THEN d.cost_price ELSE (p.cost_price * CASE WHEN d.conversion_factor > 0 THEN d.conversion_factor ELSE 1.0 END) END) " +
-            "FROM invoice_details d INNER JOIN products p ON d.product_id = p.id WHERE d.invoice_id = h.id), 0.0) AS cost " +
-            "FROM invoice_headers h " +
-            "WHERE h.type IN ('SALES', 'SALES_RETURN') AND h.status = 'POSTED' AND h.is_deleted = 0 AND h.date BETWEEN :start AND :end " +
-            "ORDER BY h.date ASC")
+    @Query("SELECT COALESCE(SUM(CASE WHEN type='PURCHASE' THEN net_amount ELSE -net_amount END),0) FROM invoice_headers " +
+            "WHERE type IN ('PURCHASE','PURCHASE_RETURN') AND status='POSTED' AND is_deleted=0 AND date BETWEEN :start AND :end")
+    double purchases(long start,long end);
+    @Query("SELECT COALESCE(SUM(l.debit-l.credit),0) " + LEDGER + "AND a.type='EXPENSE' AND a.code NOT LIKE '5101%'")
+    double expenses(long start,long end);
+    @Query("SELECT COALESCE(SUM(s.quantity*p.cost_price),0) FROM stock_balances s JOIN products p ON p.id=s.product_id WHERE p.is_deleted=0")
+    double stockValue();
+    @Query("SELECT COALESCE(SUM(-variance),0) FROM cash_shifts WHERE status='PENDING_HANDOVER' AND variance<0")
+    double shortages();
+    @Query("SELECT h.date AS date, CASE WHEN h.type='SALES_RETURN' THEN -h.net_amount ELSE h.net_amount END AS revenue, 0.0 AS cost, 0.0 AS profit " +
+            "FROM invoice_headers h WHERE h.type IN ('SALES','SALES_RETURN') AND h.status='POSTED' AND h.is_deleted=0 AND h.date BETWEEN :start AND :end " +
+            "UNION ALL SELECT e.entry_date,0.0,0.0,SUM(l.credit-l.debit) " + LEDGER + "GROUP BY e.entry_date ORDER BY 1")
     List<InvoiceChartRow> getChartInvoicesSync(long start, long end);
 
     @Query("SELECT h.id AS id, h.invoice_number AS invoiceNumber, h.type AS type, h.status AS status, " +
@@ -170,13 +177,13 @@ public interface DashboardDao {
         }
     }
 
-    @Query("SELECT date, CASE WHEN type=:invoice THEN net_amount ELSE 0 END AS revenue, " +
+    @Query("SELECT 0.0 AS profit, date, CASE WHEN type=:invoice THEN net_amount ELSE 0 END AS revenue, " +
             "CASE WHEN type=:refund THEN net_amount ELSE 0 END AS cost FROM invoice_headers " +
             "WHERE user_id=:uid AND type IN (:invoice,:refund) AND status='POSTED' AND is_deleted=0 AND date BETWEEN :start AND :end " +
             "AND (:openOnly=0 OR shift_id=(SELECT id FROM cash_shifts WHERE user_id=:uid AND status='OPEN' ORDER BY opened_at DESC LIMIT 1))")
     List<InvoiceChartRow> ownDocuments(String uid, String invoice, String refund, long start, long end, boolean openOnly);
 
-    @Query("SELECT movement_date AS date, CASE WHEN quantity_in>0 THEN 1 ELSE 0 END AS revenue, " +
+    @Query("SELECT 0.0 AS profit, movement_date AS date, CASE WHEN quantity_in>0 THEN 1 ELSE 0 END AS revenue, " +
             "CASE WHEN quantity_out>0 THEN 1 ELSE 0 END AS cost FROM stock_movements " +
             "WHERE user_id=:uid AND (:store IS NULL OR store_id=:store) AND is_deleted=0 AND movement_date BETWEEN :start AND :end " +
             "AND (:openOnly=0 OR shift_id=(SELECT id FROM cash_shifts WHERE user_id=:uid AND status='OPEN' ORDER BY opened_at DESC LIMIT 1))")
@@ -199,6 +206,7 @@ public interface DashboardDao {
 
     class InvoiceChartRow {
         public long date;
+        @androidx.room.ColumnInfo(defaultValue="0") public double profit;
         public double revenue;
         public double cost;
     }

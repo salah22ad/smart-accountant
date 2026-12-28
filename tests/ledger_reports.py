@@ -23,7 +23,7 @@ for uid,key,amount in [('a','s',3600),('a','old',999),('b','other',200)]:
     insert('invoice_headers',id=key,invoice_number=key,shift_id=key,user_id=uid,status='POSTED',type='SALES',net_amount=amount,date=10)
 def chart(flag):
     return db.execute(sql('Dashboard','ownDocuments'),dict(uid='a',invoice='SALES',refund='SALES_RETURN',start=0,end=20,openOnly=flag)).fetchall()
-assert chart(True)==[(10,3600,0)]
+assert chart(True)==[(0,10,3600,0)]
 for state in ['PENDING_HANDOVER','CLOSED']:
     db.execute("UPDATE cash_shifts SET status=?",(state,))
     assert chart(True)==[] and len(chart(False))==2
@@ -252,6 +252,14 @@ post('payrent','rent','safe',2800,kind='PAYMENT')
 post('allocate','loss','staff',600,kind='SHIFT_REALLOC_SHIFT_SHORTAGE',ref='sh')
 assert current()['safe']==76200 and current()['staff']==current()['debtor']==0
 statement(125000,0,5000)
+dashboard=(src/'data/dao/DashboardDao.java').read_text()
+def constant(name):
+    return ''.join(re.findall(r'"([^"]*)"',dashboard.split('String '+name+' = ',1)[1].split(';',1)[0]))
+income=constant('INCOME')+constant('LEDGER')
+revenue,expenses=db.execute(income,dict(start=0,end=20)).fetchone()
+assert revenue-expenses==5000,(revenue,expenses)
+assert tuple(db.execute(income,dict(start=21,end=30)).fetchone())==(0,0)
+print('PASS dashboard ledger net after returns, rent and shortage')
 print('PASS accountant collection, rent, shortage transfer, profit 5000 and balanced statement 125000')
 
 # No time limit. A zero net from historical movement is not an unused account.

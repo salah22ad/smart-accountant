@@ -124,7 +124,8 @@ public class UnitConversionVerificationTest {
         assertTrue(repoSrc.contains("getDefaultPurchaseUnitSync("));
 
         String dashSrc = new String(Files.readAllBytes(new File(javaRoot, "data/dao/DashboardDao.java").toPath()));
-        assertTrue(dashSrc.contains("d.conversion_factor"));
+        assertTrue(dashSrc.contains("d.conversion_factor") && dashSrc.contains("topProducts("));
+        assertTrue(dashSrc.contains("SUM(l.credit-l.debit)") && dashSrc.contains("@Query(INCOME)"));
 
         String repSrc = new String(Files.readAllBytes(new File(javaRoot, "data/dao/ReportsDao.java").toPath()));
         assertTrue(repSrc.contains("d.conversion_factor"));
