@@ -309,8 +309,7 @@ public class BoxesBanksBottomSheet extends ExpressiveBottomSheetDialogFragment {
         container.setPadding(pad, pad / 2, pad, 0);
         container.addView(etAmt);
 
-        new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.box_set_opening_title)
+        new com.hpp.accountantpro.ui.base.ActionSheet(requireContext()).title(R.string.box_set_opening_title)
                 .setMessage(getString(R.string.box_set_opening_msg, box.name, sym))
                 .setView(container)
                 .setPositiveButton(R.string.save, (d, w) -> {

@@ -1348,8 +1348,7 @@ public final class ExecutiveReportsLiveBinder {
                     context.getString(R.string.exec_rep_share_pdf),
                     context.getString(R.string.exec_rep_share_csv)
             };
-            new MaterialAlertDialogBuilder(context)
-                    .setTitle(R.string.exec_rep_share_choose)
+            new com.hpp.accountantpro.ui.base.ActionSheet(context).title(R.string.exec_rep_share_choose)
                     .setItems(opts, (d, which) -> {
                         if (which == 0) rText.run();
                         else if (which == 1) rPdf.run();
@@ -1399,8 +1398,7 @@ public final class ExecutiveReportsLiveBinder {
                     context.getString(R.string.paper_size_a5)
             };
             Context appCtx = context.getApplicationContext();
-            new MaterialAlertDialogBuilder(context)
-                    .setTitle(R.string.title_select_paper_size)
+            new com.hpp.accountantpro.ui.base.ActionSheet(context).title(R.string.title_select_paper_size)
                     .setItems(paperOpts, (d, which) -> {
                         PdfReportManager.PaperSize size = (which == 1)
                                 ? PdfReportManager.PaperSize.A5 : PdfReportManager.PaperSize.A4;

@@ -216,8 +216,7 @@ public class BarcodePrintActivity extends BasicActivity {
                     String bcHint = (p.barcode != null && !p.barcode.trim().isEmpty()) ? (" [" + p.barcode + "]") : "";
                     labels[i] = p.name + " — " + UIHelper.formatSmartAmount(p.sellPriceRetail) + " " + config.currencySymbol + bcHint;
                 }
-                new MaterialAlertDialogBuilder(this)
-                        .setTitle(R.string.pick_product_for_label_title)
+                new com.hpp.accountantpro.ui.base.ActionSheet(this).title(R.string.pick_product_for_label_title)
                         .setItems(labels, (d, which) -> promptUnitOrEnqueue(active.get(which)))
                         .show();
             });
@@ -247,8 +246,7 @@ public class BarcodePrintActivity extends BasicActivity {
                     ProductUnit u = units.get(i);
                     opts[i + 1] = u.unitName + " — " + UIHelper.formatSmartAmount(u.sellPriceRetail) + " " + config.currencySymbol;
                 }
-                new MaterialAlertDialogBuilder(this)
-                        .setTitle(R.string.pick_unit_for_label_title)
+                new com.hpp.accountantpro.ui.base.ActionSheet(this).title(R.string.pick_unit_for_label_title)
                         .setItems(opts, (d, which) -> executor.execute(() -> {
                             if (which == 0) {
                                 String bc = ensureProductBarcodeSync(product);
@@ -285,8 +283,7 @@ public class BarcodePrintActivity extends BasicActivity {
                     labels[i] = (h.invoiceNumber != null ? h.invoiceNumber : "#")
                             + "  (" + dt + ")  •  " + UIHelper.formatSmartAmount(h.netAmount) + " " + config.currencySymbol;
                 }
-                new MaterialAlertDialogBuilder(this)
-                        .setTitle(R.string.pick_purchase_invoice_title)
+                new com.hpp.accountantpro.ui.base.ActionSheet(this).title(R.string.pick_purchase_invoice_title)
                         .setItems(labels, (d, which) -> importPurchaseInvoiceAsync(invoices.get(which).id))
                         .show();
             });

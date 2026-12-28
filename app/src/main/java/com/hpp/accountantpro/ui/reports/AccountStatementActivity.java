@@ -184,8 +184,7 @@ public class AccountStatementActivity extends BasicActivity {
         for (int i = 0; i < partnersCache.size(); i++) {
             names[i] = partnersCache.get(i).name;
         }
-        new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.select_partner_title)
+        new com.hpp.accountantpro.ui.base.ActionSheet(this).title(R.string.select_partner_title)
                 .setItems(names, (d, which) -> {
                     Partner p = partnersCache.get(which);
                     selectedPartnerId = p.id;

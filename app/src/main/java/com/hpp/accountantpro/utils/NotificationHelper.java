@@ -50,12 +50,17 @@ public final class NotificationHelper {
         FirebaseMessaging.getInstance().getToken().addOnSuccessListener(host, token -> {
             if (active(host,company,uid)) register(host,token);
         });
+        final int[] previous={-1};
         return inbox(company,uid).whereEqualTo("read",false).addSnapshotListener((docs,error)->{
             if (error != null && active(host,company,uid)) {
                 refreshUnread(host,badge,company,uid);
                 return;
             }
             int count = error == null && docs != null && active(host,company,uid) ? docs.size() : 0;
+            if (docs!=null && !docs.getMetadata().isFromCache() && active(host,company,uid)) {
+                if (previous[0]>=0 && count>previous[0]) FeedbackTone.play(host,false);
+                previous[0]=count;
+            }
             badge.setText(count > 99 ? "99+" : String.valueOf(count));
             badge.setVisibility(count == 0 ? View.GONE : View.VISIBLE);
         });

@@ -109,8 +109,7 @@ public class AccountsActivity extends BasicActivity {
         labels.add(getString(R.string.action_delete_account));
         actions.add(2);
 
-        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                .setTitle(account.code + " - " + account.name)
+        new com.hpp.accountantpro.ui.base.ActionSheet(this).title(account.code + " - " + account.name)
                 .setItems(labels.toArray(new String[0]), (d, which) -> {
                     int act = actions.get(which);
                     if (act == 0) {
@@ -134,8 +133,7 @@ public class AccountsActivity extends BasicActivity {
         container.setPadding(pad, pad / 2, pad, 0);
         container.addView(etNewName);
 
-        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.action_edit_account_name)
+        new com.hpp.accountantpro.ui.base.ActionSheet(this).title(R.string.action_edit_account_name)
                 .setView(container)
                 .setPositiveButton(R.string.save, (d, w) -> {
                     String newName = etNewName.getText() != null ? etNewName.getText().toString().trim() : "";
@@ -178,10 +176,10 @@ public class AccountsActivity extends BasicActivity {
     }
 
     private void showAddAccountDialog() {
-        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        var builder = new com.hpp.accountantpro.ui.base.ActionSheet(this);
         View view = getLayoutInflater().inflate(R.layout.dialog_add_account, null);
         builder.setView(view);
-        AlertDialog dialog = builder.create();
+        var dialog = builder;
         if (dialog.getWindow() != null)
             dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
 

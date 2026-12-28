@@ -33,7 +33,7 @@ final class LedgerReview {
         var prefs = PrefsManager.getInstance(host);
         String company = prefs.getString(PrefsManager.KEY_ACTIVE_COMPANY_ID);
         boolean sync = SyncManager.canRunCloudSync(host);
-        var dialog = new MaterialAlertDialogBuilder(host).setTitle(R.string.review_center)
+        var dialog = new com.hpp.accountantpro.ui.base.ActionSheet(host).title(R.string.review_center)
                 .setMessage(host.getString(R.string.review_local)+"\n…")
                 .setNegativeButton(R.string.close,null)
                 .setNeutralButton(R.string.review_again,(d,w)->open(host));
@@ -43,7 +43,8 @@ final class LedgerReview {
                 android.widget.Toast.makeText(host,R.string.review_requested,1).show();
             }
         });
-        var shown = dialog.show();
+        dialog.show();
+        var shown = dialog;
         AppExecutors.get().io().execute(()->{
             StringBuilder result = new StringBuilder(host.getString(R.string.review_local));
             try {

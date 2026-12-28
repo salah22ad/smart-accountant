@@ -94,7 +94,7 @@ public class HandoverSheet extends ExpressiveBottomSheetDialogFragment {
                     Toast.makeText(ctx,result,Toast.LENGTH_LONG).show());
             });
         };
-        new MaterialAlertDialogBuilder(requireContext()).setTitle("مراجعة العجز · "+UIHelper.formatSmartAmount(entry.totalDebit))
+        new com.hpp.accountantpro.ui.base.ActionSheet(requireContext()).title("مراجعة العجز · "+UIHelper.formatSmartAmount(entry.totalDebit))
             .setMessage(entry.description+"\nينشئ التحويل قيداً مقابلاً مرة واحدة مع حفظ القيد الأصلي.")
             .setPositiveButton("إلى عجز الصندوق",choose).setNegativeButton("إلى ذمة الموظف",choose)
             .setNeutralButton("إبقاء القيد",null).show();
@@ -105,7 +105,7 @@ public class HandoverSheet extends ExpressiveBottomSheetDialogFragment {
         var input = new com.google.android.material.textfield.TextInputEditText(requireContext());
         input.setInputType(8194);
         input.setHint("المبلغ المستلم فعليًا");
-        new MaterialAlertDialogBuilder(requireContext()).setTitle("استلام · " + s.userName)
+        new com.hpp.accountantpro.ui.base.ActionSheet(requireContext()).title("استلام · " + s.userName)
                 .setMessage("تحت التسليم " + UIHelper.formatSmartAmount(s.transitAmount))
                 .setView(input).setNegativeButton(android.R.string.cancel,null)
                 .setPositiveButton("اعتماد",(dialog,which) -> {

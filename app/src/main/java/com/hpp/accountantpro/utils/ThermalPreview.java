@@ -22,13 +22,13 @@ final class ThermalPreview {
         list.setLayoutManager(new LinearLayoutManager(host));
         if (page!=null) page.preview(list);
         else if (!bindRaster(host,data,list)) { cancel.run(); return; }
-        new MaterialAlertDialogBuilder(host)
-                .setTitle(R.string.thermal_proof)
+        var sheet = new com.hpp.accountantpro.ui.base.ActionSheet(host)
+                .title(R.string.thermal_proof)
                 .setView(list)
                 .setPositiveButton(R.string.print, (dialog, which) -> print.run())
-                .setNegativeButton(R.string.cancel, (dialog, which) -> cancel.run())
-                .setOnCancelListener(dialog -> cancel.run())
-                .show();
+                .setNegativeButton(R.string.cancel, (dialog, which) -> cancel.run());
+        sheet.setOnCancelListener(dialog -> cancel.run());
+        sheet.show();
     }
 
     private static boolean bindRaster(Activity host,byte[] data,RecyclerView list) {

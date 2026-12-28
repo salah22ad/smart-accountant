@@ -315,8 +315,7 @@ public class DebtCollectionBottomSheet extends ExpressiveBottomSheetDialogFragme
                     details.append(part.due <= 0 ? getString(R.string.unknown_debt) : part.label + " · " + date.format(new Date(part.due)))
                             .append("\n").append(UIHelper.formatCurrency(part.cents / 100.0, prefs)).append("\n\n");
                 }
-                new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
-                        .setTitle(R.string.debt_breakdown).setMessage(details).setPositiveButton(android.R.string.ok, null).show();
+                new com.hpp.accountantpro.ui.base.ActionSheet(requireContext()).title(R.string.debt_breakdown).setMessage(details).setPositiveButton(android.R.string.ok, null).show();
             });
             int badgeColor = (bucket == DebtCollectionHelper.BUCKET_61_PLUS)
                     ? R.color.error_color

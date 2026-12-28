@@ -623,8 +623,7 @@ public class JournalEntriesActivity extends BasicActivity {
                 getString(R.string.exec_rep_share_pdf),
                 getString(R.string.exec_rep_share_csv)
         };
-        new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.exec_rep_share_choose)
+        new com.hpp.accountantpro.ui.base.ActionSheet(this).title(R.string.exec_rep_share_choose)
                 .setItems(opts, (d, which) -> {
                     if (which == 0) shareText(getString(R.string.report_journal_entries_title), buildSummaryText());
                     else if (which == 1) exportPdfWithPaperPicker();

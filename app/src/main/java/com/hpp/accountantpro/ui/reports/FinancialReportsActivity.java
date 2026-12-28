@@ -524,8 +524,7 @@ public class FinancialReportsActivity extends BasicActivity {
                 getString(R.string.paper_size_a4),
                 getString(R.string.paper_size_a5)
         };
-        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.title_select_paper_size)
+        new com.hpp.accountantpro.ui.base.ActionSheet(this).title(R.string.title_select_paper_size)
                 .setItems(paperOptions, (dialog, which) -> {
                     PdfReportManager.PaperSize selectedSize = (which == 1)
                             ? PdfReportManager.PaperSize.A5 : PdfReportManager.PaperSize.A4;

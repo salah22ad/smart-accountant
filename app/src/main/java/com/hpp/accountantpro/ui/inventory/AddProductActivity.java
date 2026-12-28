@@ -355,8 +355,7 @@ public class AddProductActivity extends BasicActivity {
         et.setSingleLine(true);
         til.addView(et);
 
-        new MaterialAlertDialogBuilder(this)
-                .setTitle(isUnit ? R.string.title_add_custom_unit : R.string.title_add_custom_category)
+        new com.hpp.accountantpro.ui.base.ActionSheet(this).title(isUnit ? R.string.title_add_custom_unit : R.string.title_add_custom_category)
                 .setView(til)
                 .setPositiveButton(R.string.action_add, (d, w) -> {
                     String val = et.getText() != null ? et.getText().toString().trim() : "";
@@ -413,12 +412,11 @@ public class AddProductActivity extends BasicActivity {
         tilLocation.addView(etLocation);
         container.addView(tilLocation);
 
-        androidx.appcompat.app.AlertDialog dialog = new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.title_add_store)
+        var dialog = new com.hpp.accountantpro.ui.base.ActionSheet(this).title(R.string.title_add_store)
                 .setView(container)
                 .setPositiveButton(R.string.action_add, null)
                 .setNegativeButton(R.string.cancel, null)
-                .create();
+                ;
         dialog.show();
 
         android.widget.Button positiveBtn = dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE);
@@ -906,8 +904,7 @@ public class AddProductActivity extends BasicActivity {
 
     private void showImageSourceDialog() {
         String[] options = {getString(R.string.option_take_photo), getString(R.string.option_choose_gallery)};
-        new AlertDialog.Builder(this)
-                .setTitle(getString(R.string.product_image))
+        new com.hpp.accountantpro.ui.base.ActionSheet(this).title(getString(R.string.product_image))
                 .setItems(options, (dialog, which) -> {
                     if (which == 0) checkCameraPermission();
                     else pickImageLauncher.launch("image/*");

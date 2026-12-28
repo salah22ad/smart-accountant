@@ -114,6 +114,7 @@ public class DeviceLimitBottomSheet extends ExpressiveBottomSheetDialogFragment 
     }
 
     private void confirmAndRemoveDevice(@NonNull ActiveDeviceInfo device) {
+        com.hpp.accountantpro.utils.FeedbackTone.play(requireContext(),true);
         if (isBusy) return;
         String displayName = !device.deviceName.isEmpty() ? device.deviceName : getString(R.string.device_unknown_name);
         new MaterialAlertDialogBuilder(requireContext())

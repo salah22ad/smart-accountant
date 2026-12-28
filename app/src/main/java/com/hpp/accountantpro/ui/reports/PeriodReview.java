@@ -28,6 +28,7 @@ final class PeriodReview {
     }
     private void error(Exception e) {
         if (!active()) return;
+        FeedbackTone.play(host,true);
         String code = e instanceof FirebaseFunctionsException ? ((FirebaseFunctionsException)e).getCode().name()
                 : e instanceof FirebaseFirestoreException ? ((FirebaseFirestoreException)e).getCode().name() : "";
         Toast.makeText(host,host.getString(R.string.period_error)+" "+code,Toast.LENGTH_LONG).show();
@@ -48,7 +49,7 @@ final class PeriodReview {
         PeriodLock.remember(host,company,until);
         YearMonth next = locked ? YearMonth.from(Instant.ofEpochMilli(until).atZone(ADEN)) : YearMonth.now(ADEN).minusMonths(1);
         String status = locked ? host.getString(R.string.locked_period)+" · "+next.minusMonths(1) : host.getString(R.string.period_open);
-        var dialog = new MaterialAlertDialogBuilder(host).setTitle(R.string.period_title)
+        var dialog = new com.hpp.accountantpro.ui.base.ActionSheet(host).title(R.string.period_title)
                 .setNeutralButton(android.R.string.cancel,null);
         Long expires = doc.getLong("pending.expires");
         if (expires != null && expires > System.currentTimeMillis()) {
@@ -81,7 +82,7 @@ final class PeriodReview {
         reason.setHint(R.string.period_reason);
         fields.addView(date);
         fields.addView(reason);
-        new MaterialAlertDialogBuilder(host).setTitle(close ? R.string.period_close : R.string.period_reopen)
+        new com.hpp.accountantpro.ui.base.ActionSheet(host).title(close ? R.string.period_close : R.string.period_reopen)
                 .setView(fields).setNegativeButton(android.R.string.cancel,null)
                 .setPositiveButton(R.string.period_request,(d,w)->send(close?"close":"reopen",null,
                         date.getText().toString().trim(),reason.getText().toString().trim(),close)).show();
