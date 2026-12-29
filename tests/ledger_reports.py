@@ -50,12 +50,12 @@ assert sorted(x[0] for x in db.execute(sql('Reports','missingInvoiceEntries')))=
 assert db.execute(sql('Reports','pendingUploads')).fetchone()[0]==19
 db.execute('SAVEPOINT broken')
 db.execute("UPDATE journal_entry_lines SET debit=debit+1 WHERE id='salecustomer'")
-assert db.execute(sql('Reports','suspectEntries')).fetchall()==[('sale',)]
+assert db.execute(sql('Reports','suspectEntries')).fetchall()==[('sale','sale',3601,3600)]
 db.execute("UPDATE cash_shifts SET status='PENDING_HANDOVER',shift_number='SH-1' WHERE id='s'")
 assert db.execute(sql('Reports','pendingHandovers')).fetchall()==[('SH-1',)]
 insert('partners',id='client-test',account_id='customer',name='client',current_balance=30)
-assert db.execute(sql('Reports','inconsistentPartners')).fetchall()==[('client',)]
-assert ('1103001',) in db.execute(sql('Reports','inconsistentAccounts')).fetchall()
+assert db.execute(sql('Reports','inconsistentPartners')).fetchall()==[('client','customer',30,0)]
+assert ('1103001','customer',0,3201) in db.execute(sql('Reports','inconsistentAccounts')).fetchall()
 db.execute('ROLLBACK TO broken')
 db.execute('RELEASE broken')
 print('PASS local ledger review, partial uploads and pending handovers')

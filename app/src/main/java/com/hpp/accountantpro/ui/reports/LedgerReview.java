@@ -1,83 +1,216 @@
 package com.hpp.accountantpro.ui.reports;
 
 import android.app.Activity;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import android.widget.ProgressBar;
+import android.widget.Toast;
+import androidx.activity.OnBackPressedCallback;
 import com.hpp.accountantpro.R;
 import com.hpp.accountantpro.data.AppDatabase;
+import com.hpp.accountantpro.data.dao.ReportsDao.Finding;
 import com.hpp.accountantpro.data.entities.User;
 import com.hpp.accountantpro.sync.SyncManager;
 import com.hpp.accountantpro.sync.SyncScopeHelper;
-import com.hpp.accountantpro.utils.AppExecutors;
-import com.hpp.accountantpro.utils.PrefsManager;
-import com.hpp.accountantpro.utils.SessionManager;
-import com.hpp.accountantpro.utils.StaffReports;
-import java.util.List;
+import com.hpp.accountantpro.ui.reports.executive.ExecutiveReportsLiveBinder;
+import com.hpp.accountantpro.utils.*;
+import java.util.*;
 
 final class LedgerReview {
-    private LedgerReview() {}
+    private final OperationalDetailActivity host;
+    private final PrefsManager prefs;
+    private final String company, historyKey;
+    private final List<String> rows = new ArrayList<>();
+    private final List<Runnable> actions = new ArrayList<>();
+    private int checks, flagged;
+    private final OnBackPressedCallback back = new OnBackPressedCallback(false) {
+        @Override public void handleOnBackPressed() { summary(); }
+    };
 
     static boolean allowed(User user) {
         return StaffReports.allowed(user) && SyncScopeHelper.resolve(user,null).isFullLedger;
     }
 
-    private static String findings(List<String> numbers) {
-        return numbers.size() + (numbers.isEmpty() ? "" : "\n" +
-                android.text.TextUtils.join("، ", numbers.subList(0,Math.min(20,numbers.size())))
-                + (numbers.size()>20 ? " …" : ""));
+    static void open(Activity host) {
+        if (allowed(SessionManager.getInstance(host).getCurrentUser()))
+            OperationalDetailActivity.launch(host,"REVIEW",0,0);
     }
 
-    static void open(Activity host) {
-        var session = SessionManager.getInstance(host);
-        var actor = session.getCurrentUser();
-        if (!allowed(actor)) return;
-        var prefs = PrefsManager.getInstance(host);
-        String company = prefs.getString(PrefsManager.KEY_ACTIVE_COMPANY_ID);
-        boolean sync = SyncManager.canRunCloudSync(host);
-        var dialog = new com.hpp.accountantpro.ui.base.ActionSheet(host).title(R.string.review_center)
-                .setMessage(host.getString(R.string.review_local)+"\n…")
-                .setNegativeButton(R.string.close,null)
-                .setNeutralButton(R.string.review_again,(d,w)->open(host));
-        if (sync) dialog.setPositiveButton(R.string.review_retry,(d,w)->{
-            if (allowed(session.getCurrentUser()) && company.equals(prefs.getString(PrefsManager.KEY_ACTIVE_COMPANY_ID))) {
-                SyncManager.triggerSyncNow(host);
-                android.widget.Toast.makeText(host,R.string.review_requested,1).show();
+    LedgerReview(OperationalDetailActivity activity) {
+        host = activity;
+        prefs = PrefsManager.getInstance(host);
+        company = NotificationHelper.company(host);
+        historyKey = "review112." + company + "." + SessionManager.getInstance(host).getCurrentUser().id;
+        host.getOnBackPressedDispatcher().addCallback(host,back);
+    }
+
+    private void add(String label,Runnable action) {
+        rows.add(label);
+        actions.add(action);
+    }
+
+    private String amount(Double value) {
+        return value == null ? "—" : UIHelper.formatSmartAmount(value);
+    }
+
+    private String status(boolean problem,String number) {
+        checks++;
+        if (problem) flagged++;
+        return problem ? "⚠ " + number : "✓ " + host.getString(R.string.health_ok);
+    }
+
+    private void findings(int title,int hint,int format,List<Finding> items) {
+        int actionIndex = actions.size();
+        String name = host.getString(title);
+        add(name+"\n"+status(!items.isEmpty(),String.valueOf(items.size())),()->{
+            if(items.isEmpty()) return;
+            List<String> details = new ArrayList<>();
+            for (Finding f : items) {
+                details.add(f.label+"\n"+host.getString(format,amount(f.recorded),amount(f.expected)));
             }
+            back.setEnabled(true);
+            host.rows(name+"\n"+host.getString(hint),details,index->{
+                Finding f = items.get(index);
+                if (f.target == null) {
+                    Toast.makeText(host,R.string.health_no_account,Toast.LENGTH_SHORT).show();
+                } else if (format == R.string.health_values) {
+                    ExecutiveReportsLiveBinder.openStatement(host,null,f.target,f.label);
+                } else {
+                    source(f,format == R.string.health_lines,actions.get(actionIndex));
+                }
+            });
         });
-        dialog.show();
-        var shown = dialog;
+    }
+
+    private void source(Finding f, boolean journal, Runnable previous) {
+        List<String> lines = new ArrayList<>();
+        host.display(new ProgressBar(host));
+        back.setEnabled(false);
         AppExecutors.get().io().execute(()->{
-            StringBuilder result = new StringBuilder(host.getString(R.string.review_local));
             try {
                 var db = AppDatabase.getDatabase(host.getApplicationContext());
-                var dao = db.reportsDao();
                 db.runInTransaction(()->{
-                    result.append("\n\n").append(host.getString(R.string.review_entries)).append(" · ").append(findings(dao.suspectEntries()));
-                    result.append("\n\n").append(host.getString(R.string.review_missing)).append(" · ").append(findings(dao.missingInvoiceEntries()));
-                    result.append("\n\n").append(host.getString(R.string.review_accounts)).append(" · ").append(findings(dao.inconsistentAccounts()));
-                    result.append("\n\n").append(host.getString(R.string.review_partners)).append(" · ").append(findings(dao.inconsistentPartners()));
-                    result.append("\n\n").append(host.getString(R.string.review_handovers)).append(" · ").append(findings(dao.pendingHandovers()));
-                    result.append("\n\n").append(host.getString(R.string.review_boxes)).append(" · ").append(findings(dao.inconsistentBaseBoxes()));
-                    result.append("\n\n").append(host.getString(R.string.review_duplicates)).append(" · ").append(findings(dao.repeatedDocuments()));
-                    result.append("\n\n").append(host.getString(R.string.review_stock)).append(" · ").append(com.hpp.accountantpro.utils.UIHelper.formatCurrency(dao.stockLedgerDifference(),prefs));
-                    result.append("\n\n").append(host.getString(R.string.review_docs)).append(" · ").append(findings(dao.waitingDocuments()));
-                    long ok=prefs.getLong("sync.ok."+company,0);
-                    if (sync && ok>0) result.append("\n\n").append(host.getString(R.string.review_success)).append(" · ")
-                            .append(java.text.DateFormat.getDateTimeInstance(3,3).format(new java.util.Date(ok)));
-                    long last = prefs.getLong(PrefsManager.KEY_LAST_SYNC_TIME,0);
-                    if (sync && last>0) result.append("\n\n").append(host.getString(R.string.review_time)).append(" · ")
-                            .append(java.text.DateFormat.getDateTimeInstance(3,3).format(new java.util.Date(last)));
-                    result.append("\n\n").append(sync ? host.getString(R.string.review_sync)+" · "+dao.pendingUploads() : host.getString(R.string.review_off));
+                    if (journal) {
+                        var dao = db.journalDao();
+                        var entry = Objects.requireNonNull(dao.getEntryByIdSync(f.target));
+                        lines.add(f.label+"\n"+host.getString(R.string.health_lines,amount(entry.totalDebit),amount(entry.totalCredit)));
+                        for (var line : dao.getLinesByEntryIdSync(f.target)) {
+                            if (line.isDeleted) continue;
+                            var account = db.accountDao().getAccountByIdSync(line.accountId);
+                            String label = account==null ? "—" : account.code+" · "+account.name;
+                            lines.add(label+"\n"+host.getString(R.string.health_lines,amount(line.debit),amount(line.credit)));
+                        }
+                    } else {
+                        var dao = db.invoiceDao();
+                        var invoice = Objects.requireNonNull(dao.getInvoiceHeaderByIdSync(f.target));
+                        lines.add(f.label+"\n"+host.getString(R.string.health_invoice,amount(invoice.netAmount),amount(invoice.remainingAmount)));
+                        for (var item : dao.getInvoiceDetailsSync(f.target))
+                            lines.add(item.productName+"\n"+amount(item.quantity)+" × "+amount(item.price)+" = "+amount(item.total));
+                    }
                 });
-            } catch (RuntimeException e) {
-                result.setLength(0);
-                result.append(host.getString(R.string.review_error));
-            }
-            host.runOnUiThread(()->{
-                if (!shown.isShowing() || host.isDestroyed() || host.isFinishing()) return;
-                var current = session.getCurrentUser();
-                if (!allowed(current) || !actor.id.equals(current.id) || !company.equals(prefs.getString(PrefsManager.KEY_ACTIVE_COMPANY_ID))) shown.dismiss();
-                else shown.setMessage(result.toString());
+                host.runOnUiThread(()->{
+                    if(!host.valid())return;
+                    back.setEnabled(true);
+                    host.rows(host.getString(R.string.health_source)+" · "+f.label,lines,null);
+                    host.getOnBackPressedDispatcher().addCallback(host,new OnBackPressedCallback(true){
+                        @Override public void handleOnBackPressed(){ remove(); previous.run(); }
+                    });
+                });
+            } catch (RuntimeException error) { failed(); }
+        });
+    }
+
+    private void references(int title,int hint,List<String> items,boolean financial) {
+        String name = host.getString(title);
+        String count = String.valueOf(items.size());
+        add(name+"\n"+(financial ? status(!items.isEmpty(),count) : count),()->{
+            if(items.isEmpty())return;
+            back.setEnabled(true);
+            host.rows(name+"\n"+host.getString(hint),items,null);
+        });
+    }
+
+    private String date(long time) {
+        return java.text.DateFormat.getDateTimeInstance(3,3).format(new Date(time));
+    }
+
+    private void read(AppDatabase db) {
+        var dao = db.reportsDao();
+        findings(R.string.review_entries,R.string.health_check_entry,R.string.health_lines,dao.suspectEntries());
+        findings(R.string.review_missing,R.string.health_check_invoice,R.string.health_invoice,dao.missingInvoiceEntries());
+        findings(R.string.review_accounts,R.string.health_check_balance,R.string.health_values,dao.inconsistentAccounts());
+        findings(R.string.review_partners,R.string.health_check_balance,R.string.health_values,dao.inconsistentPartners());
+        findings(R.string.review_boxes,R.string.health_check_balance,R.string.health_values,dao.inconsistentBaseBoxes());
+        references(R.string.review_duplicates,R.string.health_check_invoice,dao.repeatedDocuments(),true);
+        double stock = dao.stockLedgerDifference();
+        add(host.getString(R.string.review_stock)+"\n"+status(stock!=0,UIHelper.formatCurrency(stock,prefs)),()->{
+            back.setEnabled(true);
+            host.rows(host.getString(R.string.health_check_stock),
+                Collections.singletonList(host.getString(R.string.review_stock)+"\n"+UIHelper.formatCurrency(stock,prefs)),null);
+        });
+        references(R.string.review_handovers,R.string.health_check_shift,dao.pendingHandovers(),false);
+        references(R.string.review_docs,R.string.health_check_sync,dao.waitingDocuments(),false);
+        if (SyncManager.canRunCloudSync(host)) {
+            long success=prefs.getLong("sync.ok."+company,0);
+            long last=prefs.getLong(PrefsManager.KEY_LAST_SYNC_TIME,0);
+            String info=host.getString(R.string.review_sync);
+            if(success>0) info+="\n"+host.getString(R.string.review_success)+" · "+date(success);
+            if(last>0) info+="\n"+host.getString(R.string.review_time)+" · "+date(last);
+            add(info+"\n"+dao.pendingUploads(),null);
+            add(host.getString(R.string.review_retry)+"\n↻",()->{
+                if(SyncManager.canRunCloudSync(host)){
+                    SyncManager.triggerSyncNow(host);
+                    Toast.makeText(host,R.string.review_requested,Toast.LENGTH_LONG).show();
+                }
             });
+        } else add(host.getString(R.string.review_off),null);
+    }
+
+    private void record() {
+        // Keep only aggregate counts on the device. Never persist names, amounts or document IDs.
+        List<String> history=new ArrayList<>();
+        StringJoiner saved=new StringJoiner(";");
+        String current=System.currentTimeMillis()+","+flagged+","+checks;
+        for(String row:(current+";"+prefs.getString(historyKey,"")).split(";")){
+            if(history.size()==10)break;
+            if(!row.matches("[0-9]{13},[0-9]{1,3},[0-9]{1,3}"))continue;
+            String[] parts=row.split(",");
+            history.add(date(Long.parseLong(parts[0]))+"\n"+host.getString(R.string.health_summary,
+                    Integer.parseInt(parts[1]),Integer.parseInt(parts[2])));
+            saved.add(row);
+        }
+        prefs.saveString(historyKey,saved.toString());
+        add(host.getString(R.string.health_history)+"\n"+history.size(),()->{
+            back.setEnabled(true);
+            host.rows(host.getString(R.string.health_history),history,null);
+        });
+        add(host.getString(R.string.review_again)+"\n↻",host::recreate);
+    }
+
+    private void summary(){
+        if(!host.valid())return;
+        back.setEnabled(false);
+        ReportChart chart=new ReportChart(R.string.health_scan,false)
+                .add(R.string.health_ok,(double)(checks-flagged))
+                .add(R.string.health_pending,(double)flagged);
+        host.render(host.getString(R.string.review_local)+"\n"+host.getString(R.string.health_summary,flagged,checks),
+                rows,index->{ Runnable action=actions.get(index); if(action!=null)action.run(); },true,chart);
+    }
+
+    private void failed(){
+        host.runOnUiThread(()->{ if(host.valid()) OperationalDetailActivity.failed(host,R.string.review_error); });
+    }
+
+    void scan(){
+        host.display(new ProgressBar(host));
+        AppExecutors.get().io().execute(()->{
+            try {
+                var db=AppDatabase.getDatabase(host.getApplicationContext());
+                db.runInTransaction(()->read(db));
+                host.runOnUiThread(()->{
+                    if(!host.valid())return;
+                    record();
+                    summary();
+                });
+            } catch(RuntimeException error){ failed(); }
         });
     }
 }

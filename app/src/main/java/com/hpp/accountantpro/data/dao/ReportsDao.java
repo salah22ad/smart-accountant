@@ -10,6 +10,11 @@ import java.util.List;
 
 @Dao
 public interface ReportsDao {
+    class Finding {
+        public String label, target;
+        public Double recorded, expected;
+    }
+
     class CommissionBase {
         public String seller, name;
         public double sales, refunds;
@@ -82,9 +87,9 @@ public interface ReportsDao {
     @Query("SELECT EXISTS(SELECT 1 FROM invoice_headers h JOIN invoice_details d ON d.invoice_id=h.id WHERE h.status='DRAFT' AND h.is_deleted=0 AND d.is_deleted=0)")
     boolean hasLocalInvoiceDrafts();
 
-    @Query("SELECT b.name FROM boxes b JOIN currencies c ON c.id=b.currency_id LEFT JOIN accounts a ON a.id=b.account_id " +
+    @Query("SELECT b.name label,CASE WHEN a.is_deleted=0 THEN a.id END target,b.balance recorded,a.current_balance expected FROM boxes b JOIN currencies c ON c.id=b.currency_id LEFT JOIN accounts a ON a.id=b.account_id " +
             "WHERE b.is_deleted=0 AND c.is_base_currency=1 AND (a.id IS NULL OR a.is_deleted=1 OR ROUND(b.balance-a.current_balance,2)<>0)")
-    List<String> inconsistentBaseBoxes();
+    List<Finding> inconsistentBaseBoxes();
 
     @Query("SELECT GROUP_CONCAT(entry_number, ' / ') FROM journal_entries WHERE status='POSTED' AND is_deleted=0 " +
             "AND reference_id IS NOT NULL AND reference_id<>'' AND reference_type IN ('SALES','SALES_RETURN','PURCHASE','PURCHASE_RETURN','PAYMENT','RECEIPT','COGS','COGS_RETURN') " +
@@ -104,29 +109,29 @@ public interface ReportsDao {
     @Query("WITH net AS (SELECT l.account_id AS id, SUM(ROUND(l.debit*100)-ROUND(l.credit*100)) AS amount " +
            "FROM journal_entry_lines l JOIN journal_entries e ON e.id=l.journal_entry_id " +
            "WHERE e.is_deleted=0 AND l.is_deleted=0 AND e.status IN ('POSTED','REVERSED') GROUP BY l.account_id) " +
-           "SELECT a.code FROM accounts a LEFT JOIN net ON net.id=a.id WHERE a.is_deleted=0 AND a.is_leaf=1 " +
+           "SELECT a.code label,a.id target,a.current_balance recorded,COALESCE(net.amount,0)/100.0*CASE a.nature WHEN 'CREDIT' THEN -1 ELSE 1 END expected FROM accounts a LEFT JOIN net ON net.id=a.id WHERE a.is_deleted=0 AND a.is_leaf=1 " +
            "AND ROUND(a.current_balance*100)<>COALESCE(net.amount,0)*CASE a.nature WHEN 'CREDIT' THEN -1 ELSE 1 END")
-    List<String> inconsistentAccounts();
+    List<Finding> inconsistentAccounts();
 
-    @Query("SELECT p.name FROM partners p JOIN accounts a ON a.id=p.account_id " +
+    @Query("SELECT p.name label,a.id target,p.current_balance recorded,a.current_balance expected FROM partners p JOIN accounts a ON a.id=p.account_id " +
            "WHERE p.is_deleted=0 AND a.is_deleted=0 AND ROUND(p.current_balance*100)<>ROUND(a.current_balance*100)")
-    List<String> inconsistentPartners();
+    List<Finding> inconsistentPartners();
 
     @Query("SELECT COALESCE(shift_number,'—') FROM cash_shifts WHERE status='PENDING_HANDOVER'")
     List<String> pendingHandovers();
 
-    @Query("SELECT COALESCE(NULLIF(e.entry_number,''), '—') FROM journal_entries e " +
+    @Query("SELECT COALESCE(NULLIF(e.entry_number,''), '—') label,e.id target,COALESCE(SUM(l.debit),0) recorded,COALESCE(SUM(l.credit),0) expected FROM journal_entries e " +
            "LEFT JOIN journal_entry_lines l ON l.journal_entry_id=e.id AND l.is_deleted=0 " +
            "WHERE e.is_deleted=0 AND e.status IN ('POSTED','REVERSED') GROUP BY e.id " +
            "HAVING COUNT(l.id)<2 OR ROUND(SUM(l.debit)-SUM(l.credit),2)<>0 " +
            "OR ROUND(SUM(l.debit)-e.total_debit,2)<>0 OR ROUND(SUM(l.credit)-e.total_credit,2)<>0")
-    List<String> suspectEntries();
+    List<Finding> suspectEntries();
 
-    @Query("SELECT COALESCE(NULLIF(h.invoice_number,''),'—') FROM invoice_headers h " +
+    @Query("SELECT COALESCE(NULLIF(h.invoice_number,''),'—') label,h.id target,h.net_amount recorded,h.remaining_amount expected FROM invoice_headers h " +
            "WHERE h.is_deleted=0 AND h.status='POSTED' AND h.type IN ('SALES','PURCHASE','SALES_RETURN','PURCHASE_RETURN') " +
            "AND NOT EXISTS (SELECT 1 FROM journal_entries e WHERE e.reference_id=h.id AND e.reference_type=h.type " +
            "AND e.status='POSTED' AND e.is_deleted=0)")
-    List<String> missingInvoiceEntries();
+    List<Finding> missingInvoiceEntries();
 
     @Query("SELECT (SELECT COUNT(*) FROM invoice_headers WHERE is_synced=0 AND status='POSTED')+" +
            "(SELECT COUNT(*) FROM vouchers WHERE is_synced=0)+(SELECT COUNT(*) FROM cash_shifts WHERE is_synced=0)+" +

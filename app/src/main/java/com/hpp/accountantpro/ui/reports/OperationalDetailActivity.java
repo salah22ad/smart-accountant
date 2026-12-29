@@ -23,9 +23,10 @@ public final class OperationalDetailActivity extends BasicActivity {
                 .putExtra("actor",SessionManager.getInstance(host).getCurrentUser().id));
     }
 
-    private boolean valid(){
+    boolean valid(){
         var user=SessionManager.getInstance(this).getCurrentUser();
         return !isFinishing() && !isDestroyed() && StaffReports.allowed(user)
+                && (!"REVIEW".equals(getIntent().getStringExtra("type")) || LedgerReview.allowed(user))
                 && Objects.equals(user.id,getIntent().getStringExtra("actor"))
                 && Objects.equals(NotificationHelper.company(this),getIntent().getStringExtra("company"));
     }
@@ -45,6 +46,9 @@ public final class OperationalDetailActivity extends BasicActivity {
         int title;
         Runnable load;
         switch(type==null?"":type){
+            case "REVIEW":
+                if(!LedgerReview.allowed(user)){finish();return;}
+                title=R.string.review_center; load=()->new LedgerReview(this).scan(); break;
             case "QUOTES":
                 if(!com.hpp.accountantpro.ui.sales.QuoteSheet.allowed(this)){finish();return;}
                 title=R.string.q99_title; load=()->com.hpp.accountantpro.ui.sales.QuoteSheet.register(this); break;
@@ -95,6 +99,7 @@ public final class OperationalDetailActivity extends BasicActivity {
         }
         initFloatingToolbar(binding.getRoot(),binding.topBar.getRoot(),binding.reportBody,binding.topBar.toolbar,
                 getString(title),R.drawable.ic_back_arrow,null);
+        if ("REVIEW".equals(type)) binding.topBar.toolbar.setNavigationOnClickListener(v -> getOnBackPressedDispatcher().onBackPressed());
         load.run();
     }
 

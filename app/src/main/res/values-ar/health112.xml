@@ -1,0 +1,19 @@
+<resources>
+    <string name="steps_REVIEW">1. أجرِ الفحص المحلي بعد المزامنة.\n\n2. افتح الفحص الذي يحتاج مراجعة وابحث بالرقم أو الاسم.\n\n3. قارن المستند بالأستاذ قبل طلب التصحيح.</string>
+    <string name="health_ok">مطابق</string>
+    <string name="health_summary">%1$d من %2$d فحوص تحتاج مراجعة</string>
+    <string name="health_values">المسجل %1$s  •  الأستاذ %2$s</string>
+    <string name="health_lines">مدين %1$s  •  دائن %2$s</string>
+    <string name="health_invoice">الصافي %1$s  •  المتبقي %2$s</string>
+    <string name="health_history">آخر عشرة فحوص على هذا الجهاز</string>
+    <string name="health_check_entry">طابق السطور مع إجمالي القيد وأحِل الفرق إلى المحاسب.</string>
+    <string name="health_check_invoice">زامن أولًا وراجع أصل المستند وحالة القيد قبل أي تسوية. لا تُعد الترحيل.</string>
+    <string name="health_check_balance">افتح كشف الحساب وطابق الحركات مع الرصيد المسجل.</string>
+    <string name="health_check_stock">طابق تقرير قيمة المخزون مع مجموعة 1104 وراجع الكميات الافتتاحية والتكلفة.</string>
+    <string name="health_check_shift">طابق الجرد النقدي مع تقرير الوردية قبل اعتماد التسليم.</string>
+    <string name="health_check_sync">اطلب المزامنة ثم أعد الفحص بعد اكتمالها.</string>
+    <string name="health_scan">الفحوص</string>
+    <string name="health_pending">تحتاج مراجعة</string>
+    <string name="health_no_account">حساب غير مرتبط</string>
+    <string name="health_source">تفاصيل المستند</string>
+</resources>

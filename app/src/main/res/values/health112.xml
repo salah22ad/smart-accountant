@@ -1,0 +1,19 @@
+<resources>
+    <string name="steps_REVIEW">1. Run the local check after synchronization.\n\n2. Open a flagged check and search by number or name.\n\n3. Compare the source with the ledger before requesting correction.</string>
+    <string name="health_ok">Matched</string>
+    <string name="health_summary">%1$d of %2$d checks need review</string>
+    <string name="health_values">Recorded %1$s  •  Ledger %2$s</string>
+    <string name="health_lines">Debit %1$s  •  Credit %2$s</string>
+    <string name="health_invoice">Net %1$s  •  Remaining %2$s</string>
+    <string name="health_history">Last ten scans on this device</string>
+    <string name="health_check_entry">Compare the lines with the header totals. Refer any discrepancy to the accountant.</string>
+    <string name="health_check_invoice">Sync first. Verify the original document and posting status before any adjustment. Do not post again.</string>
+    <string name="health_check_balance">Open the statement and compare movements with the stored balance.</string>
+    <string name="health_check_stock">Compare the stock valuation with group 1104 and check opening quantities and costs.</string>
+    <string name="health_check_shift">Compare the cash count with the shift report before accepting handover.</string>
+    <string name="health_check_sync">Request synchronization and check again after completion.</string>
+    <string name="health_scan">Checks</string>
+    <string name="health_pending">Needs review</string>
+    <string name="health_no_account">Missing account</string>
+    <string name="health_source">Document details</string>
+</resources>

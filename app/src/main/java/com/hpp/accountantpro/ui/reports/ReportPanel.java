@@ -48,7 +48,7 @@ final class ReportPanel {
         row.quantity.setVisibility(quantity==null?View.GONE:View.VISIBLE);
         row.quantity.setMaxWidth((int)(parent.getResources().getDisplayMetrics().widthPixels*0.46));
         row.quantity.setText(quantity);
-        boolean negative=quantity!=null && quantity.contains("-");
+        boolean negative=quantity!=null && (quantity.contains("-") || quantity.startsWith("⚠"));
         row.quantity.setBackgroundResource(negative?R.drawable.bg_exec_badge_negative:R.drawable.bg_exec_badge_positive);
         row.quantity.setTextColor(parent.getContext().getColor(negative?R.color.exec_rep_negative:R.color.exec_rep_positive));
         OperationalDetailActivity.style(row.getRoot());
