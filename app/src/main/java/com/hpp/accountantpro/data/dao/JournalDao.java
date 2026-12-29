@@ -14,6 +14,24 @@ import java.util.List;
 
 @Dao
 public interface JournalDao {
+    class PayrollSource {
+        public String id, number, kind, description;
+        public long posted, cents;
+    }
+
+    @Query("SELECT e.id,e.entry_number AS number,e.description,e.entry_date AS posted, " +
+            "CASE WHEN e.reference_type='PAYMENT' THEN 'advance' ELSE 'shortage' END AS kind, " +
+            "CAST(ROUND(l.debit*100) AS INTEGER) AS cents FROM journal_entries e " +
+            "JOIN journal_entry_lines l ON l.journal_entry_id=e.id AND l.account_id=:account AND l.is_deleted=0 " +
+            "WHERE e.is_deleted=0 AND e.is_synced=1 AND e.status='POSTED' AND e.entry_date BETWEEN 1 AND :until " +
+            "AND l.debit>0 AND l.credit=0 AND e.reference_type IN ('PAYMENT','SHIFT_SHORTAGE','SHIFT_HANDOVER_SHORTAGE'," +
+            "'SHIFT_REALLOC_SHIFT_SHORTAGE','SHIFT_REALLOC_SHIFT_HANDOVER_SHORTAGE') " +
+            "AND NOT EXISTS(SELECT 1 FROM journal_entries r WHERE r.is_deleted=0 AND r.status='POSTED' AND " +
+            "((r.reference_type='REVERSAL' AND r.reference_id=e.id) OR " +
+            "(r.reference_id=e.reference_id AND r.reference_type='SHIFT_REALLOC_' || e.reference_type))) " +
+            "ORDER BY e.entry_date,e.id")
+    List<PayrollSource> payrollSources(String account,long until);
+
     @Query("WITH anchor AS (SELECT created_at FROM journal_entries WHERE reference_id=:invoice " +
            "AND is_deleted=0 AND status='POSTED' ORDER BY created_at LIMIT 1) " +
            "SELECT (SELECT COALESCE(SUM(l.debit-l.credit),0) FROM journal_entry_lines l " +

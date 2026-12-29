@@ -405,3 +405,17 @@ for name,expected in [('topProducts',10),('topStaff',10),('productRanking',16),(
     result=db.execute(sql('Dashboard',name),dict(start=88888,end=88888)).fetchall()
     assert len(result)==expected and result[0][1]==16
 print('PASS dashboard previews limited to ten and full ranking reports beyond ten')
+
+# Only synchronized, outstanding employee debit sources within the payroll cutoff.
+for key,kind in [('adv91','PAYMENT'),('lost91','SHIFT_SHORTAGE'),('unsync91','PAYMENT')]:
+    insert('journal_entries',id=key,entry_date=10,entry_number=key,status='POSTED',reference_type=kind,
+           reference_id=key+'ref',is_synced=int(key!='unsync91'),total_debit=250,total_credit=250)
+    insert('journal_entry_lines',id='line'+key,journal_entry_id=key,account_id='e91',debit=250,credit=0)
+def sources91(account='e91',until=10):
+    return [(r[0],r[4],r[5]) for r in db.execute(sql('Journal','payrollSources'),dict(account=account,until=until))]
+assert sources91()==[('adv91','advance',25000),('lost91','shortage',25000)]
+assert not sources91('another') and not sources91(until=9)
+for kind,ref in [('SHIFT_REALLOC_SHIFT_SHORTAGE','lost91ref'),('REVERSAL','adv91')]:
+    insert('journal_entries',id=kind+'91',entry_number=kind+'91',reference_type=kind,reference_id=ref,status='POSTED')
+assert not sources91()
+print('PASS payroll source account, cutoff, sync, reversal and reassignment')

@@ -18,7 +18,7 @@
     <string name="pay85_settled">تمت التسوية</string>
     <string name="pay85_pending">بانتظار الاعتماد</string>
     <string name="pay85_invalid">أدخل مبالغ موجبة أو صفرًا بمنزلتين عشريتين كحد أقصى وراجع صافي الصرف.</string>
-    <string name="pay85_note">أدخل فقط السلف والعجز المسجلين سابقًا على حساب الموظف. راجع قيودهما قبل الاعتماد.</string>
+    <string name="pay85_note">اختر من القيود المتزامنة سلفة قائمة أو عجزًا معتمدًا فقط. تُستبعد القيود الأقدم من آخر تسوية غير مرتبطة لنفس النوع.</string>
     <string name="pay85_empty">لا يوجد موظفون متزامنون لهذا الشهر</string>
     <string name="pay85_nobox">لا يوجد صندوق نشط بالعملة الأساسية</string>
     <string name="pay85_success">رُحّل القيد في الخادم. راجع الأرصدة بعد المزامنة.</string>
@@ -27,4 +27,11 @@
     <string name="pay85_check">بالعملة الأساسية • تحقق من رصيد الصندوق قبل التأكيد</string>
     <string name="pay85_outstanding">المتبقي للصرف</string>
     <string name="pay85_sync">السجلات المتزامنة فقط</string>
+    <string name="pay91_available">المتاح للتسوية</string>
+    <string name="pay91_empty">لا توجد قيود متزامنة مؤهلة</string>
+    <string name="pay91_apply">تطبيق</string>
+    <string name="pay91_remove">إزالة</string>
+    <string name="pay91_refresh">تغيّر رصيد التسوية. زامن البيانات وراجع القيود.</string>
+    <string name="pay91_invalid">أدخل مبلغًا ضمن الرصيد المتبقي</string>
+    <string name="pay91_limit">يمكن اختيار 100 قيد كحد أقصى للمسير</string>
 </resources>

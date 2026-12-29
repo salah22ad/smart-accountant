@@ -82,7 +82,7 @@ final class PayrollSheet {
                 Double base=e.getDouble("baseSalary");
                 long salary=base==null?0:Math.round(base*100);
                 labels.add(name+" • "+host.getString(R.string.pay85_pending)+"  "+money(salary));
-                actions.add(()->edit(name,e.getId(),salary));
+                actions.add(()->prepare(name,e.getId(),salary,e.getString("accountId")));
             }
             String summary=labels.isEmpty()?host.getString(R.string.pay85_empty):
                     host.getString(R.string.pay85_outstanding)+"  "+money(outstanding);
@@ -90,11 +90,28 @@ final class PayrollSheet {
         });
     }
 
-    private void edit(String name,String id,long salary){
+    private void prepare(String name,String id,long salary,String account){
+        var history=FirebaseFirestore.getInstance().collection("companies").document(company)
+                .collection("payroll").whereEqualTo("employeeId",id);
+        history.get(Source.SERVER).addOnCompleteListener(host,t->{
+            if(!active()) return;
+            if(!t.isSuccessful()){message(R.string.pay85_error);return;}
+            AppExecutors.get().io().execute(()->{
+                try{
+                    long until=Math.min(System.currentTimeMillis(),month.plusMonths(1).atDay(1).atStartOfDay(ZONE).toInstant().toEpochMilli()-1);
+                    var rows=AppDatabase.getDatabase(host.getApplicationContext()).journalDao().payrollSources(account,until);
+                    var picker=new PayrollSelection(host,rows,t.getResult());
+                    host.runOnUiThread(()->{if(active()) edit(name,id,salary,picker);});
+                }catch(RuntimeException e){host.runOnUiThread(()->message(R.string.pay85_error));}
+            });
+        });
+    }
+
+    private void edit(String name,String id,long salary,PayrollSelection picker){
         LinearLayout form=new LinearLayout(host);
         form.setOrientation(LinearLayout.VERTICAL);
         EditText[] inputs=new EditText[7];
-        for(int i=1;i<inputs.length;i++){
+        for(int i=1;i<5;i++){
             TextView label=new TextView(host);
             label.setText(LABELS[i]);
             form.addView(label);
@@ -103,6 +120,8 @@ final class PayrollSheet {
             inputs[i].setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL);
             form.addView(inputs[i]);
         }
+        picker.add(form,"advance",LABELS[5]);
+        picker.add(form,"shortage",LABELS[6]);
         var sheet=new ActionSheet(host).title(name+" • "+month)
                 .setMessage(host.getString(LABELS[0])+"  "+money(salary)+"\n"+host.getString(R.string.pay85_note))
                 .setView(form).setPositiveButton(R.string.pay85_review,null).setNegativeButton(android.R.string.cancel,null);
@@ -111,9 +130,12 @@ final class PayrollSheet {
             long[] n=new long[7];
             n[0]=salary;
             try {
-                for(int i=1;i<n.length;i++) n[i]=PayrollMath.cents(inputs[i].getText().toString());
+                for(int i=1;i<5;i++) n[i]=PayrollMath.cents(inputs[i].getText().toString());
+                n[5]=picker.total("advance");
+                n[6]=picker.total("shortage");
                 long[] sums=PayrollMath.totals(salary,n[1],n[2],n[3],n[4],n[5],n[6]);
                 Map<String,Object> data=new HashMap<>();
+                data.put("allocations",picker.allocations());
                 data.put("employeeId",id);
                 for(int i=0;i<n.length;i++) data.put(KEYS[i],n[i]);
                 data.put("expense",sums[0]);
@@ -131,6 +153,12 @@ final class PayrollSheet {
         StringBuilder body=new StringBuilder();
         for(int i=0;i<KEYS.length;i++) body.append(host.getString(LABELS[i])).append("  ")
                 .append(money(((Number)data.get(KEYS[i])).longValue())).append("\n");
+        Object selected=data.get("allocations");
+        if(selected instanceof List<?>) for(Object item:(List<?>)selected){
+            if(!(item instanceof Map)) continue;
+            Map<?,?> line=(Map<?,?>)item;
+            body.append(line.get("number")).append("  •  ").append(money(((Number)line.get("amount")).longValue())).append("\n");
+        }
         var sheet=new ActionSheet(host).title(name+" • "+month).setMessage(body.append(host.getString(R.string.pay85_note)))
                 .setNegativeButton(R.string.close,null);
         if(!posted) sheet.setPositiveButton(R.string.pay85_accrue,(d,w)->send(data,null));
@@ -177,7 +205,10 @@ final class PayrollSheet {
         payload.put("net",data.get("net"));
         payload.put("action",box==null?"accrue":"pay");
         if(box!=null) payload.put("boxId",box);
-        else for(int i=0;i<7;i++) payload.put(KEYS[i],data.get(KEYS[i]));
+        else {
+            payload.put("allocations",data.get("allocations"));
+            for(int i=0;i<7;i++) payload.put(KEYS[i],data.get(KEYS[i]));
+        }
         FirebaseFunctions.getInstance().getHttpsCallable("postPayroll").call(payload).addOnCompleteListener(t->{
             sending=false;
             if(!active()) return;
@@ -192,6 +223,10 @@ final class PayrollSheet {
                 if(e instanceof FirebaseFunctionsException && ((FirebaseFunctionsException)e).getCode()==FirebaseFunctionsException.Code.ALREADY_EXISTS){
                     if(editor!=null) editor.dismiss();
                     message(R.string.pay85_refresh);
+                    load();
+                }else if(e!=null && "PAYROLL_SOURCE".equals(e.getMessage())){
+                    message(R.string.pay91_refresh);
+                    if(editor!=null) editor.dismiss();
                     load();
                 }else message(R.string.pay85_error);
             }

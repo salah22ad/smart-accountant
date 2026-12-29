@@ -18,7 +18,7 @@
     <string name="pay85_settled">Settled</string>
     <string name="pay85_pending">Pending</string>
     <string name="pay85_invalid">Enter nonnegative amounts with up to two decimals. Review net pay.</string>
-    <string name="pay85_note">Only include advances and shortages already debited to this employee. Verify supporting entries before approval.</string>
+    <string name="pay85_note">Select a synced employee debit. Only select outstanding advances or approved shortages. Older entries preceding an unlinked settlement are excluded.</string>
     <string name="pay85_empty">No synced employees for this month</string>
     <string name="pay85_nobox">No active base currency box</string>
     <string name="pay85_success">Posted on server. Refresh balances after sync.</string>
@@ -27,4 +27,11 @@
     <string name="pay85_check">Base currency • Verify the box balance before confirming</string>
     <string name="pay85_outstanding">Outstanding</string>
     <string name="pay85_sync">Synchronized records only</string>
+    <string name="pay91_available">Available</string>
+    <string name="pay91_empty">No eligible synced entries</string>
+    <string name="pay91_apply">Apply</string>
+    <string name="pay91_remove">Remove</string>
+    <string name="pay91_refresh">Settlement changed. Sync and review the entries.</string>
+    <string name="pay91_invalid">Enter an amount within the remaining balance</string>
+    <string name="pay91_limit">Select up to 100 entries per payroll</string>
 </resources>

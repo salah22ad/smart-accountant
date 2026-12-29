@@ -727,3 +727,7 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 90 — 2026-12-29 — Explain profit changes by account and underlying entries
 أضيف تقرير أسباب تغيّر الربح في DashboardDao وProfitComparison وOperationalDetailActivity وReportListFragment وchange90. يقارن فترتين متتاليتين بطول يوم أو 7 أو 30 أو 90 يوماً شاملة اليوم، ويرتب الحسابات حسب مقدار التأثير ويعرض القيود عند النقر. يستخدم نفس مصدر صافي الربح ويستبعد الإقفال السنوي. لا ترحيل مالي أو تعديل مزامنة. نجح Debug و69 اختبار وحدة وفحص ledger_reports.py لمطابقة الفترتين. لم تختبر الواجهة على جهاز فعلي. يكفي تحديث التطبيق.
+
+### 91 — 2026-12-29 — Select posted advances and shortages for payroll
+كان إدخال السلف والعجز يدوياً دون تحديد المصدر يسمح بتكرار الخصم. تربط PayrollSheet وPayrollSelection وJournalDao وموارد pay85 التسوية الجزئية أو الكاملة بالقيود المدينة المتزامنة لحساب الموظف، وتعرض أرقام القيود في المراجعة. يستبعد الاختيار الفترات الملتبسة للمسيرات القديمة لكل نوع. يجب التحقق من كون سند الصرف سلفة قائمة، فلا تغطي المطابقة السداد خارج المسير. لا تغيير لمخطط Room. تُحفظ التخصيصات مع الاستحقاق عبر الخادم وتُزامن القيود كالسابق.
+نجح assembleDebug وtestDebugUnitTest والتحقق من توقيع APK وtests/ledger_reports.py بما فيه اختبارات المصادر الجديدة وprice_history.py وupgrade_sql.py. لم تُختبر الواجهة على هاتف ولا الإنتاج. انشر أولاً postPayroll وreverseJournalEntry وقواعد Firestore من safi-firebase 045ffa6 ثم حدّث التطبيق قبل خصم أي سلفة أو عجز. راقب رفض عكس قيد مستخدم عند مزامنة عمليات محلية قديمة.
