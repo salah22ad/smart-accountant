@@ -740,3 +740,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 95 — 2026-12-29 — Forecast partner cash flows from outstanding dues
 أضيف إلى التقارير المالية عبر ReportListFragment وOperationalDetailActivity وCashForecast وForecastTotals وDashboardDao وcash95 توقع 7 و30 و90 يوماً من أرصدة الصناديق وحركات الشركاء ضمن قراءة متسقة. يستبعد المتأخر وغير المطابق ويعرضهما منفصلين. هذا تقدير لا يشمل الالتزامات خارج حسابات الشركاء ولا ينشئ قيوداً أو مزامنة. نجح Debug واختبارات الوحدة ومنها ForecastTotalsTest وledger_reports.py لمطابقة السيولة بالواجهة. لم يختبر على جهاز. يكفي تحديث التطبيق.
+
+### 96 — 2026-12-29 — Run Android and Firebase regression checks together
+أضيف tests/regression.sh بدل تشغيل المجموعات منفردة لمقارنة إصدار التطبيق مع safi-firebase d2a7eab. لا تغيير للأرصدة أو المزامنة ولا نشر. نجحت مجموعات SQL الثلاث وبناء Debug و72 اختبار وحدة وأربع مجموعات قواعد وثمانية اختبارات دوال. يشترط محاكي Firestore محلياً ومستودعي التطبيق والخادم وتبعياتهما. لم تختبر أجهزة فعلية أو الإنتاج أو واجهات أندرويد آلياً.
