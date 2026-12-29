@@ -737,3 +737,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 94 — 2026-12-29 — Suggest replenishment from net base unit demand
 أضيف إلى المخزون تقرير بحث مستقل للمخولين بالشراء عبر ReportListFragment وOperationalDetailActivity وReorderReport وReportsDao وReorderMath وorder94. يحسب صافي آخر 30 يوماً مع المرتجعات ووحدات التعبئة، ويقترح كمية صحيحة تكفي مدة التوريد وسبعة أيام احتياطية. مشاركة مسودة نصية لصنف واحد بعد تحرير الكمية، دون حفظ أمر شراء أو ترحيل أو مزامنة. لا يحتسب الطلبات المعلقة. نجح بناء Debug واختبارات الوحدة ومنها ReorderMathTest وledger_reports.py بحدود التوريد والمخازن. لم تختبر المشاركة على الهاتف. يكفي تحديث التطبيق.
+
+### 95 — 2026-12-29 — Forecast partner cash flows from outstanding dues
+أضيف إلى التقارير المالية عبر ReportListFragment وOperationalDetailActivity وCashForecast وForecastTotals وDashboardDao وcash95 توقع 7 و30 و90 يوماً من أرصدة الصناديق وحركات الشركاء ضمن قراءة متسقة. يستبعد المتأخر وغير المطابق ويعرضهما منفصلين. هذا تقدير لا يشمل الالتزامات خارج حسابات الشركاء ولا ينشئ قيوداً أو مزامنة. نجح Debug واختبارات الوحدة ومنها ForecastTotalsTest وledger_reports.py لمطابقة السيولة بالواجهة. لم يختبر على جهاز. يكفي تحديث التطبيق.

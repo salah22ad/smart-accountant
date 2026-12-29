@@ -27,6 +27,10 @@ public interface DashboardDao {
             "FROM boxes b LEFT JOIN currencies c ON b.currency_id = c.id WHERE b.is_deleted = 0")
     LiveData<Double> getCurrentCashBalance();
 
+    @Query("SELECT COALESCE(SUM(b.balance * CASE WHEN c.is_base_currency = 1 THEN 1.0 WHEN c.exchange_rate > 0.0 THEN c.exchange_rate ELSE 1.0 END), 0.0) " +
+            "FROM boxes b LEFT JOIN currencies c ON b.currency_id = c.id WHERE b.is_deleted = 0")
+    double forecastCash();
+
     // توحيد مع ReportsDao: تجميع لكل صنف (GROUP BY) واستبعاد SERVICE والحذف المنطقي
     @Query("SELECT COUNT(*) FROM (SELECT p.id FROM products p " +
             "LEFT JOIN stock_balances sb ON p.id = sb.product_id " +

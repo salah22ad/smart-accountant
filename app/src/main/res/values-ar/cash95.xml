@@ -1,0 +1,13 @@
+<resources>
+    <string name="cash95_title">توقع السيولة</string>
+    <string name="cash95_desc">الرصيد الحالي والاستحقاقات خلال 7 أو 30 أو 90 يومًا</string>
+    <string name="cash95_note">من اليوم حتى نهاية المدة. يُستخدم تاريخ الفاتورة عند غياب الاستحقاق. تُستبعد المتأخرات والأرصدة غير المطابقة من التوقع. لا يشمل الرواتب والإيجارات غير المسجلة على الأطراف.</string>
+    <string name="cash95_cash">السيولة الحالية</string>
+    <string name="cash95_in">تحصيل متوقع</string>
+    <string name="cash95_out">دفعات متوقعة</string>
+    <string name="cash95_net">السيولة المقدّرة</string>
+    <string name="cash95_late">متأخر • خارج التوقع</string>
+    <string name="cash95_unknown">غير محدد • خارج التوقع</string>
+    <string name="cash95_until">حتى %1$s • بالعملة الأساسية</string>
+    <string name="cash95_error">تعذر تحميل توقع السيولة</string>
+</resources>

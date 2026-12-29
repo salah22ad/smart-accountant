@@ -1,0 +1,97 @@
+package com.hpp.accountantpro.ui.reports;
+
+import android.app.Activity;
+import android.widget.*;
+import com.hpp.accountantpro.R;
+import com.hpp.accountantpro.data.AppDatabase;
+import com.hpp.accountantpro.data.entities.User;
+import com.hpp.accountantpro.ui.base.ActionSheet;
+import com.hpp.accountantpro.utils.*;
+import java.text.DateFormat;
+import java.util.*;
+
+final class CashForecast {
+    private final Activity host;
+    private final String company,uid;
+    private final long now=System.currentTimeMillis();
+
+    static boolean allowed(User u){
+        return LedgerReview.allowed(u) && (u.isSuperAdmin || (u.canViewCapital));
+    }
+
+    private CashForecast(Activity host,User u){
+        this.host=host;
+        uid=u.id;
+        company=PrefsManager.getInstance(host).getString(PrefsManager.KEY_ACTIVE_COMPANY_ID);
+    }
+
+    private boolean active(){
+        if(host.isFinishing() || host.isDestroyed()) return false;
+        User u=SessionManager.getInstance(host).getCurrentUser();
+        return allowed(u) && Objects.equals(uid,u.id) &&
+                Objects.equals(company,PrefsManager.getInstance(host).getString(PrefsManager.KEY_ACTIVE_COMPANY_ID));
+    }
+
+    static void open(Activity host){
+        User user=SessionManager.getInstance(host).getCurrentUser();
+        if(!allowed(user)){host.finish();return;}
+        CashForecast report=new CashForecast(host,user);
+        int[] horizons={7,30,90};
+        String[] names=new String[horizons.length];
+        for(int i=0;i<names.length;i++) names[i]=host.getString(R.string.idle83_days,horizons[i]);
+        var picker=new ActionSheet(host).title(R.string.cash95_title).setMessage(host.getString(R.string.cash95_note))
+                .setItems(names,(dialog,index)->report.load(horizons[index]));
+        picker.setOnCancelListener(d->host.finish());
+        picker.show();
+    }
+
+    private String amount(int label,long cents){
+        return host.getString(label)+"  "+UIHelper.formatSmartAmount(cents/100.0);
+    }
+
+    private void load(int days){
+        AppExecutors.get().io().execute(()->{
+            try {
+                var db=AppDatabase.getDatabase(host.getApplicationContext());
+                var snapshot=db.runInTransaction((java.util.concurrent.Callable<Snapshot>)()->new Snapshot(db));
+                ForecastTotals sums=new ForecastTotals(Math.round(snapshot.cash*100),days);
+                Map<String,List<DebtAging.Movement>> byPartner=new HashMap<>();
+                for(var m:snapshot.moves) byPartner.computeIfAbsent(m.partnerId,k->new ArrayList<>()).add(m);
+                List<String> lines=new ArrayList<>();
+                DateFormat date=DateFormat.getDateInstance();
+                for(var row:snapshot.partners){
+                    boolean supplier="SUPPLIER".equals(row.type);
+                    var aging=new DebtAging(byPartner.getOrDefault(row.id,Collections.emptyList()),row.currentBalance,now);
+                    for(var part:aging.parts){
+                        if(part.days < -days && part.due>0) continue;
+                        boolean included=sums.include(part,supplier);
+                        int kind=supplier?R.string.cash95_out:R.string.cash95_in;
+                        String status=included?"":host.getString(part.due>0?R.string.cash95_late:R.string.cash95_unknown)+"\n";
+                        lines.add(status+row.name+"  "+Objects.toString(part.label,"")+"\n"
+                            +(part.due>0?date.format(new Date(part.due))+"  •  ":"")+amount(kind,part.cents));
+                    }
+                }
+                lines.add(0,amount(R.string.cash95_cash,sums.cash)+"\n"+amount(R.string.cash95_in,sums.receipts)
+                    +"\n"+amount(R.string.cash95_out,sums.payments)+"\n"+amount(R.string.cash95_net,sums.projected()));
+                Calendar until=Calendar.getInstance();
+                until.setTimeInMillis(now);
+                until.add(Calendar.DATE,days);
+                String title=host.getString(R.string.cash95_until,date.format(until.getTime()));
+                host.runOnUiThread(()->{if(active()) OperationalDetailActivity.results(host,title,lines,null);});
+            }catch(RuntimeException e){
+                host.runOnUiThread(()->{if(active()) OperationalDetailActivity.failed(host,R.string.cash95_error);});
+            }
+        });
+    }
+
+    private static final class Snapshot {
+        final double cash;
+        final List<DebtAging.Movement> moves;
+        final List<com.hpp.accountantpro.data.dao.PartnerDao.PartnerDebtRow> partners;
+        Snapshot(AppDatabase db){
+            cash=db.dashboardDao().forecastCash();
+            moves=db.partnerDao().debtMovements();
+            partners=db.partnerDao().getPartnersWithDebtSync();
+        }
+    }
+}

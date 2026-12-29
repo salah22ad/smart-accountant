@@ -434,3 +434,12 @@ def needs94(lead):
 assert not needs94(2)
 assert len(needs94(3))==1 and needs94(5)[0][3:]==(60,600)
 print('PASS reorder base units, stock, returns, exact lead threshold, drafts and time boundaries')
+
+cash95=sql('Dashboard','forecastCash')
+assert cash95==sql('Dashboard','getCurrentCashBalance')
+before95=db.execute(cash95).fetchone()[0]
+insert('currencies',id='fx95',is_base_currency=0,exchange_rate=3.5)
+insert('boxes',id='cash95',account_id='a95',currency_id='fx95',balance=100)
+insert('boxes',id='archived95',account_id='x95',currency_id='fx95',balance=100,is_deleted=1)
+assert db.execute(cash95).fetchone()[0]==before95+350
+print('PASS forecast opening cash matches dashboard and excludes deleted boxes')

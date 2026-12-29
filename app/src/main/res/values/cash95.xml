@@ -1,0 +1,13 @@
+<resources>
+    <string name="cash95_title">Cash forecast</string>
+    <string name="cash95_desc">Current cash and dues within 7, 30 or 90 days</string>
+    <string name="cash95_note">From today through the end date. Invoice date substitutes for missing terms. Overdue and unreconciled balances are excluded, as are payroll and rent not recorded against partners.</string>
+    <string name="cash95_cash">Current cash</string>
+    <string name="cash95_in">Expected receipts</string>
+    <string name="cash95_out">Expected payments</string>
+    <string name="cash95_net">Projected cash</string>
+    <string name="cash95_late">Overdue • excluded</string>
+    <string name="cash95_unknown">Unknown • excluded</string>
+    <string name="cash95_until">Through %1$s • base currency</string>
+    <string name="cash95_error">Cannot load cash forecast</string>
+</resources>
