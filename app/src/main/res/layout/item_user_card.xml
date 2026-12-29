@@ -123,12 +123,12 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnAuditLog"
-                android:visibility="gone"
                 style="@style/Widget.Material3.Button.TextButton"
                 android:layout_width="wrap_content"
                 android:layout_height="38dp"
                 android:text="@string/action_activity_log"
                 android:textSize="12sp"
+                android:visibility="gone"
                 app:icon="@drawable/ic_assignment"
                 app:iconSize="16dp" />
 
@@ -136,7 +136,7 @@
                 android:id="@+id/btnResetPassword"
                 style="@style/Widget.Material3.Button.TextButton"
                 android:layout_width="wrap_content"
-                android:layout_height="38dp"
+                android:layout_height="42dp"
                 android:text="@string/action_reset_password"
                 android:textSize="12sp"
                 app:icon="@drawable/ic_lock"
@@ -146,7 +146,7 @@
                 android:id="@+id/btnEditUser"
                 style="@style/Widget.Material3.Button.TonalButton"
                 android:layout_width="wrap_content"
-                android:layout_height="38dp"
+                android:layout_height="42dp"
                 android:text="@string/edit"
                 android:textSize="12sp"
                 app:cornerRadius="12dp"
