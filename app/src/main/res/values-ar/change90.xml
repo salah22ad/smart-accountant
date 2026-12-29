@@ -1,0 +1,9 @@
+<resources>
+    <string name="change90_title">أسباب تغيّر الربح</string>
+    <string name="change90_desc">قارن فترتين متساويتين وافتح القيود المؤثرة</string>
+    <string name="change90_prior">السابق</string>
+    <string name="change90_recent">الحالي</string>
+    <string name="change90_effect">الأثر على الربح</string>
+    <string name="change90_note">تشمل الفترة الحالية اليوم. القيم الموجبة تزيد الربح والسالبة تنقصه.</string>
+    <string name="change90_error">تعذر تحميل تغيّرات الربح</string>
+</resources>

@@ -1,0 +1,9 @@
+<resources>
+    <string name="change90_title">Profit changes</string>
+    <string name="change90_desc">Compare equal periods and open the contributing entries</string>
+    <string name="change90_prior">Previous</string>
+    <string name="change90_recent">Current</string>
+    <string name="change90_effect">Impact on profit</string>
+    <string name="change90_note">Includes today. Values show signed contributions to net profit.</string>
+    <string name="change90_error">Unable to load profit changes</string>
+</resources>

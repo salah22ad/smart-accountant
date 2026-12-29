@@ -45,6 +45,9 @@ public final class OperationalDetailActivity extends BasicActivity {
         int title;
         Runnable load;
         switch(type==null?"":type){
+            case "PROFIT_CHANGE":
+                if(!ProfitComparison.allowed(user)){finish();return;}
+                title=R.string.change90_title; load=()->ProfitComparison.open(this); break;
             case "COUNT_SHEET":
                 if(!StockCountReport.allowed(user)){finish();return;}
                 title=R.string.count80_title; load=()->StockCountReport.open(this); break;

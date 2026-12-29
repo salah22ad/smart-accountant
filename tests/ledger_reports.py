@@ -259,6 +259,13 @@ income=constant('INCOME')+constant('LEDGER')
 revenue,expenses=db.execute(income,dict(start=0,end=20)).fetchone()
 assert revenue-expenses==5000,(revenue,expenses)
 assert tuple(db.execute(income,dict(start=21,end=30)).fetchone())==(0,0)
+change=constant('PROFIT_CHANGE')+constant('LEDGER')+" GROUP BY a.id ORDER BY ABS(recent-prior) DESC,a.code"
+rows=db.execute(change,dict(start=0,split=10,end=20)).fetchall()
+for field,first,last in [('prior',0,9),('recent',10,20)]:
+    rev,cost=db.execute(income,dict(start=first,end=last)).fetchone()
+    assert sum(r[field] for r in rows)==rev-cost
+assert sum(r['recent']+r['prior'] for r in rows)==5000
+print('PASS signed profit changes match both ledger periods')
 print('PASS dashboard ledger net after returns, rent and shortage')
 print('PASS accountant collection, rent, shortage transfer, profit 5000 and balanced statement 125000')
 

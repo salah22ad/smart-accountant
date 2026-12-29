@@ -71,6 +71,26 @@ public interface DashboardDao {
     String LEDGER = " FROM journal_entry_lines l JOIN journal_entries e ON e.id=l.journal_entry_id " +
             "JOIN accounts a ON a.id=l.account_id WHERE e.status IN ('POSTED','REVERSED') AND e.is_deleted=0 AND l.is_deleted=0 " +
             "AND COALESCE(e.reference_type,'')!='YEAR_CLOSING' AND a.type IN ('REVENUE','EXPENSE') AND e.entry_date BETWEEN :start AND :end ";
+    class ProfitChange {
+        public String accountId, code, label;
+        public double prior, recent;
+    }
+
+    String PROFIT_CHANGE = "SELECT a.id accountId,a.code code,a.name label," +
+            "ROUND(SUM(CASE WHEN e.entry_date<:split THEN l.credit-l.debit ELSE 0 END),2) prior," +
+            "ROUND(SUM(CASE WHEN e.entry_date>=:split THEN l.credit-l.debit ELSE 0 END),2) recent ";
+    @Query(PROFIT_CHANGE + LEDGER + " GROUP BY a.id ORDER BY ABS(recent-prior) DESC,a.code")
+    List<ProfitChange> profitChange(long start,long split,long end);
+
+    class ProfitSource {
+        public String number,label;
+        public long posted;
+        public double amount;
+    }
+    @Query("SELECT e.entry_number number,e.description label,e.entry_date posted,ROUND(SUM(l.credit-l.debit),2) amount "
+            + LEDGER + " AND a.id=:account GROUP BY e.id ORDER BY e.entry_date DESC,e.id")
+    List<ProfitSource> profitSources(long start,long end,String account);
+
     String INCOME = "SELECT COALESCE(SUM(CASE WHEN a.type='REVENUE' THEN l.credit-l.debit ELSE 0 END),0) revenue, " +
             "COALESCE(SUM(CASE WHEN a.type='EXPENSE' THEN l.debit-l.credit ELSE 0 END),0) cost " + LEDGER;
     @Query(INCOME)

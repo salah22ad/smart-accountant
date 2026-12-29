@@ -724,3 +724,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 89 — 2026-12-29 — Move high volume operational reports into searchable activities
 نقلت نتائج الجرد والركود والرقابة والعمولات والمسير وترتيب الأصناف والموظفين من شيتات إلى OperationalDetailActivity وactivity_operational_detail عبر ReportListFragment وHomeCards. بقيت الخيارات والتفاصيل القصيرة في شيتات. يحتفظ الجرد بالتصدير والمرشحات ويضيف البحث، وتطبق القوائم خط التطبيق والأرقام. أضيفت استعلامات DashboardDao للترتيب الكامل. نجح Debug واختبار الوحدة وledger_reports.py بما فيه عرض 16 نتيجة مقابل عشر في الملخص. لا تعديل مالي أو مزامنة أو ترحيل. لم تختبر أحجام الشاشات على أجهزة حقيقية. يكفي تحديث التطبيق.
+
+### 90 — 2026-12-29 — Explain profit changes by account and underlying entries
+أضيف تقرير أسباب تغيّر الربح في DashboardDao وProfitComparison وOperationalDetailActivity وReportListFragment وchange90. يقارن فترتين متتاليتين بطول يوم أو 7 أو 30 أو 90 يوماً شاملة اليوم، ويرتب الحسابات حسب مقدار التأثير ويعرض القيود عند النقر. يستخدم نفس مصدر صافي الربح ويستبعد الإقفال السنوي. لا ترحيل مالي أو تعديل مزامنة. نجح Debug و69 اختبار وحدة وفحص ledger_reports.py لمطابقة الفترتين. لم تختبر الواجهة على جهاز فعلي. يكفي تحديث التطبيق.
