@@ -764,3 +764,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 103 — 2026-12-29 — Reconcile cost centers with ledger profit
 أضيف CenterReport وCostAllocation واستعلام DashboardDao وربط ReportListFragment وOperationalDetailActivity وموارد cc103. يوزع التقرير الإيراد والتكلفة حسب المرجع مع بند لغير الموزع وتطبيق التوزيع على العكس. يخزن التوزيع عبر دالة سحابية دون تغيير قيود الأستاذ أو Room. نجحت 80 حالة وحدة و33 فحص SQL و9 اختبارات للدوال و4 مجموعات قواعد وفحص توقيع Debug. لم تختبر واجهة الهاتف أو النشر. انشر functions:costCenters من safi-firebase 5fdf24e قبل التحديث.
+
+### 104 — 2026-12-29 — Inspect cost allocation changes and record reasons
+أضيف إلى CenterReport وموارد cc104 سبب التعديل الاختياري وشاشة سجل موزعة على صفحات توضح المنفذ والتاريخ ونسب قبل وبعد. يقرأ المخول سجل الشركة عبر الدالة دون تعديل الأرصدة أو بنية Room. نجح regression.sh و80 اختبار وحدة و9 اختبارات دوال و4 مجموعات قواعد والتحقق من توقيع Debug. لم يختبر الهاتف أو الإنتاج. انشر functions:costCenters من safi-firebase 75a03f0.

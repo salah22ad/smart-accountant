@@ -189,6 +189,66 @@ final class CenterReport {
         OperationalDetailActivity.style(line);
     }
 
+    private String formatParts(Object raw){
+        List<String> labels=new ArrayList<>();
+        for(Object element:(List<?>)raw){
+            var part=(Map<?,?>)element;
+            long weight=((Number)part.get("weight")).longValue();
+            labels.add(part.get("name")+" "+BigDecimal.valueOf(weight,2).stripTrailingZeros().toPlainString()+"%");
+        }
+        return labels.isEmpty()?host.getString(R.string.cc103_none):android.text.TextUtils.join(" • ",labels);
+    }
+
+    private void history(CenterEntry row,List<Long> cursors){
+        if(!active()) return;
+        host.display(new ProgressBar(host));
+        Map<String,Object> request=new HashMap<>();
+        request.put("companyId",company);
+        request.put("action","history");
+        request.put("key",key(row));
+        if(!cursors.isEmpty()) request.put("before",cursors.get(cursors.size()-1));
+        FirebaseFunctions.getInstance().getHttpsCallable("costCenters").call(request).addOnCompleteListener(host,t->{
+            if(!active()) return;
+            if(!t.isSuccessful()){
+                Toast.makeText(host,R.string.cc103_error,Toast.LENGTH_LONG).show();
+                summary();
+                return;
+            }
+            var response=(Map<?,?>)t.getResult().getData();
+            var docs=(List<?>)response.get("rows");
+            List<String> labels=new ArrayList<>();
+            Map<Integer,Runnable> navigation=new HashMap<>();
+            navigation.put(0,this::summary);
+            labels.add("↩ "+host.getString(R.string.cc103_all));
+            if(!cursors.isEmpty()){
+                navigation.put(labels.size(),()->history(row,new ArrayList<>(cursors.subList(0,cursors.size()-1))));
+                labels.add(host.getString(R.string.q99_prev));
+            }
+            var format=java.text.DateFormat.getDateTimeInstance();
+            for(Object raw:docs){
+                var item=(Map<?,?>)raw;
+                var date=new Date(((Number)item.get("updatedAt")).longValue());
+                String actor=Objects.toString(item.get("actorName"),Objects.toString(item.get("actor"),""));
+                String reason=Objects.toString(item.get("reason"),"");
+                labels.add("#"+item.get("version")+" • "+format.format(date)+"\n"+actor+
+                        "\n"+host.getString(R.string.cc104_before,formatParts(item.get("before")))+
+                        "\n"+host.getString(R.string.cc104_after,formatParts(item.get("parts")))+
+                        (reason.isEmpty()?"":"\n"+reason));
+            }
+            if(Boolean.TRUE.equals(response.get("more")) && !docs.isEmpty()){
+                var last=(Map<?,?>)docs.get(docs.size()-1);
+                var next=new ArrayList<>(cursors);
+                next.add(((Number)last.get("version")).longValue());
+                navigation.put(labels.size(),()->history(row,next));
+                labels.add(host.getString(R.string.q99_next));
+            }
+            host.rows(host.getString(R.string.cc104_history)+" • "+row.number,labels,i->{
+                Runnable run=navigation.get(i);
+                if(run!=null) run.run();
+            });
+        });
+    }
+
     private void edit(CenterEntry row){
         if(saving)return;
         Allocation current=allocations.get(key(row));
@@ -202,12 +262,22 @@ final class CenterReport {
         more.setText(R.string.cc103_add);
         more.setOnClickListener(v->add(form,"",0));
         body.addView(more);
+        EditText reason=new EditText(host);
+        reason.setHint(R.string.cc104_reason);
+        reason.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(180)});
+        body.addView(reason);
         var sheet=new ActionSheet(host).title(host.getString(R.string.cc103_assign)+" • "+row.number)
                 .setMessage(host.getString(R.string.cc103_hint)).setView(body)
                 .setNegativeButton(android.R.string.cancel,null).setPositiveButton(R.string.cc103_save,null);
+        if(current.version>0){
+            Button audit=new Button(host);
+            audit.setText(R.string.cc104_history);
+            audit.setOnClickListener(v->{sheet.dismiss();history(row,Collections.emptyList());});
+            body.addView(audit);
+        }
         if(!current.weights.isEmpty()) sheet.setNeutralButton(R.string.cc103_clear,(d,w)->
                 new ActionSheet(host).title(R.string.cc103_confirm).setNegativeButton(android.R.string.cancel,null)
-                        .setPositiveButton(R.string.cc103_clear,(dialog,which)->save(row,current,Collections.emptyList())).show());
+                        .setPositiveButton(R.string.cc103_clear,(dialog,which)->save(row,current,Collections.emptyList(),reason.getText().toString())).show());
         sheet.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(v->{
             List<Map<String,Object>> parts=new ArrayList<>();
             Set<String> names=new HashSet<>();
@@ -233,17 +303,18 @@ final class CenterReport {
                 return;
             }
             sheet.dismiss();
-            save(row,current,parts);
+            save(row,current,parts,reason.getText().toString());
         });
         sheet.show();
     }
 
-    private void save(CenterEntry row,Allocation current,List<Map<String,Object>> parts){
+    private void save(CenterEntry row,Allocation current,List<Map<String,Object>> parts,String reason){
         if(!active() || saving)return;
         saving=true;
         host.display(new ProgressBar(host));
         Map<String,Object> data=new HashMap<>();
         data.put("action","assign");
+        data.put("reason",reason);
         data.put("companyId",company);
         data.put("entryId",row.sourceId);
         data.put("key",key(row));
