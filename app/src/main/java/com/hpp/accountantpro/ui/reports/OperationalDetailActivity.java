@@ -45,6 +45,9 @@ public final class OperationalDetailActivity extends BasicActivity {
         int title;
         Runnable load;
         switch(type==null?"":type){
+            case "QUOTES":
+                if(!com.hpp.accountantpro.ui.sales.QuoteSheet.allowed(this)){finish();return;}
+                title=R.string.q99_title; load=()->com.hpp.accountantpro.ui.sales.QuoteSheet.register(this); break;
             case "METRICS":
                 if(!ProfitComparison.allowed(user)){finish();return;}
                 title=R.string.kpi97_title; load=()->ProfitComparison.open(this); break;
@@ -128,7 +131,7 @@ public final class OperationalDetailActivity extends BasicActivity {
         return a;
     }
 
-    static void failed(Activity host,int message){
+    public static void failed(Activity host,int message){
         if(host.isFinishing() || host.isDestroyed())return;
         Button retry=new Button(host);
         retry.setText(host.getString(message)+"\n"+host.getString(R.string.staff81_retry));
@@ -193,7 +196,7 @@ public final class OperationalDetailActivity extends BasicActivity {
     }
 
     static void panel(Activity host,View body){ ((OperationalDetailActivity)host).display(body); }
-    static void results(Activity host,String title,List<String> rows,java.util.function.IntConsumer selection){
+    public static void results(Activity host,String title,List<String> rows,java.util.function.IntConsumer selection){
         ((OperationalDetailActivity)host).rows(title,rows,selection);
     }
 }

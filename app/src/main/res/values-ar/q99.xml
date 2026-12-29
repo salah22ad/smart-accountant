@@ -1,0 +1,8 @@
+<resources>
+    <string name="q99_title">عروض أسعاري</string>
+    <string name="q99_desc">حالة العروض ومشاركة النسخة الصادرة</string>
+    <string name="q99_page">الصفحة %1$d • البحث في هذه الصفحة. للتحويل افتح مسودة البيع الأصلية.</string>
+    <string name="q99_prev">السابق</string>
+    <string name="q99_next">التالي</string>
+    <string name="q99_view">عرض الأصناف</string>
+</resources>

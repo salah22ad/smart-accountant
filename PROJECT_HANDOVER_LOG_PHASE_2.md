@@ -749,3 +749,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 98 — 2026-12-29 — Issue and review sales quotations before posting
 أضيفت للمسودة السحابية عبر InvoiceFragment وfragment_invoice وQuoteSheet وq98 وPdfReportManager إمكانية حفظ عرض ومشاركة PDF بمدة وشروط ثم تسجيل موافقة العميل أو رفضه مع السبب. يقارن التحويل العرض بالمسودة نفسها ثم يفتح تأكيد البيع المعتاد دون حركة مخزنية أو مالية عند الإصدار. لا يمنع البيع العادي المستقل. تتطلب المراجعة من التبويب بقاء المسودة. نجح regression.sh بما فيه 73 اختبار وحدة و8 للدوال وأربع مجموعات قواعد واستعلامات SQL. لم تختبر مشاركة الملف على هاتف. انشر قواعد safi-firebase 3f02945 أولاً.
+
+### 99 — 2026-12-29 — Browse personal sales quotations in paged reports
+أضيف سجل عروض المستخدم عبر QuoteSheet وReportListFragment وOperationalDetailActivity وq99 لاسترجاع حالة العرض بعد إغلاق التبويب. بحث ضمن الصفحة من 30 عرضاً مع تنقل ودعم المراجعة ومشاركة العرض الساري. يبقى التحويل من المسودة المطابقة. لا كتابة مالية. نجح بناء Debug واختبارات الوحدة. لم يختبر التصفح على هاتف. يعتمد على قواعد 3f02945.

@@ -195,7 +195,7 @@ public class ReportListFragment extends Fragment {
 
     private void openReportDetails(ReportItem item) {
         if (item == null || item.reportType == null) return;
-        if(java.util.Arrays.asList("METRICS","PROFIT_CHANGE","PAYROLL","COMMISSION","COUNT_SHEET","FORECAST","REORDER","IDLE_STOCK","STAFF_HISTORY").contains(item.reportType)){
+        if(java.util.Arrays.asList("QUOTES","METRICS","PROFIT_CHANGE","PAYROLL","COMMISSION","COUNT_SHEET","FORECAST","REORDER","IDLE_STOCK","STAFF_HISTORY").contains(item.reportType)){
             OperationalDetailActivity.launch(requireActivity(),item.reportType,0,0);
             return;
         }
@@ -250,6 +250,8 @@ public class ReportListFragment extends Fragment {
     private List<ReportItem> getReportsForCategory(int index) {
         List<ReportItem> list = new ArrayList<>();
         if (!com.hpp.accountantpro.utils.StaffReports.allowed(user)) return list;
+        if (index == 1 && com.hpp.accountantpro.ui.sales.QuoteSheet.allowed(requireContext()))
+            list.add(new ReportItem(getString(R.string.q99_title),getString(R.string.q99_desc),R.drawable.ic_receipt,"QUOTES"));
         if (index == 1 && CommissionReview.allowed(user))
             list.add(new ReportItem(getString(R.string.com84_title),getString(R.string.com84_desc),R.drawable.ic_person,"COMMISSION"));
         if (index == 0 && ProfitComparison.allowed(user))
@@ -318,7 +320,7 @@ public class ReportListFragment extends Fragment {
         if (!BasicActivity.isAdvancedMode(requireContext())) {
             list.removeIf(item -> {
                 int[] labels = MerchantReports.labels(item.reportType);
-                if (labels == null) return !"METRICS".equals(item.reportType) && !"FORECAST".equals(item.reportType) && !"REORDER".equals(item.reportType) && !"PROFIT_CHANGE".equals(item.reportType) && !"PAYROLL".equals(item.reportType) && !"COMMISSION".equals(item.reportType) && !"IDLE_STOCK".equals(item.reportType) && !"STAFF_HISTORY".equals(item.reportType) && !"REVIEW".equals(item.reportType) && !"COUNT_SHEET".equals(item.reportType)
+                if (labels == null) return !"QUOTES".equals(item.reportType) && !"METRICS".equals(item.reportType) && !"FORECAST".equals(item.reportType) && !"REORDER".equals(item.reportType) && !"PROFIT_CHANGE".equals(item.reportType) && !"PAYROLL".equals(item.reportType) && !"COMMISSION".equals(item.reportType) && !"IDLE_STOCK".equals(item.reportType) && !"STAFF_HISTORY".equals(item.reportType) && !"REVIEW".equals(item.reportType) && !"COUNT_SHEET".equals(item.reportType)
                         && !com.hpp.accountantpro.ui.reports.executive.OperationsReport.managerMode(item.reportType);
                 item.title = getString(labels[0]);
                 item.description = getString(labels[1]);

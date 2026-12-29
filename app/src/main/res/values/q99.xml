@@ -1,0 +1,8 @@
+<resources>
+    <string name="q99_title">My quotations</string>
+    <string name="q99_desc">Review status and share issued offers</string>
+    <string name="q99_page">Page %1$d • Search this page. Open the original sales draft to convert.</string>
+    <string name="q99_prev">Previous</string>
+    <string name="q99_next">Next</string>
+    <string name="q99_view">View items</string>
+</resources>
