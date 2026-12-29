@@ -1,0 +1,10 @@
+<resources>
+    <string name="kpi97_title">مؤشرات الأداء المالي</string>
+    <string name="kpi97_desc">هوامش الربح والنمو ومتوسط الفاتورة والمرتجعات</string>
+    <string name="kpi97_note">الهوامش والنمو من حسابات المبيعات والخدمات في الأستاذ مقابل الفترة السابقة. المتوسط والمرتجعات من الفواتير المرحّلة دون الضريبة. اضغط للمراجعة. تعني الشرطة أن أساس الحساب غير متاح.</string>
+    <string name="kpi97_gross">هامش مجمل الربح</string>
+    <string name="kpi97_net">هامش صافي الربح</string>
+    <string name="kpi97_growth">نمو صافي المبيعات</string>
+    <string name="kpi97_average">متوسط فاتورة البيع</string>
+    <string name="kpi97_returns">نسبة قيمة المرتجعات</string>
+</resources>

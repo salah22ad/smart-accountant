@@ -75,6 +75,16 @@ public interface DashboardDao {
     String LEDGER = " FROM journal_entry_lines l JOIN journal_entries e ON e.id=l.journal_entry_id " +
             "JOIN accounts a ON a.id=l.account_id WHERE e.status IN ('POSTED','REVERSED') AND e.is_deleted=0 AND l.is_deleted=0 " +
             "AND COALESCE(e.reference_type,'')!='YEAR_CLOSING' AND a.type IN ('REVENUE','EXPENSE') AND e.entry_date BETWEEN :start AND :end ";
+    class SalesDocument {
+        public String number,kind;
+        public long posted;
+        public double value;
+    }
+    @Query("SELECT invoice_number number,type kind,date posted,net_amount-COALESCE(tax_amount,0) value " +
+            "FROM invoice_headers WHERE type IN ('SALES','SALES_RETURN') AND status='POSTED' AND is_deleted=0 " +
+            "AND date BETWEEN :start AND :end ORDER BY date DESC,id")
+    List<SalesDocument> salesDocuments(long start,long end);
+
     class ProfitChange {
         public String accountId, code, label;
         public double prior, recent;

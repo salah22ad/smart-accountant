@@ -16,12 +16,13 @@ final class ProfitComparison {
 
     static void open(OperationalDetailActivity host){
         Intent intent=host.getIntent();
+        boolean metrics="METRICS".equals(intent.getStringExtra("type"));
         int days=intent.getIntExtra("days",0);
         if(days==0){
             int[] periods={1,7,30,90};
             String[] names=new String[periods.length];
             for(int i=0;i<periods.length;i++) names[i]=host.getString(R.string.idle83_days,periods[i]);
-            var picker=new ActionSheet(host).title(R.string.change90_title).setMessage(host.getString(R.string.change90_note))
+            var picker=new ActionSheet(host).title(metrics?R.string.kpi97_title:R.string.change90_title).setMessage(host.getString(metrics?R.string.kpi97_note:R.string.change90_note))
                     .setItems(names,(d,i)->{
                         intent.putExtra("days",periods[i]);
                         intent.putExtra("today",LocalDate.now().toEpochDay());
@@ -51,6 +52,39 @@ final class ProfitComparison {
                     host.runOnUiThread(()->host.rows(intent.getStringExtra("label"),labels,null));
                     return;
                 }
+                if(metrics){
+                    var totals=new PerformanceMetrics();
+                    List<String> documents=new ArrayList<>();
+                    boolean showDocs=intent.getBooleanExtra("documents",false);
+                    var db=AppDatabase.getDatabase(host.getApplicationContext());
+                    db.runInTransaction(()->{
+                        if(!showDocs) for(var row:dao.profitChange(start,split,end))
+                            totals.ledger(row.code,row.prior,row.recent);
+                        for(var doc:dao.salesDocuments(split,end)){
+                            boolean refund="SALES_RETURN".equals(doc.kind);
+                            totals.document(refund,doc.value);
+                            if(showDocs) documents.add(Instant.ofEpochMilli(doc.posted).atZone(zone).toLocalDate()+" • "+
+                                    doc.number+"\n"+amount(refund?-doc.value:doc.value));
+                        }
+                    });
+                    String heading=current+" – "+until.minusDays(1);
+                    if(showDocs){
+                        host.runOnUiThread(()->host.rows(heading,documents,null));
+                        return;
+                    }
+                    labels.add(host.getString(R.string.kpi97_gross)+"  "+metric(totals.grossMargin(),true));
+                    labels.add(host.getString(R.string.kpi97_net)+"  "+metric(totals.netMargin(),true));
+                    labels.add(host.getString(R.string.kpi97_growth)+"  "+metric(totals.growth(),true));
+                    labels.add(host.getString(R.string.kpi97_average)+"  "+metric(totals.average(),false));
+                    labels.add(host.getString(R.string.kpi97_returns)+"  "+metric(totals.returnRate(),true));
+                    host.runOnUiThread(()->host.rows(heading,labels,i->{
+                        Intent detail=new Intent(intent);
+                        if(i<3) detail.putExtra("type","PROFIT_CHANGE");
+                        else detail.putExtra("documents",true);
+                        host.startActivity(detail);
+                    }));
+                    return;
+                }
                 var rows=dao.profitChange(start,split,end);
                 double prior=0,recent=0;
                 for(var row:rows){
@@ -71,6 +105,10 @@ final class ProfitComparison {
                 host.runOnUiThread(()->OperationalDetailActivity.failed(host,R.string.change90_error));
             }
         });
+    }
+    private static String metric(Double value,boolean percent){
+        if(value==null) return "—";
+        return "\u2066"+UIHelper.formatSmartAmount(Math.round(value*100)/100.0)+(percent?"%":"")+"\u2069";
     }
     private static String amount(double v){
         double value=Math.round(v*100)/100.0;

@@ -743,3 +743,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 96 — 2026-12-29 — Run Android and Firebase regression checks together
 أضيف tests/regression.sh بدل تشغيل المجموعات منفردة لمقارنة إصدار التطبيق مع safi-firebase d2a7eab. لا تغيير للأرصدة أو المزامنة ولا نشر. نجحت مجموعات SQL الثلاث وبناء Debug و72 اختبار وحدة وأربع مجموعات قواعد وثمانية اختبارات دوال. يشترط محاكي Firestore محلياً ومستودعي التطبيق والخادم وتبعياتهما. لم تختبر أجهزة فعلية أو الإنتاج أو واجهات أندرويد آلياً.
+
+### 97 — 2026-12-29 — Connect financial indicators to ledger and invoice details
+أضيفت شاشة مؤشرات عبر ReportListFragment وOperationalDetailActivity وProfitComparison وDashboardDao وPerformanceMetrics وkpi97 لمراجعة هامشي الربح والنمو من الأستاذ ومتوسط البيع ونسبة المرتجعات قبل الضريبة من المستندات. يفتح الضغط مقارنة الحسابات أو قائمة الفواتير. لا كتابة مالية أو تغيير مزامنة. نجح التشغيل المشترك مع safi-firebase d2a7eab بما فيه SQL و73 اختبار أندرويد و4 مجموعات قواعد و8 اختبارات للدوال وفحص توقيع Debug. لا جهاز متصل لاختبار الواجهة. يكفي تحديث التطبيق للمؤشرات. لا تشمل المؤشرات بعد دوران المخزون ونقطة التعادل.

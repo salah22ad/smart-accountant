@@ -45,6 +45,9 @@ public final class OperationalDetailActivity extends BasicActivity {
         int title;
         Runnable load;
         switch(type==null?"":type){
+            case "METRICS":
+                if(!ProfitComparison.allowed(user)){finish();return;}
+                title=R.string.kpi97_title; load=()->ProfitComparison.open(this); break;
             case "PROFIT_CHANGE":
                 if(!ProfitComparison.allowed(user)){finish();return;}
                 title=R.string.change90_title; load=()->ProfitComparison.open(this); break;

@@ -443,3 +443,10 @@ insert('boxes',id='cash95',account_id='a95',currency_id='fx95',balance=100)
 insert('boxes',id='archived95',account_id='x95',currency_id='fx95',balance=100,is_deleted=1)
 assert db.execute(cash95).fetchone()[0]==before95+350
 print('PASS forecast opening cash matches dashboard and excludes deleted boxes')
+
+for idx,(kind,status) in enumerate([('SALES','POSTED'),('SALES_RETURN','POSTED'),('SALES','DRAFT'),('PURCHASE','POSTED')]):
+    key='metrics97'+str(idx)
+    insert('invoice_headers',id=key,invoice_number=key,date=97000,type=kind,status=status,net_amount=115,tax_amount=15)
+docs97=list(db.execute(sql('Dashboard','salesDocuments'),dict(start=97000,end=97000)))
+assert [(x[1],x[3]) for x in docs97]==[('SALES',100),('SALES_RETURN',100)]
+print('PASS indicators exclude tax, drafts and purchases')

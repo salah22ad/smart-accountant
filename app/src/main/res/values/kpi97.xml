@@ -1,0 +1,10 @@
+<resources>
+    <string name="kpi97_title">Financial indicators</string>
+    <string name="kpi97_desc">Margins, growth, average sale and returns</string>
+    <string name="kpi97_note">Margins and growth use ledger sales and services compared with the preceding period. Average and returns use posted invoices excluding tax. Tap for details. A dash means no calculation base.</string>
+    <string name="kpi97_gross">Gross margin</string>
+    <string name="kpi97_net">Net margin</string>
+    <string name="kpi97_growth">Net sales growth</string>
+    <string name="kpi97_average">Average sales invoice</string>
+    <string name="kpi97_returns">Returns by value</string>
+</resources>
