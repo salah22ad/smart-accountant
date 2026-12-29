@@ -1,0 +1,21 @@
+<resources>
+    <string name="cc103_title">Cost centers</string>
+    <string name="cc103_desc">Revenue, costs and profit by center</string>
+    <string name="cc103_note">Choose a period and a center to review entries. Start with Unallocated to assign synced entries.</string>
+    <string name="cc103_none">Unallocated</string>
+    <string name="cc103_values">Revenue %1$s • Cost %2$s</string>
+    <string name="cc103_net">Net profit %1$s</string>
+    <string name="cc103_assign">Allocate entry</string>
+    <string name="cc103_name">Center name</string>
+    <string name="cc103_weight">Share %</string>
+    <string name="cc103_add">Add center</string>
+    <string name="cc103_save">Save allocation</string>
+    <string name="cc103_clear">Clear allocation</string>
+    <string name="cc103_invalid">Use 1–10 distinct centers with positive shares totaling 100%.</string>
+    <string name="cc103_stale">Allocation changed. Review the latest version.</string>
+    <string name="cc103_error">Cannot load allocations. Check access and connection.</string>
+    <string name="cc103_denied">Cannot save. Check journal sync, period and permissions.</string>
+    <string name="cc103_hint">Allocation includes the corresponding cost of goods. Ledger postings remain unchanged.</string>
+    <string name="cc103_all">All centers</string>
+    <string name="cc103_confirm">Clear the allocation and move this amount back to Unallocated?</string>
+</resources>

@@ -1,0 +1,21 @@
+<resources>
+    <string name="cc103_title">مراكز التكلفة</string>
+    <string name="cc103_desc">الإيرادات والتكاليف والربح حسب المركز</string>
+    <string name="cc103_note">اختر الفترة ثم المركز لعرض قيوده. ابدأ من غير موزّع لتخصيص القيود المتزامنة.</string>
+    <string name="cc103_none">غير موزّع</string>
+    <string name="cc103_values">الإيرادات %1$s • التكاليف %2$s</string>
+    <string name="cc103_net">صافي الربح %1$s</string>
+    <string name="cc103_assign">توزيع القيد</string>
+    <string name="cc103_name">اسم المركز</string>
+    <string name="cc103_weight">النسبة ٪</string>
+    <string name="cc103_add">إضافة مركز</string>
+    <string name="cc103_save">حفظ التوزيع</string>
+    <string name="cc103_clear">إلغاء التوزيع</string>
+    <string name="cc103_invalid">اختر من مركز إلى عشرة بأسماء مختلفة ونسب موجبة مجموعها 100٪</string>
+    <string name="cc103_stale">تغير التوزيع. راجع النسخة الأحدث.</string>
+    <string name="cc103_error">تعذر تحميل التوزيع. تحقق من الاتصال والصلاحيات.</string>
+    <string name="cc103_denied">تعذر الحفظ. تحقق من مزامنة القيد والفترة والصلاحيات.</string>
+    <string name="cc103_hint">تغيير توزيع الفاتورة يشمل تكلفة بضاعتها. لا يعدّل القيد المالي.</string>
+    <string name="cc103_all">عرض جميع المراكز</string>
+    <string name="cc103_confirm">تأكيد إزالة التوزيع وإعادة المبلغ إلى غير موزّع؟</string>
+</resources>

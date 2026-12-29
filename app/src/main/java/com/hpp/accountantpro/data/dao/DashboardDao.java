@@ -85,6 +85,23 @@ public interface DashboardDao {
             "AND date BETWEEN :start AND :end ORDER BY date DESC,id")
     List<SalesDocument> salesDocuments(long start,long end);
 
+    class CenterEntry {
+        public String id,number,label,sourceId,kind,ref;
+        public long posted,revenue,expense;
+    }
+    String CENTER_SELECT = "SELECT e.id,e.entry_number number,e.description label,e.entry_date posted," +
+            "COALESCE(o.id,e.id) sourceId,CASE WHEN o.id IS NULL THEN e.reference_type ELSE o.reference_type END kind," +
+            "CASE WHEN o.id IS NULL THEN e.reference_id ELSE o.reference_id END ref," +
+            "CAST(ROUND(SUM(CASE WHEN a.type='REVENUE' THEN l.credit-l.debit ELSE 0 END)*100) AS INTEGER) revenue," +
+            "CAST(ROUND(SUM(CASE WHEN a.type='EXPENSE' THEN l.debit-l.credit ELSE 0 END)*100) AS INTEGER) expense " +
+            "FROM journal_entry_lines l JOIN journal_entries e ON e.id=l.journal_entry_id " +
+            "LEFT JOIN journal_entries o ON e.reference_type='REVERSAL' AND o.id=e.reference_id " +
+            "JOIN accounts a ON a.id=l.account_id WHERE e.status IN ('POSTED','REVERSED') AND e.is_deleted=0 AND l.is_deleted=0 " +
+            "AND COALESCE(e.reference_type,'')!='YEAR_CLOSING' AND a.type IN ('REVENUE','EXPENSE') AND e.entry_date BETWEEN :start AND :end " +
+            "GROUP BY e.id ORDER BY e.entry_date DESC,e.id";
+    @Query(CENTER_SELECT)
+    List<CenterEntry> centerEntries(long start,long end);
+
     class ProfitChange {
         public String accountId, code, label;
         public double prior, recent;

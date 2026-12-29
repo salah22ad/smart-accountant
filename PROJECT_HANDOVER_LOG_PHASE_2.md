@@ -761,3 +761,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 102 — 2026-12-29 — Show outstanding installments and reconcile reversed receipts
 كان إجمالي الدين لا يبين المتبقي من كل قسط. يحتفظ DebtAging بأصل القسط ويعرض CashForecast وOperationalDetailActivity وReportListFragment تقرير الأقساط مع تنبيه HomeCards للمخولين وإجمالي المستحق حتى اليوم. يستبعد PartnerDao إيصالاً وصل عكسه فيما ظل الأصل مرحلاً محلياً. لا إنشاء لقيود أو تغيير للمزامنة. نجح البناء والتوقيع و78 اختبار وحدة و32 فحص ledger_reports.py ومنها حالة العكس و8 اختبارات للدوال و4 مجموعات قواعد. أعيد البناء بعد تعديل استعلام العكس. لم يختبر على هاتفين أو في الإنتاج. يكفي تحديث الأجهزة بعد المرحلة 101.
+
+### 103 — 2026-12-29 — Reconcile cost centers with ledger profit
+أضيف CenterReport وCostAllocation واستعلام DashboardDao وربط ReportListFragment وOperationalDetailActivity وموارد cc103. يوزع التقرير الإيراد والتكلفة حسب المرجع مع بند لغير الموزع وتطبيق التوزيع على العكس. يخزن التوزيع عبر دالة سحابية دون تغيير قيود الأستاذ أو Room. نجحت 80 حالة وحدة و33 فحص SQL و9 اختبارات للدوال و4 مجموعات قواعد وفحص توقيع Debug. لم تختبر واجهة الهاتف أو النشر. انشر functions:costCenters من safi-firebase 5fdf24e قبل التحديث.

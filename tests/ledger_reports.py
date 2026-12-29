@@ -265,6 +265,17 @@ for field,first,last in [('prior',0,9),('recent',10,20)]:
     rev,cost=db.execute(income,dict(start=first,end=last)).fetchone()
     assert sum(r[field] for r in rows)==rev-cost
 assert sum(r['recent']+r['prior'] for r in rows)==5000
+centers=db.execute(constant('CENTER_SELECT'),dict(start=0,end=20)).fetchall()
+assert sum(r['revenue']-r['expense'] for r in centers)==500000
+assert any(r['sourceId']=='payrent' and r['expense']==280000 for r in centers)
+db.execute("SAVEPOINT test_center_reversal")
+post('revrent103','safe','rent',2800,kind='REVERSAL',ref='payrent')
+reversed103=db.execute(constant('CENTER_SELECT'),dict(start=0,end=20)).fetchall()
+assert sum(r['expense'] for r in reversed103 if r['sourceId']=='payrent')==0
+assert len([r for r in reversed103 if r['sourceId']=='payrent'])==2
+db.execute("ROLLBACK TO test_center_reversal")
+db.execute("RELEASE test_center_reversal")
+print('PASS cost centers include unallocated expenses, inherit reversed allocations and reconcile with ledger')
 print('PASS signed profit changes match both ledger periods')
 print('PASS dashboard ledger net after returns, rent and shortage')
 print('PASS accountant collection, rent, shortage transfer, profit 5000 and balanced statement 125000')
