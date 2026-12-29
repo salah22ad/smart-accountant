@@ -98,7 +98,7 @@
                         android:layout_height="48dp"
                         android:layout_gravity="center"
                         android:contentDescription="@string/app_logo"
-                        android:src="@drawable/ic_app_logo" />
+                        android:src="@mipmap/ic_launcher" />
                 </com.google.android.material.card.MaterialCardView>
 
                 <TextView
