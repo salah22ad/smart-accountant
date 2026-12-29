@@ -332,6 +332,8 @@ for i,(key,kind,amount) in enumerate([('sale','SALES',100),('linked','SALES_RETU
     insert('journal_entries',id=key,reference_id=key,reference_type=kind,entry_date=10+i,status='POSTED')
     insert('journal_entry_lines',id=key,journal_entry_id=key,account_id='ar',debit=max(0,amount),credit=max(0,-amount))
 movements=db.execute(sql('Partner','debtMovements')).fetchall()
+assert db.execute(sql("Partner","customerMovements"),dict(partner=movements[0][0])).fetchall()==movements
+assert not db.execute(sql("Partner","customerMovements"),dict(partner="absent")).fetchall()
 assert len(movements)==3 and movements[0][4]==30 and sum(m[-1] for m in movements)==75
 assert movements[1][2]=='sale' and movements[2][2] is None
 print('PASS linked vs free returns, deleted details, due date, reversal exclusion and net receivable')

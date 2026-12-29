@@ -1,0 +1,11 @@
+<resources>
+    <string name="c100_clear">لا توجد متأخرات ظاهرة</string>
+    <string name="c100_watch">يحتاج متابعة</string>
+    <string name="c100_high">مخاطر مرتفعة</string>
+    <string name="c100_detail">تقييم الائتمان</string>
+    <string name="c100_balance">الرصيد المتوقع %1$s</string>
+    <string name="c100_limit">الحد الائتماني %1$s</string>
+    <string name="c100_unknown">لا يمكن مطابقة الرصيد بمواعيد الاستحقاق</string>
+    <string name="c100_late">المتأخر %1$s • أقدم تأخير %2$d يومًا</string>
+    <string name="c100_note">تقييم إرشادي. يبدأ التنبيه عند تأخر السداد أو بلوغ 80٪ من الحد، ويرتفع بعد 60 يومًا أو عند تجاوز الحد.</string>
+</resources>

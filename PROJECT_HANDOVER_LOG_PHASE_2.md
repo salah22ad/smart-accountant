@@ -752,3 +752,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 99 — 2026-12-29 — Browse personal sales quotations in paged reports
 أضيف سجل عروض المستخدم عبر QuoteSheet وReportListFragment وOperationalDetailActivity وq99 لاسترجاع حالة العرض بعد إغلاق التبويب. بحث ضمن الصفحة من 30 عرضاً مع تنقل ودعم المراجعة ومشاركة العرض الساري. يبقى التحويل من المسودة المطابقة. لا كتابة مالية. نجح بناء Debug واختبارات الوحدة. لم يختبر التصفح على هاتف. يعتمد على قواعد 3f02945.
+
+### 100 — 2026-12-29 — Explain overdue debt and projected credit exposure at sale
+أضيف تقييم إرشادي عند البيع الآجل لمن لديه الأستاذ الكامل وإظهار الرصيد. يستخدم InvoiceFragment وfragment_invoice وPartnerDao وCreditReview وc100 التأخير والحد المتوقع بعد الدفع. يبدأ التنبيه عند 80٪ أو وجود تأخير ويرتفع فوق الحد أو 60 يوماً. لا منع تلقائي أو تغيير في القيود والمزامنة. نجحت استعلامات العزل و74 اختبار وحدة و8 للدوال وأربع مجموعات قواعد. لم يختبر على جهاز. يكفي تحديث التطبيق.

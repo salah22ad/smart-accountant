@@ -78,6 +78,17 @@ public interface PartnerDao {
             "AND p.is_deleted=0 AND ABS(p.current_balance)>0.005 ORDER BY e.entry_date,e.id,l.id")
     List<com.hpp.accountantpro.utils.DebtAging.Movement> debtMovements();
 
+    @Query("SELECT p.id AS partnerId, h.id AS source, COALESCE(v.invoice_id,h.reference_invoice_id) AS target, " +
+            "COALESCE(h.invoice_number,e.entry_number) AS label, COALESCE(h.due_date,h.date,e.entry_date) AS due, " +
+            "CASE WHEN a.nature='CREDIT' THEN l.credit-l.debit ELSE l.debit-l.credit END AS amount " +
+            "FROM partners p JOIN accounts a ON a.id=p.account_id JOIN journal_entry_lines l ON l.account_id=a.id " +
+            "JOIN journal_entries e ON e.id=l.journal_entry_id " +
+            "LEFT JOIN invoice_headers h ON h.id=e.reference_id AND e.reference_type IN ('SALES','PURCHASE','SALES_RETURN','PURCHASE_RETURN') " +
+            "LEFT JOIN vouchers v ON v.id=e.reference_id AND e.reference_type IN ('RECEIPT','PAYMENT') " +
+            "WHERE e.status='POSTED' AND COALESCE(e.reference_type,'')!='REVERSAL' AND e.is_deleted=0 AND l.is_deleted=0 " +
+            "AND p.id=:partner AND p.is_deleted=0 AND ABS(p.current_balance)>0.005 ORDER BY e.entry_date,e.id,l.id")
+    List<com.hpp.accountantpro.utils.DebtAging.Movement> customerMovements(String partner);
+
     class PartnerDebtRow {
         @androidx.room.Ignore public com.hpp.accountantpro.utils.DebtAging aging;
         public String id;

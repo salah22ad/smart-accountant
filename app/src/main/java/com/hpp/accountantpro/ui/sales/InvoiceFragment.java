@@ -1,6 +1,10 @@
 package com.hpp.accountantpro.ui.sales;
 
 import android.media.MediaPlayer;
+import com.hpp.accountantpro.utils.CreditReview;
+import com.hpp.accountantpro.utils.UIHelper;
+import com.hpp.accountantpro.utils.AppExecutors;
+import com.hpp.accountantpro.sync.SyncScopeHelper;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -53,6 +57,8 @@ public class InvoiceFragment extends Fragment {
     private boolean isPurchaseInvoice = false;
     private double lastAutoFilledNet = -1.0;
     private boolean lastIsCashPayment = true;
+    private CreditReview review;
+    private int reviewVersion;
     private String observedPartnerId = null;
     private String observedPartnerType = null;
     private LiveData<Partner> partnerLiveData = null;
@@ -119,6 +125,10 @@ public class InvoiceFragment extends Fragment {
     @Override
     public void onDestroyView() {
         super.onDestroyView();
+        reviewVersion++;
+        observedPartnerId=null;
+        partnerLiveData=null;
+        review=null;
         if (mpBeep != null) {
             try { mpBeep.release(); } catch (Exception ignored) {}
             mpBeep = null;
@@ -280,6 +290,8 @@ public class InvoiceFragment extends Fragment {
                 if (partnerLiveData != null) {
                     partnerLiveData.removeObservers(getViewLifecycleOwner());
                 }
+                review=null;
+                reviewVersion++;
                 observedPartnerId = header.partnerId;
                 partnerLiveData = viewModel.getPartnerById(header.partnerId);
                 partnerLiveData.observe(getViewLifecycleOwner(), partner -> {
@@ -288,6 +300,7 @@ public class InvoiceFragment extends Fragment {
                         binding.tvCustomerName.setText(partner.name);
                         observedPartnerType = partner.type;
                         customerPreviousBalance = partner.currentBalance;
+                        loadReview(partner.id,partner.currentBalance,partner.creditLimit);
                         boolean showBal = com.hpp.accountantpro.utils.PrefsManager
                                 .getInstance(requireContext())
                                 .getBoolean(com.hpp.accountantpro.utils.PrefsManager.KEY_SHOW_CURRENT_BALANCE, true);
@@ -338,6 +351,46 @@ public class InvoiceFragment extends Fragment {
         updateCalculations();
     }
 
+    private void loadReview(String partner,double balance,double limit){
+        int version=++reviewVersion;
+        review=null;
+        if(isPurchaseInvoice || isPosted || !SyncScopeHelper.resolve(viewModel.currentUser,null).isFullLedger) return;
+        var context=requireContext().getApplicationContext();
+        AppExecutors.get().io().execute(()->{
+            try{
+                var moves=com.hpp.accountantpro.data.AppDatabase.getDatabase(context).partnerDao().customerMovements(partner);
+                CreditReview result=new CreditReview(moves,balance,limit,System.currentTimeMillis());
+                new android.os.Handler(android.os.Looper.getMainLooper()).post(()->{
+                    if(binding==null || version!=reviewVersion || !partner.equals(observedPartnerId)) return;
+                    review=result;
+                    updateCalculations();
+                });
+            }catch(RuntimeException ignored){
+                // Never present missing ledger data as a clean payment history.
+            }
+        });
+    }
+
+    private void showReview(double projected){
+        var label=binding.creditReview;
+        label.setVisibility(View.GONE);
+        if(review==null || observedPartnerId==null || isPurchaseInvoice || isPosted || isCashPayment ||
+                !com.hpp.accountantpro.utils.PrefsManager.getInstance(requireContext())
+                .getBoolean(com.hpp.accountantpro.utils.PrefsManager.KEY_SHOW_CURRENT_BALANCE,true)) return;
+        int level=review.level(projected);
+        int title=level==2?R.string.c100_high:level==1?R.string.c100_watch:R.string.c100_clear;
+        String reason=getString(R.string.c100_balance,UIHelper.formatSmartAmount(projected));
+        if(review.limit>0) reason+="\n"+getString(R.string.c100_limit,UIHelper.formatSmartAmount(review.limit));
+        if(review.unknown) reason+="\n"+getString(R.string.c100_unknown);
+        if(review.overdue>0) reason+="\n"+getString(R.string.c100_late,UIHelper.formatSmartAmount(review.overdue/100.0),review.oldest);
+        String message=reason+"\n"+getString(R.string.c100_note);
+        label.setVisibility(View.VISIBLE);
+        label.setText(getString(title)+"  •  "+getString(R.string.c100_detail));
+        label.setTextColor(ContextCompat.getColor(requireContext(),level==2?R.color.debit_color:level==1?R.color.icon_purchases:R.color.primary_color));
+        label.setOnClickListener(v->new com.hpp.accountantpro.ui.base.ActionSheet(requireContext()).title(title)
+                .setMessage(message).setNegativeButton(R.string.close,null).show());
+    }
+
     private void updateCalculations() {
         if (binding == null) return;
         binding.tvTotalAmount.setText(com.hpp.accountantpro.utils.UIHelper.formatSmartAmount(currentInvoiceNet));
@@ -361,6 +414,7 @@ public class InvoiceFragment extends Fragment {
         }
         binding.tvFinalBalance.setText(com.hpp.accountantpro.utils.UIHelper.formatSmartAmount(finalBalance));
 
+        showReview(customerPreviousBalance+Math.max(0,round2(currentInvoiceNet-paidAmount)));
         if (finalBalance > 0.01) {
             binding.tvFinalBalance.setTextColor(ContextCompat.getColor(requireContext(), R.color.debit_color));
         } else {

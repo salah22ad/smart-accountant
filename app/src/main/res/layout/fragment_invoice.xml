@@ -54,6 +54,9 @@
                 android:layout_height="wrap_content"
                 android:text="@string/invoice_type_quotation"
                 android:visibility="gone" />
+            <TextView android:id="@+id/credit_review" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:minHeight="48dp" android:gravity="center_vertical"
+                android:textStyle="bold" android:visibility="gone" />
             <TextView android:id="@+id/tv_due_date" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:minHeight="48dp" android:gravity="center_vertical"
                 android:textColor="@color/primary_color" android:visibility="gone" />

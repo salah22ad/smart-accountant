@@ -1,0 +1,11 @@
+<resources>
+    <string name="c100_clear">No visible arrears</string>
+    <string name="c100_watch">Review needed</string>
+    <string name="c100_high">High risk</string>
+    <string name="c100_detail">Credit assessment</string>
+    <string name="c100_balance">Projected balance %1$s</string>
+    <string name="c100_limit">Credit limit %1$s</string>
+    <string name="c100_unknown">Cannot reconcile balance with due dates</string>
+    <string name="c100_late">Overdue %1$s • Oldest delay %2$d days</string>
+    <string name="c100_note">Advisory only. Review arrears or 80% utilization. High risk after 60 days or above the limit.</string>
+</resources>
