@@ -331,6 +331,11 @@ assert len(db.execute(sql('Invoice','getInvoiceDetailsSync'),dict(invoiceId='lin
 for i,(key,kind,amount) in enumerate([('sale','SALES',100),('linked','SALES_RETURN',-10),('free','SALES_RETURN',-15),('rv','REVERSAL',-50)]):
     insert('journal_entries',id=key,reference_id=key,reference_type=kind,entry_date=10+i,status='POSTED')
     insert('journal_entry_lines',id=key,journal_entry_id=key,account_id='ar',debit=max(0,amount),credit=max(0,-amount))
+# Synced originals may still be POSTED after the reversing journal arrives.
+insert('journal_entries',id='receipt102',reference_id='v102',reference_type='RECEIPT',entry_date=14,status='POSTED')
+insert('journal_entry_lines',id='credit102',journal_entry_id='receipt102',account_id='ar',credit=50)
+insert('journal_entries',id='reversal102',reference_id='receipt102',reference_type='REVERSAL',entry_date=15,status='POSTED')
+insert('journal_entry_lines',id='debit102',journal_entry_id='reversal102',account_id='ar',debit=50)
 movements=db.execute(sql('Partner','debtMovements')).fetchall()
 assert db.execute(sql("Partner","customerMovements"),dict(partner=movements[0][0])).fetchall()==movements
 assert not db.execute(sql("Partner","customerMovements"),dict(partner="absent")).fetchall()

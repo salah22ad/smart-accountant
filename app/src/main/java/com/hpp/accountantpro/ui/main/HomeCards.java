@@ -68,6 +68,7 @@ final class HomeCards {
             for (var movement:db.partnerDao().debtMovements())
                 groups.computeIfAbsent(movement.partnerId,k->new ArrayList<>()).add(movement);
             int late=0;
+            long installmentsDue=0;
             double receivable=0,payable=0;
             for (var row:db.partnerDao().getPartnersWithDebtSync()) {
                 boolean supplier="SUPPLIER".equals(row.type);
@@ -76,6 +77,7 @@ final class HomeCards {
                 else receivable+=signed;
                 if (supplier || signed<=0) continue;
                 var aging=new DebtAging(groups.getOrDefault(row.id,Collections.emptyList()),signed,now);
+                for(var part:aging.parts) if(part.installment && part.days>=0) installmentsDue+=part.cents;
                 for (var part:aging.parts) if (part.due>0 && part.days>0) { late++; break; }
             }
             next.add(card("purchases",R.string.home_purchases,dao.purchases(range[0],range[1])));
@@ -91,10 +93,17 @@ final class HomeCards {
             double sales=dao.getSalesTotalSync(start,now), previous=dao.getSalesTotalSync(yesterday,start-1);
             double profit=dao.getProfitLossSync(start,now).netProfit(), shortage=dao.shortages();
             int overdue=late;
+            long dueNow=installmentsDue;
             host.runOnUiThread(()->{
                 if (ticket!=generation || host.isDestroyed() || host.isFinishing()) return;
                 body.setText(host.getString(R.string.brief_text,user.fullName==null?"":user.fullName,
                         money(sales),money(previous),money(profit),overdue,low,money(shortage)));
+                boolean alert=dueNow>0 && com.hpp.accountantpro.ui.reports.CashForecast.allowed(user);
+                if(alert) body.append("\n"+host.getString(R.string.i102_alert,money(dueNow/100.0)));
+                body.setOnClickListener(alert?v->{
+                    if(!hidden) com.hpp.accountantpro.ui.reports.OperationalDetailActivity.launch(host,"INSTALLMENTS",0,0);
+                }:null);
+                body.setClickable(alert);
                 List<String> order=Arrays.asList(prefs.getString(key+"order","").split(","));
                 next.sort(Comparator.comparingInt(c->order.contains(c.id)?order.indexOf(c.id):Integer.MAX_VALUE));
                 rangeStart=range[0];

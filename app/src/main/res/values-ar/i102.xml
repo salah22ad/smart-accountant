@@ -1,0 +1,11 @@
+<resources>
+    <string name="i102_title">أقساط العملاء</string>
+    <string name="i102_desc">الأقساط المفتوحة حسب الاستحقاق بعد السداد الجزئي</string>
+    <string name="i102_late">متأخر</string>
+    <string name="i102_today">مستحق اليوم</string>
+    <string name="i102_future">قادم</string>
+    <string name="i102_amounts">قيمة القسط %1$s • المتبقي %2$s</string>
+    <string name="i102_summary">المستحق حتى اليوم %1$s • إجمالي المتبقي %2$s</string>
+    <string name="i102_excluded">حسابات مستبعدة لعدم المطابقة %1$d</string>
+    <string name="i102_alert">أقساط مستحقة حتى اليوم %1$s • اضغط للمراجعة</string>
+</resources>

@@ -1,0 +1,11 @@
+<resources>
+    <string name="i102_title">Customer installments</string>
+    <string name="i102_desc">Outstanding installments by due date after partial payments</string>
+    <string name="i102_late">Overdue</string>
+    <string name="i102_today">Due today</string>
+    <string name="i102_future">Upcoming</string>
+    <string name="i102_amounts">Scheduled %1$s • Remaining %2$s</string>
+    <string name="i102_summary">Due through today %1$s • Total outstanding %2$s</string>
+    <string name="i102_excluded">Unreconciled accounts excluded %1$d</string>
+    <string name="i102_alert">Installments due through today %1$s • Tap to review</string>
+</resources>

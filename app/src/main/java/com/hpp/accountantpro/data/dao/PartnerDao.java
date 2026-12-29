@@ -76,6 +76,8 @@ public interface PartnerDao {
             "LEFT JOIN invoice_headers h ON h.id=e.reference_id AND e.reference_type IN ('SALES','PURCHASE','SALES_RETURN','PURCHASE_RETURN') " +
             "LEFT JOIN vouchers v ON v.id=e.reference_id AND e.reference_type IN ('RECEIPT','PAYMENT') " +
             "WHERE e.status='POSTED' AND COALESCE(e.reference_type,'')!='REVERSAL' AND e.is_deleted=0 AND l.is_deleted=0 " +
+            "AND NOT EXISTS (SELECT 1 FROM journal_entries rev WHERE rev.reference_type='REVERSAL' " +
+            "AND rev.reference_id=e.id AND rev.status='POSTED' AND rev.is_deleted=0) " +
             "AND p.is_deleted=0 AND ABS(p.current_balance)>0.005 ORDER BY e.entry_date,e.id,l.id")
     List<com.hpp.accountantpro.utils.DebtAging.Movement> debtMovements();
 
@@ -88,6 +90,8 @@ public interface PartnerDao {
             "LEFT JOIN invoice_headers h ON h.id=e.reference_id AND e.reference_type IN ('SALES','PURCHASE','SALES_RETURN','PURCHASE_RETURN') " +
             "LEFT JOIN vouchers v ON v.id=e.reference_id AND e.reference_type IN ('RECEIPT','PAYMENT') " +
             "WHERE e.status='POSTED' AND COALESCE(e.reference_type,'')!='REVERSAL' AND e.is_deleted=0 AND l.is_deleted=0 " +
+            "AND NOT EXISTS (SELECT 1 FROM journal_entries rev WHERE rev.reference_type='REVERSAL' " +
+            "AND rev.reference_id=e.id AND rev.status='POSTED' AND rev.is_deleted=0) " +
             "AND p.id=:partner AND p.is_deleted=0 AND ABS(p.current_balance)>0.005 ORDER BY e.entry_date,e.id,l.id")
     List<com.hpp.accountantpro.utils.DebtAging.Movement> customerMovements(String partner);
 

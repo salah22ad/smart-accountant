@@ -10,12 +10,12 @@ import com.hpp.accountantpro.utils.*;
 import java.text.DateFormat;
 import java.util.*;
 
-final class CashForecast {
+public final class CashForecast {
     private final Activity host;
     private final String company,uid;
     private final long now=System.currentTimeMillis();
 
-    static boolean allowed(User u){
+    public static boolean allowed(User u){
         return LedgerReview.allowed(u) && (u.isSuperAdmin || (u.canViewCapital));
     }
 
@@ -80,6 +80,51 @@ final class CashForecast {
                 host.runOnUiThread(()->{if(active()) OperationalDetailActivity.results(host,title,lines,null);});
             }catch(RuntimeException e){
                 host.runOnUiThread(()->{if(active()) OperationalDetailActivity.failed(host,R.string.cash95_error);});
+            }
+        });
+    }
+
+    static void installments(OperationalDetailActivity host){
+        var user=SessionManager.getInstance(host).getCurrentUser();
+        if(!allowed(user)){host.finish();return;}
+        var report=new CashForecast(host,user);
+        AppExecutors.get().io().execute(()->{
+            try {
+                var db=AppDatabase.getDatabase(host.getApplicationContext());
+                var snapshot=db.runInTransaction((java.util.concurrent.Callable<Snapshot>)()->new Snapshot(db));
+                Map<String,List<DebtAging.Movement>> groups=new HashMap<>();
+                for(var m:snapshot.moves) groups.computeIfAbsent(m.partnerId,k->new ArrayList<>()).add(m);
+                Map<Long,List<String>> ordered=new TreeMap<>();
+                long outstanding=0,due=0;
+                int uncertain=0;
+                DateFormat date=DateFormat.getDateInstance();
+                for(var row:snapshot.partners){
+                    var moves=groups.get(row.id);
+                    if(row.currentBalance<=0 || "SUPPLIER".equals(row.type) || moves==null ||
+                            moves.stream().noneMatch(m->m.installments>1)) continue;
+                    for(var part:new DebtAging(moves,row.currentBalance,report.now).parts){
+                        if(part.bucket==DebtAging.UNKNOWN){
+                            uncertain++;
+                            ordered.computeIfAbsent(Long.MIN_VALUE,k->new ArrayList<>()).add(row.name+" • "+host.getString(R.string.c100_unknown));
+                        }
+                        if(!part.installment) continue;
+                        outstanding=Math.addExact(outstanding,part.cents);
+                        if(part.days>=0) due=Math.addExact(due,part.cents);
+                        String status=host.getString(part.days>0?R.string.i102_late:part.days==0?R.string.i102_today:R.string.i102_future);
+                        String amounts=host.getString(R.string.i102_amounts,
+                                UIHelper.formatSmartAmount(part.scheduled/100.0),UIHelper.formatSmartAmount(part.cents/100.0));
+                        ordered.computeIfAbsent(part.due,k->new ArrayList<>()).add(row.name+" • "+part.label+"\n"+
+                                date.format(new Date(part.due))+" • "+status+"\n"+amounts);
+                    }
+                }
+                List<String> labels=new ArrayList<>();
+                for(var group:ordered.values()) labels.addAll(group);
+                String summary=host.getString(R.string.i102_summary,UIHelper.formatSmartAmount(due/100.0),
+                        UIHelper.formatSmartAmount(outstanding/100.0))+
+                        (uncertain==0?"":"\n"+host.getString(R.string.i102_excluded,uncertain));
+                host.runOnUiThread(()->{if(report.active()) host.rows(summary,labels,null);});
+            }catch(RuntimeException e){
+                host.runOnUiThread(()->{if(report.active()) OperationalDetailActivity.failed(host,R.string.cash95_error);});
             }
         });
     }

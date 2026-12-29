@@ -18,8 +18,16 @@ public final class DebtAging {
         public final long due;
         public final int days, bucket;
         public long cents;
+        public final long scheduled;
+        public final boolean installment;
 
         private Part(String label, long due, long cents, long now) {
+            this(label,due,cents,now,0);
+        }
+
+        private Part(String label,long due,long cents,long now,long scheduled){
+            this.installment=scheduled>0;
+            this.scheduled=scheduled;
             this.label = label;
             this.due = due;
             this.cents = cents;
@@ -71,7 +79,7 @@ public final class DebtAging {
                 long used=Math.min(settled,cents);
                 settled-=used;
                 if(cents>used) parts.add(new Part(m.label+" • "+(i+1)+"/"+m.installments,
-                        Installments.due(m.due,i),cents-used,now));
+                        Installments.due(m.due,i),cents-used,now,cents));
             }
         }
         parts.sort(Comparator.comparingLong(p -> p.due));

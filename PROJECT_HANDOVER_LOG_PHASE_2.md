@@ -758,3 +758,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 101 — 2026-12-29 — Schedule monthly installments against posted credit balances
 أضيفت جدولة شهرية من 2 إلى 120 دفعة عبر InstallmentSheet وشاشة البيع والعرض وAccountingEngine. يثبت الأصل بعد الدفعة الأولى في الترحيل العادي والمتعدد. يوزع DebtAging المدفوعات المرتبطة ثم الأقدم دون إنشاء قيود إضافية. أضيف الحقلان إلى InvoiceHeader وCloudSyncEngine وPartnerDao وInvoiceDao وترقية Room 15. نجح تشغيل regression.sh مع 76 اختبار أندرويد و8 للدوال و4 مجموعات قواعد وترقية 7–14 إلى 15. لم يختبر على هاتفين. يلزم تحديث كل الأجهزة لحفظ الحقول عند المزامنة ولا تتغير الفواتير السابقة.
+
+### 102 — 2026-12-29 — Show outstanding installments and reconcile reversed receipts
+كان إجمالي الدين لا يبين المتبقي من كل قسط. يحتفظ DebtAging بأصل القسط ويعرض CashForecast وOperationalDetailActivity وReportListFragment تقرير الأقساط مع تنبيه HomeCards للمخولين وإجمالي المستحق حتى اليوم. يستبعد PartnerDao إيصالاً وصل عكسه فيما ظل الأصل مرحلاً محلياً. لا إنشاء لقيود أو تغيير للمزامنة. نجح البناء والتوقيع و78 اختبار وحدة و32 فحص ledger_reports.py ومنها حالة العكس و8 اختبارات للدوال و4 مجموعات قواعد. أعيد البناء بعد تعديل استعلام العكس. لم يختبر على هاتفين أو في الإنتاج. يكفي تحديث الأجهزة بعد المرحلة 101.
