@@ -1,0 +1,13 @@
+<resources>
+    <string name="device87_ask">Request removal</string>
+    <string name="device87_hint">Select the previous device. Management must approve removal before you sign in again.</string>
+    <string name="device87_confirm">Request removal of %1$s?</string>
+    <string name="device87_pending">Request pending. Sign in again after approval.</string>
+    <string name="device87_title">Device removal request</string>
+    <string name="device87_approve">Remove device</string>
+    <string name="device87_reject">Reject</string>
+    <string name="device87_closed">Request closed</string>
+    <string name="device87_error">Could not confirm the device request. Retry.</string>
+    <string name="device87_removed">Device removed</string>
+    <string name="device87_denied">Request rejected</string>
+</resources>

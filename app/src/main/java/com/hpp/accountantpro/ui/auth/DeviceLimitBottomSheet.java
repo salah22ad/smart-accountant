@@ -37,7 +37,7 @@ public class DeviceLimitBottomSheet extends ExpressiveBottomSheetDialogFragment 
 
     public interface OnDeviceLimitActionListener {
         void onDeviceSlotFreed();
-        void onReplaceEmployeeDevice(String id);
+        void onRequestEmployeeDeviceRemoval(String id);
         void onCancelled();
     }
 
@@ -106,7 +106,8 @@ public class DeviceLimitBottomSheet extends ExpressiveBottomSheetDialogFragment 
     private void updateHeaderCounters() {
         int activeCount = activeDevices.size();
         tvQuotaBadge.setText(getString(R.string.device_limit_quota_badge_fmt, activeCount, maxDevices));
-        if (maxDevices <= 1) {
+        if(isMemberDoc) tvSubtitle.setText(R.string.device87_hint);
+        else if (maxDevices <= 1) {
             tvSubtitle.setText(R.string.device_limit_subtitle_single);
         } else {
             tvSubtitle.setText(getString(R.string.device_limit_subtitle_multi, maxDevices, activeCount));
@@ -118,9 +119,9 @@ public class DeviceLimitBottomSheet extends ExpressiveBottomSheetDialogFragment 
         if (isBusy) return;
         String displayName = !device.deviceName.isEmpty() ? device.deviceName : getString(R.string.device_unknown_name);
         new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.confirm_remove_device_title)
-                .setMessage(getString(R.string.confirm_remove_device_msg, displayName))
-                .setPositiveButton(R.string.btn_remove_device, (d, w) -> performRemoval(device))
+                .setTitle(isMemberDoc?R.string.device87_title:R.string.confirm_remove_device_title)
+                .setMessage(getString(isMemberDoc?R.string.device87_confirm:R.string.confirm_remove_device_msg, displayName))
+                .setPositiveButton((isMemberDoc?R.string.device87_ask:R.string.btn_remove_device), (d, w) -> performRemoval(device))
                 .setNegativeButton(R.string.cancel, null)
                 .show();
     }
@@ -133,7 +134,7 @@ public class DeviceLimitBottomSheet extends ExpressiveBottomSheetDialogFragment 
         if (isMemberDoc) {
             if (listener != null) {
                 slotFreedDispatched = true;
-                listener.onReplaceEmployeeDevice(device.deviceId);
+                listener.onRequestEmployeeDeviceRemoval(device.deviceId);
             }
             dismiss();
             return;
@@ -197,7 +198,7 @@ public class DeviceLimitBottomSheet extends ExpressiveBottomSheetDialogFragment 
 
             h.tvLastSeen.setText(getString(R.string.device_last_seen_fmt, d.formatLastSeen()));
             h.btnRemove.setEnabled(!isBusy);
-            h.btnRemove.setText(isBusy ? R.string.btn_removing_device : R.string.btn_remove_device);
+            h.btnRemove.setText(isBusy ? R.string.btn_removing_device : (isMemberDoc?R.string.device87_ask:R.string.btn_remove_device));
             h.btnRemove.setOnClickListener(v -> confirmAndRemoveDevice(d));
         }
 

@@ -706,7 +706,7 @@ public class LoginActivity extends BasicActivity {
         DeviceLimitBottomSheet sheet = DeviceLimitBottomSheet.newInstance(maxDevices, activeDevices, targetDocPath, isMemberDoc);
         sheet.setActionListener(new DeviceLimitBottomSheet.OnDeviceLimitActionListener() {
             @Override
-            public void onReplaceEmployeeDevice(String id) { attemptEmployeeLogin(id); }
+            public void onRequestEmployeeDeviceRemoval(String id) { attemptEmployeeLogin(id); }
 
             @Override
             public void onDeviceSlotFreed() {
@@ -757,7 +757,7 @@ public class LoginActivity extends BasicActivity {
     // =========================================================================
     private void attemptEmployeeLogin() { attemptEmployeeLogin(null); }
 
-    private void attemptEmployeeLogin(String replaceId) {
+    private void attemptEmployeeLogin(String requestRemoval) {
         if (SessionManager.getInstance(this).isLoggedIn()) {
             LocalSessionReset.confirm(this,()->{});
             return;
@@ -786,16 +786,24 @@ public class LoginActivity extends BasicActivity {
             return;
         }
 
-        if (!isNetworkAvailable()) {
+        if (requestRemoval==null && !isNetworkAvailable()) {
             attemptOfflineEmployeeLogin(identifierRaw, password, true);
             return;
         }
 
         setLoading(true, getString(R.string.msg_employee_checking_cloud));
-        CloudEmployeeRepository.authenticateEmployee(this, identifierRaw, password, replaceId, new CloudEmployeeRepository.EmployeeLoginCallback() {
+        CloudEmployeeRepository.authenticateEmployee(this, identifierRaw, password, requestRemoval, new CloudEmployeeRepository.EmployeeLoginCallback() {
             @Override
             public void onSuccess(@NonNull User employee, @NonNull String companyId, int maxDevices) {
                 runOnUiThread(() -> completeEmployeeSession(employee, companyId, maxDevices));
+            }
+
+            @Override
+            public void onRemovalRequested(){
+                runOnUiThread(()->{
+                    setLoading(false,null);
+                    Toast.makeText(LoginActivity.this,R.string.device87_pending,Toast.LENGTH_LONG).show();
+                });
             }
 
             @Override
@@ -828,7 +836,8 @@ public class LoginActivity extends BasicActivity {
 
             @Override
             public void onNotFoundInCloud() {
-                attemptOfflineEmployeeLogin(identifierRaw, password, false);
+                if(requestRemoval!=null) onInvalidCredentials();
+                else attemptOfflineEmployeeLogin(identifierRaw, password, false);
             }
 
             @Override
@@ -841,7 +850,12 @@ public class LoginActivity extends BasicActivity {
 
             @Override
             public void onNetworkError(@Nullable String errorMessage) {
-                attemptOfflineEmployeeLogin(identifierRaw, password, true);
+                if(requestRemoval!=null) {
+                    runOnUiThread(()->{
+                        setLoading(false,null);
+                        Toast.makeText(LoginActivity.this,R.string.device87_error,Toast.LENGTH_LONG).show();
+                    });
+                } else attemptOfflineEmployeeLogin(identifierRaw, password, true);
             }
         });
     }

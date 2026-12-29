@@ -715,3 +715,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 86 — 2026-12-29 — Preview committed thermal invoices by official number
 كان الترحيل يعرض رسالة فقط. يقرأ SalesViewModel الفاتورة بالمعرف المثبت بعد نجاح البيع أو الشراء والدفع المتعدد، ويتحقق من الرقم الرسمي. يفتح ThermalPrinterManager معاينة إجبارية عند الترحيل الحراري مع تأكيد الطباعة يدوياً، ويبقى خيار المعاينة للطباعة اليدوية. لا تعديل للقيود أو البيانات أو المزامنة. نجح Debug واختبار الوحدة، لم تختبر طابعة فعلية. يكفي تحديث التطبيق.
+
+### 87 — 2026-12-29 — Request employee device removal through the company inbox
+أصبحت إزالة جهاز الموظف طلباً في LoginActivity وDeviceLimitBottomSheet وCloudEmployeeRepository وCloudFunctionsClient بدل الدخول البديل. يعرض NotificationsBottomSheet القرار مع موارد device87 ويغلق الخادم نسخ الطلب. لا تغيير مالي أو ترحيل. نجح Debug واختبار الوحدة. لم تختبر على هاتفين. يتطلب نشر Firebase $(git -C ../safi-firebase rev-parse --short HEAD) بالقواعد وresolveEmployeeLogin وdecideDeviceRequest.

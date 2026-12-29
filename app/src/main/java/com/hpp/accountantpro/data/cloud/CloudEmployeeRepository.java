@@ -65,6 +65,7 @@ public class CloudEmployeeRepository {
 
     public interface EmployeeLoginCallback {
         void onSuccess(@NonNull User employee, @NonNull String companyId, int maxDevices);
+        void onRemovalRequested();
         void onDeviceLimitReached(int maxDevices,
                                   @NonNull List<ActiveDeviceInfo> activeDevices,
                                   @NonNull String targetDocPath);
@@ -281,7 +282,7 @@ public class CloudEmployeeRepository {
     public static void authenticateEmployee(@NonNull Context context,
                                             @NonNull String rawIdentifier,
                                             @NonNull String rawPassword,
-                                            String replaceId,
+                                            String requestRemoval,
                                             @NonNull EmployeeLoginCallback callback) {
         final Context appCtx = context.getApplicationContext();
         final String lookupKey = EmployeeAuthHelper.buildLookupKeyForInput(rawIdentifier);
@@ -292,7 +293,7 @@ public class CloudEmployeeRepository {
         final String passwordHash = SecurityHelper.hashPassword(rawPassword);
         final String currentDeviceId = DeviceInfoHelper.getOrCreateDeviceId(appCtx);
         final Map<String, Object> deviceMap = CloudAuthRepository.buildEnrichedDeviceMap(appCtx);
-        if (replaceId != null) deviceMap.put("replaceId",replaceId);
+        if (requestRemoval != null) deviceMap.put("requestRemoval",requestRemoval);
 
         final AtomicBoolean done = new AtomicBoolean(false);
         final Handler mainHandler = new Handler(Looper.getMainLooper());
@@ -322,6 +323,11 @@ public class CloudEmployeeRepository {
                         if ("DISABLED".equals(status)) {
                             mainHandler.removeCallbacks(timeout);
                             if (done.compareAndSet(false, true)) callback.onAccountDisabled();
+                            return;
+                        }
+                        if ("REQUESTED".equals(status)) {
+                            mainHandler.removeCallbacks(timeout);
+                            if(done.compareAndSet(false,true)) callback.onRemovalRequested();
                             return;
                         }
                         if ("LIMIT".equals(status)) {

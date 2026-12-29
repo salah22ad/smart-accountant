@@ -1,0 +1,13 @@
+<resources>
+    <string name="device87_ask">طلب إزالة الجهاز</string>
+    <string name="device87_hint">اختر الجهاز المقترن لإرسال طلب للإدارة، ثم أعد الدخول بعد الموافقة.</string>
+    <string name="device87_confirm">إرسال طلب إزالة الجهاز %1$s للإدارة؟</string>
+    <string name="device87_pending">الطلب قيد المراجعة. أعد تسجيل الدخول بعد موافقة الإدارة.</string>
+    <string name="device87_title">طلب إزالة جهاز</string>
+    <string name="device87_approve">موافقة وإزالة</string>
+    <string name="device87_reject">رفض</string>
+    <string name="device87_closed">الطلب مغلق أو تغيّر الجهاز</string>
+    <string name="device87_error">تعذر تأكيد طلب الجهاز. أعد المحاولة.</string>
+    <string name="device87_removed">تمت إزالة الجهاز</string>
+    <string name="device87_denied">رُفض الطلب</string>
+</resources>

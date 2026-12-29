@@ -105,7 +105,7 @@ public class NotificationsBottomSheet extends ExpressiveBottomSheetDialogFragmen
                             Map<?,?> row=(Map<?,?>)value;
                             String category=(String)row.get("category");
                             if (category==null) continue;
-                            String title="announcement".equals(category)?(String)row.get("title"):getString(label(category));
+                            String title="device".equals(category)?getString(R.string.device87_title):"announcement".equals(category)?(String)row.get("title"):getString(label(category));
                             String date=java.text.DateFormat.getDateTimeInstance(3,3).format(new java.util.Date(((Number)row.get("time")).longValue()));
                             AppNotification item=new AppNotification(title,row.get("message")+"  "+date,uid,
                                     "inventory".equals(category)?"ALERT":"INFO");
@@ -133,7 +133,7 @@ public class NotificationsBottomSheet extends ExpressiveBottomSheetDialogFragmen
             if (docs!=null) for (DocumentSnapshot doc:docs) {
                 String category=doc.getString("category");
                 if (category==null) continue;
-                String title="announcement".equals(category)?doc.getString("title"):getString(label(category));
+                String title="device".equals(category)?getString(R.string.device87_title):"announcement".equals(category)?doc.getString("title"):getString(label(category));
                 String body=doc.getString("message");
                 java.util.Date date=doc.getDate("createdAt");
                 if (date!=null) body=(body==null?"":body)+"  "+java.text.DateFormat.getDateTimeInstance(3,3).format(date);
@@ -153,6 +153,28 @@ public class NotificationsBottomSheet extends ExpressiveBottomSheetDialogFragmen
         final CollectionReference inbox;
         NotificationsAdapter(CollectionReference inbox) { this.inbox=inbox; }
         private final List<AppNotification> items = new ArrayList<>();
+
+        private void decide(AppNotification n,String company,boolean approve){
+            if(!isAdded() || !NotificationHelper.active(requireContext(),company,n.targetUserId)) return;
+            Map<String,Object> payload=new java.util.HashMap<>();
+            payload.put("companyId",company);
+            payload.put("id",n.id);
+            payload.put("approve",approve);
+            com.google.firebase.functions.FirebaseFunctions.getInstance().getHttpsCallable("decideDeviceRequest")
+                    .call(payload).addOnCompleteListener(task->{
+                        if(!isAdded() || !NotificationHelper.active(requireContext(),company,n.targetUserId)) return;
+                        int message=R.string.device87_error;
+                        if(task.isSuccessful()){
+                            Object status=((Map<?,?>)task.getResult().getData()).get("status");
+                            message="REMOVED".equals(status)?R.string.device87_removed:
+                                    "DENIED".equals(status)?R.string.device87_denied:R.string.device87_closed;
+                            items.removeIf(item->n.id.equals(item.id));
+                            notifyDataSetChanged();
+                            if(serverMode && requireActivity().findViewById(R.id.viewNotifDot)!=null) NotificationHelper.refreshUnread(requireActivity(),requireActivity().findViewById(R.id.viewNotifDot),company,n.targetUserId);
+                        }
+                        android.widget.Toast.makeText(requireContext(),message,android.widget.Toast.LENGTH_LONG).show();
+                    });
+        }
 
         void setItems(List<AppNotification> list) {
             items.clear();
@@ -177,6 +199,14 @@ public class NotificationsBottomSheet extends ExpressiveBottomSheetDialogFragmen
             h.tvTitle.setText((n.isRead?"":"● ")+(n.title != null ? n.title : ""));
             h.itemView.setOnClickListener(v -> {
                 String company=inbox.getParent().getParent().getParent().getId();
+                if(n.id!=null && n.id.startsWith("device_") && NotificationHelper.active(v.getContext(),company,n.targetUserId)){
+                    new com.hpp.accountantpro.ui.base.ActionSheet(requireContext()).title(R.string.device87_title)
+                        .setMessage(n.message)
+                        .setPositiveButton(R.string.device87_approve,(d,w)->decide(n,company,true))
+                        .setNeutralButton(R.string.device87_reject,(d,w)->decide(n,company,false))
+                        .setNegativeButton(R.string.cancel,null).show();
+                    return;
+                }
                 if (n.isRead || !NotificationHelper.active(v.getContext(),company,n.targetUserId)) return;
                 if (!serverMode) {
                     inbox.document(n.id).update("read",true);
