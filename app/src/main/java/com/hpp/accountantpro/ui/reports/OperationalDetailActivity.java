@@ -60,6 +60,9 @@ public final class OperationalDetailActivity extends BasicActivity {
             case "STAFF_HISTORY":
                 if(!StaffHistory.allowed(user)){finish();return;}
                 title=R.string.staff81_title; load=()->StaffHistory.open(this); break;
+            case "ASSETS":
+                if(!CenterReport.allowed(user)){finish();return;}
+                title=R.string.fa_title; load=()->new AssetReport(this).open(); break;
             case "CENTERS":
                 if(!CenterReport.allowed(user)){finish();return;}
                 title=R.string.cc103_title; load=()->new CenterReport(this).open(); break;

@@ -1,0 +1,30 @@
+<resources>
+    <string name="fa_title">الأصول الثابتة والإهلاك</string>
+    <string name="fa_desc">القيمة الدفترية واعتماد الإهلاك الشهري بالعملة الأساسية</string>
+    <string name="fa_add">تسجيل أصل قائم</string>
+    <string name="fa_prev">الصفحة السابقة</string>
+    <string name="fa_more">الصفحة التالية</string>
+    <string name="fa_values">التكلفة %1$s • المجمع %2$s\nالقيمة الدفترية %3$s • المتبقية المقدّرة %4$s</string>
+    <string name="fa_done">اكتمل الإهلاك</string>
+    <string name="fa_next">قسط %1$s بمبلغ %2$s</string>
+    <string name="fa_entry">مدين مصروف الإهلاك %1$s • دائن مجمع الإهلاك %2$s</string>
+    <string name="fa_future">يتاح الاعتماد بعد نهاية الشهر</string>
+    <string name="fa_post">اعتماد وترحيل القسط</string>
+    <string name="fa_closed">الفترة مقفلة، لم يتم الترحيل</string>
+    <string name="fa_accounts">تحقق من حسابي الإهلاك النشطين في الدليل</string>
+    <string name="fa_duplicate">رمز الأصل مسجل مسبقًا</string>
+    <string name="fa_failed">تعذر تأكيد العملية. راجع الاتصال والصلاحيات وحدّث السجل</string>
+    <string name="fa_saved">تم الحفظ</string>
+    <string name="fa_note">للأصول المسجلة محاسبيًا قبل أول إهلاك. لا ينشئ التسجيل قيد شراء. اختر حسابين فرعيين مخصصين للإهلاك وتأكد من أن شهر البداية مفتوح.</string>
+    <string name="fa_invalid">راجع الحقول وتأكد من أن التكلفة أكبر من القيمة المتبقية وأن المجمع مختلف عن المعدات 1201</string>
+    <string-array name="fa_fields">
+        <item>رمز الأصل بالأحرف الإنجليزية أو الأرقام</item>
+        <item>اسم الأصل</item>
+        <item>أول شهر YYYY-MM</item>
+        <item>تكلفة الأصل</item>
+        <item>القيمة المتبقية</item>
+        <item>العمر بالأشهر</item>
+        <item>مصروف الإهلاك 52…</item>
+        <item>مجمع الإهلاك 12…</item>
+    </string-array>
+</resources>

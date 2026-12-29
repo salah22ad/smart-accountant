@@ -1,0 +1,30 @@
+<resources>
+    <string name="fa_title">Fixed assets and depreciation</string>
+    <string name="fa_desc">Book value and monthly approval in base currency</string>
+    <string name="fa_add">Register existing asset</string>
+    <string name="fa_prev">Previous page</string>
+    <string name="fa_more">Next page</string>
+    <string name="fa_values">Cost %1$s • Accumulated %2$s\nBook value %3$s • Residual %4$s</string>
+    <string name="fa_done">Fully depreciated</string>
+    <string name="fa_next">Installment %1$s • %2$s</string>
+    <string name="fa_entry">Debit depreciation expense %1$s • Credit accumulated depreciation %2$s</string>
+    <string name="fa_future">Approval available after month end</string>
+    <string name="fa_post">Approve and post installment</string>
+    <string name="fa_closed">Period closed, no posting</string>
+    <string name="fa_accounts">Check both active ledger accounts</string>
+    <string name="fa_duplicate">Asset code already registered</string>
+    <string name="fa_failed">Cannot confirm operation. Check connection and permissions and refresh</string>
+    <string name="fa_saved">Saved</string>
+    <string name="fa_note">For recorded purchases before first depreciation. Registration creates no purchase entry. Use dedicated depreciation accounts and an open starting month.</string>
+    <string name="fa_invalid">Check fields, positive depreciable value and a contra account other than equipment 1201</string>
+    <string-array name="fa_fields">
+        <item>Asset ID in Latin letters or digits</item>
+        <item>Asset name</item>
+        <item>First month YYYY-MM</item>
+        <item>Cost</item>
+        <item>Residual value</item>
+        <item>Useful life in months</item>
+        <item>Expense account 52…</item>
+        <item>Contra account 12…</item>
+    </string-array>
+</resources>

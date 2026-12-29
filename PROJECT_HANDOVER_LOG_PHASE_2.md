@@ -767,3 +767,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 104 — 2026-12-29 — Inspect cost allocation changes and record reasons
 أضيف إلى CenterReport وموارد cc104 سبب التعديل الاختياري وشاشة سجل موزعة على صفحات توضح المنفذ والتاريخ ونسب قبل وبعد. يقرأ المخول سجل الشركة عبر الدالة دون تعديل الأرصدة أو بنية Room. نجح regression.sh و80 اختبار وحدة و9 اختبارات دوال و4 مجموعات قواعد والتحقق من توقيع Debug. لم يختبر الهاتف أو الإنتاج. انشر functions:costCenters من safi-firebase 75a03f0.
+
+### 105 — 2026-12-29 — Review and approve monthly depreciation from financial reports
+كان تقرير الأصول والإهلاك غائبًا. أضيف AssetReport في ReportListFragment وOperationalDetailActivity مع موارد asset105 بالعربية والإنجليزية لسجل أصول الشركة بصفحات من 50 والبحث ضمن الصفحة. التسجيل للأصول المشتراة قبل بدء الإهلاك ولا يكرر الشراء. اعتماد شهر مكتمل يرحّل المصروف والمجمع بالعملة الأساسية ويفعّل المزامنة، ويمنع AccountingEngine عكس القيد منفردًا. لا ترحيل Room. نجح regression.sh واختبارات SQL و80 اختبار أندرويد و10 اختبارات دوال وقواعد المحاكي وتوقيع Debug. لم يختبر هاتف فعلي أو الإنتاج. انشر manageAssets وreverseJournalEntry والقواعد من safi-firebase 715489c قبل التجربة. ما زال التصحيح والبيع والاستبعاد خارج هذه المرحلة.
