@@ -62,6 +62,8 @@ public final class QuoteSheet {
         @SerializedName("customer") String customer;
         @SerializedName("partner") String partner;
         @SerializedName("currency") String currency;
+        @SerializedName("installments") Integer installments;
+        @SerializedName("firstDue") Long firstDue;
         @SerializedName("items") InvoiceDetailItem[] items;
         @SerializedName("discount") double discount;
         @SerializedName("tax") double tax;
@@ -81,6 +83,11 @@ public final class QuoteSheet {
             o.items=lines.toArray(new InvoiceDetailItem[0]);
             o.partner=h.partnerId;
             o.currency=h.currencyId;
+            if(h.installmentCount>0){
+                if(h.dueDate==null) return null;
+                o.installments=h.installmentCount;
+                o.firstDue=h.dueDate;
+            }
             if(h.partnerId!=null){
                 var partner=db.partnerDao().getPartnerByIdSync(h.partnerId);
                 if(partner==null || partner.isDeleted) return null;
@@ -218,6 +225,8 @@ public final class QuoteSheet {
                 h.date=doc.getDate("issued").getTime();
                 h.dueDate=doc.getDate("expires").getTime();
                 h.notes=doc.getString("terms");
+                if(o.installments!=null) h.notes+=" • "+host.getString(R.string.plan101_count,o.installments)
+                        +" • "+host.getString(R.string.due_date)+" "+java.text.DateFormat.getDateInstance().format(new Date(o.firstDue));
                 h.totalAmount=o.total;
                 h.discountAmount=o.discount;
                 h.taxAmount=o.tax;

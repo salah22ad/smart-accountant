@@ -164,6 +164,11 @@ public interface InvoiceDao {
     @Query("UPDATE invoice_headers SET due_date=:ms WHERE id=:id AND status='DRAFT' AND (:ms IS NULL OR date IS NULL OR :ms>=date)")
     void updateDueDateSync(String id, Long ms);
 
+    @Query("UPDATE invoice_headers SET installment_count=:count WHERE id=:id AND type='SALES' AND status='DRAFT' " +
+            "AND is_deleted=0 AND (:count=0 OR (:count BETWEEN 2 AND 120 AND partner_id IS NOT NULL " +
+            "AND payment_type='CREDIT' AND due_date>=date))")
+    int planInstallments(String id,int count);
+
     @Query("UPDATE invoice_headers SET date=:ms, due_date=CASE WHEN due_date>=:ms THEN due_date END WHERE id=:id AND status='DRAFT'")
     void updateDateSync(String id, long ms);
 

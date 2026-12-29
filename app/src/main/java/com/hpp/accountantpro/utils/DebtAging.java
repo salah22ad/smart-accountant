@@ -8,7 +8,8 @@ public final class DebtAging {
     public static final int FUTURE = 3, UNKNOWN = 4;
     public static class Movement {
         public String partnerId, source, target, label;
-        public long due;
+        public long due,principal;
+        public int installments;
         public double amount;
     }
 
@@ -56,7 +57,22 @@ public final class DebtAging {
             long applied = Math.min(value, reserved);
             if (applied > 0) linked.put(m.source, reserved - applied);
             paid -= applied;
-            if (value > applied) parts.add(new Part(m.label, m.due, value - applied, now));
+            long open=value-applied;
+            if(open<=0) continue;
+            if(m.installments<2 || m.installments>120 || m.principal<m.installments || m.principal>value || m.due<=0){
+                parts.add(new Part(m.label,m.due,open,now));
+                continue;
+            }
+            // A reversed down payment is due separately, never redistributed over future periods.
+            if(open>m.principal) parts.add(new Part(m.label,m.due,open-m.principal,now));
+            long settled=Math.max(0,m.principal-open);
+            for(int i=0;i<m.installments;i++){
+                long cents=Installments.amount(m.principal,m.installments,i);
+                long used=Math.min(settled,cents);
+                settled-=used;
+                if(cents>used) parts.add(new Part(m.label+" • "+(i+1)+"/"+m.installments,
+                        Installments.due(m.due,i),cents-used,now));
+            }
         }
         parts.sort(Comparator.comparingLong(p -> p.due));
         for (Part p : parts) {

@@ -462,6 +462,8 @@ public final class CloudSyncEngine {
                 m.put("invoiceNumber", safeStr(h.invoiceNumber));
                 m.put("date", h.date != null ? h.date : System.currentTimeMillis());
                 m.put("dueDate", h.dueDate);
+                m.put("installmentCount",h.installmentCount);
+                m.put("financedCents",h.financedCents);
                 m.put("type", safeStr(h.type));
                 m.put("status", safeStr(h.status));
                 m.put("paymentType", safeStr(h.paymentType));
@@ -1621,6 +1623,9 @@ public final class CloudSyncEngine {
         h.date = readLong(doc, "date", System.currentTimeMillis());
         long dueDate = readLong(doc, "dueDate", 0L);
         h.dueDate = dueDate > 0 ? dueDate : null;
+        long periods=readLong(doc,"installmentCount",0);
+        h.installmentCount=periods>=2 && periods<=120?(int)periods:0;
+        h.financedCents=readLong(doc,"financedCents",0);
         h.type = safeStr(doc.getString("type"));
         h.status = safeStr(doc.getString("status"));
         h.paymentType = doc.getString("paymentType");

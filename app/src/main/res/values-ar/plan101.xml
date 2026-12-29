@@ -1,0 +1,10 @@
+<resources>
+    <string name="plan101_title">أقساط شهرية</string>
+    <string name="plan101_note">عدد الأقساط من 2 إلى 120. حدّد تاريخ الاستحقاق الأول على الفاتورة. يعتمد الجدول النهائي على المتبقي عند الترحيل.</string>
+    <string name="plan101_preview">معاينة الأقساط</string>
+    <string name="plan101_remove">إلغاء التقسيط</string>
+    <string name="plan101_save">اعتماد العدد</string>
+    <string name="plan101_invalid">راجع تاريخ الاستحقاق الأول وعدد الأقساط والمبلغ المتبقي</string>
+    <string name="plan101_saved">تم تحديث المسودة</string>
+    <string name="plan101_count">%1$d أقساط شهرية</string>
+</resources>

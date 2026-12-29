@@ -604,6 +604,8 @@ public class SalesViewModel extends AndroidViewModel {
                     double safeSub = Math.max(0.0, subTotal);
                     header.discountAmount = Math.round(Math.max(0.0, Math.min(discountAmount, safeSub)) * 100.0) / 100.0;
                 }
+                if(!java.util.Objects.equals(header.partnerId,partnerId) || !"CREDIT".equals(paymentType))
+                    header.installmentCount=0;
                 header.partnerId = partnerId;
                 header.paymentType = paymentType;
                 header.totalAmount = subTotal;

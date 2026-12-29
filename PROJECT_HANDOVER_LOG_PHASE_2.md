@@ -755,3 +755,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 100 — 2026-12-29 — Explain overdue debt and projected credit exposure at sale
 أضيف تقييم إرشادي عند البيع الآجل لمن لديه الأستاذ الكامل وإظهار الرصيد. يستخدم InvoiceFragment وfragment_invoice وPartnerDao وCreditReview وc100 التأخير والحد المتوقع بعد الدفع. يبدأ التنبيه عند 80٪ أو وجود تأخير ويرتفع فوق الحد أو 60 يوماً. لا منع تلقائي أو تغيير في القيود والمزامنة. نجحت استعلامات العزل و74 اختبار وحدة و8 للدوال وأربع مجموعات قواعد. لم يختبر على جهاز. يكفي تحديث التطبيق.
+
+### 101 — 2026-12-29 — Schedule monthly installments against posted credit balances
+أضيفت جدولة شهرية من 2 إلى 120 دفعة عبر InstallmentSheet وشاشة البيع والعرض وAccountingEngine. يثبت الأصل بعد الدفعة الأولى في الترحيل العادي والمتعدد. يوزع DebtAging المدفوعات المرتبطة ثم الأقدم دون إنشاء قيود إضافية. أضيف الحقلان إلى InvoiceHeader وCloudSyncEngine وPartnerDao وInvoiceDao وترقية Room 15. نجح تشغيل regression.sh مع 76 اختبار أندرويد و8 للدوال و4 مجموعات قواعد وترقية 7–14 إلى 15. لم يختبر على هاتفين. يلزم تحديث كل الأجهزة لحفظ الحقول عند المزامنة ولا تتغير الفواتير السابقة.

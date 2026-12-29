@@ -371,6 +371,20 @@ public class AccountingEngine {
     // 4. ترحيل فاتورة المبيعات (إيراد + ضريبة + خصم + COGS + مخزون + قبض)
     // =========================================================================
 
+    private void lockInstallments(InvoiceHeader header){
+        if(header.installmentCount==0) return;
+        long principal=Math.round(header.remainingAmount*100);
+        if(principal<=0){
+            header.installmentCount=0;
+            header.financedCents=0;
+            return;
+        }
+        if(header.installmentCount<2 || header.installmentCount>120 || header.dueDate==null ||
+                header.dueDate<header.date || principal<header.installmentCount || header.partnerId==null)
+            throw new IllegalStateException(appContext.getString(R.string.plan101_invalid));
+        header.financedCents=principal;
+    }
+
     public InvoiceHeader postSalesInvoiceSync(@NonNull InvoiceHeader header,
                                               @Nullable List<InvoiceDetailItem> items,
                                               double paidAmountLocal,
@@ -444,6 +458,7 @@ public class AccountingEngine {
         header.netAmount = netAmount;
         header.paidAmount = effectivePaidLocal;
         header.remainingAmount = round2(netAmount - effectivePaidLocal);
+        lockInstallments(header);
         // P1-3: توحيد نوع الدفع مع الرصيد المتبقي
         header.paymentType = (hasPartner && effectivePaidLocal < netAmount - 0.005) ? "CREDIT" : "CASH";
         header.receivedAmount = effectiveForeign;
@@ -2669,6 +2684,7 @@ public class AccountingEngine {
         header.netAmount = netAmount;
         header.paidAmount = appliedPaidLocal;
         header.remainingAmount = remaining;
+        lockInstallments(header);
         header.receivedAmount = (legs.size() == 1 && firstLeg != null) ? firstLeg.foreignAmount : totalTenderedLocal;
         header.localEquivalent = appliedPaidLocal;
         header.userId = resolveValidUserIdSync(header.userId);

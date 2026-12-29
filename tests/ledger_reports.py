@@ -5,7 +5,7 @@ from pathlib import Path
 root = Path(__file__).resolve().parents[1] / 'app'
 src = root / 'src/main/java/com/hpp/accountantpro'
 db = sqlite3.connect(':memory:')
-for entity in json.loads(next((root/'schemas').glob('*/14.json')).read_text())['database']['entities']:
+for entity in json.loads(next((root/'schemas').glob('*/15.json')).read_text())['database']['entities']:
     db.execute(entity['createSql'].replace('${TABLE_NAME}',entity['tableName']))
 
 def insert(table, **data):
@@ -188,7 +188,7 @@ print('PASS settled customer retains debit and credit turnover')
 # One independent company, three consecutive roles. Use real Room queries over fixture entries.
 db=sqlite3.connect(':memory:')
 db.row_factory=sqlite3.Row
-for entity in json.loads(next((root/'schemas').glob('*/14.json')).read_text())['database']['entities']:
+for entity in json.loads(next((root/'schemas').glob('*/15.json')).read_text())['database']['entities']:
     db.execute(entity['createSql'].replace('${TABLE_NAME}',entity['tableName']))
 for key,code,section in [('safe','110101','ASSET'),('bank','110201','ASSET'),('drawer','110102','ASSET'),
                          ('goods','110401','ASSET'),('debtor','1103001','ASSET'),('staff','2103001','LIABILITY'),
@@ -294,7 +294,7 @@ print('PASS age-independent eligibility, prior vouchers, paid invoices, shifts a
 reset=(src/'utils/LocalSessionReset.java').read_text()
 catalog=re.search(r'sql.query\("(SELECT name FROM sqlite_master[^"]+)"',reset).group(1)
 db=sqlite3.connect(':memory:')
-entities=json.loads(next((root/'schemas').glob('*/14.json')).read_text())['database']['entities']
+entities=json.loads(next((root/'schemas').glob('*/15.json')).read_text())['database']['entities']
 for entity in entities:
     db.execute(entity['createSql'].replace('${TABLE_NAME}',entity['tableName']))
 for meta in ['android_metadata','room_master_table']:
@@ -452,3 +452,15 @@ for idx,(kind,status) in enumerate([('SALES','POSTED'),('SALES_RETURN','POSTED')
 docs97=list(db.execute(sql('Dashboard','salesDocuments'),dict(start=97000,end=97000)))
 assert [(x[1],x[3]) for x in docs97]==[('SALES',100),('SALES_RETURN',100)]
 print('PASS indicators exclude tax, drafts and purchases')
+
+insert('invoice_headers',id='plan101',type='SALES',status='DRAFT',partner_id='customer',payment_type='CREDIT',date=100)
+plan101=sql('Invoice','planInstallments')
+def setPlan101(n):
+    return db.execute(plan101,dict(id='plan101',count=n)).rowcount
+assert not setPlan101(10)
+db.execute("UPDATE invoice_headers SET due_date=200 WHERE id='plan101'")
+assert not setPlan101(1) and not setPlan101(121)
+assert setPlan101(10) and setPlan101(0) and setPlan101(10)
+db.execute("UPDATE invoice_headers SET status='POSTED' WHERE id='plan101'")
+assert not setPlan101(0)
+print('PASS installment plan validity, removal and posted immutability')

@@ -69,6 +69,7 @@ public interface PartnerDao {
 
     @Query("SELECT p.id AS partnerId, h.id AS source, COALESCE(v.invoice_id,h.reference_invoice_id) AS target, " +
             "COALESCE(h.invoice_number,e.entry_number) AS label, COALESCE(h.due_date,h.date,e.entry_date) AS due, " +
+            "COALESCE(h.installment_count,0) installments,COALESCE(h.financed_cents,0) principal, " +
             "CASE WHEN a.nature='CREDIT' THEN l.credit-l.debit ELSE l.debit-l.credit END AS amount " +
             "FROM partners p JOIN accounts a ON a.id=p.account_id JOIN journal_entry_lines l ON l.account_id=a.id " +
             "JOIN journal_entries e ON e.id=l.journal_entry_id " +
@@ -80,6 +81,7 @@ public interface PartnerDao {
 
     @Query("SELECT p.id AS partnerId, h.id AS source, COALESCE(v.invoice_id,h.reference_invoice_id) AS target, " +
             "COALESCE(h.invoice_number,e.entry_number) AS label, COALESCE(h.due_date,h.date,e.entry_date) AS due, " +
+            "COALESCE(h.installment_count,0) installments,COALESCE(h.financed_cents,0) principal, " +
             "CASE WHEN a.nature='CREDIT' THEN l.credit-l.debit ELSE l.debit-l.credit END AS amount " +
             "FROM partners p JOIN accounts a ON a.id=p.account_id JOIN journal_entry_lines l ON l.account_id=a.id " +
             "JOIN journal_entries e ON e.id=l.journal_entry_id " +

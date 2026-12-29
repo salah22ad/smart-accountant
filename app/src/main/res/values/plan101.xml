@@ -1,0 +1,10 @@
+<resources>
+    <string name="plan101_title">Monthly installments</string>
+    <string name="plan101_note">Enter 2 to 120 installments. Set the first due date on the invoice. The final schedule uses the outstanding balance at posting.</string>
+    <string name="plan101_preview">Preview installments</string>
+    <string name="plan101_remove">Remove plan</string>
+    <string name="plan101_save">Apply count</string>
+    <string name="plan101_invalid">Check first due date, installment count and outstanding balance</string>
+    <string name="plan101_saved">Draft updated</string>
+    <string name="plan101_count">%1$d monthly installments</string>
+</resources>

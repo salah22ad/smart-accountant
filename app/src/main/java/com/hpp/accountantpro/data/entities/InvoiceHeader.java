@@ -36,6 +36,14 @@ public class InvoiceHeader extends BaseEntity {
     @SerializedName("due_date")
     public Long dueDate;
 
+    @ColumnInfo(name="installment_count",defaultValue="0")
+    @SerializedName("installment_count")
+    public int installmentCount;
+
+    @ColumnInfo(name="financed_cents",defaultValue="0")
+    @SerializedName("financed_cents")
+    public long financedCents;
+
     @ColumnInfo(name = "type")
     @SerializedName("type")
     public String type; // SALES, PURCHASE, SALES_RETURN, PURCHASE_RETURN, QUOTATION

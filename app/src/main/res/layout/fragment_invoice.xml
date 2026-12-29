@@ -47,13 +47,21 @@
                     app:drawableStartCompat="@drawable/ic_calendar_today"
                     android:text="2026-01-01" />
             </LinearLayout>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="horizontal">
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/quote_actions"
                 style="?attr/materialButtonOutlinedStyle"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp" android:layout_weight="1"
                 android:layout_height="wrap_content"
                 android:text="@string/invoice_type_quotation"
                 android:visibility="gone" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/installments"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                android:visibility="gone" />
+            </LinearLayout>
             <TextView android:id="@+id/credit_review" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:minHeight="48dp" android:gravity="center_vertical"
                 android:textStyle="bold" android:visibility="gone" />

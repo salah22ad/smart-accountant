@@ -100,7 +100,7 @@ public class UnitConversionVerificationTest {
         File resRoot = resolveDir("src/main/res", "app/src/main/res");
 
         String dbSrc = new String(Files.readAllBytes(new File(javaRoot, "data/AppDatabase.java").toPath()));
-        assertTrue(dbSrc.contains("version = 14") && dbSrc.contains("MIGRATION_12_13") && dbSrc.contains("MIGRATION_13_14"));
+        assertTrue(dbSrc.contains("version = 15") && dbSrc.contains("MIGRATION_14_15") && dbSrc.contains("MIGRATION_12_13") && dbSrc.contains("MIGRATION_13_14"));
         assertTrue(dbSrc.contains("ProductUnit.class"));
         assertTrue(dbSrc.contains("MIGRATION_3_4"));
         assertTrue(dbSrc.contains("productUnitDao()"));
@@ -202,7 +202,7 @@ public class UnitConversionVerificationTest {
         File repoRoot = javaRoot.getParentFile().getParentFile().getParentFile().getParentFile().getParentFile().getParentFile().getParentFile();
 
         String dbSrc = new String(Files.readAllBytes(new File(javaRoot, "data/AppDatabase.java").toPath()));
-        assertTrue(dbSrc.contains("version = 14") && dbSrc.contains("MIGRATION_12_13") && dbSrc.contains("MIGRATION_13_14"));
+        assertTrue(dbSrc.contains("version = 15") && dbSrc.contains("MIGRATION_14_15") && dbSrc.contains("MIGRATION_12_13") && dbSrc.contains("MIGRATION_13_14"));
         assertTrue(dbSrc.contains("MIGRATION_4_5"));
         String onboarding = new String(Files.readAllBytes(new File(javaRoot,"data/cloud/CloudAuthRepository.java").toPath()));
         assertTrue(onboarding.contains("compData.put(\"ownerUid\", uid)") && onboarding.contains("memberData.put(\"role\", \"owner\")"));
@@ -429,7 +429,7 @@ public class UnitConversionVerificationTest {
         // 5. Room v6 migration present
         File javaRoot = resolveDir("src/main/java/com/hpp/accountantpro", "app/src/main/java/com/hpp/accountantpro");
         String dbSrc = new String(Files.readAllBytes(new File(javaRoot, "data/AppDatabase.java").toPath()));
-        assertTrue(dbSrc.contains("version = 14") && dbSrc.contains("MIGRATION_12_13") && dbSrc.contains("MIGRATION_13_14"));
+        assertTrue(dbSrc.contains("version = 15") && dbSrc.contains("MIGRATION_14_15") && dbSrc.contains("MIGRATION_12_13") && dbSrc.contains("MIGRATION_13_14"));
         assertTrue(dbSrc.contains("MIGRATION_6_7") || dbSrc.contains("MIGRATION_5_6"));
     }
 

@@ -263,6 +263,13 @@ public class InvoiceFragment extends Fragment {
             if(binding!=null && isAdded() && !isPosted && invoiceId.equals(viewModel.getActiveInvoiceId().getValue()))
                 binding.btnMainAction.performClick();
         }).open());
+        binding.installments.setVisibility("DRAFT".equals(header.status) && "SALES".equals(header.type)
+                && "CREDIT".equals(header.paymentType) && header.partnerId!=null ? View.VISIBLE : View.GONE);
+        binding.installments.setText(header.installmentCount>0?getString(R.string.plan101_count,header.installmentCount):getString(R.string.plan101_title));
+        binding.installments.setOnClickListener(v->{
+            double paid=com.hpp.accountantpro.utils.NumericInputHelper.parseDouble(binding.etPaidAmount.getText().toString(),0);
+            InstallmentSheet.open(requireActivity(),header,currentInvoiceNet-Math.max(0,paid));
+        });
         currentDiscount = Math.max(0.0, header.discountAmount);
         currentTax = Math.max(0.0, header.taxAmount);
         postedPaidAmount = header.paidAmount;
