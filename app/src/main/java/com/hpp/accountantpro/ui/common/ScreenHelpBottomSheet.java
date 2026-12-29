@@ -102,6 +102,11 @@ public class ScreenHelpBottomSheet extends ExpressiveBottomSheetDialogFragment {
         if ("MainActivity".equals(screenKey)) {
             link(tvScreenKey, screenKey, R.string.guide_home);
             link(extra, "QuickExpense", R.string.guide_expense);
+            link(v.findViewById(R.id.helpVoucher), "QuickVoucher", R.string.guide_voucher);
+        } else if ("PurchasesActivity".equals(screenKey)) {
+            link(tvScreenKey, "PurchasesActivity", R.string.guide_purchase);
+        } else if ("ProductListActivity".equals(screenKey) || "AddProductActivity".equals(screenKey)) {
+            link(tvScreenKey, "AddProductActivity", R.string.guide_product);
         } else if ("SalesActivity".equals(screenKey) || "Quotation".equals(screenKey)) {
             link(tvScreenKey, screenKey, "Quotation".equals(screenKey) ? R.string.guide_quote : R.string.guide_sale);
         }

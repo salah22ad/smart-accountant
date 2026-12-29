@@ -8,19 +8,19 @@
     <string name="guide_sale">Sales invoice</string>
     <string name="guide_quote">Quotation</string>
     <string name="guide_error">Cannot open browser</string>
-    <string name="steps_MainActivity">1. Choose a period\n\n2. Open Today’s brief and customize or reorder cards\n\n3. Tap sales to see details\n\n4. For quick expenses choose a category, amount and cash box before saving</string>
-    <string name="steps_SalesActivity">1. Choose a customer and payment method\n\n2. Add products and check units, prices and quantities\n\n3. Check the total, save and post, then review the preview</string>
-    <string name="steps_Quotation">1. Add customer and items\n\n2. Set validity and payment terms\n\n3. Save and share the PDF without posting</string>
-    <string name="steps_PurchasesActivity">1. Choose supplier and date\n\n2. Add products, quantities and costs\n\n3. Check payment and total before posting</string>
-    <string name="steps_ProductListActivity">1. Search by name or barcode\n\n2. Check stock or add a product</string>
-    <string name="steps_AddProductActivity">1. Enter name and group\n\n2. Set unit, prices and barcode before saving</string>
+    <string name="steps_MainActivity">1. Select a period and tap the sales card for its report\n\n2. Open today’s brief and customize visibility and order with the arrows\n\n3. For a quick receipt or payment choose the direction, partner, amount and cash box. Review before posting\n\n4. For a quick expense choose a category, enter the amount, select a box and add notes. Check the balance before saving</string>
+    <string name="steps_SalesActivity">1. Choose the customer and payment method. Add an item and check unit, quantity and price\n\n2. Tap + beside the paid amount to open multi-box collection and posting\n\n3. To replace the box, open Cash box / Bank on the same payment and select the foreign currency box. Re-enter the amount in that currency and verify the rate and local equivalent\n\n4. Only for split payments, tap + Add box / currency. Enter each share without duplicating the full total\n\n5. Check any balance or change and its source box. Confirm posting once and review the receipt</string>
+    <string name="steps_Quotation">1. Add customer and items\n\n2. Set validity and payment terms\n\n3. For PDF use Quotation and issue the offer for sharing. For thermal output select Print and confirm thermal printing. Neither action posts an invoice</string>
+    <string name="steps_PurchasesActivity">1. Choose the supplier and date. Search or scan an item\n\n2. Check purchase unit, quantity and cost, then tap Add\n\n3. Use Add tab for another draft. Return to the correct tab before saving\n\n4. Check the total. For split payments tap + beside the paid amount and verify each box, currency amount and rate\n\n5. Confirm posting once and review the print preview</string>
+    <string name="steps_ProductListActivity">1. Search by name or barcode and check the unit and balance\n\n2. Tap New item and enter the name, group and base unit\n\n3. Review the warehouse, prices and additional units before saving</string>
+    <string name="steps_AddProductActivity">1. Enter the name and scan or generate a barcode\n\n2. Choose the base unit, group and warehouse. Enter cost and selling prices\n\n3. For packs, enable additional units and set the conversion quantity and pack price\n\n4. Choose the opening unit, then enter quantity, reorder level and expiry if needed\n\n5. Save and check the stock in the item list</string>
     <string name="steps_BarcodePrintActivity">1. Choose label type and size\n\n2. Add items and copies\n\n3. Print or export PDF</string>
     <string name="steps_PartnersListActivity">1. Search customers or suppliers\n\n2. Review details or add a partner</string>
     <string name="steps_AddPartnerActivity">1. Select partner type and enter contact details\n\n2. Check opening balance and direction before saving</string>
     <string name="steps_LoginActivity">1. Enter account details\n\n2. Sign in and request device release if needed</string>
     <string name="steps_WelcomeActivity">1. Review the introduction\n\n2. Continue to sign in</string>
     <string name="steps_AllMovementsActivity">1. Select a period\n\n2. Check movement types and amounts</string>
-    <string name="steps_VoucherActivity">1. Select receipt or payment\n\n2. Choose partner, cash box and amount\n\n3. Verify direction and save</string>
+    <string name="steps_VoucherActivity">1. Choose receipt for money in or payment for money out\n\n2. Select partner, amount, currency and box\n\n3. Check the rate, add notes and verify the direction before posting</string>
     <string name="steps_AccountsActivity">1. Expand parent accounts\n\n2. Search by name or code and tap for a statement</string>
     <string name="steps_ReportsActivity">1. Choose a tab and report\n\n2. Set period and check totals</string>
     <string name="steps_JournalEntriesActivity">1. Filter by date and entry number\n\n2. Expand and check debits and credits</string>
@@ -52,4 +52,7 @@
     <string name="steps_COMMISSION">1. Check employee and commission basis\n\n2. Verify rate and amount</string>
     <string name="steps_TOP">1. Review period\n\n2. Compare quantities in base units</string>
     <string name="steps_STAFF">1. Review period\n\n2. Compare net sales by employee</string>
+    <string name="guide_purchase">Purchase invoice</string>
+    <string name="guide_voucher">Quick receipt or payment</string>
+    <string name="guide_product">New item</string>
 </resources>
