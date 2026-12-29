@@ -11,10 +11,6 @@ import com.hpp.accountantpro.R;
 import com.hpp.accountantpro.ui.base.ExpressiveBottomSheetDialogFragment;
 import com.hpp.accountantpro.ui.onboarding.GuidedTourBottomSheet;
 
-/**
- * شيت المساعدة التفاعلية الموحّد لكل شاشات التطبيق (Android 17 Material 3 Expressive).
- * مصمم لاحتضان صفحات assets/help/*.html التفاعلية المتحركة في المرحلة النهائية (Phase E).
- */
 public class ScreenHelpBottomSheet extends ExpressiveBottomSheetDialogFragment {
 
     private static final String ARG_SCREEN_KEY = "arg_screen_key";
@@ -47,8 +43,70 @@ public class ScreenHelpBottomSheet extends ExpressiveBottomSheetDialogFragment {
         TextView tvScreenKey = v.findViewById(R.id.tvHelpScreenKey);
 
         tvScreenLabel.setText(screenTitle);
-        tvMessage.setText(getString(R.string.help_interactive_placeholder_msg, screenTitle));
-        tvScreenKey.setText(getString(R.string.help_screen_id_label, screenKey));
+        String topic = screenKey;
+        if ("OperationalDetailActivity".equals(topic)) {
+            String type = requireActivity().getIntent().getStringExtra("type");
+            if (type != null) topic = type;
+        }
+        int steps;
+        switch (topic) {
+            case "MainActivity": steps = R.string.steps_MainActivity; break;
+            case "SalesActivity": steps = R.string.steps_SalesActivity; break;
+            case "Quotation": steps = R.string.steps_Quotation; break;
+            case "PurchasesActivity": steps = R.string.steps_PurchasesActivity; break;
+            case "ProductListActivity": steps = R.string.steps_ProductListActivity; break;
+            case "AddProductActivity": steps = R.string.steps_AddProductActivity; break;
+            case "BarcodePrintActivity": steps = R.string.steps_BarcodePrintActivity; break;
+            case "PartnersListActivity": steps = R.string.steps_PartnersListActivity; break;
+            case "AddPartnerActivity": steps = R.string.steps_AddPartnerActivity; break;
+            case "LoginActivity": steps = R.string.steps_LoginActivity; break;
+            case "WelcomeActivity": steps = R.string.steps_WelcomeActivity; break;
+            case "AllMovementsActivity": steps = R.string.steps_AllMovementsActivity; break;
+            case "VoucherActivity": steps = R.string.steps_VoucherActivity; break;
+            case "AccountsActivity": steps = R.string.steps_AccountsActivity; break;
+            case "ReportsActivity": steps = R.string.steps_ReportsActivity; break;
+            case "JournalEntriesActivity": steps = R.string.steps_JournalEntriesActivity; break;
+            case "AccountStatementActivity": steps = R.string.steps_AccountStatementActivity; break;
+            case "SettingsActivity": steps = R.string.steps_SettingsActivity; break;
+            case "ShopProfileActivity": steps = R.string.steps_ShopProfileActivity; break;
+            case "InvoiceSettingsActivity": steps = R.string.steps_InvoiceSettingsActivity; break;
+            case "PrintSettingsActivity": steps = R.string.steps_PrintSettingsActivity; break;
+            case "UsersActivity": steps = R.string.steps_UsersActivity; break;
+            case "EmployeesActivity": steps = R.string.steps_EmployeesActivity; break;
+            case "ActivationActivity": steps = R.string.steps_ActivationActivity; break;
+            case "FinancialReportsActivity": steps = R.string.steps_FinancialReportsActivity; break;
+            case "StockCardActivity": steps = R.string.steps_StockCardActivity; break;
+            case "ExecutiveFinancialReportActivity": steps = R.string.steps_ExecutiveFinancialReportActivity; break;
+            case "ExecutiveStatementActivity": steps = R.string.steps_ExecutiveStatementActivity; break;
+            case "OperationalDetailActivity": steps = R.string.steps_OperationalDetailActivity; break;
+            case "QUOTES": steps = R.string.steps_QUOTES; break;
+            case "METRICS": steps = R.string.steps_METRICS; break;
+            case "PROFIT_CHANGE": steps = R.string.steps_PROFIT_CHANGE; break;
+            case "COUNT_SHEET": steps = R.string.steps_COUNT_SHEET; break;
+            case "STAFF_HISTORY": steps = R.string.steps_STAFF_HISTORY; break;
+            case "ASSETS": steps = R.string.steps_ASSETS; break;
+            case "CENTERS": steps = R.string.steps_CENTERS; break;
+            case "INSTALLMENTS": steps = R.string.steps_INSTALLMENTS; break;
+            case "FORECAST": steps = R.string.steps_FORECAST; break;
+            case "REORDER": steps = R.string.steps_REORDER; break;
+            case "IDLE_STOCK": steps = R.string.steps_IDLE_STOCK; break;
+            case "PAYROLL": steps = R.string.steps_PAYROLL; break;
+            case "COMMISSION": steps = R.string.steps_COMMISSION; break;
+            case "TOP": steps = R.string.steps_TOP; break;
+            case "STAFF": steps = R.string.steps_STAFF; break;
+            default: steps = R.string.steps_OperationalDetailActivity;
+        }
+        tvMessage.setText(steps);
+        tvScreenKey.setVisibility(View.GONE);
+        TextView extra = v.findViewById(R.id.helpExpense);
+        if ("MainActivity".equals(screenKey)) {
+            link(tvScreenKey, screenKey, R.string.guide_home);
+            link(extra, "QuickExpense", R.string.guide_expense);
+        } else if ("SalesActivity".equals(screenKey) || "Quotation".equals(screenKey)) {
+            link(tvScreenKey, screenKey, "Quotation".equals(screenKey) ? R.string.guide_quote : R.string.guide_sale);
+        }
+        if (tvScreenKey.getVisibility() == View.VISIBLE)
+            tvMessage.append("\n\n" + getString(R.string.guide_more));
 
         v.findViewById(R.id.btnReplayGuidedTour).setOnClickListener(btn -> {
             dismiss();
@@ -59,5 +117,20 @@ public class ScreenHelpBottomSheet extends ExpressiveBottomSheetDialogFragment {
         });
 
         v.findViewById(R.id.btnCloseHelp).setOnClickListener(btn -> dismiss());
+    }
+
+    private void link(TextView view, String page, int title) {
+        view.setVisibility(View.VISIBLE);
+        view.setText(getString(R.string.guide_link, getString(title)));
+        view.setPaintFlags(view.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
+        view.setOnClickListener(button -> {
+            android.net.Uri url = android.net.Uri.parse("https://safi-hpp.web.app/help/ar/" + page + ".html");
+            try {
+                startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, url)
+                        .addCategory(android.content.Intent.CATEGORY_BROWSABLE));
+            } catch (android.content.ActivityNotFoundException | SecurityException e) {
+                android.widget.Toast.makeText(requireContext(), R.string.guide_error, android.widget.Toast.LENGTH_SHORT).show();
+            }
+        });
     }
 }

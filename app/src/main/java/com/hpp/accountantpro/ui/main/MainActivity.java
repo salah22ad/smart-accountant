@@ -254,13 +254,6 @@ public class MainActivity extends BasicActivity {
         }
 
 
-        if(com.hpp.accountantpro.ui.sales.QuoteSheet.allowed(this))
-            list.add(new NavMenuItem(getString(R.string.invoice_type_quotation),R.drawable.ic_receipt,
-                    R.color.icon_sales,R.color.pastel_emerald_bg,"ACT_QUOTE"));
-        if (hasStaff && com.hpp.accountantpro.sync.ShiftSync.supervisor(currentUser)) {
-            list.add(new NavMenuItem("الورديات والتسليمات", R.drawable.ic_assessment,
-                    R.color.icon_reports, R.color.pastel_indigo_bg, "ACT_HANDOVERS"));
-        }
         NavMenuItem accounts = new NavMenuItem(getString(R.string.menu_accounts), R.drawable.ic_account_tree, R.color.icon_accounts, R.color.pastel_indigo_bg);
         if (com.hpp.accountantpro.utils.RoleManager.canAccessChartOfAccounts(currentUser)) {
             accounts.children.add(new NavMenuItem(getString(R.string.accounts_chart), "ACT_ACCOUNTS"));
@@ -283,6 +276,9 @@ public class MainActivity extends BasicActivity {
         if (currentUser.canDoReturn || currentUser.canDoPurchaseReturn || currentUser.isSuperAdmin) {
             list.add(new NavMenuItem(getString(R.string.menu_returns), R.drawable.ic_assignment_return, R.color.icon_purchases, R.color.pastel_amber_bg, "ACT_RETURNS"));
         }
+        if(com.hpp.accountantpro.ui.sales.QuoteSheet.allowed(this))
+            list.add(new NavMenuItem(getString(R.string.invoice_type_quotation),R.drawable.ic_receipt,
+                    R.color.icon_sales,R.color.pastel_emerald_bg,"ACT_QUOTE"));
 
         if (currentUser.canAccessInventory || currentUser.isSuperAdmin) {
             NavMenuItem inventory = new NavMenuItem(getString(R.string.menu_items_warehouses), R.drawable.ic_inventory, R.color.icon_inventory, R.color.pastel_teal_bg);
@@ -321,6 +317,10 @@ public class MainActivity extends BasicActivity {
 
         if (StaffReports.allowed(currentUser)) {
             list.add(new NavMenuItem(getString(R.string.menu_financial_reports), R.drawable.ic_assessment, R.color.icon_reports, R.color.pastel_indigo_bg, "ACT_REPORTS"));
+        }
+        if (hasStaff && com.hpp.accountantpro.sync.ShiftSync.supervisor(currentUser)) {
+            list.add(new NavMenuItem(getString(R.string.guide_shifts), R.drawable.ic_assessment,
+                    R.color.icon_reports, R.color.pastel_indigo_bg, "ACT_HANDOVERS"));
         }
 
         if (currentUser.canAccessSettings || currentUser.isSuperAdmin) {

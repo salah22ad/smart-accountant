@@ -113,3 +113,5 @@
 # Generic JSON types must retain their runtime type token in a minified build.
 -keep,allowobfuscation,allowoptimization class com.google.gson.reflect.TypeToken
 -keep,allowobfuscation,allowoptimization class * extends com.google.gson.reflect.TypeToken
+
+-keepnames class * extends com.hpp.accountantpro.ui.base.BasicActivity

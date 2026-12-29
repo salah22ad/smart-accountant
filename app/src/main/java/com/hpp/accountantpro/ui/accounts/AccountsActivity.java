@@ -83,7 +83,7 @@ public class AccountsActivity extends BasicActivity {
         adapter = new AccountsTreeAdapter(this);
         adapter.setOnAccountClickListener(account -> {
             if (account != null && account.isLeaf) {
-                com.hpp.accountantpro.ui.reports.executive.ExecutiveReportsLiveBinder.openStatement(AccountsActivity.this, null, account.id, account.code + " - " + account.name);
+                com.hpp.accountantpro.ui.reports.executive.ExecutiveReportsLiveBinder.openStatement(AccountsActivity.this, null, account.id, account.code + " - " + adapter.label(account));
             }
         });
         adapter.setOnAccountLongClickListener(this::showAccountManageDialog);
@@ -109,11 +109,11 @@ public class AccountsActivity extends BasicActivity {
         labels.add(getString(R.string.action_delete_account));
         actions.add(2);
 
-        new com.hpp.accountantpro.ui.base.ActionSheet(this).title(account.code + " - " + account.name)
+        new com.hpp.accountantpro.ui.base.ActionSheet(this).title(account.code + " - " + adapter.label(account))
                 .setItems(labels.toArray(new String[0]), (d, which) -> {
                     int act = actions.get(which);
                     if (act == 0) {
-                        com.hpp.accountantpro.ui.reports.executive.ExecutiveReportsLiveBinder.openStatement(AccountsActivity.this, null, account.id, account.code + " - " + account.name);
+                        com.hpp.accountantpro.ui.reports.executive.ExecutiveReportsLiveBinder.openStatement(AccountsActivity.this, null, account.id, account.code + " - " + adapter.label(account));
                     } else if (act == 1) {
                         showRenameAccountDialog(account);
                     } else if (act == 2) {
@@ -155,7 +155,7 @@ public class AccountsActivity extends BasicActivity {
     private void confirmDeleteAccount(Account account) {
         new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.confirm_delete_account_title)
-                .setMessage(getString(R.string.confirm_delete_account_msg, account.code + " - " + account.name))
+                .setMessage(getString(R.string.confirm_delete_account_msg, account.code + " - " + adapter.label(account)))
                 .setPositiveButton(R.string.action_delete_account, (d, w) -> viewModel.deleteCustomAccount(
                         account.id,
                         () -> runOnUiThread(() -> Toast.makeText(this, R.string.msg_account_deleted, Toast.LENGTH_SHORT).show()),
@@ -340,7 +340,7 @@ public class AccountsActivity extends BasicActivity {
                 writer.write("\ufeff");
                 writer.append(getString(R.string.csv_header_accounts)).append("\n");
                 for (Account a : snapshot) {
-                    String safeName = a.name != null ? a.name.replace(",", " ") : "";
+                    String safeName = a.name != null ? adapter.label(a).replace(",", " ") : "";
                     writer.append(a.code != null ? a.code : "").append(",");
                     writer.append(safeName).append(",");
                     writer.append(a.type != null ? a.type : "").append(",");

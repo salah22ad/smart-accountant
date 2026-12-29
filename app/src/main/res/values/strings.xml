@@ -749,7 +749,7 @@ Invoice</string>
 
     <!-- Phase A.4: Interactive Help & Confirmation Sheets -->
     <string name="confirm">Confirm</string>
-    <string name="help_offline_guide_badge">Offline Interactive Guide • Phase E Ready</string>
+    <string name="help_offline_guide_badge">Steps available offline</string>
     <string name="help_screen_id_label">Screen ID: %s</string>
     <string name="btn_replay_tour">Replay Tour</string>
 

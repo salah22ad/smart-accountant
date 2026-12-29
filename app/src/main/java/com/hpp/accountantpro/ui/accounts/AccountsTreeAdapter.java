@@ -1,6 +1,7 @@
 package com.hpp.accountantpro.ui.accounts;
 
 import android.content.Context;
+import com.hpp.accountantpro.utils.AccountConstants;
 import android.graphics.Typeface;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -29,6 +30,18 @@ public class AccountsTreeAdapter extends RecyclerView.Adapter<AccountsTreeAdapte
     private String currentQuery = "";
     private boolean showBalances = true;
     private final Context context;
+    private final Context alternate;
+    private final Map<String,Integer> defaults = new HashMap<>();
+
+    String label(Account a) {
+        Integer id = defaults.get(a.code);
+        // Generated posting accounts inherit the parent label during rank-four reconciliation.
+        if (id == null && a.level >= 4 && a.code != null && a.code.endsWith("01")) {
+            id = defaults.get(a.code.substring(0, a.code.length() - 2));
+        }
+        if (id != null && alternate.getString(id).equals(a.name)) return context.getString(id);
+        return a.name;
+    }
     private OnAccountClickListener clickListener;
     private OnAccountLongClickListener longClickListener;
 
@@ -42,6 +55,44 @@ public class AccountsTreeAdapter extends RecyclerView.Adapter<AccountsTreeAdapte
 
     public AccountsTreeAdapter(Context context) {
         this.context = context;
+        android.content.res.Configuration config = new android.content.res.Configuration(context.getResources().getConfiguration());
+        config.setLocale(Locale.forLanguageTag("ar".equals(config.getLocales().get(0).getLanguage()) ? "en" : "ar"));
+        alternate = context.createConfigurationContext(config);
+        defaults.put(AccountConstants.CODE_ASSETS, R.string.seed_acc_assets);
+        defaults.put("11", R.string.seed_acc_current_assets);
+        defaults.put(AccountConstants.CODE_CASH_BOXES, R.string.seed_acc_cash_boxes);
+        defaults.put(AccountConstants.CODE_CASH_BOXES + "01", R.string.seed_main_box_name);
+        defaults.put(AccountConstants.CODE_BANKS, R.string.seed_acc_banks);
+        defaults.put(AccountConstants.CODE_CUSTOMERS, R.string.seed_acc_customers);
+        defaults.put(AccountConstants.CODE_INVENTORY, R.string.seed_acc_inventory);
+        defaults.put(AccountConstants.CODE_INVENTORY + "01", R.string.seed_main_store_name);
+        defaults.put("12", R.string.seed_acc_fixed_assets);
+        defaults.put("1201", R.string.seed_acc_equipment);
+        defaults.put(AccountConstants.CODE_LIABILITIES, R.string.seed_acc_liabilities);
+        defaults.put("21", R.string.seed_acc_current_liabilities);
+        defaults.put(AccountConstants.CODE_SUPPLIERS, R.string.seed_acc_suppliers);
+        defaults.put(AccountConstants.CODE_VAT_OUTPUT, R.string.seed_acc_vat_output);
+        defaults.put(AccountConstants.CODE_EMPLOYEES, R.string.seed_acc_employees);
+        defaults.put(AccountConstants.CODE_EQUITY, R.string.seed_acc_equity);
+        defaults.put(AccountConstants.CODE_CAPITAL, R.string.seed_acc_capital);
+        defaults.put(AccountConstants.CODE_OPENING_OFFSET, R.string.seed_acc_opening_offset);
+        defaults.put(AccountConstants.CODE_REVENUE, R.string.seed_acc_revenue);
+        defaults.put(AccountConstants.CODE_SALES_REVENUE, R.string.seed_acc_sales_revenue);
+        defaults.put(AccountConstants.CODE_SERVICE_REVENUE, R.string.seed_acc_service_revenue);
+        defaults.put(AccountConstants.CODE_SALES_RETURNS, R.string.seed_acc_sales_returns);
+        defaults.put(AccountConstants.CODE_SALES_DISCOUNT, R.string.seed_acc_sales_discount);
+        defaults.put(AccountConstants.CODE_CASH_SURPLUS, R.string.seed_acc_cash_surplus);
+        defaults.put(AccountConstants.CODE_EXPENSES, R.string.seed_acc_expenses);
+        defaults.put(AccountConstants.CODE_COGS, R.string.seed_acc_cogs);
+        defaults.put(AccountConstants.CODE_INVENTORY_ADJUSTMENTS, R.string.seed_acc_inventory_adjustments);
+        defaults.put("52", R.string.seed_acc_admin_expenses);
+        defaults.put("5201", R.string.seed_acc_salaries);
+        defaults.put("5202", R.string.seed_acc_rent);
+        defaults.put("5203", R.string.seed_acc_utilities);
+        defaults.put("5204", R.string.seed_acc_transport);
+        defaults.put("5205", R.string.seed_acc_maintenance);
+        defaults.put(AccountConstants.CODE_CASH_SHORTAGE, R.string.seed_acc_cash_shortage);
+        defaults.put(AccountConstants.CODE_CASH_IN_TRANSIT, R.string.guide_transit);
     }
 
     public void setOnAccountClickListener(OnAccountClickListener listener) {
@@ -99,7 +150,7 @@ public class AccountsTreeAdapter extends RecyclerView.Adapter<AccountsTreeAdapte
         for (Account a : sourceAccounts) {
             if (hideZero && a.isLeaf && Math.abs(a.currentBalance)<0.005) continue;
             if (!currentQuery.isEmpty()) {
-                boolean matchName = a.name != null && a.name.toLowerCase(Locale.ROOT).contains(currentQuery);
+                boolean matchName = a.name != null && label(a).toLowerCase(Locale.ROOT).contains(currentQuery);
                 boolean matchCode = a.code != null && a.code.toLowerCase(Locale.ROOT).contains(currentQuery);
                 if (matchName || matchCode) {
                     displayedAccounts.add(a);
@@ -141,7 +192,7 @@ public class AccountsTreeAdapter extends RecyclerView.Adapter<AccountsTreeAdapte
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         Account account = displayedAccounts.get(position);
 
-        holder.tvName.setText(account.name);
+        holder.tvName.setText(label(account));
         holder.tvCode.setText(account.code);
 
         if (showBalances) {
