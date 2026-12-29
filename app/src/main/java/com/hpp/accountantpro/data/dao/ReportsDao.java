@@ -25,6 +25,24 @@ public interface ReportsDao {
             "FROM activity a LEFT JOIN users u ON u.id=a.seller GROUP BY a.seller ORDER BY sales DESC")
     List<CommissionBase> commissionBases(long start,long end);
 
+    class Demand {
+        public String name,barcode,unit;
+        public double stock,sold;
+    }
+
+    @Query("WITH balances AS (SELECT b.product_id pid,SUM(b.quantity) qty FROM stock_balances b " +
+            "JOIN stores s ON s.id=b.store_id AND s.is_deleted=0 GROUP BY b.product_id), " +
+            "sales AS (SELECT d.product_id pid,SUM(CASE WHEN h.type='SALES' THEN 1 ELSE -1 END * " +
+            "d.quantity * CASE WHEN d.conversion_factor>0 THEN d.conversion_factor ELSE 1 END) sold " +
+            "FROM invoice_headers h JOIN invoice_details d ON d.invoice_id=h.id AND d.is_deleted=0 " +
+            "WHERE h.type IN ('SALES','SALES_RETURN') AND h.status='POSTED' AND h.is_deleted=0 " +
+            "AND h.date>:start AND h.date<=:end GROUP BY d.product_id) " +
+            "SELECT p.name,p.barcode,p.unit_name unit,COALESCE(b.qty,0) stock,s.sold FROM sales s " +
+            "JOIN products p ON p.id=s.pid LEFT JOIN balances b ON b.pid=p.id WHERE p.is_deleted=0 " +
+            "AND COALESCE(p.type,'')<>'SERVICE' AND s.sold>0 AND COALESCE(b.qty,0)*30<=s.sold*:lead " +
+            "ORDER BY COALESCE(b.qty,0)*1.0/s.sold,p.name,p.id")
+    List<Demand> purchaseNeeds(long start,long end,int lead);
+
     class IdleStock {
         public String name, unit, barcode;
         public double quantity, amount;

@@ -419,3 +419,18 @@ for kind,ref in [('SHIFT_REALLOC_SHIFT_SHORTAGE','lost91ref'),('REVERSAL','adv91
     insert('journal_entries',id=kind+'91',entry_number=kind+'91',reference_type=kind,reference_id=ref,status='POSTED')
 assert not sources91()
 print('PASS payroll source account, cutoff, sync, reversal and reassignment')
+
+insert('products',id='water94',name='water94')
+for store,n in [('north',65),('south',-5),('hidden',900)]:
+    insert('stock_balances',product_id='water94',store_id=store,quantity=n)
+for i,(kind,status,qty,factor,date) in enumerate([
+    ('SALES','POSTED',61,10,94001),('SALES_RETURN','POSTED',10,1,94002),
+    ('SALES','DRAFT',999,1,94002),('SALES','POSTED',999,1,94000),('SALES','POSTED',999,1,94003)]):
+    key='inv94'+str(i)
+    insert('invoice_headers',id=key,status=status,type=kind,date=date)
+    insert('invoice_details',id=key,invoice_id=key,product_id='water94',quantity=qty,conversion_factor=factor)
+def needs94(lead):
+    return list(db.execute(sql('Reports','purchaseNeeds'),dict(start=94000,end=94002,lead=lead)))
+assert not needs94(2)
+assert len(needs94(3))==1 and needs94(5)[0][3:]==(60,600)
+print('PASS reorder base units, stock, returns, exact lead threshold, drafts and time boundaries')

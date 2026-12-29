@@ -734,3 +734,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 92 — 2026-12-29 — Check payroll sources before local reversal and shortage transfer
 كان العكس يحفظ محلياً قبل اكتشاف ارتباطه بالمسير. يفحص PayrollSourceGuard من AppRepository وHandoverSheet حالة سند الصرف والعجز قبل العكس أو تحويل العجز للحسابات السحابية، ويوقف العملية عند تعذر الفحص أو التسوية مع رسائل pay85. يتطلب اتصالاً ومزامنة للأصل، دون تغيير Room أو وضع الضيف. الفحص ليس حجزاً وقد يحدث تعارض عند تسوية متزامنة بعد الفحص. نجح assembleDebug وtestDebugUnitTest وledger_reports.py وفحص توقيع APK. لم تختبر على هاتف أو في الإنتاج. انشر reverseJournalEntry من safi-firebase b289b08 قبل تحديث التطبيق.
+
+### 94 — 2026-12-29 — Suggest replenishment from net base unit demand
+أضيف إلى المخزون تقرير بحث مستقل للمخولين بالشراء عبر ReportListFragment وOperationalDetailActivity وReorderReport وReportsDao وReorderMath وorder94. يحسب صافي آخر 30 يوماً مع المرتجعات ووحدات التعبئة، ويقترح كمية صحيحة تكفي مدة التوريد وسبعة أيام احتياطية. مشاركة مسودة نصية لصنف واحد بعد تحرير الكمية، دون حفظ أمر شراء أو ترحيل أو مزامنة. لا يحتسب الطلبات المعلقة. نجح بناء Debug واختبارات الوحدة ومنها ReorderMathTest وledger_reports.py بحدود التوريد والمخازن. لم تختبر المشاركة على الهاتف. يكفي تحديث التطبيق.
