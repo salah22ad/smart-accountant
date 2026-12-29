@@ -718,3 +718,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 87 — 2026-12-29 — Request employee device removal through the company inbox
 أصبحت إزالة جهاز الموظف طلباً في LoginActivity وDeviceLimitBottomSheet وCloudEmployeeRepository وCloudFunctionsClient بدل الدخول البديل. يعرض NotificationsBottomSheet القرار مع موارد device87 ويغلق الخادم نسخ الطلب. لا تغيير مالي أو ترحيل. نجح Debug واختبار الوحدة. لم تختبر على هاتفين. يتطلب نشر Firebase $(git -C ../safi-firebase rev-parse --short HEAD) بالقواعد وresolveEmployeeLogin وdecideDeviceRequest.
+
+### 88 — 2026-12-29 — Apply opaque sheet surfaces and equal summary heights
+مرجع Firebase للمرحلة 87 هو 2012123. عالج SurfaceSheet وActionSheet وHomeCards وDocumentPreviewHelper شفافية النوافذ المبنية برمجياً بتطبيق سطح الثيم المعتم وخطوط ومعالجة الأرقام عند العرض. يقيس StatsCardAdapter أكبر ارتفاع عبر بطاقات الملخص كاملة بما فيها خارج الشاشة. تمتد بطاقات المستخدمين لارتفاع الصف في activity_users_list. نجح Debug واختبار الوحدة دون تجربة هاتف. لا أثر محاسبي أو مزامنة أو ترحيل. يكفي تحديث التطبيق.

@@ -25,6 +25,7 @@ public class StatsCardAdapter extends RecyclerView.Adapter<StatsCardAdapter.Stat
     private final List<StatsCardData> cards = new ArrayList<>();
     private OnStatsClickListener listener;
     private PrefsManager prefsManager;
+    private int uniformHeight;
     private boolean privacyMode = false;
 
     public enum CardType { CURRENCY, COUNT, PERCENTAGE, DECIMAL }
@@ -86,6 +87,7 @@ public class StatsCardAdapter extends RecyclerView.Adapter<StatsCardAdapter.Stat
 
     public void setPrivacyMode(boolean enabled) {
         if (this.privacyMode != enabled) {
+            uniformHeight=0;
             this.privacyMode = enabled;
             notifyDataSetChanged();
         }
@@ -102,6 +104,19 @@ public class StatsCardAdapter extends RecyclerView.Adapter<StatsCardAdapter.Stat
 
     @Override
     public void onBindViewHolder(@NonNull StatsViewHolder holder, int position) {
+        // The horizontal row contains a bounded set of dashboard metrics.
+        // Measure even the offscreen titles before displaying the first card.
+        if(uniformHeight==0){
+            View view=holder.itemView;
+            int width=View.MeasureSpec.makeMeasureSpec(view.getLayoutParams().width,View.MeasureSpec.EXACTLY);
+            for(StatsCardData card:cards){
+                holder.bind(card);
+                view.forceLayout();
+                view.measure(width,View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));
+                uniformHeight=Math.max(uniformHeight,view.getMeasuredHeight());
+            }
+        }
+        holder.itemView.getLayoutParams().height=uniformHeight;
         holder.bind(cards.get(position));
     }
 
@@ -109,6 +124,7 @@ public class StatsCardAdapter extends RecyclerView.Adapter<StatsCardAdapter.Stat
     public int getItemCount() { return cards.size(); }
 
     public void setCards(List<StatsCardData> newCards) {
+        uniformHeight=0;
         cards.clear();
         if (newCards != null) cards.addAll(newCards);
         notifyDataSetChanged();

@@ -113,7 +113,7 @@ final class HomeCards {
 
     void rankings(boolean items) {
         if (hidden) return;
-        BottomSheetDialog sheet=new BottomSheetDialog(host);
+        BottomSheetDialog sheet=new com.hpp.accountantpro.ui.base.SurfaceSheet(host);
         ScrollView scroll=new ScrollView(host);
         TextView text=new TextView(host);
         int pad=(int)(24*host.getResources().getDisplayMetrics().density);
@@ -129,10 +129,12 @@ final class HomeCards {
     }
 
     void edit() {
-        BottomSheetDialog sheet=new BottomSheetDialog(host);
+        BottomSheetDialog sheet=new com.hpp.accountantpro.ui.base.SurfaceSheet(host);
         ScrollView scroll=new ScrollView(host);
         LinearLayout list=new LinearLayout(host);
         list.setOrientation(LinearLayout.VERTICAL);
+        int padding=(int)(18*host.getResources().getDisplayMetrics().density);
+        list.setPadding(padding,padding,padding,padding);
         scroll.addView(list);
         sheet.setContentView(scroll);
         populate(list);
@@ -175,6 +177,8 @@ final class HomeCards {
                 row.addView(move,new LinearLayout.LayoutParams((int)(52*host.getResources().getDisplayMetrics().density),-2));
             }
             list.addView(row);
+            AppFontHelper.applyFontToViewTree(host,row);
+            NumericInputHelper.applyToViewTree(host,row);
         }
     }
 }

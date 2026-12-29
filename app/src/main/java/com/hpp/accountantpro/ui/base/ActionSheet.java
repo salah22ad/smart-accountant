@@ -4,11 +4,10 @@ import android.content.Context;
 import android.content.DialogInterface;
 import android.view.View;
 import android.widget.*;
-import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.button.MaterialButton;
 
 /** Scrollable form, report or choice sheet. Confirmations retain their alert dialogs. */
-public final class ActionSheet extends BottomSheetDialog {
+public final class ActionSheet extends SurfaceSheet {
     private final LinearLayout body;
     private final TextView heading, message;
     private final android.util.SparseArray<Button> buttons=new android.util.SparseArray<>();

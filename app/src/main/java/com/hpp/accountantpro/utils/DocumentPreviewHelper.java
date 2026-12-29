@@ -131,7 +131,7 @@ public final class DocumentPreviewHelper {
                                            @Nullable List<Voucher> vouchers,
                                            @Nullable Map<String, String> boxNames) {
         boolean rtl = isRtl(activity);
-        BottomSheetDialog dialog = new BottomSheetDialog(activity);
+        BottomSheetDialog dialog = new com.hpp.accountantpro.ui.base.SurfaceSheet(activity);
         LinearLayout root = createRootContainer(activity, rtl);
         ScrollView scroll = new ScrollView(activity);
         LinearLayout body = new LinearLayout(activity);
@@ -279,7 +279,7 @@ public final class DocumentPreviewHelper {
                                            @Nullable User docUser) {
         boolean rtl = isRtl(activity);
         boolean isReceipt = "RECEIPT".equalsIgnoreCase(voucher.type);
-        BottomSheetDialog dialog = new BottomSheetDialog(activity);
+        BottomSheetDialog dialog = new com.hpp.accountantpro.ui.base.SurfaceSheet(activity);
         LinearLayout root = createRootContainer(activity, rtl);
         ScrollView scroll = new ScrollView(activity);
         LinearLayout body = new LinearLayout(activity);
