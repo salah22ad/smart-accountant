@@ -57,7 +57,7 @@ public abstract class ExpressiveBottomSheetDialogFragment extends BottomSheetDia
             BottomSheetDialog bsd = (BottomSheetDialog) d;
             FrameLayout bottomSheet = bsd.findViewById(com.google.android.material.R.id.design_bottom_sheet);
             if (bottomSheet != null) {
-                bottomSheet.setBackgroundColor(Color.TRANSPARENT);
+                com.hpp.accountantpro.ui.base.SurfaceSheet.applySurface(bottomSheet);
                 BottomSheetBehavior<FrameLayout> behavior = BottomSheetBehavior.from(bottomSheet);
                 behavior.setState(BottomSheetBehavior.STATE_EXPANDED);
                 behavior.setSkipCollapsed(true);

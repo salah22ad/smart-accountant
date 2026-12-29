@@ -178,7 +178,7 @@ public class MultiPaymentBottomSheetFragment extends BottomSheetDialogFragment {
 
         View bottomSheet = bsDialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
         if (bottomSheet != null) {
-            bottomSheet.setBackgroundColor(Color.TRANSPARENT);
+            com.hpp.accountantpro.ui.base.SurfaceSheet.applySurface(bottomSheet);
             bottomSheet.setPadding(0, 0, 0, 0);
 
             int maxHeight = (int) (getResources().getDisplayMetrics().heightPixels * 0.86f);

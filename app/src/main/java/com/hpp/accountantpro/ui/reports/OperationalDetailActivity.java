@@ -107,7 +107,7 @@ public final class OperationalDetailActivity extends BasicActivity {
             for(var row:ranking) labels.add((labels.size()+1)+"   "+row.label+"\n"+
                     (products?UIHelper.formatSmartAmount(row.amount):UIHelper.formatCurrency(row.amount,PrefsManager.getInstance(this))));
             var date=java.text.DateFormat.getDateInstance();
-            runOnUiThread(()->{if(valid()) rows(date.format(new Date(start))+" — "+date.format(new Date(end)),labels,null);});
+            runOnUiThread(()->{if(valid()) metrics(date.format(new Date(start))+" — "+date.format(new Date(end)),labels,null);});
         });
     }
 
@@ -151,48 +151,39 @@ public final class OperationalDetailActivity extends BasicActivity {
         panel(host,container);
     }
 
-    private int dp(int size){return (int)(size*getResources().getDisplayMetrics().density);}
     void rows(String heading,List<String> data,java.util.function.IntConsumer click){
-        LinearLayout body=new LinearLayout(this);
-        body.setOrientation(LinearLayout.VERTICAL);
-        TextView header=new TextView(this);
-        header.setPadding(dp(12),dp(8),dp(12),dp(8));
-        header.setTextSize(16);
-        header.setText(heading);
-        body.addView(header);
-        EditText search=new EditText(this);
-        search.setHint(R.string.search);
-        search.setSingleLine();
-        body.addView(search);
-        TextView count=new TextView(this);
-        body.addView(count);
-        ListView list=new ListView(this);
-        list.setDivider(null);
-        body.addView(list,new LinearLayout.LayoutParams(-1,0,1));
+        render(heading,data,click,false);
+    }
+
+    void metrics(String heading,List<String> data,java.util.function.IntConsumer click){
+        render(heading,data,click,true);
+    }
+
+    private void render(String heading,List<String> data,java.util.function.IntConsumer click,boolean highlight){
+        ReportPanel panel=new ReportPanel(this,heading);
+        EditText search=panel.views.query;
+        TextView count=panel.views.summary;
+        ListView list=panel.views.records;
         List<Integer> indices=new ArrayList<>();
         ArrayAdapter<Integer> adapter=new ArrayAdapter<Integer>(this,android.R.layout.simple_list_item_1,indices){
             @Override public View getView(int position,View recycled,ViewGroup parent){
-                TextView v=(TextView)super.getView(position,recycled,parent);
-                v.setSingleLine(false);
-                v.setText(data.get(indices.get(position)));
-                v.setPadding(dp(14),dp(12),dp(14),dp(12));
-                v.setTextSize(16);
-                android.graphics.drawable.GradientDrawable bg=new android.graphics.drawable.GradientDrawable();
-                bg.setCornerRadius(dp(14));
-                bg.setColor(getColor(R.color.surface_color));
-                bg.setStroke(dp(1),getColor(R.color.card_stroke_color));
-                v.setBackground(new android.graphics.drawable.InsetDrawable(bg,0,dp(3),0,dp(3)));
-                style(v);
-                return v;
+                String text=data.get(indices.get(position));
+                int split=highlight?text.lastIndexOf('\n'):-1;
+                return split<0 ? ReportPanel.card(parent,recycled,text,null)
+                        : ReportPanel.card(parent,recycled,text.substring(0,split),text.substring(split+1));
             }
         };
         list.setAdapter(adapter);
-        if(click!=null) list.setOnItemClickListener((p,v,i,id)->{if(valid()) click.accept(indices.get(i));});
+        if(click!=null) list.setOnItemClickListener((p,v,i,id)->{
+            Object index=p.getItemAtPosition(i);
+            if(valid() && index instanceof Integer) click.accept((Integer)index);
+        });
         Runnable filter=()->{
-            String term=search.getText().toString().trim().toLowerCase(Locale.ROOT);
+            String term=ReportPanel.key(search.getText().toString()).trim();
             indices.clear();
-            for(int i=0;i<data.size();i++) if(data.get(i).toLowerCase(Locale.ROOT).contains(term)) indices.add(i);
-            count.setText(getString(R.string.count80_rows)+"  "+indices.size()+" / "+data.size());
+            for(int i=0;i<data.size();i++) if(ReportPanel.key(data.get(i)).contains(term)) indices.add(i);
+            count.setText(indices.isEmpty()?getString(R.string.report106_empty):
+                    getString(R.string.count80_rows)+"  "+indices.size()+" / "+data.size());
             adapter.notifyDataSetChanged();
         };
         search.addTextChangedListener(new TextWatcher(){
@@ -201,7 +192,7 @@ public final class OperationalDetailActivity extends BasicActivity {
             public void afterTextChanged(Editable e){filter.run();}
         });
         filter.run();
-        display(body);
+        panel.attach(this);
     }
 
     static void panel(Activity host,View body){ ((OperationalDetailActivity)host).display(body); }

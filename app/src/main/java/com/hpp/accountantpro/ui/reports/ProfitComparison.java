@@ -69,15 +69,15 @@ final class ProfitComparison {
                     });
                     String heading=current+" – "+until.minusDays(1);
                     if(showDocs){
-                        host.runOnUiThread(()->host.rows(heading,documents,null));
+                        host.runOnUiThread(()->host.metrics(heading,documents,null));
                         return;
                     }
-                    labels.add(host.getString(R.string.kpi97_gross)+"  "+metric(totals.grossMargin(),true));
-                    labels.add(host.getString(R.string.kpi97_net)+"  "+metric(totals.netMargin(),true));
-                    labels.add(host.getString(R.string.kpi97_growth)+"  "+metric(totals.growth(),true));
-                    labels.add(host.getString(R.string.kpi97_average)+"  "+metric(totals.average(),false));
-                    labels.add(host.getString(R.string.kpi97_returns)+"  "+metric(totals.returnRate(),true));
-                    host.runOnUiThread(()->host.rows(heading,labels,i->{
+                    labels.add(host.getString(R.string.kpi97_gross)+"\n"+metric(totals.grossMargin(),true));
+                    labels.add(host.getString(R.string.kpi97_net)+"\n"+metric(totals.netMargin(),true));
+                    labels.add(host.getString(R.string.kpi97_growth)+"\n"+metric(totals.growth(),true));
+                    labels.add(host.getString(R.string.kpi97_average)+"\n"+metric(totals.average(),false));
+                    labels.add(host.getString(R.string.kpi97_returns)+"\n"+metric(totals.returnRate(),true));
+                    host.runOnUiThread(()->host.metrics(heading,labels,i->{
                         Intent detail=new Intent(intent);
                         if(i<3) detail.putExtra("type","PROFIT_CHANGE");
                         else detail.putExtra("documents",true);

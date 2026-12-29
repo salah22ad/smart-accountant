@@ -50,36 +50,28 @@ final class StaffHistory {
         company=NotificationHelper.company(host);
         uid=NotificationHelper.uid();
 
-        LinearLayout content=new LinearLayout(host);
-        content.setOrientation(LinearLayout.VERTICAL);
-        int pad=(int)(16*host.getResources().getDisplayMetrics().density);
-        content.setPadding(pad,pad,pad,pad);
-        search=new EditText(host);
+        ReportPanel panel=new ReportPanel(host,host.getString(R.string.staff81_title));
+        search=panel.views.query;
         search.setHint(R.string.staff81_search);
-        search.setSingleLine();
-        content.addView(search);
         operation=new Spinner(host);
         labels=new String[]{host.getString(R.string.staff81_all),host.getString(R.string.staff81_login),
                 host.getString(R.string.staff81_replace),host.getString(R.string.staff81_create),host.getString(R.string.staff81_update),host.getString(R.string.device87_removed),host.getString(R.string.device87_denied),host.getString(R.string.device87_closed)};
         operation.setAdapter(OperationalDetailActivity.choices(host,Arrays.asList(labels)));
-        content.addView(operation);
-        status=new TextView(host);
-        content.addView(status);
-        ListView list=new ListView(host);
+        panel.filters.addView(operation,-1,-2);
+        status=panel.views.summary;
+        ListView list=panel.views.records;
         adapter=new ArrayAdapter<String>(host,android.R.layout.simple_list_item_1,new ArrayList<>()){
             @Override public android.view.View getView(int position,android.view.View recycled,android.view.ViewGroup parent){
-                android.view.View v=super.getView(position,recycled,parent);
-                OperationalDetailActivity.style(v);
-                return v;
+                return ReportPanel.card(parent,recycled,getItem(position),null);
             }
         };
         list.setAdapter(adapter);
-        content.addView(list,new LinearLayout.LayoutParams(-1,0,1));
-        more=new Button(host);
+        more=new com.google.android.material.button.MaterialButton(host);
         more.setOnClickListener(v->load());
-        content.addView(more);
+        panel.views.getRoot().addView(more,-1,-2);
         list.setOnItemClickListener((parent,v,index,id)->{
-            if(active()) details(visible.get(index));
+            int row=index-list.getHeaderViewsCount();
+            if(active() && row>=0 && row<visible.size()) details(visible.get(row));
         });
         operation.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){
             public void onItemSelected(AdapterView<?> a,android.view.View v,int i,long id){ filter(); }
@@ -90,7 +82,7 @@ final class StaffHistory {
             public void onTextChanged(CharSequence s,int i,int n,int m){}
             public void afterTextChanged(Editable e){ filter(); }
         });
-        OperationalDetailActivity.panel(host,content);
+        panel.attach(host);
     }
 
     private void load(){
@@ -130,7 +122,7 @@ final class StaffHistory {
     }
 
     private void filter(){
-        String term=search.getText().toString().trim().toLowerCase(Locale.ROOT);
+        String term=ReportPanel.key(search.getText().toString()).trim();
         int index=operation.getSelectedItemPosition();
         visible.clear();
         adapter.setNotifyOnChange(false);
@@ -139,7 +131,7 @@ final class StaffHistory {
             if(index>0 && !codes.get(index).equals(value(d,"action"))) continue;
             String row=summary(d);
             String fields=row+" "+value(d,"deviceId")+" "+value(d,"previousDevice")+" "+value(d,"memberId")+" "+value(d,"actor");
-            if(!fields.toLowerCase(Locale.ROOT).contains(term)) continue;
+            if(!ReportPanel.key(fields).contains(term)) continue;
             visible.add(d);
             adapter.add(row);
         }

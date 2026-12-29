@@ -14,14 +14,18 @@ public class SurfaceSheet extends BottomSheetDialog {
     @Override protected void onStart(){
         super.onStart();
         View panel=findViewById(com.google.android.material.R.id.design_bottom_sheet);
-        if(panel!=null){
-            float corner=24*getContext().getResources().getDisplayMetrics().density;
-            GradientDrawable shape=new GradientDrawable();
-            shape.setColor(getContext().getColor(R.color.surface_color) | 0xff000000);
-            shape.setCornerRadii(new float[]{corner,corner,corner,corner,0,0,0,0});
-            panel.setBackground(shape);
-            panel.setClipToOutline(true);
-        }
+        applySurface(panel);
         AppFontHelper.applyFontToDialog(getContext(),this);
+    }
+
+    public static void applySurface(View panel){
+        if(panel==null)return;
+        float corner=24*panel.getResources().getDisplayMetrics().density;
+        GradientDrawable shape=new GradientDrawable();
+        shape.setColor(panel.getContext().getColor(R.color.surface_color));
+        shape.setCornerRadii(new float[]{corner,corner,corner,corner,0,0,0,0});
+        panel.setBackgroundTintList(null);
+        panel.setBackground(shape);
+        panel.setClipToOutline(true);
     }
 }

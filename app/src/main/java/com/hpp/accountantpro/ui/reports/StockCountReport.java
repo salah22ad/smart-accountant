@@ -73,17 +73,10 @@ final class StockCountReport {
 
     private void show(List<CountLine> rows) {
 
-        LinearLayout box=new LinearLayout(host);
-        box.setOrientation(LinearLayout.VERTICAL);
-        int pad=(int)(16*host.getResources().getDisplayMetrics().density);
-        box.setPadding(pad,pad,pad,pad);
-        TextView title=new TextView(host);
-        title.setTextSize(18);
-        box.addView(title);
-        EditText search=new EditText(host);
-        search.setHint(R.string.search);
-        search.setSingleLine();
-        box.addView(search);
+        ReportPanel panel=new ReportPanel(host,host.getString(R.string.count80_title));
+        LinearLayout box=panel.filters;
+        TextView title=panel.views.summary;
+        EditText search=panel.views.query;
         Map<String,String> stores=new LinkedHashMap<>();
         Set<String> groups=new TreeSet<>();
         for (CountLine row:rows) {
@@ -101,31 +94,25 @@ final class StockCountReport {
             warehouse.setSelection(1);
             warehouse.setEnabled(false);
         }
-        ListView list=new ListView(host);
-        box.addView(list,new LinearLayout.LayoutParams(-1,0,1));
-        Button pdf=new Button(host);
+        ListView list=panel.views.records;
+        Button pdf=new com.google.android.material.button.MaterialButton(host);
         pdf.setText(R.string.count80_pdf);
-        if(valid(true)) box.addView(pdf,-1,-2);
+        if(valid(true)) panel.views.getRoot().addView(pdf,-1,-2);
         List<CountLine> selected=new ArrayList<>();
         ArrayAdapter<CountLine> adapter=new ArrayAdapter<>(host,android.R.layout.simple_list_item_1,selected) {
             @Override public View getView(int position, View recycled, ViewGroup parent) {
-                TextView v=(TextView)super.getView(position,recycled,parent);
                 CountLine row=getItem(position);
-                v.setSingleLine(false);
-                OperationalDetailActivity.style(v);
-                v.setText(row.name+"   "+safe(row.barcode)+"\n"+row.storeName+" • "+group(host,row.groupName)
-                        +"   "+quantity(row)+" "+safe(row.unit));
-                v.setPadding(pad,pad/2,pad,pad/2);
-                return v;
+                return ReportPanel.card(parent,recycled,row.name+"\n"+safe(row.barcode)+"\n"+
+                        row.storeName+" • "+group(host,row.groupName),quantity(row)+" "+safe(row.unit));
             }
         };
         list.setAdapter(adapter);
         Runnable update=()->{
             int s=warehouse.getSelectedItemPosition(), g=category.getSelectedItemPosition();
             selected.clear();
-            String term=search.getText().toString().trim().toLowerCase(Locale.ROOT);
+            String term=ReportPanel.key(search.getText().toString()).trim();
             for(CountLine row:rows)
-                if((row.name+" "+safe(row.barcode)).toLowerCase(Locale.ROOT).contains(term) && (s<=0 || ids.get(s-1).equals(row.storeId)) && (g<=0 || categories.get(g-1).equals(row.groupName)))
+                if(ReportPanel.key(row.name+" "+safe(row.barcode)).contains(term) && (s<=0 || ids.get(s-1).equals(row.storeId)) && (g<=0 || categories.get(g-1).equals(row.groupName)))
                     selected.add(row);
             adapter.notifyDataSetChanged();
             title.setText(host.getString(R.string.count80_rows)+" "+selected.size());
@@ -170,7 +157,7 @@ final class StockCountReport {
                 }); }
             });
         });
-        OperationalDetailActivity.panel(host,box);
+        panel.attach(host);
     }
 
     static String group(Activity host,String g){ return g.isEmpty()?host.getString(R.string.count80_none):g; }

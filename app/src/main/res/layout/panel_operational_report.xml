@@ -1,0 +1,18 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:paddingHorizontal="4dp">
+    <EditText android:id="@+id/query" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:minHeight="48dp" android:layout_marginVertical="6dp" android:paddingHorizontal="14dp"
+        android:paddingVertical="8dp" android:background="@drawable/bg_exec_search"
+        android:drawableStart="@drawable/ic_exec_search" android:drawablePadding="10dp"
+        android:textSize="14sp" android:textColor="@color/exec_rep_text_primary"
+        android:textColorHint="@color/exec_rep_text_secondary" android:hint="@string/search"
+        android:inputType="text" android:imeOptions="actionSearch" android:singleLine="true"/>
+    <ListView android:id="@+id/records" android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:divider="@null" android:clipToPadding="false"
+        android:paddingBottom="10dp" android:drawSelectorOnTop="true"/>
+    <TextView android:id="@+id/summary" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:background="@drawable/bg_exec_sticky_bottom" android:textColor="@color/exec_rep_primary"
+        android:textSize="14sp" android:textStyle="bold" android:paddingVertical="10dp"
+        android:paddingHorizontal="16dp" android:gravity="center"/>
+</LinearLayout>

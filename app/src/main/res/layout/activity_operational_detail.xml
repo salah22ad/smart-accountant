@@ -1,6 +1,6 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="match_parent"
-    android:background="?android:attr/colorBackground"
+    android:background="@color/exec_rep_bg"
     android:orientation="vertical" android:paddingHorizontal="@dimen/window_gutter">
     <include android:id="@+id/topBar" layout="@layout/layout_floating_appbar"/>
     <FrameLayout android:id="@+id/reportBody" android:layout_width="match_parent"

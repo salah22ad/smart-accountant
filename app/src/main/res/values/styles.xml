@@ -257,8 +257,8 @@
     </style>
 
     <style name="Widget.AccountantPro.ExpressiveBottomSheet" parent="Widget.Material3.BottomSheet.Modal">
-        <item name="android:background">@android:color/transparent</item>
-        <item name="backgroundTint">@android:color/transparent</item>
+        <item name="android:background">@color/surface_color</item>
+        <item name="backgroundTint">@color/surface_color</item>
         <item name="shapeAppearance">@style/ShapeAppearance.Material3.Corner.Top</item>
     </style>
 
