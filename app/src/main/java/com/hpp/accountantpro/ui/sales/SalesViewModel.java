@@ -673,13 +673,13 @@ public class SalesViewModel extends AndroidViewModel {
             if (InvoiceType.PURCHASE.name().equals(header.type)) {
                 repository.processPurchasePosting(
                         invoiceId, targetBoxId, isCash, paidAmount, foreignPaid, boxRate, boxSymbol, "",
-                        () -> toastMessage.postValue(getApplication().getString(R.string.msg_purchase_posted)),
+                        () -> { toastMessage.postValue(getApplication().getString(R.string.msg_purchase_posted)); previewPosted(invoiceId); },
                         err -> toastMessage.postValue(getApplication().getString(R.string.err_generic, err))
                 );
             } else {
                 repository.processInvoicePosting(
                         header, items, isCash, paidAmount, targetBoxId, foreignPaid, boxRate, boxSymbol, "",
-                        () -> toastMessage.postValue(getApplication().getString(R.string.msg_invoice_posted)),
+                        () -> { toastMessage.postValue(getApplication().getString(R.string.msg_invoice_posted)); previewPosted(invoiceId); },
                         err -> toastMessage.postValue(getApplication().getString(R.string.err_generic, err))
                 );
             }
@@ -727,13 +727,13 @@ public class SalesViewModel extends AndroidViewModel {
             if (InvoiceType.PURCHASE.name().equals(header.type)) {
                 repository.processPurchasePosting(
                         invId, boxId, true, localPaid, effectiveForeign, rate, effectiveSymbol, note,
-                        () -> toastMessage.postValue(getApplication().getString(R.string.msg_purchase_posted)),
+                        () -> { toastMessage.postValue(getApplication().getString(R.string.msg_purchase_posted)); previewPosted(invId); },
                         err -> toastMessage.postValue(getApplication().getString(R.string.err_generic, err))
                 );
             } else {
                 repository.processInvoicePosting(
                         header, items, true, localPaid, boxId, effectiveForeign, rate, effectiveSymbol, note,
-                        () -> toastMessage.postValue(getApplication().getString(R.string.msg_invoice_posted_with_voucher)),
+                        () -> { toastMessage.postValue(getApplication().getString(R.string.msg_invoice_posted_with_voucher)); previewPosted(invId); },
                         err -> toastMessage.postValue(getApplication().getString(R.string.err_generic, err))
                 );
             }
@@ -744,11 +744,22 @@ public class SalesViewModel extends AndroidViewModel {
         printInvoice(invoiceId,null);
     }
 
+    private void previewPosted(String id) {
+        renderReceipt(id,null,true);
+    }
+
     public void printInvoice(String invoiceId,Double draftPaid) {
+        renderReceipt(invoiceId,draftPaid,false);
+    }
+
+    private void renderReceipt(String invoiceId,Double draftPaid,boolean postedPreview) {
         String targetId = invoiceId != null ? invoiceId : activeInvoiceId.getValue();
         if (targetId == null) return;
         executor.execute(() -> {
             InvoiceHeader header = db.invoiceDao().getInvoiceHeaderByIdSync(targetId);
+            if(postedPreview && (header==null || !"POSTED".equals(header.status) || header.isDeleted ||
+                    !com.hpp.accountantpro.utils.EmployeeCodeHelper.matchesOfficialDocumentNumber(header.invoiceNumber,
+                            "PURCHASE".equals(header.type)?"PUR":"SAL"))) return;
             List<InvoiceDetailItem> details = db.invoiceDao().getInvoiceDetailsSync(targetId);
             if (header == null || details == null || details.isEmpty()) {
                 toastMessage.postValue(getApplication().getString(R.string.msg_wait_or_empty_invoice));
@@ -775,12 +786,12 @@ public class SalesViewModel extends AndroidViewModel {
                     header.paidAmount=draftPaid;
                     header.remainingAmount=Math.max(0,header.netAmount-draftPaid);
                 }
-                thermal.printInvoiceReceipt(header, details, currentUser, partnerName, vouchers, boxNames,
+                thermal.printInvoiceReceipt(header, details, currentUser, partnerName, vouchers, boxNames,postedPreview,
                         new ThermalPrinterManager.PrintCallback() {
                             @Override public void onSuccess(String message) { toastMessage.postValue(message); }
                             @Override public void onError(String error) { toastMessage.postValue(error); }
                         });
-            } else {
+            } else if(!postedPreview) {
                 new PdfReportManager(getApplication()).printInvoice(header, details, currentUser, partnerName, vouchers, boxNames);
             }
         });
@@ -829,6 +840,7 @@ public class SalesViewModel extends AndroidViewModel {
                     note != null ? note.trim() : "",
                     returnChangeInCash,
                     () -> {
+                        previewPosted(invId);
                         if (legCount > 1) {
                             int fmt = isPurchase ? R.string.msg_purchase_multi_posted_fmt : R.string.msg_multi_payment_posted_fmt;
                             toastMessage.postValue(getApplication().getString(fmt, legCount));

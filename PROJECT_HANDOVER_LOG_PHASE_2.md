@@ -712,3 +712,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 85 — 2026-12-29 — Review payroll accruals and pay employees from base currency boxes
 بعد الحاسبة أضيف مسير شهري عبر PayrollSheet وPayrollMath وReportListFragment وpay85 مع منع العكس المنفصل في AccountingEngine. يستعرض آخر 12 شهراً ويحسب البدلات والعمولة والخصومات وتسويات المبالغ المقيدة سابقاً، ثم يعتمد الموظف ويصرف مستقلًا. إدخال التسوية يدوي ويتطلب مراجعة الحساب ورصيد الصندوق، ولا يتم تحويل مصرفي. القيدان يصلان بالمزامنة دون ترحيل محلي جديد. نجح Debug و69 اختبار وحدة وفحص SQL والترقية. لم تختبر على جهاز. يتطلب نشر Firebase 0483d66 بالقواعد وpostPayroll وreverseJournalEntry قبل التحديث.
+
+### 86 — 2026-12-29 — Preview committed thermal invoices by official number
+كان الترحيل يعرض رسالة فقط. يقرأ SalesViewModel الفاتورة بالمعرف المثبت بعد نجاح البيع أو الشراء والدفع المتعدد، ويتحقق من الرقم الرسمي. يفتح ThermalPrinterManager معاينة إجبارية عند الترحيل الحراري مع تأكيد الطباعة يدوياً، ويبقى خيار المعاينة للطباعة اليدوية. لا تعديل للقيود أو البيانات أو المزامنة. نجح Debug واختبار الوحدة، لم تختبر طابعة فعلية. يكفي تحديث التطبيق.

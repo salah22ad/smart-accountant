@@ -121,8 +121,18 @@ public class ThermalPrinterManager {
                                     @Nullable List<Voucher> vouchers,
                                     @Nullable Map<String, String> boxNames,
                                     PrintCallback callback) {
+        printInvoiceReceipt(header,details,user,partnerName,vouchers,boxNames,false,callback);
+    }
+
+    public void printInvoiceReceipt(InvoiceHeader header,
+                                    List<InvoiceDetailItem> details,
+                                    User user,
+                                    @Nullable String partnerName,
+                                    @Nullable List<Voucher> vouchers,
+                                    @Nullable Map<String, String> boxNames,
+                                    boolean postedPreview, PrintCallback callback) {
         if (Looper.myLooper() == Looper.getMainLooper()) {
-            new Thread(() -> printInvoiceReceipt(header, details, user, partnerName, vouchers, boxNames, callback)).start();
+            new Thread(() -> printInvoiceReceipt(header, details, user, partnerName, vouchers, boxNames, postedPreview, callback)).start();
             return;
         }
         int paperSize = prefs.getInt(PrefsManager.KEY_PAPER_SIZE, 0);
@@ -131,7 +141,18 @@ public class ThermalPrinterManager {
         ThermalPage page=new ThermalPage(context,widthChars);
         byte[] payload = buildEscPosInvoiceBytes(header, details, user, partnerName, vouchers, boxNames, widthChars,page);
 
-        previewOrSend(payload, callback,page);
+        if(postedPreview) {
+            String company=NotificationHelper.company(context);
+            new android.os.Handler(Looper.getMainLooper()).post(()->{
+                android.app.Activity host=((SmartAccountantApp)context).foregroundActivity();
+                User actor=SessionManager.getInstance(context).getCurrentUser();
+                if(!(host instanceof com.hpp.accountantpro.ui.sales.SalesActivity ||
+                     host instanceof com.hpp.accountantpro.ui.purchases.PurchasesActivity) ||
+                     actor==null || user==null || !java.util.Objects.equals(actor.id,user.id) ||
+                     !company.equals(NotificationHelper.company(context))) return;
+                ThermalPreview.show(host,payload,page,()->dispatch(payload,callback),()->{});
+            });
+        } else previewOrSend(payload, callback,page);
     }
 
 
