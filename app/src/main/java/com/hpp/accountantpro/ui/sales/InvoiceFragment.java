@@ -432,7 +432,9 @@ public class InvoiceFragment extends Fragment {
 
     private void updateMainButton() {
         if (binding == null) return;
-        if (isPosted) {
+        if (pendingQuote != null) {
+            binding.btnMainAction.setText(R.string.quote_checking);
+        } else if (isPosted) {
             binding.btnMainAction.setText(getString(R.string.print_invoice));
             binding.btnMainAction.setIconResource(R.drawable.ic_print);
             binding.btnMainAction.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
@@ -659,13 +661,43 @@ public class InvoiceFragment extends Fragment {
         return getActivity() instanceof SalesActivity && ((SalesActivity)getActivity()).quotation();
     }
 
-    private void openQuote(boolean thermal){
-        if(isPosted || !QuoteSheet.allowed(requireContext()))return;
-        if(currentItemCount<=0){Toast.makeText(getContext(),R.string.err_empty_invoice_items,Toast.LENGTH_SHORT).show();return;}
-        new QuoteSheet(requireActivity(),invoiceId,()->{
-            if(binding!=null && isAdded() && !isPosted && invoiceId.equals(viewModel.getActiveInvoiceId().getValue()))
+    private QuoteSheet pendingQuote;
+
+    private void setPendingQuote(QuoteSheet request) {
+        pendingQuote = request;
+        if (binding == null) return;
+        binding.btnMainAction.setEnabled(request == null);
+        binding.btnPrintInvoice.setEnabled(request == null);
+        updateMainButton();
+    }
+
+    @Override public void onPause() {
+        if (pendingQuote != null) setPendingQuote(null);
+        super.onPause();
+    }
+
+    private void openQuote(boolean thermal) {
+        if (pendingQuote != null || !isResumed() || isPosted || !QuoteSheet.allowed(requireContext())) return;
+        if (currentItemCount <= 0) {
+            Toast.makeText(getContext(), R.string.err_empty_invoice_items, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        QuoteSheet request = new QuoteSheet(requireActivity(), invoiceId, () -> {
+            if (binding != null && isAdded() && !isPosted && invoiceId.equals(viewModel.getActiveInvoiceId().getValue()))
                 confirmSale();
-        }).open(thermal);
+        });
+        setPendingQuote(request);
+        try {
+            request.open(thermal, () -> {
+                if (pendingQuote != request) return false;
+                setPendingQuote(null);
+                return binding != null && isResumed() && !isPosted && currentItemCount > 0
+                        && invoiceId.equals(viewModel.getActiveInvoiceId().getValue());
+            });
+        } catch (RuntimeException failure) {
+            setPendingQuote(null);
+            Toast.makeText(requireContext(), R.string.q98_error, Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void confirmSale(){

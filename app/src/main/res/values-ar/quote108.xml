@@ -1,1 +1,3 @@
-<resources><string name="issue_thermal108">إصدار العرض وطباعته حراريًا</string></resources>
+<resources><string name="issue_thermal108">إصدار العرض وطباعته حراريًا</string>
+    <string name="quote_checking">جارٍ التحقق…</string>
+</resources>

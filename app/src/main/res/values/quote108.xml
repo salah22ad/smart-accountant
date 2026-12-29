@@ -1,1 +1,3 @@
-<resources><string name="issue_thermal108">Issue and print quote</string></resources>
+<resources><string name="issue_thermal108">Issue and print quote</string>
+    <string name="quote_checking">Checking…</string>
+</resources>

@@ -49,12 +49,13 @@ public final class QuoteSheet {
     }
 
     private boolean thermal;
-    void open(){open(false);}
-    void open(boolean print){
+    void open(){open(false, () -> true);}
+    void open(boolean print, java.util.function.BooleanSupplier consume){
         thermal=print;
-        if(!active()) return;
+        if(!active()){consume.getAsBoolean();return;}
+        // The server decides whether to issue or review. Consume this request once on the UI thread.
         ref.get(Source.SERVER).addOnCompleteListener(host,t->{
-            if(!active()) return;
+            if(!consume.getAsBoolean() || !active()) return;
             if(!t.isSuccessful()){error(R.string.q98_error);return;}
             if(!t.getResult().exists()){if(convert!=null) form(true);else error(R.string.q98_error);}
             else if(thermal && !"REJECTED".equals(t.getResult().getString("state")) &&
