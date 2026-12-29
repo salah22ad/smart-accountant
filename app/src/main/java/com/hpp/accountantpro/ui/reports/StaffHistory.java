@@ -24,7 +24,7 @@ final class StaffHistory {
     private final TextView status;
     private final ArrayAdapter<String> adapter;
     private final List<DocumentSnapshot> events=new ArrayList<>(), visible=new ArrayList<>();
-    private final List<String> codes=Arrays.asList("","LOGIN","REPLACE","CREATE","UPDATE","DEVICE_REMOVED","DEVICE_DENIED","DEVICE_STALE");
+    private final List<String> codes=Arrays.asList("","LOGIN","REPLACE","CREATE","UPDATE","DEVICE_REMOVED","DEVICE_DENIED","DEVICE_STALE","REVIEW_APPROVED","REVIEW_REJECTED","REVIEW_STALE");
     private final String[] labels;
     private DocumentSnapshot last;
 
@@ -55,7 +55,7 @@ final class StaffHistory {
         search.setHint(R.string.staff81_search);
         operation=new Spinner(host);
         labels=new String[]{host.getString(R.string.staff81_all),host.getString(R.string.staff81_login),
-                host.getString(R.string.staff81_replace),host.getString(R.string.staff81_create),host.getString(R.string.staff81_update),host.getString(R.string.device87_removed),host.getString(R.string.device87_denied),host.getString(R.string.device87_closed)};
+                host.getString(R.string.staff81_replace),host.getString(R.string.staff81_create),host.getString(R.string.staff81_update),host.getString(R.string.device87_removed),host.getString(R.string.device87_denied),host.getString(R.string.device87_closed),host.getString(R.string.ap_yes),host.getString(R.string.ap_no),host.getString(R.string.ap_closed)};
         operation.setAdapter(OperationalDetailActivity.choices(host,Arrays.asList(labels)));
         panel.filters.addView(operation,-1,-2);
         status=panel.views.summary;

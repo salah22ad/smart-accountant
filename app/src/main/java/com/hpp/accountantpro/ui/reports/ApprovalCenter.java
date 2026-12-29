@@ -1,0 +1,111 @@
+package com.hpp.accountantpro.ui.reports;
+
+import android.app.Activity;
+import android.content.DialogInterface;
+import android.widget.*;
+import com.google.firebase.firestore.*;
+import com.google.firebase.functions.FirebaseFunctions;
+import com.hpp.accountantpro.R;
+import com.hpp.accountantpro.data.entities.User;
+import com.hpp.accountantpro.sync.*;
+import com.hpp.accountantpro.ui.base.ActionSheet;
+import com.hpp.accountantpro.utils.*;
+import java.util.*;
+
+public final class ApprovalCenter {
+    private ApprovalCenter() {}
+
+    static boolean allowed(User user) {
+        return StaffReports.allowed(user) && (ShiftSync.supervisor(user) || user.canManageUsers);
+    }
+
+    static void open(OperationalDetailActivity host) {
+        String company=NotificationHelper.company(host), uid=NotificationHelper.uid();
+        if(!NotificationHelper.active(host,company,uid)){host.finish();return;}
+        host.display(new ProgressBar(host));
+        NotificationHelper.inbox(company,uid).whereIn("category",Arrays.asList("device","review"))
+                .addSnapshotListener(host,(snapshot,error)->{
+            if(!host.valid() || !NotificationHelper.active(host,company,uid))return;
+            if(error!=null || snapshot==null){OperationalDetailActivity.failed(host,R.string.ap_error);return;}
+            List<String> labels=new ArrayList<>();
+            List<Runnable> actions=new ArrayList<>();
+            if(ShiftSync.supervisor(SessionManager.getInstance(host).getCurrentUser())){
+                labels.add(host.getString(R.string.period_title)+"\n"+host.getString(R.string.period_desc));
+                actions.add(()->PeriodReview.open(host));
+            }
+            for(DocumentSnapshot doc:snapshot){
+                boolean device="device".equals(doc.getString("category"));
+                String message=doc.getString("message");
+                labels.add(host.getString(device?R.string.device87_title:R.string.ap_review)+"\n"+message);
+                actions.add(()->decide(host,company,uid,doc.getId(),message));
+            }
+            host.rows(host.getString(R.string.ap_title)+" · "+snapshot.size(),labels,i->{
+                if(NotificationHelper.active(host,company,uid))actions.get(i).run();
+            });
+        });
+    }
+
+    static void request(OperationalDetailActivity host,String kind,String id,String number,double amount){
+        String company=NotificationHelper.company(host),uid=NotificationHelper.uid();
+        if(!host.valid() || !NotificationHelper.active(host,company,uid))return;
+        EditText reason=new EditText(host);
+        reason.setHint(R.string.ap_reason);
+        reason.setMinLines(2);
+        reason.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(180)});
+        ActionSheet sheet=new ActionSheet(host).title(R.string.ap_request)
+                .setMessage(number+" · "+UIHelper.formatSmartAmount(amount)+"\n"+host.getString(R.string.ap_note))
+                .setView(reason).setPositiveButton(R.string.period_request,null).setNegativeButton(R.string.cancel,null);
+        sheet.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(v->{
+            String text=reason.getText().toString().trim();
+            if(text.length()<3){reason.setError(host.getString(R.string.ap_reason));return;}
+            if(!host.valid() || !NotificationHelper.active(host,company,uid))return;
+            Map<String,Object> data=new HashMap<>();
+            data.put("kind",kind); data.put("id",id); data.put("number",number);
+            data.put("amount",amount); data.put("reason",text); data.put("action","request");
+            sheet.dismiss();
+            send(host,company,uid,data,false);
+        });
+        sheet.show();
+    }
+
+    public static void decide(Activity host,String company,String uid,String id,String message){
+        if(!NotificationHelper.active(host,company,uid))return;
+        boolean device=id.startsWith("device_");
+        if(!device && !id.startsWith("review_"))return;
+        DialogInterface.OnClickListener choice=(d,w)->{
+            boolean yes=w==DialogInterface.BUTTON_POSITIVE;
+            Map<String,Object> data=new HashMap<>();
+            data.put("id",id);
+            if(device)data.put("approve",yes);
+            else data.put("action",yes?"approve":"reject");
+            send(host,company,uid,data,device);
+        };
+        new ActionSheet(host).title(device?R.string.device87_title:R.string.ap_review)
+                .setMessage(message+(device?"":"\n"+host.getString(R.string.ap_note)))
+                .setPositiveButton(device?R.string.device87_approve:R.string.period_approve,choice)
+                .setNeutralButton(R.string.period_reject,choice)
+                .setNegativeButton(R.string.cancel,null).show();
+    }
+
+    private static void send(Activity host,String company,String uid,Map<String,Object> data,boolean device){
+        if(!NotificationHelper.active(host,company,uid))return;
+        data.put("companyId",company);
+        FirebaseFunctions.getInstance().getHttpsCallable(device?"decideDeviceRequest":"ledgerReview")
+            .call(data).addOnCompleteListener(host,task->{
+                if(!NotificationHelper.active(host,company,uid))return;
+                int message=R.string.ap_error;
+                if(task.isSuccessful() && task.getResult().getData() instanceof Map){
+                    switch(String.valueOf(((Map<?,?>)task.getResult().getData()).get("status"))){
+                        case "PENDING": message=R.string.ap_pending;break;
+                        case "SENT": message=R.string.ap_sent;break;
+                        case "APPROVED": message=R.string.ap_yes;break;
+                        case "REJECTED": message=R.string.ap_no;break;
+                        case "REMOVED": message=R.string.device87_removed;break;
+                        case "DENIED": message=R.string.device87_denied;break;
+                        case "STALE": case "CLOSED": message=R.string.ap_closed;break;
+                    }
+                }
+                Toast.makeText(host,message,Toast.LENGTH_LONG).show();
+            });
+    }
+}

@@ -82,6 +82,8 @@ final class LedgerReview {
 
     private void source(Finding f, boolean journal, Runnable previous) {
         List<String> lines = new ArrayList<>();
+        String[] kind = {"journal_entries"};
+        double[] total = new double[1];
         host.display(new ProgressBar(host));
         back.setEnabled(false);
         AppExecutors.get().io().execute(()->{
@@ -91,6 +93,7 @@ final class LedgerReview {
                     if (journal) {
                         var dao = db.journalDao();
                         var entry = Objects.requireNonNull(dao.getEntryByIdSync(f.target));
+                        total[0] = entry.totalDebit;
                         lines.add(f.label+"\n"+host.getString(R.string.health_lines,amount(entry.totalDebit),amount(entry.totalCredit)));
                         for (var line : dao.getLinesByEntryIdSync(f.target)) {
                             if (line.isDeleted) continue;
@@ -101,6 +104,8 @@ final class LedgerReview {
                     } else {
                         var dao = db.invoiceDao();
                         var invoice = Objects.requireNonNull(dao.getInvoiceHeaderByIdSync(f.target));
+                        kind[0] = "SALES".equals(invoice.type) ? "sales" : "PURCHASE".equals(invoice.type) ? "purchases" : "returns";
+                        total[0] = invoice.netAmount;
                         lines.add(f.label+"\n"+host.getString(R.string.health_invoice,amount(invoice.netAmount),amount(invoice.remainingAmount)));
                         for (var item : dao.getInvoiceDetailsSync(f.target))
                             lines.add(item.productName+"\n"+amount(item.quantity)+" × "+amount(item.price)+" = "+amount(item.total));
@@ -109,7 +114,12 @@ final class LedgerReview {
                 host.runOnUiThread(()->{
                     if(!host.valid())return;
                     back.setEnabled(true);
-                    host.rows(host.getString(R.string.health_source)+" · "+f.label,lines,null);
+                    int button = lines.size();
+                    if(SyncManager.canRunCloudSync(host) && com.hpp.accountantpro.sync.ShiftSync.supervisor(SessionManager.getInstance(host).getCurrentUser()))
+                        lines.add(host.getString(R.string.ap_request)+"  ←");
+                    host.rows(host.getString(R.string.health_source)+" · "+f.label,lines,index->{
+                        if(index==button) ApprovalCenter.request(host,kind[0],f.target,f.label,total[0]);
+                    });
                     host.getOnBackPressedDispatcher().addCallback(host,new OnBackPressedCallback(true){
                         @Override public void handleOnBackPressed(){ remove(); previous.run(); }
                     });

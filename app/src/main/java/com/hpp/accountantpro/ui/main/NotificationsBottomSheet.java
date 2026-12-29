@@ -39,6 +39,7 @@ public class NotificationsBottomSheet extends ExpressiveBottomSheetDialogFragmen
     }
     private int label(String key) {
         switch (key) {
+            case "review": case "reviewResult": return R.string.ap_review;
             case "sales": return R.string.bell_sales;
             case "purchases": return R.string.bell_purchases;
             case "returns": return R.string.bell_returns;
@@ -199,6 +200,10 @@ public class NotificationsBottomSheet extends ExpressiveBottomSheetDialogFragmen
             h.tvTitle.setText((n.isRead?"":"● ")+(n.title != null ? n.title : ""));
             h.itemView.setOnClickListener(v -> {
                 String company=inbox.getParent().getParent().getParent().getId();
+                if(n.id!=null && n.id.startsWith("review_")){
+                    com.hpp.accountantpro.ui.reports.ApprovalCenter.decide(requireActivity(),company,n.targetUserId,n.id,n.message);
+                    return;
+                }
                 if(n.id!=null && n.id.startsWith("device_") && NotificationHelper.active(v.getContext(),company,n.targetUserId)){
                     new com.hpp.accountantpro.ui.base.ActionSheet(requireContext()).title(R.string.device87_title)
                         .setMessage(n.message)

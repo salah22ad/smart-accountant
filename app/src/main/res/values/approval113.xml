@@ -1,0 +1,15 @@
+<resources>
+    <string name="ap_title">Approval center</string>
+    <string name="ap_desc">Ledger review, device removal and monthly period decisions</string>
+    <string name="ap_review">Accounting review</string>
+    <string name="ap_request">Request review of this document</string>
+    <string name="ap_reason">Reason (3–180 characters)</string>
+    <string name="ap_note">Valid for 24 hours or until the document changes. The decision records the review only. It does not post or adjust balances.</string>
+    <string name="ap_sent">Sent for review</string>
+    <string name="ap_pending">Review already pending</string>
+    <string name="ap_yes">Review approved</string>
+    <string name="ap_no">Review rejected</string>
+    <string name="ap_closed">Request closed or expired</string>
+    <string name="ap_error">Could not complete request. Check sync, reviewer availability and permissions.</string>
+    <string name="steps_APPROVALS">1. Open a request to review the document and reason.\n\n2. Approve or reject once. Accounting reviews do not adjust balances.\n\n3. Use monthly closing to review period decisions.</string>
+</resources>

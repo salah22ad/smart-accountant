@@ -1,0 +1,15 @@
+<resources>
+    <string name="ap_title">مركز الموافقات</string>
+    <string name="ap_desc">مراجعات الحسابات وإزالة الأجهزة وقرارات الفترات الشهرية</string>
+    <string name="ap_review">مراجعة محاسبية</string>
+    <string name="ap_request">طلب مراجعة هذا المستند</string>
+    <string name="ap_reason">سبب الإحالة (3 إلى 180 حرفًا)</string>
+    <string name="ap_note">يسري الطلب 24 ساعة ويبطل بتغيّر المستند. يسجل القرار نتيجة المراجعة فقط دون ترحيل أو تعديل الأرصدة.</string>
+    <string name="ap_sent">أُرسل طلب المراجعة</string>
+    <string name="ap_pending">يوجد طلب مراجعة قيد الانتظار</string>
+    <string name="ap_yes">اعتُمدت المراجعة</string>
+    <string name="ap_no">رُفضت المراجعة</string>
+    <string name="ap_closed">انتهت صلاحية الطلب أو أُغلق</string>
+    <string name="ap_error">تعذّر إتمام الطلب. تحقق من المزامنة والصلاحيات ووجود مسؤول آخر للمراجعة.</string>
+    <string name="steps_APPROVALS">1. افتح الطلب وراجع المستند والسبب.\n\n2. اعتمد أو ارفض مرة واحدة. لا تعدّل المراجعة المحاسبية الأرصدة.\n\n3. افتح الإقفال الشهري لمراجعة قرارات الفترات.</string>
+</resources>

@@ -26,9 +26,15 @@ public final class OperationalDetailActivity extends BasicActivity {
     boolean valid(){
         var user=SessionManager.getInstance(this).getCurrentUser();
         return !isFinishing() && !isDestroyed() && StaffReports.allowed(user)
+                && (!"APPROVALS".equals(getIntent().getStringExtra("type")) || ApprovalCenter.allowed(user))
                 && (!"REVIEW".equals(getIntent().getStringExtra("type")) || LedgerReview.allowed(user))
                 && Objects.equals(user.id,getIntent().getStringExtra("actor"))
                 && Objects.equals(NotificationHelper.company(this),getIntent().getStringExtra("company"));
+    }
+
+    @Override protected void onStart(){
+        super.onStart();
+        if(valid() && "APPROVALS".equals(getIntent().getStringExtra("type"))) ApprovalCenter.open(this);
     }
 
     @Override protected void onResume(){
@@ -46,6 +52,8 @@ public final class OperationalDetailActivity extends BasicActivity {
         int title;
         Runnable load;
         switch(type==null?"":type){
+            case "APPROVALS":
+                title=R.string.ap_title; load=()->{}; break;
             case "REVIEW":
                 if(!LedgerReview.allowed(user)){finish();return;}
                 title=R.string.review_center; load=()->new LedgerReview(this).scan(); break;
