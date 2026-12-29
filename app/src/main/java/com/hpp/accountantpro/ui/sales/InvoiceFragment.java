@@ -257,12 +257,13 @@ public class InvoiceFragment extends Fragment {
 
         isPosted = "POSTED".equals(header.status);
         isPurchaseInvoice = InvoiceType.PURCHASE.name().equals(header.type);
-        binding.quoteActions.setVisibility("SALES".equals(header.type) && "DRAFT".equals(header.status)
-                && QuoteSheet.allowed(requireContext()) ? View.VISIBLE : View.GONE);
-        binding.quoteActions.setOnClickListener(v->new QuoteSheet(requireActivity(),invoiceId,()->{
-            if(binding!=null && isAdded() && !isPosted && invoiceId.equals(viewModel.getActiveInvoiceId().getValue()))
-                binding.btnMainAction.performClick();
-        }).open());
+        binding.quoteActions.setVisibility(quotation()?View.VISIBLE:View.GONE);
+        binding.quoteActions.setText(R.string.q99_title);
+        binding.quoteActions.setOnClickListener(v->com.hpp.accountantpro.ui.reports.OperationalDetailActivity.launch(requireActivity(),"QUOTES",0,0));
+        if(quotation()){
+            ((View)binding.etPaidAmount.getParent()).setVisibility(View.GONE);
+            ((View)binding.tvFinalBalance.getParent()).setVisibility(View.GONE);
+        }
         binding.installments.setVisibility("DRAFT".equals(header.status) && "SALES".equals(header.type)
                 && "CREDIT".equals(header.paymentType) && header.partnerId!=null ? View.VISIBLE : View.GONE);
         binding.installments.setText(header.installmentCount>0?getString(R.string.plan101_count,header.installmentCount):getString(R.string.plan101_title));
@@ -437,7 +438,7 @@ public class InvoiceFragment extends Fragment {
             binding.btnMainAction.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
                     ContextCompat.getColor(requireContext(), R.color.credit_color)));
         } else {
-            binding.btnMainAction.setText(getString(R.string.save_and_post));
+            binding.btnMainAction.setText(getString(quotation()?R.string.invoice_type_quotation:R.string.save_and_post));
             binding.btnMainAction.setIconResource(R.drawable.ic_save);
             binding.btnMainAction.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
                     ContextCompat.getColor(requireContext(),
@@ -466,40 +467,13 @@ public class InvoiceFragment extends Fragment {
         });
 
         binding.btnMainAction.setOnClickListener(v -> {
-            if (isPosted) {
-                viewModel.printInvoice(invoiceId);
-            } else {
-                if (currentItemCount <= 0) {
-                    Toast.makeText(getContext(), getString(R.string.err_empty_invoice_items), Toast.LENGTH_SHORT).show();
-                    return;
-                }
-                com.hpp.accountantpro.ui.common.ConfirmActionBottomSheet confirm =
-                        com.hpp.accountantpro.ui.common.ConfirmActionBottomSheet.newInstance(
-                                getString(R.string.confirm_posting),
-                                getString(isPurchaseInvoice ? R.string.confirm_post_purchase_msg : R.string.msg_confirm_post_invoice),
-                                getString(R.string.action_post),
-                                R.drawable.ic_save,
-                                false
-                        );
-                confirm.setOnConfirmListener(() -> com.hpp.accountantpro.utils.ShiftGuard.ensureOpenShift(requireActivity(), () -> {
-                    if (binding == null || !isAdded() || getActivity() == null) return;
-                    String p = binding.etPaidAmount.getText() != null ? binding.etPaidAmount.getText().toString().trim() : "";
-                    double paid = 0.0;
-                    if (!p.isEmpty()) {
-                        paid = com.hpp.accountantpro.utils.NumericInputHelper.parseDouble(p, Double.NaN);
-                        if (!Double.isFinite(paid) || paid < 0.0) {
-                            Toast.makeText(getContext(), getString(R.string.err_invalid_amount), Toast.LENGTH_SHORT).show();
-                            return;
-                        }
-                    }
-                    try { com.hpp.accountantpro.utils.UsageLimitGuard.checkOperationLimit(requireContext()); viewModel.setActiveInvoice(invoiceId); viewModel.postCurrentInvoice(round2(paid)); }
-                    catch (com.hpp.accountantpro.utils.UsageLimitExceededException __e) { com.hpp.accountantpro.utils.UsageLimitGuard.showLimitDialog(requireActivity(), __e); }
-                }));
-                confirm.show(getParentFragmentManager(), "sheet_confirm_post_invoice");
-            }
+            if(quotation()){openQuote(false);return;}
+            if(isPosted)viewModel.printInvoice(invoiceId);
+            else confirmSale();
         });
 
         binding.btnPrintInvoice.setOnClickListener(v -> {
+            if(quotation()){openQuote(true);return;}
             if (isPosted) { viewModel.printInvoice(invoiceId); return; }
             String raw=binding.etPaidAmount.getText().toString().trim();
             double paid=raw.isEmpty()?0:com.hpp.accountantpro.utils.NumericInputHelper.parseDouble(raw,Double.NaN);
@@ -679,5 +653,46 @@ public class InvoiceFragment extends Fragment {
 
     private static double round2(double v) {
         return Math.round(v * 100.0) / 100.0;
+    }
+
+    private boolean quotation(){
+        return getActivity() instanceof SalesActivity && ((SalesActivity)getActivity()).quotation();
+    }
+
+    private void openQuote(boolean thermal){
+        if(isPosted || !QuoteSheet.allowed(requireContext()))return;
+        if(currentItemCount<=0){Toast.makeText(getContext(),R.string.err_empty_invoice_items,Toast.LENGTH_SHORT).show();return;}
+        new QuoteSheet(requireActivity(),invoiceId,()->{
+            if(binding!=null && isAdded() && !isPosted && invoiceId.equals(viewModel.getActiveInvoiceId().getValue()))
+                confirmSale();
+        }).open(thermal);
+    }
+
+    private void confirmSale(){
+        if(currentItemCount<=0){Toast.makeText(getContext(),R.string.err_empty_invoice_items,Toast.LENGTH_SHORT).show();return;}
+        com.hpp.accountantpro.ui.common.ConfirmActionBottomSheet confirm =
+                com.hpp.accountantpro.ui.common.ConfirmActionBottomSheet.newInstance(
+                        getString(R.string.confirm_posting),
+                        getString(isPurchaseInvoice ? R.string.confirm_post_purchase_msg : R.string.msg_confirm_post_invoice)
+                                +(quotation()?"\n"+binding.tvPaymentType.getText()+" • "+getString(R.string.paid_amount)+" "+binding.etPaidAmount.getText():""),
+                        getString(R.string.action_post),
+                        R.drawable.ic_save,
+                        false
+                );
+        confirm.setOnConfirmListener(() -> com.hpp.accountantpro.utils.ShiftGuard.ensureOpenShift(requireActivity(), () -> {
+            if (binding == null || !isAdded() || getActivity() == null) return;
+            String p = binding.etPaidAmount.getText() != null ? binding.etPaidAmount.getText().toString().trim() : "";
+            double paid = 0.0;
+            if (!p.isEmpty()) {
+                paid = com.hpp.accountantpro.utils.NumericInputHelper.parseDouble(p, Double.NaN);
+                if (!Double.isFinite(paid) || paid < 0.0) {
+                    Toast.makeText(getContext(), getString(R.string.err_invalid_amount), Toast.LENGTH_SHORT).show();
+                    return;
+                }
+            }
+            try { com.hpp.accountantpro.utils.UsageLimitGuard.checkOperationLimit(requireContext()); viewModel.setActiveInvoice(invoiceId); viewModel.postCurrentInvoice(round2(paid)); }
+            catch (com.hpp.accountantpro.utils.UsageLimitExceededException __e) { com.hpp.accountantpro.utils.UsageLimitGuard.showLimitDialog(requireActivity(), __e); }
+        }));
+        confirm.show(getParentFragmentManager(), "sheet_confirm_post_invoice");
     }
 }

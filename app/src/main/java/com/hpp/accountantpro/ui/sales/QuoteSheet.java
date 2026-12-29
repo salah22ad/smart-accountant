@@ -48,13 +48,18 @@ public final class QuoteSheet {
         host.runOnUiThread(()->{if(active()) Toast.makeText(host,message,Toast.LENGTH_LONG).show();});
     }
 
-    void open(){
+    private boolean thermal;
+    void open(){open(false);}
+    void open(boolean print){
+        thermal=print;
         if(!active()) return;
         ref.get(Source.SERVER).addOnCompleteListener(host,t->{
             if(!active()) return;
             if(!t.isSuccessful()){error(R.string.q98_error);return;}
             if(!t.getResult().exists()){if(convert!=null) form(true);else error(R.string.q98_error);}
-            else review(t.getResult());
+            else if(thermal && !"REJECTED".equals(t.getResult().getString("state")) &&
+                    t.getResult().getDate("expires").after(new Date())) share(t.getResult());
+            else {thermal=false;review(t.getResult());}
         });
     }
 
@@ -128,7 +133,7 @@ public final class QuoteSheet {
         note.setFilters(new InputFilter[]{new InputFilter.LengthFilter(issue?120:160)});
         fields.addView(note);
         var sheet=new ActionSheet(host).title(R.string.invoice_type_quotation).setView(fields)
-                .setPositiveButton(issue?R.string.q98_issue:R.string.q98_no,null)
+                .setPositiveButton(issue?(thermal?R.string.issue_thermal108:R.string.q98_issue):R.string.q98_no,null)
                 .setNegativeButton(android.R.string.cancel,null);
         if(issue) sheet.setMessage(host.getString(R.string.q98_note));
         sheet.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(v->{
@@ -195,6 +200,7 @@ public final class QuoteSheet {
             if(rejected) message+="\n"+doc.getString("reason");
             var sheet=new ActionSheet(host).title(state).setMessage(message).setNegativeButton(R.string.close,null);
             if(!expired && !rejected){
+                sheet.setNeutralButton(R.string.btn_print_thermal,(d,w)->{thermal=true;share(doc);});
                 sheet.setNeutralButton(R.string.q98_share,(d,w)->share(doc));
                 if(accepted && convert!=null) sheet.setPositiveButton(R.string.q98_convert,(d,w)->verify(doc));
                 else if(!accepted){
@@ -238,7 +244,17 @@ public final class QuoteSheet {
                 h.discountAmount=o.discount;
                 h.taxAmount=o.tax;
                 h.netAmount=o.net;
-                if(active()) new PdfReportManager(host).shareQuote(host,h,Arrays.asList(o.items),user,o.customer);
+                if(!active())return;
+                if(thermal){
+                    new ThermalPrinterManager(host).printInvoiceReceipt(h,Arrays.asList(o.items),user,o.customer,null,null,
+                        new ThermalPrinterManager.PrintCallback(){
+                            public void onSuccess(String message){notifyResult(message);}
+                            public void onError(String message){notifyResult(message);}
+                            private void notifyResult(String message){
+                                host.runOnUiThread(()->{if(active())Toast.makeText(host,message,Toast.LENGTH_LONG).show();});
+                            }
+                        });
+                }else new PdfReportManager(host).shareQuote(host,h,Arrays.asList(o.items),user,o.customer);
             }catch(RuntimeException e){error(R.string.q98_error);}
         });
     }

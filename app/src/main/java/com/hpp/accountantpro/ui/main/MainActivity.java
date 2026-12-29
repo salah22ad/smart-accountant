@@ -254,6 +254,9 @@ public class MainActivity extends BasicActivity {
         }
 
 
+        if(com.hpp.accountantpro.ui.sales.QuoteSheet.allowed(this))
+            list.add(new NavMenuItem(getString(R.string.invoice_type_quotation),R.drawable.ic_receipt,
+                    R.color.icon_sales,R.color.pastel_emerald_bg,"ACT_QUOTE"));
         if (hasStaff && com.hpp.accountantpro.sync.ShiftSync.supervisor(currentUser)) {
             list.add(new NavMenuItem("الورديات والتسليمات", R.drawable.ic_assessment,
                     R.color.icon_reports, R.color.pastel_indigo_bg, "ACT_HANDOVERS"));
@@ -348,6 +351,9 @@ public class MainActivity extends BasicActivity {
             case "ACT_HANDOVERS":
                 new com.hpp.accountantpro.ui.reports.HandoverSheet().show(getSupportFragmentManager(), "handover");
                 return;
+            case "ACT_QUOTE":
+                intent=new Intent(this,SalesActivity.class).putExtra(SalesActivity.EXTRA_QUOTE,true);
+                break;
             case "ACT_POS":
             case "ACT_SALES_LIST":
                 intent = new Intent(this, SalesActivity.class);

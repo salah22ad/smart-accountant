@@ -1181,7 +1181,7 @@ public class PdfReportManager {
                 pageNumber++;
                 page = document.startPage(new PdfDocument.PageInfo.Builder(w, h, pageNumber).create());
                 canvas = page.getCanvas();
-                y = m + 10;
+                y = quote ? drawDesignedHeader(canvas, paint, size, docTitle, bannerColor) : m + 10;
                 paint.setStyle(Paint.Style.FILL);
                 paint.setColor(bannerColor);
                 canvas.drawRect(m, y, w - m, y + hdrH, paint);
@@ -1404,7 +1404,7 @@ public class PdfReportManager {
             pageNumber++;
             page = document.startPage(new PdfDocument.PageInfo.Builder(w, h, pageNumber).create());
             canvas = page.getCanvas();
-            nextY = m + 12;
+            nextY = quote ? drawDesignedHeader(canvas, paint, size, docTitle, bannerColor) : m + 12;
         }
         android.graphics.RectF tafRect = new android.graphics.RectF(m, nextY, w - m, nextY + tafH);
         paint.setStyle(Paint.Style.FILL);

@@ -77,7 +77,18 @@ public class SalesViewModel extends AndroidViewModel {
         });
     }
 
-    public LiveData<List<InvoiceHeader>> getOpenInvoicesList() { return openInvoicesList; }
+    boolean quotationMode;
+    private boolean visibleDraft(InvoiceHeader h){
+        boolean quote=h.invoiceNumber!=null && h.invoiceNumber.startsWith("TMP-SAL-Q-");
+        return quotationMode==quote && (!quote || (currentUser!=null && java.util.Objects.equals(h.userId,currentUser.id)));
+    }
+    public LiveData<List<InvoiceHeader>> getOpenInvoicesList() {
+        return androidx.lifecycle.Transformations.map(openInvoicesList,source->{
+            List<InvoiceHeader> visible=new java.util.ArrayList<>();
+            if(source!=null) for(InvoiceHeader h:source) if(visibleDraft(h))visible.add(h);
+            return visible;
+        });
+    }
     public LiveData<List<InvoiceHeader>> getOpenPurchaseInvoicesList() { return openPurchaseInvoicesList; }
     public LiveData<String> getActiveInvoiceId() { return activeInvoiceId; }
     public LiveData<InvoiceHeader> getActiveInvoiceHeader() { return activeInvoiceHeader; }
@@ -139,7 +150,8 @@ public class SalesViewModel extends AndroidViewModel {
                 listener.onConfirmDeleteWithItems(invoiceId, num, itemCount);
             } else {
                 List<InvoiceHeader> drafts = db.invoiceDao().getDraftInvoicesByTypeSync(header.type);
-                int openCount = (drafts != null) ? drafts.size() : 0;
+                int openCount=0;
+                if(drafts!=null)for(InvoiceHeader h:drafts)if(visibleDraft(h))openCount++;
                 if (openCount <= 1) {
                     listener.onCannotCloseOnlyEmptyTab();
                 } else {
@@ -168,10 +180,11 @@ public class SalesViewModel extends AndroidViewModel {
                 header.paymentType = "CASH";
                 // G1-01: بادئة مسودة صريحة حتى لا تُحفظ الفاتورة بالرقم المؤقت عند الترحيل
                 header.invoiceNumber = String.format(Locale.US,
-                        isPurchase ? "TMP-PUR-%04d" : "TMP-SAL-%04d",
+                        isPurchase ? "TMP-PUR-%04d" : quotationMode?"TMP-SAL-Q-%04d":"TMP-SAL-%04d",
                         System.currentTimeMillis() % 10000);
                 header.date = System.currentTimeMillis();
                 header.userId = resolveValidUserIdSync();
+                if(quotationMode && header.userId==null){toastMessage.postValue(getApplication().getString(R.string.err_no_permission));return;}
                 header.boxId = resolveDefaultBoxIdSync();
                 // G1-09: تعبئة عملة الفاتورة (الأساس) وسعر الصرف منذ إنشاء المسودة
                 com.hpp.accountantpro.data.entities.Currency base = db.currencyDao().getBaseCurrencySync();

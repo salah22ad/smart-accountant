@@ -217,7 +217,9 @@ public class ThermalPrinterManager {
                 String invType = header.type != null ? header.type : InvoiceType.SALES.name();
                 boolean isPurchaseLike = InvoiceType.PURCHASE.name().equals(invType)
                         || InvoiceType.PURCHASE_RETURN.name().equals(invType);
-                if (InvoiceType.PURCHASE.name().equals(invType)) {
+                if(InvoiceType.QUOTATION.name().equals(invType)){
+                    sb.append(context.getString(R.string.invoice_type_quotation)).append("\n");
+                } else if (InvoiceType.PURCHASE.name().equals(invType)) {
                     sb.append(context.getString(R.string.pdf_purchase_invoice)).append("\n");
                 } else if (InvoiceType.SALES_RETURN.name().equals(invType)) {
                     sb.append(context.getString(R.string.pdf_sales_return_invoice)).append("\n");
@@ -229,7 +231,7 @@ public class ThermalPrinterManager {
                 String invNum = header.invoiceNumber != null ? header.invoiceNumber : "-";
                 long dt = header.date != null ? header.date : System.currentTimeMillis();
                 String dateStr = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(new Date(dt));
-                sb.append(context.getString(R.string.label_invoice_number_colon)).append(" ").append(invNum).append("\n");
+                sb.append(context.getString(InvoiceType.QUOTATION.name().equals(invType)?R.string.invoice_type_quotation:R.string.label_invoice_number_colon)).append(" ").append(invNum).append("\n");
                 sb.append(context.getString(R.string.label_date_colon)).append(" ").append(dateStr).append("\n");
                 String displayPartner = (partnerName != null && !partnerName.trim().isEmpty())
                         ? partnerName.trim()
@@ -257,7 +259,8 @@ public class ThermalPrinterManager {
             String payBaseCur = (paySummary != null) ? paySummary.baseSymbol : InvoicePaymentDisplayHelper.resolveBaseSymbol(context);
 
             sb.append(div).append("\n");
-            double previous=previousDebit(header);
+            boolean quote=header!=null && InvoiceType.QUOTATION.name().equals(header.type);
+            double previous=quote?0:previousDebit(header);
             if (header != null && paySummary != null) {
                 sb.append(context.getString(R.string.label_total_colon)).append(" ")
                         .append(UIHelper.formatSmartAmount(header.totalAmount)).append(" ").append(payBaseCur).append("\n");
@@ -271,6 +274,10 @@ public class ThermalPrinterManager {
                 }
                 if (Math.abs(header.netAmount-header.totalAmount)>0.001) sb.append(context.getString(R.string.label_net_colon)).append(" ")
                         .append(UIHelper.formatSmartAmount(header.netAmount)).append(" ").append(payBaseCur).append("\n");
+                if(quote){
+                    sb.append(context.getString(R.string.q98_until)).append(" ").append(java.text.DateFormat.getDateTimeInstance().format(new java.util.Date(header.dueDate))).append("\n");
+                    sb.append(context.getString(R.string.q98_terms)).append(" ").append(header.notes).append("\n");
+                }else{
                 if (Math.abs(previous)>=0.005)
                     balance(sb,R.string.previous_balance,previous,payBaseCur);
                 if (paySummary.showExtendedSummary) {
@@ -296,7 +303,8 @@ public class ThermalPrinterManager {
                 }
             }
 
-            if (vouchers != null && !vouchers.isEmpty()) {
+            }
+            if (!quote && vouchers != null && !vouchers.isEmpty()) {
                 sb.append(div).append("\n");
                 sb.append(context.getString(R.string.label_payments_breakdown)).append("\n");
                 for (Voucher v : vouchers) {
@@ -318,7 +326,7 @@ public class ThermalPrinterManager {
             }
 
             sb.append(div).append("\n");
-            if (header!=null) {
+            if (header!=null && !quote) {
                 double movement=ThermalMath.movement(header.type,header.netAmount,header.paidAmount);
                 balance(sb,R.string.proof_balance,previous+movement,payBaseCur);
             }

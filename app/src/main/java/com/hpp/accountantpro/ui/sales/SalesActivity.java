@@ -49,6 +49,10 @@ public class SalesActivity extends BasicActivity {
 
     private ActivitySalesBinding binding;
     private SalesViewModel viewModel;
+    public static final String EXTRA_QUOTE="quotationMode";
+    boolean quotation(){return getIntent().getBooleanExtra(EXTRA_QUOTE,false);}
+    @Override protected String getHelpScreenKey(){return quotation()?"Quotation":super.getHelpScreenKey();}
+
     private SalesPagerAdapter pagerAdapter;
     private GmsBarcodeScanner scanner;
     private boolean selectNewestTabOnNextUpdate = false;
@@ -64,10 +68,12 @@ public class SalesActivity extends BasicActivity {
             finish();
             return;
         }
+        if(quotation() && !QuoteSheet.allowed(this)){finish();return;}
         binding = ActivitySalesBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
         viewModel = new ViewModelProvider(this).get(SalesViewModel.class);
+        viewModel.quotationMode=quotation();
         if (com.hpp.accountantpro.utils.GmsHelper.isGmsAvailable(this)) {
             try {
                 scanner = GmsBarcodeScanning.getClient(this);
@@ -77,7 +83,7 @@ public class SalesActivity extends BasicActivity {
         }
 
         initFloatingToolbar(binding.getRoot(), binding.topBar.getRoot(), binding.topBar.toolbar,
-                getString(R.string.sales), R.drawable.ic_back_arrow, null);
+                getString(quotation()?R.string.invoice_type_quotation:R.string.sales), R.drawable.ic_back_arrow, null);
 
         setupViewPager();
         setupAddTab();
@@ -235,6 +241,7 @@ public class SalesActivity extends BasicActivity {
 
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
+        if(quotation())return false;
         getMenuInflater().inflate(R.menu.menu_sales, menu);
         tintMenuIcon(menu, R.id.action_search, R.color.icon_sales);
         tintMenuIcon(menu, R.id.action_sales_return, R.color.icon_purchases);
