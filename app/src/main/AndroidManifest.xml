@@ -77,6 +77,8 @@
             android:name=".ui.accounts.AccountsActivity"
             android:exported="false" />
         <activity
+            android:name=".ui.reports.OperationalDetailActivity" android:exported="false" />
+        <activity
             android:name=".ui.reports.ReportsActivity"
             android:exported="false" />
         <activity

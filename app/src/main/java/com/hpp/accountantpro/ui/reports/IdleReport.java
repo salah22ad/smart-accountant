@@ -41,8 +41,10 @@ final class IdleReport {
         int[] days={30,90,365};
         String[] names=new String[days.length];
         for(int i=0;i<days.length;i++) names[i]=host.getString(R.string.idle83_days,days[i]);
-        new ActionSheet(host).title(R.string.idle83_title).setMessage(host.getString(R.string.idle83_note))
-                .setItems(names,(dialog,index)->report.load(days[index])).show();
+        var picker=new ActionSheet(host).title(R.string.idle83_title).setMessage(host.getString(R.string.idle83_note))
+                .setItems(names,(dialog,index)->report.load(days[index]));
+        picker.setOnCancelListener(d->host.finish());
+        picker.show();
     }
 
     private void load(int days){
@@ -53,7 +55,7 @@ final class IdleReport {
                         .idleStock(now,now-TimeUnit.DAYS.toMillis(days));
                 host.runOnUiThread(()->{ if(active()) show(rows,days); });
             } catch(RuntimeException e){
-                host.runOnUiThread(()->{ if(active()) Toast.makeText(host,R.string.idle83_error,Toast.LENGTH_LONG).show(); });
+                host.runOnUiThread(()->{ if(active()) OperationalDetailActivity.failed(host,R.string.idle83_error); });
             }
         });
     }
@@ -71,21 +73,7 @@ final class IdleReport {
                     +"\n"+host.getString(R.string.idle83_days,age)+" • "+host.getString(age>=365?R.string.idle83_clear:
                     age>=90?R.string.idle83_offer:R.string.idle83_review));
         }
-        ListView list=new ListView(host);
-        list.setAdapter(new ArrayAdapter<>(host,android.R.layout.simple_list_item_1,lines));
-        var sheet=new com.google.android.material.bottomsheet.BottomSheetDialog(host);
-        var box=new LinearLayout(host);
-        box.setOrientation(LinearLayout.VERTICAL);
-        int pad=(int)(16*host.getResources().getDisplayMetrics().density);
-        box.setPadding(pad,pad,pad,pad);
-        TextView title=new TextView(host);
-        title.setTextSize(17);
-        title.setText(host.getString(R.string.idle83_title)+" • "+host.getString(R.string.idle83_days,days)
-                +"\n"+host.getString(R.string.idle83_value,UIHelper.formatSmartAmount(total))+"  ("+rows.size()+")");
-        box.addView(title);
-        if(!rows.isEmpty()) box.addView(list,-1,(int)(host.getResources().getDisplayMetrics().heightPixels*.55));
-        sheet.setContentView(box);
-        sheet.getBehavior().setState(com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED);
-        sheet.show();
+        OperationalDetailActivity.results(host,host.getString(R.string.idle83_days,days)+" • "+
+                host.getString(R.string.idle83_value,UIHelper.formatSmartAmount(total)),lines,null);
     }
 }

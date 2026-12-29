@@ -195,11 +195,10 @@ public class ReportListFragment extends Fragment {
 
     private void openReportDetails(ReportItem item) {
         if (item == null || item.reportType == null) return;
-        if ("PAYROLL".equals(item.reportType)) { PayrollSheet.open(requireActivity()); return; }
-        if ("STAFF_HISTORY".equals(item.reportType)) { StaffHistory.open(requireActivity()); return; }
-        if ("COMMISSION".equals(item.reportType)) { CommissionReview.open(requireActivity()); return; }
-        if ("IDLE_STOCK".equals(item.reportType)) { IdleReport.open(requireActivity()); return; }
-        if ("COUNT_SHEET".equals(item.reportType)) { StockCountReport.open(requireActivity()); return; }
+        if(java.util.Arrays.asList("PAYROLL","COMMISSION","COUNT_SHEET","IDLE_STOCK","STAFF_HISTORY").contains(item.reportType)){
+            OperationalDetailActivity.launch(requireActivity(),item.reportType,0,0);
+            return;
+        }
         if ("PERIOD".equals(item.reportType)) { PeriodReview.open(requireActivity()); return; }
         if ("REVIEW".equals(item.reportType)) {
             LedgerReview.open(requireActivity());

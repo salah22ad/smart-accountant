@@ -388,3 +388,13 @@ for key,kind,actor,ref,net,tax,date in [
 bases=db.execute(sql('Reports','commissionBases'),dict(start=1000,end=2000)).fetchall()
 assert [(r[0],r[2],r[3]) for r in bases]==[('A',200,50),(None,0,30)]
 print('PASS seller attribution, cross-month and free returns, tax and month boundaries')
+for i in range(16):
+    key='range89'+str(i)
+    insert('products',id=key,name=key)
+    insert('users',id=key,full_name=key)
+    insert('invoice_headers',id=key,status='POSTED',type='SALES',date=88888,user_id=key,net_amount=i+1)
+    insert('invoice_details',id=key,product_id=key,invoice_id=key,quantity=i+1,conversion_factor=1)
+for name,expected in [('topProducts',10),('topStaff',10),('productRanking',16),('staffRanking',16)]:
+    result=db.execute(sql('Dashboard',name),dict(start=88888,end=88888)).fetchall()
+    assert len(result)==expected and result[0][1]==16
+print('PASS dashboard previews limited to ten and full ranking reports beyond ten')

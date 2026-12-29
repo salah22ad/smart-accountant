@@ -44,8 +44,10 @@ final class PayrollSheet {
         YearMonth current=YearMonth.now(ZONE);
         String[] months=new String[12];
         for(int i=0;i<months.length;i++) months[i]=current.minusMonths(i).toString();
-        new ActionSheet(host).title(R.string.pay85_title).setMessage(host.getString(R.string.pay85_sync))
-                .setItems(months,(d,i)->new PayrollSheet(host,current.minusMonths(i)).load()).show();
+        var picker=new ActionSheet(host).title(R.string.pay85_title).setMessage(host.getString(R.string.pay85_sync))
+                .setItems(months,(d,i)->new PayrollSheet(host,current.minusMonths(i)).load());
+        picker.setOnCancelListener(d->host.finish());
+        picker.show();
     }
 
     private String money(long cents){return BigDecimal.valueOf(cents,2).toPlainString();}
@@ -57,7 +59,7 @@ final class PayrollSheet {
         var payroll=root.collection("payroll").whereEqualTo("month",month.toString()).get(Source.SERVER);
         Tasks.whenAll(staff,payroll).addOnCompleteListener(host,t->{
             if(!active()) return;
-            if(!t.isSuccessful()){message(R.string.pay85_error);return;}
+            if(!t.isSuccessful()){OperationalDetailActivity.failed(host,R.string.pay85_error);return;}
             Map<String,DocumentSnapshot> records=new HashMap<>();
             for(var r:payroll.getResult()) records.put(r.getString("employeeId"),r);
             List<String> labels=new ArrayList<>();
@@ -82,10 +84,9 @@ final class PayrollSheet {
                 labels.add(name+" • "+host.getString(R.string.pay85_pending)+"  "+money(salary));
                 actions.add(()->edit(name,e.getId(),salary));
             }
-            if(labels.isEmpty()){message(R.string.pay85_empty);return;}
-            new ActionSheet(host).title(host.getString(R.string.pay85_title)+" • "+month)
-                    .setMessage(host.getString(R.string.pay85_outstanding)+"  "+money(outstanding))
-                    .setItems(labels.toArray(new String[0]),(d,i)->{if(active()) actions.get(i).run();}).show();
+            String summary=labels.isEmpty()?host.getString(R.string.pay85_empty):
+                    host.getString(R.string.pay85_outstanding)+"  "+money(outstanding);
+            OperationalDetailActivity.results(host,month+" • "+summary,labels,i->{if(active()) actions.get(i).run();});
         });
     }
 

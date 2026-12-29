@@ -3,7 +3,7 @@ package com.hpp.accountantpro.ui.reports;
 import android.app.Activity;
 import android.text.*;
 import android.widget.*;
-import com.google.android.material.bottomsheet.BottomSheetDialog;
+
 import com.google.firebase.firestore.*;
 import com.hpp.accountantpro.R;
 import com.hpp.accountantpro.data.entities.User;
@@ -17,14 +17,14 @@ final class StaffHistory {
     private static final int PAGE=40;
     private final Activity host;
     private final String company,uid;
-    private final BottomSheetDialog sheet;
+
     private final EditText search;
     private final Spinner operation;
     private final Button more;
     private final TextView status;
     private final ArrayAdapter<String> adapter;
     private final List<DocumentSnapshot> events=new ArrayList<>(), visible=new ArrayList<>();
-    private final List<String> codes=Arrays.asList("","LOGIN","REPLACE","CREATE","UPDATE");
+    private final List<String> codes=Arrays.asList("","LOGIN","REPLACE","CREATE","UPDATE","DEVICE_REMOVED","DEVICE_DENIED","DEVICE_STALE");
     private final String[] labels;
     private DocumentSnapshot last;
 
@@ -35,7 +35,7 @@ final class StaffHistory {
     static void open(Activity host) {
         StaffHistory history=new StaffHistory(host);
         if(history.active()) {
-            history.sheet.show();
+
             history.load();
         }
     }
@@ -49,28 +49,30 @@ final class StaffHistory {
         this.host=host;
         company=NotificationHelper.company(host);
         uid=NotificationHelper.uid();
-        sheet=new BottomSheetDialog(host);
+
         LinearLayout content=new LinearLayout(host);
         content.setOrientation(LinearLayout.VERTICAL);
         int pad=(int)(16*host.getResources().getDisplayMetrics().density);
         content.setPadding(pad,pad,pad,pad);
-        TextView title=new TextView(host);
-        title.setText(R.string.staff81_title);
-        title.setTextSize(20);
-        content.addView(title);
         search=new EditText(host);
         search.setHint(R.string.staff81_search);
         search.setSingleLine();
         content.addView(search);
         operation=new Spinner(host);
         labels=new String[]{host.getString(R.string.staff81_all),host.getString(R.string.staff81_login),
-                host.getString(R.string.staff81_replace),host.getString(R.string.staff81_create),host.getString(R.string.staff81_update)};
-        operation.setAdapter(new ArrayAdapter<>(host,android.R.layout.simple_spinner_dropdown_item,labels));
+                host.getString(R.string.staff81_replace),host.getString(R.string.staff81_create),host.getString(R.string.staff81_update),host.getString(R.string.device87_removed),host.getString(R.string.device87_denied),host.getString(R.string.device87_closed)};
+        operation.setAdapter(OperationalDetailActivity.choices(host,Arrays.asList(labels)));
         content.addView(operation);
         status=new TextView(host);
         content.addView(status);
         ListView list=new ListView(host);
-        adapter=new ArrayAdapter<>(host,android.R.layout.simple_list_item_1,new ArrayList<>());
+        adapter=new ArrayAdapter<String>(host,android.R.layout.simple_list_item_1,new ArrayList<>()){
+            @Override public android.view.View getView(int position,android.view.View recycled,android.view.ViewGroup parent){
+                android.view.View v=super.getView(position,recycled,parent);
+                OperationalDetailActivity.style(v);
+                return v;
+            }
+        };
         list.setAdapter(adapter);
         content.addView(list,new LinearLayout.LayoutParams(-1,0,1));
         more=new Button(host);
@@ -88,21 +90,19 @@ final class StaffHistory {
             public void onTextChanged(CharSequence s,int i,int n,int m){}
             public void afterTextChanged(Editable e){ filter(); }
         });
-        sheet.setContentView(content);
-        content.getLayoutParams().height=(int)(host.getResources().getDisplayMetrics().heightPixels*.78);
-        sheet.getBehavior().setState(com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED);
+        OperationalDetailActivity.panel(host,content);
     }
 
     private void load(){
-        if(!active()) { sheet.dismiss(); return; }
+        if(!active()) { host.finish(); return; }
         more.setEnabled(false);
         more.setText("…");
         Query q=FirebaseFirestore.getInstance().collection("companies").document(company)
                 .collection("staff_history").orderBy("createdAt",Query.Direction.DESCENDING).limit(PAGE);
         if(last!=null) q=q.startAfter(last);
         q.get(Source.SERVER).addOnCompleteListener(host,task->{
-            if(!sheet.isShowing()) return;
-            if(!active()){ sheet.dismiss(); return; }
+
+            if(!active()){ host.finish(); return; }
             more.setEnabled(true);
             if(!task.isSuccessful()){
                 more.setText(R.string.staff81_retry);

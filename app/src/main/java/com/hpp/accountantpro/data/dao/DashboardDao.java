@@ -54,10 +54,19 @@ public interface DashboardDao {
             "WHERE h.type IN ('SALES','SALES_RETURN') AND h.status='POSTED' AND h.is_deleted=0 AND d.is_deleted=0 AND h.date BETWEEN :start AND :end " +
             "GROUP BY p.id HAVING amount>0 ORDER BY amount DESC,p.id LIMIT 10")
     List<Ranking> topProducts(long start,long end);
+    @Query("SELECT p.name label,SUM(CASE WHEN h.type='SALES' THEN 1 ELSE -1 END*d.quantity*CASE WHEN d.conversion_factor>0 THEN d.conversion_factor ELSE 1 END) amount " +
+            "FROM invoice_headers h JOIN invoice_details d ON d.invoice_id=h.id JOIN products p ON p.id=d.product_id " +
+            "WHERE h.type IN ('SALES','SALES_RETURN') AND h.status='POSTED' AND h.is_deleted=0 AND d.is_deleted=0 AND h.date BETWEEN :start AND :end " +
+            "GROUP BY p.id HAVING amount>0 ORDER BY amount DESC,p.id")
+    List<Ranking> productRanking(long start,long end);
     @Query("SELECT u.full_name label,SUM(CASE WHEN h.type='SALES' THEN h.net_amount ELSE -h.net_amount END) amount " +
             "FROM invoice_headers h JOIN users u ON u.id=h.user_id WHERE h.type IN ('SALES','SALES_RETURN') AND h.status='POSTED' " +
             "AND h.is_deleted=0 AND h.date BETWEEN :start AND :end GROUP BY u.id ORDER BY amount DESC,u.id LIMIT 10")
     List<Ranking> topStaff(long start,long end);
+    @Query("SELECT u.full_name label,SUM(CASE WHEN h.type='SALES' THEN h.net_amount ELSE -h.net_amount END) amount " +
+            "FROM invoice_headers h JOIN users u ON u.id=h.user_id WHERE h.type IN ('SALES','SALES_RETURN') AND h.status='POSTED' " +
+            "AND h.is_deleted=0 AND h.date BETWEEN :start AND :end GROUP BY u.id ORDER BY amount DESC,u.id")
+    List<Ranking> staffRanking(long start,long end);
 
     String LEDGER = " FROM journal_entry_lines l JOIN journal_entries e ON e.id=l.journal_entry_id " +
             "JOIN accounts a ON a.id=l.account_id WHERE e.status IN ('POSTED','REVERSED') AND e.is_deleted=0 AND l.is_deleted=0 " +

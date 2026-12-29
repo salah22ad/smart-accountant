@@ -6,7 +6,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.*;
 import androidx.core.content.FileProvider;
-import com.google.android.material.bottomsheet.BottomSheetDialog;
+
 import com.hpp.accountantpro.R;
 import com.hpp.accountantpro.data.AppDatabase;
 import com.hpp.accountantpro.data.dao.ReportsDao.CountLine;
@@ -54,7 +54,7 @@ final class StockCountReport {
             try {
                 var rows=AppDatabase.getDatabase(host.getApplicationContext()).reportsDao().countLines(report.scope);
                 host.runOnUiThread(()->{ if (report.valid(false)) report.show(rows); });
-            } catch (RuntimeException e) { report.error(e); }
+            } catch (RuntimeException e) { host.runOnUiThread(()->OperationalDetailActivity.failed(host,R.string.count80_error)); }
         });
     }
 
@@ -65,15 +65,14 @@ final class StockCountReport {
 
     private Spinner filter(LinearLayout layout,List<String> labels) {
         Spinner s=new Spinner(host);
-        var adapter=new ArrayAdapter<>(host,android.R.layout.simple_spinner_item,labels);
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        s.setAdapter(adapter);
-        layout.addView(s,-1,(int)(48*host.getResources().getDisplayMetrics().density));
+        s.setAdapter(OperationalDetailActivity.choices(host,labels));
+        s.setMinimumHeight((int)(48*host.getResources().getDisplayMetrics().density));
+        layout.addView(s,-1,-2);
         return s;
     }
 
     private void show(List<CountLine> rows) {
-        BottomSheetDialog sheet=new BottomSheetDialog(host);
+
         LinearLayout box=new LinearLayout(host);
         box.setOrientation(LinearLayout.VERTICAL);
         int pad=(int)(16*host.getResources().getDisplayMetrics().density);
@@ -81,6 +80,10 @@ final class StockCountReport {
         TextView title=new TextView(host);
         title.setTextSize(18);
         box.addView(title);
+        EditText search=new EditText(host);
+        search.setHint(R.string.search);
+        search.setSingleLine();
+        box.addView(search);
         Map<String,String> stores=new LinkedHashMap<>();
         Set<String> groups=new TreeSet<>();
         for (CountLine row:rows) {
@@ -109,6 +112,7 @@ final class StockCountReport {
                 TextView v=(TextView)super.getView(position,recycled,parent);
                 CountLine row=getItem(position);
                 v.setSingleLine(false);
+                OperationalDetailActivity.style(v);
                 v.setText(row.name+"   "+safe(row.barcode)+"\n"+row.storeName+" • "+group(host,row.groupName)
                         +"   "+quantity(row)+" "+safe(row.unit));
                 v.setPadding(pad,pad/2,pad,pad/2);
@@ -119,11 +123,12 @@ final class StockCountReport {
         Runnable update=()->{
             int s=warehouse.getSelectedItemPosition(), g=category.getSelectedItemPosition();
             selected.clear();
+            String term=search.getText().toString().trim().toLowerCase(Locale.ROOT);
             for(CountLine row:rows)
-                if((s<=0 || ids.get(s-1).equals(row.storeId)) && (g<=0 || categories.get(g-1).equals(row.groupName)))
+                if((row.name+" "+safe(row.barcode)).toLowerCase(Locale.ROOT).contains(term) && (s<=0 || ids.get(s-1).equals(row.storeId)) && (g<=0 || categories.get(g-1).equals(row.groupName)))
                     selected.add(row);
             adapter.notifyDataSetChanged();
-            title.setText(host.getString(R.string.count80_title)+" • "+host.getString(R.string.count80_rows)+" "+selected.size());
+            title.setText(host.getString(R.string.count80_rows)+" "+selected.size());
             pdf.setEnabled(!selected.isEmpty());
         };
         var listener=new AdapterView.OnItemSelectedListener(){
@@ -132,6 +137,11 @@ final class StockCountReport {
         };
         warehouse.setOnItemSelectedListener(listener);
         category.setOnItemSelectedListener(listener);
+        search.addTextChangedListener(new android.text.TextWatcher(){
+            public void beforeTextChanged(CharSequence s,int a,int b,int c){}
+            public void onTextChanged(CharSequence s,int a,int b,int c){}
+            public void afterTextChanged(android.text.Editable e){update.run();}
+        });
         update.run();
         pdf.setOnClickListener(v->{
             if(!valid(true)) return;
@@ -139,11 +149,12 @@ final class StockCountReport {
             pdf.setEnabled(false);
             warehouse.setEnabled(false);
             category.setEnabled(false);
+            search.setEnabled(false);
             AppExecutors.get().io().execute(()->{
                 try {
                     var file=StockCountPdf.write(host,copy,snapshot,safe(actor.fullName));
                     host.runOnUiThread(()->{
-                        if(!sheet.isShowing() || !valid(true)) return;
+                        if(!valid(true)) return;
                         try {
                             var uri=FileProvider.getUriForFile(host,host.getPackageName()+".provider",file);
                             host.startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("application/pdf")
@@ -154,14 +165,12 @@ final class StockCountReport {
                 finally { host.runOnUiThread(()->{
                     warehouse.setEnabled(scope==null);
                     category.setEnabled(true);
+                    search.setEnabled(true);
                     update.run();
                 }); }
             });
         });
-        sheet.setContentView(box);
-        box.getLayoutParams().height=(int)(host.getResources().getDisplayMetrics().heightPixels*0.77);
-        sheet.getBehavior().setState(com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED);
-        sheet.show();
+        OperationalDetailActivity.panel(host,box);
     }
 
     static String group(Activity host,String g){ return g.isEmpty()?host.getString(R.string.count80_none):g; }

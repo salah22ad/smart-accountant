@@ -721,3 +721,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 88 — 2026-12-29 — Apply opaque sheet surfaces and equal summary heights
 مرجع Firebase للمرحلة 87 هو 2012123. عالج SurfaceSheet وActionSheet وHomeCards وDocumentPreviewHelper شفافية النوافذ المبنية برمجياً بتطبيق سطح الثيم المعتم وخطوط ومعالجة الأرقام عند العرض. يقيس StatsCardAdapter أكبر ارتفاع عبر بطاقات الملخص كاملة بما فيها خارج الشاشة. تمتد بطاقات المستخدمين لارتفاع الصف في activity_users_list. نجح Debug واختبار الوحدة دون تجربة هاتف. لا أثر محاسبي أو مزامنة أو ترحيل. يكفي تحديث التطبيق.
+
+### 89 — 2026-12-29 — Move high volume operational reports into searchable activities
+نقلت نتائج الجرد والركود والرقابة والعمولات والمسير وترتيب الأصناف والموظفين من شيتات إلى OperationalDetailActivity وactivity_operational_detail عبر ReportListFragment وHomeCards. بقيت الخيارات والتفاصيل القصيرة في شيتات. يحتفظ الجرد بالتصدير والمرشحات ويضيف البحث، وتطبق القوائم خط التطبيق والأرقام. أضيفت استعلامات DashboardDao للترتيب الكامل. نجح Debug واختبار الوحدة وledger_reports.py بما فيه عرض 16 نتيجة مقابل عشر في الملخص. لا تعديل مالي أو مزامنة أو ترحيل. لم تختبر أحجام الشاشات على أجهزة حقيقية. يكفي تحديث التطبيق.

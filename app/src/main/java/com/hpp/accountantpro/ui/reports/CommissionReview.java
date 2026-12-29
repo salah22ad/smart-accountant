@@ -41,8 +41,10 @@ final class CommissionReview {
         YearMonth month=YearMonth.now(ZONE);
         String[] months=new String[12];
         for(int i=0;i<months.length;i++) months[i]=month.minusMonths(i).toString();
-        new ActionSheet(host).title(R.string.com84_title).setMessage(host.getString(R.string.com84_note))
-                .setItems(months,(d,i)->review.load(month.minusMonths(i))).show();
+        var picker=new ActionSheet(host).title(R.string.com84_title).setMessage(host.getString(R.string.com84_note))
+                .setItems(months,(d,i)->review.load(month.minusMonths(i)));
+        picker.setOnCancelListener(d->host.finish());
+        picker.show();
     }
     private void load(YearMonth month){
         if(!active()) return;
@@ -53,14 +55,14 @@ final class CommissionReview {
                 var rows=AppDatabase.getDatabase(host.getApplicationContext()).reportsDao().commissionBases(start,end);
                 host.runOnUiThread(()->{ if(active()) show(month,rows); });
             } catch(RuntimeException e){
-                host.runOnUiThread(()->{ if(active()) Toast.makeText(host,R.string.com84_error,Toast.LENGTH_LONG).show(); });
+                host.runOnUiThread(()->{ if(active()) OperationalDetailActivity.failed(host,R.string.com84_error); });
             }
         });
     }
     private void show(YearMonth month,List<CommissionBase> rows){
-        var sheet=new ActionSheet(host).title(host.getString(R.string.com84_title)+" • "+month);
+
         if(rows.isEmpty()){
-            sheet.setMessage(host.getString(R.string.com84_empty)).setNegativeButton(R.string.close,null).show();
+            OperationalDetailActivity.results(host,host.getString(R.string.com84_empty),Collections.emptyList(),null);
             return;
         }
         String[] labels=new String[rows.size()];
@@ -71,7 +73,7 @@ final class CommissionReview {
                     +"\n"+host.getString(R.string.com84_gross)+" "+formatSmartAmount(row.sales)
                     +" • "+host.getString(R.string.com84_refunds)+" "+formatSmartAmount(row.refunds);
         }
-        sheet.setItems(labels,(d,i)->{
+        OperationalDetailActivity.results(host,month.toString(),Arrays.asList(labels),i->{
             if(!active()) return;
             var row=rows.get(i);
             if(TextUtils.isEmpty(row.seller)){
@@ -107,6 +109,6 @@ final class CommissionReview {
             });
             new ActionSheet(host).title(month+" • "+labels[i]).setMessage(host.getString(R.string.com84_note))
                     .setView(box).setNegativeButton(R.string.close,null).show();
-        }).show();
+        });
     }
 }

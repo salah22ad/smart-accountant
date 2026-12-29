@@ -20,7 +20,7 @@ final class HomeCards {
     private final String key;
     private final TextView body, toggle;
     private List<StatsCardData> cards = new ArrayList<>();
-    private List<com.hpp.accountantpro.data.dao.DashboardDao.Ranking> products,staff;
+    private long rangeStart,rangeEnd;
     private int generation;
     private boolean hidden;
 
@@ -97,8 +97,8 @@ final class HomeCards {
                         money(sales),money(previous),money(profit),overdue,low,money(shortage)));
                 List<String> order=Arrays.asList(prefs.getString(key+"order","").split(","));
                 next.sort(Comparator.comparingInt(c->order.contains(c.id)?order.indexOf(c.id):Integer.MAX_VALUE));
-                products=top;
-                staff=reps;
+                rangeStart=range[0];
+                rangeEnd=range[1];
                 cards=next;
                 display();
             });
@@ -113,19 +113,7 @@ final class HomeCards {
 
     void rankings(boolean items) {
         if (hidden) return;
-        BottomSheetDialog sheet=new com.hpp.accountantpro.ui.base.SurfaceSheet(host);
-        ScrollView scroll=new ScrollView(host);
-        TextView text=new TextView(host);
-        int pad=(int)(24*host.getResources().getDisplayMetrics().density);
-        text.setPadding(pad,pad,pad,pad);
-        text.setTextSize(17);
-        StringBuilder lines=new StringBuilder(host.getString(items?R.string.home_top:R.string.home_staff));
-        for (var row:items?products:staff)
-            lines.append("\n\n").append(row.label).append("  ·  ").append(items?UIHelper.formatSmartAmount(row.amount):money(row.amount));
-        text.setText(lines);
-        scroll.addView(text);
-        sheet.setContentView(scroll);
-        sheet.show();
+        com.hpp.accountantpro.ui.reports.OperationalDetailActivity.launch(host,items?"TOP":"STAFF",rangeStart,rangeEnd);
     }
 
     void edit() {
