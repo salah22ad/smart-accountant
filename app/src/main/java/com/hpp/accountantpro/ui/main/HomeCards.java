@@ -43,6 +43,7 @@ final class HomeCards {
         boolean open=!privacy && prefs.getBoolean(key+"open",false);
         toggle.setText(host.getString(R.string.brief_today)+(open?"  ▴":"  ▾"));
         toggle.setEnabled(!privacy);
+        host.findViewById(R.id.customCards).setVisibility(open?View.GONE:View.VISIBLE);
         body.setVisibility(open?View.VISIBLE:View.GONE);
     }
 

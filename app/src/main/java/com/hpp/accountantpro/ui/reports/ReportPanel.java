@@ -17,12 +17,12 @@ final class ReportPanel {
         filters=new LinearLayout(host);
         filters.setOrientation(LinearLayout.VERTICAL);
         int unit=Math.round(4*host.getResources().getDisplayMetrics().density);
-        if(heading!=null && !heading.isEmpty()){
+        if(heading!=null && !heading.isEmpty() && !heading.equals(host.getString(R.string.count80_title)) && !heading.equals(host.getString(R.string.staff81_title))){
             TextView title=new TextView(host);
             title.setText(heading);
-            title.setTextSize(15);
-            title.setTextColor(android.graphics.Color.WHITE);
-            title.setBackgroundResource(R.drawable.bg_exec_header);
+            title.setTextSize(13);
+            title.setTextColor(host.getColor(R.color.exec_rep_primary));
+            title.setBackgroundResource(R.drawable.bg_exec_search);
             title.setPadding(4*unit,3*unit,4*unit,3*unit);
             filters.addView(title,-1,-2);
         }
@@ -46,7 +46,11 @@ final class ReportPanel {
         row.details.setVisibility(split<0?View.GONE:View.VISIBLE);
         row.details.setText(split<0?"":text.substring(split+1));
         row.quantity.setVisibility(quantity==null?View.GONE:View.VISIBLE);
+        row.quantity.setMaxWidth((int)(parent.getResources().getDisplayMetrics().widthPixels*0.46));
         row.quantity.setText(quantity);
+        boolean negative=quantity!=null && quantity.contains("-");
+        row.quantity.setBackgroundResource(negative?R.drawable.bg_exec_badge_negative:R.drawable.bg_exec_badge_positive);
+        row.quantity.setTextColor(parent.getContext().getColor(negative?R.color.exec_rep_negative:R.color.exec_rep_positive));
         OperationalDetailActivity.style(row.getRoot());
         return row.getRoot();
     }

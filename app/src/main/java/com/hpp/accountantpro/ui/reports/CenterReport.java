@@ -131,19 +131,23 @@ final class CenterReport {
 
     private void summary(){
         List<String> names=new ArrayList<>(centers.keySet()),labels=new ArrayList<>();
-        long net=0;
+        long net=0,totalRevenue=0,totalExpense=0;
         for(String center:names){
             long revenue=0,expense=0;
             for(Share share:centers.get(center)){
                 revenue+=share.revenue;
                 expense+=share.expense;
             }
+            totalRevenue+=revenue;
+            totalExpense+=expense;
             net+=revenue-expense;
             labels.add(name(center)+"\n"+values(revenue,expense));
         }
         var format=java.text.DateFormat.getDateInstance();
         String dates=format.format(new Date(start))+" – "+format.format(new Date(end));
-        host.rows(dates+"\n"+host.getString(R.string.cc103_net,money(net)),labels,i->details(names.get(i)));
+        var comparison=new ReportChart(R.string.center107,false)
+                .add(R.string.income107,totalRevenue/100d).add(R.string.expense107,totalExpense/100d);
+        host.render(dates+"\n"+host.getString(R.string.cc103_net,money(net)),labels,i->details(names.get(i)),false,comparison);
     }
 
     private void details(String center){
@@ -186,6 +190,8 @@ final class CenterReport {
         line.addView(center,new LinearLayout.LayoutParams(0,-2,2));
         line.addView(percent,new LinearLayout.LayoutParams(0,-2,1));
         form.addView(line);
+        ActionSheet.styleFields(line);
+        OperationalDetailActivity.style(line);
         OperationalDetailActivity.style(line);
     }
 

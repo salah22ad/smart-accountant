@@ -1,0 +1,11 @@
+<resources>
+    <string name="tab_other107">أخرى</string>
+    <string name="profit107">مقارنة الربح</string>
+    <string name="ratios107">المؤشرات النسبية</string>
+    <string name="forecast107">الحركة المتوقعة</string>
+    <string name="offers107">حالات العروض في هذه الصفحة</string>
+    <string name="register107">تسجيل الأصل</string>
+    <string name="center107">مقارنة الإيرادات والتكاليف</string>
+    <string name="income107">الإيرادات</string>
+    <string name="expense107">التكاليف</string>
+</resources>

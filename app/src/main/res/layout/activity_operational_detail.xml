@@ -2,7 +2,7 @@
     android:layout_width="match_parent" android:layout_height="match_parent"
     android:background="@color/exec_rep_bg"
     android:orientation="vertical" android:paddingHorizontal="@dimen/window_gutter">
-    <include android:id="@+id/topBar" layout="@layout/layout_floating_appbar"/>
+    <include android:id="@+id/topBar" layout="@layout/layout_operational_header"/>
     <FrameLayout android:id="@+id/reportBody" android:layout_width="match_parent"
         android:layout_height="0dp" android:layout_weight="1">
         <ProgressBar android:layout_width="wrap_content" android:layout_height="wrap_content"

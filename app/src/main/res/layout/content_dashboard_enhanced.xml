@@ -278,16 +278,16 @@
 
     <LinearLayout android:id="@+id/briefPanel" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone"
-        android:background="@drawable/bg_pill_emerald_soft" android:layout_marginBottom="12dp" android:padding="12dp">
+        android:background="@drawable/bg_exec_card" android:layout_marginBottom="12dp" android:padding="12dp">
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
             <TextView android:id="@+id/briefToggle" android:layout_width="0dp" android:layout_weight="1"
                 android:layout_height="wrap_content" android:minHeight="48dp" android:gravity="center_vertical"
                 android:textStyle="bold" android:textColor="@color/primary_color"/>
             <Button android:id="@+id/customCards" style="@style/Widget.Material3.Button.TextButton"
-                android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/custom_cards"/>
+                android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:paddingHorizontal="4dp" android:text="@string/custom_cards"/>
         </LinearLayout>
         <TextView android:id="@+id/briefBody" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:lineSpacingExtra="4dp" android:textColor="@color/primary_text_color"/>
+            android:background="@drawable/bg_exec_search" android:padding="12dp" android:textSize="14sp" android:lineSpacingExtra="5dp" android:textColor="@color/primary_text_color"/>
     </LinearLayout>
 
     <!-- =========================================================== -->

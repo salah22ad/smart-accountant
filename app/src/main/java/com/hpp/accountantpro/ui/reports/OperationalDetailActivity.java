@@ -114,7 +114,10 @@ public final class OperationalDetailActivity extends BasicActivity {
     void display(View body){
         if(!valid())return;
         binding.reportBody.removeAllViews();
-        binding.reportBody.addView(body,-1,-1);
+        if(body instanceof ProgressBar){
+            int size=Math.round(44*getResources().getDisplayMetrics().density);
+            binding.reportBody.addView(body,new FrameLayout.LayoutParams(size,size,Gravity.CENTER));
+        }else binding.reportBody.addView(body,-1,-1);
         style(body);
     }
 
@@ -126,7 +129,15 @@ public final class OperationalDetailActivity extends BasicActivity {
     static ArrayAdapter<String> choices(Activity host,List<String> labels){
         ArrayAdapter<String> a=new ArrayAdapter<String>(host,android.R.layout.simple_spinner_item,labels){
             @Override public View getView(int pos,View convert,ViewGroup parent){
-                View row=super.getView(pos,convert,parent);
+                TextView row=(TextView)super.getView(pos,convert,parent);
+                int gap=Math.round(6*host.getResources().getDisplayMetrics().density);
+                row.setSingleLine(false);
+                row.setTextSize(14);
+                row.setMinHeight(8*gap);
+                row.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+                row.setPadding(2*gap,gap,2*gap,gap);
+                row.setBackgroundResource(R.drawable.bg_exec_search);
+                row.setTextColor(host.getColor(R.color.exec_rep_primary));
                 style(row);
                 return row;
             }
@@ -152,16 +163,18 @@ public final class OperationalDetailActivity extends BasicActivity {
     }
 
     void rows(String heading,List<String> data,java.util.function.IntConsumer click){
-        render(heading,data,click,false);
+        render(heading,data,click,false,null);
     }
 
     void metrics(String heading,List<String> data,java.util.function.IntConsumer click){
-        render(heading,data,click,true);
+        render(heading,data,click,true,null);
     }
 
-    private void render(String heading,List<String> data,java.util.function.IntConsumer click,boolean highlight){
+    public void render(String heading,List<String> data,java.util.function.IntConsumer click,boolean highlight,ReportChart chart){
         ReportPanel panel=new ReportPanel(this,heading);
+        if(chart!=null)chart.mount(panel.filters);
         EditText search=panel.views.query;
+        if(highlight && data.size()<=5)search.setVisibility(View.GONE);
         TextView count=panel.views.summary;
         ListView list=panel.views.records;
         List<Integer> indices=new ArrayList<>();

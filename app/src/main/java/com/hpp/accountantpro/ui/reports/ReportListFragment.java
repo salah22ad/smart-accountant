@@ -69,7 +69,7 @@ public class ReportListFragment extends Fragment {
         if (personal == 3) ((View)binding.tvTotalAmount.getParent()).setVisibility(View.GONE);
         initDefaultDates();
         setupRecyclerView();
-        if (categoryIndex==0 && com.hpp.accountantpro.sync.ShiftSync.supervisor(user)) {
+        if (categoryIndex==4 && com.hpp.accountantpro.sync.ShiftSync.supervisor(user)) {
             com.hpp.accountantpro.data.AppDatabase.getDatabase(requireContext()).userDao()
                     .hasStaff(user.isSuperAdmin ? user.id : "").observe(getViewLifecycleOwner(),present -> {
                 if (hasStaff==Boolean.TRUE.equals(present)) return;
@@ -80,7 +80,7 @@ public class ReportListFragment extends Fragment {
             });
         }
         setupListeners();
-        showSummary = personal != 0 || BasicActivity.isAdvancedMode(requireContext());
+        showSummary = categoryIndex!=4 && (personal != 0 || BasicActivity.isAdvancedMode(requireContext()));
         if (showSummary) {
             binding.summaryCountLabel.setText(personal != 0 ? R.string.summary_rows :
                     categoryIndex==0 ? R.string.summary_accounts : categoryIndex==3 ? R.string.summary_stock : R.string.summary_invoices);
@@ -252,17 +252,17 @@ public class ReportListFragment extends Fragment {
         if (!com.hpp.accountantpro.utils.StaffReports.allowed(user)) return list;
         if (index == 1 && com.hpp.accountantpro.ui.sales.QuoteSheet.allowed(requireContext()))
             list.add(new ReportItem(getString(R.string.q99_title),getString(R.string.q99_desc),R.drawable.ic_receipt,"QUOTES"));
-        if (index == 1 && CommissionReview.allowed(user))
+        if (index == 4 && CommissionReview.allowed(user))
             list.add(new ReportItem(getString(R.string.com84_title),getString(R.string.com84_desc),R.drawable.ic_person,"COMMISSION"));
-        if (index == 0 && CenterReport.allowed(user) && com.hpp.accountantpro.sync.SyncManager.canRunCloudSync(requireContext()))
+        if (index == 4 && CenterReport.allowed(user) && com.hpp.accountantpro.sync.SyncManager.canRunCloudSync(requireContext()))
             list.add(new ReportItem(getString(R.string.fa_title),getString(R.string.fa_desc),R.drawable.ic_account_balance,"ASSETS"));
-        if (index == 0 && CenterReport.allowed(user) && com.hpp.accountantpro.sync.SyncManager.canRunCloudSync(requireContext()))
+        if (index == 4 && CenterReport.allowed(user) && com.hpp.accountantpro.sync.SyncManager.canRunCloudSync(requireContext()))
             list.add(new ReportItem(getString(R.string.cc103_title),getString(R.string.cc103_desc),R.drawable.ic_account_balance,"CENTERS"));
-        if (index == 0 && ProfitComparison.allowed(user))
+        if (index == 4 && ProfitComparison.allowed(user))
             list.add(new ReportItem(getString(R.string.kpi97_title),getString(R.string.kpi97_desc),R.drawable.ic_trending_up,"METRICS"));
-        if (index == 0 && CashForecast.allowed(user))
+        if (index == 4 && CashForecast.allowed(user))
             list.add(new ReportItem(getString(R.string.i102_title),getString(R.string.i102_desc),R.drawable.ic_receipt,"INSTALLMENTS"));
-        if (index == 0 && CashForecast.allowed(user))
+        if (index == 4 && CashForecast.allowed(user))
             list.add(new ReportItem(getString(R.string.cash95_title),getString(R.string.cash95_desc),R.drawable.ic_receipt,"FORECAST"));
         if (index == 3 && ReorderReport.allowed(user))
             list.add(new ReportItem(getString(R.string.order94_title),getString(R.string.order94_desc),R.drawable.ic_shopping_cart,"REORDER"));
@@ -296,6 +296,7 @@ public class ReportListFragment extends Fragment {
             list.add(new ReportItem(getString(R.string.fr_report_pf_title), getString(R.string.fr_report_pf_desc), R.drawable.ic_assignment, "PROFITS"));
             list.add(new ReportItem(getString(R.string.fr_report_exp_title), getString(R.string.fr_report_exp_desc), R.drawable.ic_assignment, "EXPENSES"));
             list.add(new ReportItem(getString(R.string.fr_report_pp_title), getString(R.string.fr_report_pp_desc), R.drawable.ic_trending_up, "PRODUCT_PROFIT"));
+        } else if (index == 4) {
             if (ProfitComparison.allowed(user))
                 list.add(new ReportItem(getString(R.string.change90_title),getString(R.string.change90_desc),R.drawable.ic_trending_up,"PROFIT_CHANGE"));
             if (PayrollSheet.allowed(user) && com.hpp.accountantpro.sync.SyncManager.canRunCloudSync(requireContext()))

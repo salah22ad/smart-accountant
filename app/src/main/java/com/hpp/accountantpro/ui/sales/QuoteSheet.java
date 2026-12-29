@@ -118,7 +118,13 @@ public final class QuoteSheet {
             fields.addView(days);
         }
         EditText note=new EditText(host);
-        note.setHint(issue?R.string.q98_terms:R.string.q98_reason);
+        TextView description=new TextView(host);
+        description.setText(issue?R.string.q98_terms:R.string.q98_reason);
+        note.setId(android.view.View.generateViewId());
+        description.setLabelFor(note.getId());
+        fields.addView(description);
+        note.setMinLines(2);
+        note.setGravity(android.view.Gravity.START|android.view.Gravity.TOP);
         note.setFilters(new InputFilter[]{new InputFilter.LengthFilter(issue?120:160)});
         fields.addView(note);
         var sheet=new ActionSheet(host).title(R.string.invoice_type_quotation).setView(fields)
@@ -221,6 +227,7 @@ public final class QuoteSheet {
                 Offer o=gson.fromJson(doc.getString("payload"),Offer.class);
                 var h=new InvoiceHeader();
                 h.type="QUOTATION";
+                h.currencyId=o.currency;
                 h.invoiceNumber="Q-"+id.substring(0,Math.min(12,id.length()));
                 h.date=doc.getDate("issued").getTime();
                 h.dueDate=doc.getDate("expires").getTime();
@@ -271,6 +278,7 @@ public final class QuoteSheet {
                     loadPage(host,company,uid,query,stack.remove(stack.size()-1),stack);
                 });
             }
+            Map<Integer,Integer> counts=new LinkedHashMap<>();
             Gson parser=new Gson();
             for(var doc:docs.subList(0,Math.min(30,docs.size()))){
                 try{
@@ -279,6 +287,7 @@ public final class QuoteSheet {
                     int state="REJECTED".equals(doc.getString("state"))?R.string.q98_rejected:
                             expired?R.string.q98_expired:"ACCEPTED".equals(doc.getString("state"))?
                             R.string.q98_accepted:R.string.q98_sent;
+                    counts.merge(state,1,Integer::sum);
                     String key=doc.getId();
                     labels.add("Q-"+key.substring(0,Math.min(12,key.length()))+" • "+host.getString(state)+"\n"
                             +Objects.toString(offer.customer,host.getString(R.string.q98_customer))+" • "
@@ -298,8 +307,10 @@ public final class QuoteSheet {
                     loadPage(host,company,uid,query,docs.get(29),stack);
                 });
             }
-            OperationalDetailActivity.results(host,host.getString(R.string.q99_page,previous.size()+1),labels,
-                    index->actions.get(index).run());
+            var chart=new com.hpp.accountantpro.ui.reports.ReportChart(R.string.offers107,false);
+            counts.forEach((state,count)->chart.add(state,count.doubleValue()));
+            host.render(host.getString(R.string.q99_page,previous.size()+1),labels,
+                    index->actions.get(index).run(),false,chart);
         });
     }
 }

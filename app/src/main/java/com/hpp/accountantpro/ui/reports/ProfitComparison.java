@@ -77,12 +77,15 @@ final class ProfitComparison {
                     labels.add(host.getString(R.string.kpi97_growth)+"\n"+metric(totals.growth(),true));
                     labels.add(host.getString(R.string.kpi97_average)+"\n"+metric(totals.average(),false));
                     labels.add(host.getString(R.string.kpi97_returns)+"\n"+metric(totals.returnRate(),true));
-                    host.runOnUiThread(()->host.metrics(heading,labels,i->{
+                    ReportChart ratios=new ReportChart(R.string.ratios107,true)
+                            .add(R.string.kpi97_gross,totals.grossMargin()).add(R.string.kpi97_net,totals.netMargin())
+                            .add(R.string.kpi97_growth,totals.growth()).add(R.string.kpi97_returns,totals.returnRate());
+                    host.runOnUiThread(()->host.render(heading,labels,i->{
                         Intent detail=new Intent(intent);
                         if(i<3) detail.putExtra("type","PROFIT_CHANGE");
                         else detail.putExtra("documents",true);
                         host.startActivity(detail);
-                    }));
+                    },true,ratios));
                     return;
                 }
                 var rows=dao.profitChange(start,split,end);
@@ -97,10 +100,12 @@ final class ProfitComparison {
                 String summary=previous+" – "+current.minusDays(1)+"   "+amount(prior)+"\n"
                         +current+" – "+until.minusDays(1)+"   "+amount(recent)+"\n"
                         +host.getString(R.string.change90_effect)+"  "+amount(recent-prior);
-                host.runOnUiThread(()->host.rows(summary,labels,i->{
+                ReportChart comparison=new ReportChart(R.string.profit107,false)
+                        .add(R.string.change90_prior,prior).add(R.string.change90_recent,recent);
+                host.runOnUiThread(()->host.render(summary,labels,i->{
                     var row=rows.get(i);
                     host.startActivity(new Intent(intent).putExtra("account",row.accountId).putExtra("label",row.code+" • "+row.label));
-                }));
+                },false,comparison));
             }catch(RuntimeException e){
                 host.runOnUiThread(()->OperationalDetailActivity.failed(host,R.string.change90_error));
             }

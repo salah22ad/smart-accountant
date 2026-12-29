@@ -50,7 +50,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:gravity="center_vertical"
+            android:gravity="center_vertical" android:baselineAligned="false"
             android:orientation="vertical">
 
             <TextView
@@ -63,7 +63,7 @@
                 android:textStyle="bold" />
 
             <TextView
-                android:id="@+id/tvPickerItemStock"
+                android:id="@+id/tvPickerItemStock" android:layout_gravity="end"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_pill_emerald_soft"

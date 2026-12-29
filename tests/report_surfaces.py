@@ -22,3 +22,18 @@ for name in ("label", "details", "quantity"):
     assert view.get(android+"layout_height") == "wrap_content"
     assert view.get(android+"maxLines") is None
 print("PASS opaque day/night resources and flexible report rows")
+
+# The amount must be opposite the label, including when Android inflates RTL.
+pair = row.find(".//LinearLayout[@"+android+"orientation='horizontal']")
+for key in ("label","quantity"):
+    assert pair.find(f"TextView[@{android}id='@+id/{key}']") is not None
+dashboard = ET.parse(res / "layout/content_dashboard_enhanced.xml")
+brief = dashboard.find(f".//LinearLayout[@{android}id='@+id/briefPanel']")
+assert brief.get(android+"background") == "@drawable/bg_exec_card"
+assert brief.get(android+"layout_height") == "wrap_content"
+for key in ("briefToggle", "customCards"):
+    assert brief.find(f".//*[@{android}id='@+id/{key}']").get(android+"layout_weight") == "1"
+for locale in ("values", "values-ar"):
+    texts = ET.parse(res / locale / "ui107.xml")
+    assert texts.find("string[@name='tab_other107']").text
+print("PASS dashboard bounds, report row alignment and localized extra tab")

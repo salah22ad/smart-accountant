@@ -77,7 +77,9 @@ public final class CashForecast {
                 until.setTimeInMillis(now);
                 until.add(Calendar.DATE,days);
                 String title=host.getString(R.string.cash95_until,date.format(until.getTime()));
-                host.runOnUiThread(()->{if(active()) OperationalDetailActivity.results(host,title,lines,null);});
+                ReportChart chart=new ReportChart(R.string.forecast107,false)
+                        .add(R.string.cash95_in,sums.receipts/100d).add(R.string.cash95_out,sums.payments/100d);
+                host.runOnUiThread(()->{if(active()) ((OperationalDetailActivity)host).render(title,lines,null,false,chart);});
             }catch(RuntimeException e){
                 host.runOnUiThread(()->{if(active()) OperationalDetailActivity.failed(host,R.string.cash95_error);});
             }

@@ -400,6 +400,14 @@ public class ProductPickerBottomSheet extends ExpressiveBottomSheetDialogFragmen
             }
 
             String smartStock = UnitConversionHelper.formatSmartStockBreakdown(item.totalQuantity, p.unitName, toSpecs(extras));
+            android.widget.LinearLayout row=(android.widget.LinearLayout)h.tvPrice.getParent();
+            row.setOrientation(isGridMode?android.widget.LinearLayout.VERTICAL:android.widget.LinearLayout.HORIZONTAL);
+            row.setGravity(android.view.Gravity.CENTER_VERTICAL | android.view.Gravity.START);
+            h.tvPrice.setLayoutParams(new android.widget.LinearLayout.LayoutParams(isGridMode?-1:0,-2,isGridMode?0:2));
+            var stockParams=new android.widget.LinearLayout.LayoutParams(isGridMode?-2:0,-2,isGridMode?0:3);
+            stockParams.gravity=android.view.Gravity.END | android.view.Gravity.CENTER_VERTICAL;
+            h.tvStock.setLayoutParams(stockParams);
+            h.tvStock.setGravity(android.view.Gravity.CENTER);
             h.tvStock.setText(getString(R.string.stock_badge_fmt, smartStock));
 
             if (outOfStock) {

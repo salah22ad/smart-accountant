@@ -261,12 +261,18 @@ public class PdfReportManager {
                 Toast.makeText(context.getApplicationContext(), message, duration).show());
     }
 
-    private android.app.Activity quoteHost;
-
     public void shareQuote(android.app.Activity host,InvoiceHeader header,List<InvoiceDetailItem> rows,User seller,String customer){
-        quoteHost=host;
-        try { printInvoice(header,rows,seller,customer,null,null); }
-        finally { quoteHost=null; }
+        PaperSize paper="A5".equalsIgnoreCase(new PrefsManager(host).getPdfPaperSize())?PaperSize.A5:PaperSize.A4;
+        File file=createInvoicePdfFile(header,rows,seller,customer,null,null,paper);
+        if(file==null)return;
+        android.net.Uri uri=androidx.core.content.FileProvider.getUriForFile(host,host.getPackageName()+".provider",file);
+                host.runOnUiThread(()->{
+                    if(host.isFinishing() || host.isDestroyed()) return;
+                    android.content.Intent send=new android.content.Intent(android.content.Intent.ACTION_SEND)
+                            .setType("application/pdf").putExtra(android.content.Intent.EXTRA_STREAM,uri)
+                            .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    host.startActivity(android.content.Intent.createChooser(send,host.getString(R.string.invoice_type_quotation)));
+                });
     }
 
     private void savePdf(PdfDocument document, String title) {
@@ -283,18 +289,6 @@ public class PdfReportManager {
             }
             document.close();
 
-            android.app.Activity host=quoteHost;
-            if(host!=null){
-                android.net.Uri uri=androidx.core.content.FileProvider.getUriForFile(host,host.getPackageName()+".provider",file);
-                host.runOnUiThread(()->{
-                    if(host.isFinishing() || host.isDestroyed()) return;
-                    android.content.Intent send=new android.content.Intent(android.content.Intent.ACTION_SEND)
-                            .setType("application/pdf").putExtra(android.content.Intent.EXTRA_STREAM,uri)
-                            .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                    host.startActivity(android.content.Intent.createChooser(send,host.getString(R.string.invoice_type_quotation)));
-                });
-                return;
-            }
             showToastOnMain(context.getString(R.string.msg_report_saved, file.getName()), Toast.LENGTH_LONG);
         } catch (Exception e) {
             try { document.close(); } catch (Exception ignored) {}
@@ -1062,8 +1056,10 @@ public class PdfReportManager {
         boolean isReturn = InvoiceType.SALES_RETURN.name().equals(invType)
                 || InvoiceType.PURCHASE_RETURN.name().equals(invType);
         int bannerColor = isReturn ? Color.parseColor("#B45309") : Color.parseColor("#006C50");
+        boolean quote=InvoiceType.QUOTATION.name().equals(invType);
         String docTitle;
-        if (InvoiceType.PURCHASE.name().equals(invType)) docTitle = context.getString(R.string.pdf_purchase_invoice);
+        if(quote) docTitle=context.getString(R.string.invoice_type_quotation);
+        else if (InvoiceType.PURCHASE.name().equals(invType)) docTitle = context.getString(R.string.pdf_purchase_invoice);
         else if (InvoiceType.SALES_RETURN.name().equals(invType)) docTitle = context.getString(R.string.pdf_sales_return_invoice);
         else if (InvoiceType.PURCHASE_RETURN.name().equals(invType)) docTitle = context.getString(R.string.pdf_purchase_return_invoice);
         else docTitle = context.getString(R.string.pdf_sales_tax_invoice);
@@ -1108,7 +1104,7 @@ public class PdfReportManager {
         paint.setTextAlign(startAlign);
         float col1X = rtl ? (w - m - pad) : (m + pad);
         float col2X = rtl ? (w / 2f - pad) : (w / 2f + pad);
-        canvas.drawText(context.getString(R.string.label_invoice_number_colon) + " " + invNumber, col1X, y + 15f * s, paint);
+        canvas.drawText(context.getString(quote?R.string.invoice_type_quotation:R.string.label_invoice_number_colon) + " " + invNumber, col1X, y + 15f * s, paint);
         canvas.drawText(context.getString(R.string.label_date_colon) + " " + dateStr, col1X, y + 29f * s, paint);
         canvas.drawText(partnerLabel + " " + displayPartner, col2X, y + 15f * s, paint);
         canvas.drawText(userLabel, col2X, y + 29f * s, paint);
@@ -1262,6 +1258,7 @@ public class PdfReportManager {
         sumRows.add(new String[] { context.getString(R.string.label_discount_colon), UIHelper.formatSmartAmount(header.discountAmount), "0" });
         sumRows.add(new String[] { context.getString(R.string.label_tax_colon), UIHelper.formatSmartAmount(header.taxAmount), "0" });
         sumRows.add(new String[] { context.getString(R.string.label_net_colon), UIHelper.formatSmartAmount(header.netAmount) + " " + payBaseCur, "1" });
+        if(!quote){
         if (paySummary.showExtendedSummary) {
             sumRows.add(new String[] { context.getString(R.string.label_total_tendered_colon), UIHelper.formatSmartAmount(paySummary.totalTendered) + " " + payBaseCur, "0" });
         }
@@ -1279,6 +1276,7 @@ public class PdfReportManager {
             sumRows.add(new String[] { context.getString(R.string.label_remaining_colon), UIHelper.formatSmartAmount(header.remainingAmount) + " " + payBaseCur, "2" });
         }
 
+        }
         float sRowH = 18.5f * s;
         int sy = y;
         for (String[] sr : sumRows) {
@@ -1426,6 +1424,35 @@ public class PdfReportManager {
 
         // خانات التوقيع الثلاث المؤطّرة
         int sigY = nextY + Math.round(tafH + 14f * s);
+        if(quote){
+            String terms=context.getString(R.string.q98_until)+"  "+new SimpleDateFormat("yyyy-MM-dd HH:mm",Locale.US).format(new Date(header.dueDate));
+            if(header.notes!=null && !header.notes.trim().isEmpty())
+                terms+="\n"+context.getString(R.string.q98_terms)+"  "+header.notes.trim();
+            android.text.TextPaint text=new android.text.TextPaint(Paint.ANTI_ALIAS_FLAG);
+            text.setTypeface(AppFontHelper.getAppTypeface(context,false));
+            text.setColor(bannerColor);
+            text.setTextSize(12*s);
+            android.text.StaticLayout block=android.text.StaticLayout.Builder.obtain(terms,0,terms.length(),text,usable)
+                    .setTextDirection(rtl?android.text.TextDirectionHeuristics.RTL:android.text.TextDirectionHeuristics.LTR)
+                    .setLineSpacing(2*s,1).build();
+            for(int line=0;line<block.getLineCount();line++){
+                int height=block.getLineBottom(line)-block.getLineTop(line);
+                if(sigY+height>h-m-30*s){
+                    drawDocumentFooter(canvas,paint,size,pageNumber);
+                    document.finishPage(page);
+                    page=document.startPage(new PdfDocument.PageInfo.Builder(w,h,++pageNumber).create());
+                    canvas=page.getCanvas();
+                    sigY=drawDesignedHeader(canvas,paint,size,docTitle,bannerColor);
+                }
+                canvas.save();
+                canvas.clipRect(m,sigY,w-m,sigY+height);
+                canvas.translate(m,sigY-block.getLineTop(line));
+                block.draw(canvas);
+                canvas.restore();
+                sigY+=height;
+            }
+            sigY+=10;
+        }
         if (sigY + 50f * s < h - m - 26f * s) {
             drawSignatureBoxes(canvas, paint, size, sigY);
         }
@@ -1438,7 +1465,7 @@ public class PdfReportManager {
             File dir = new File(baseDir, "Reports");
             if (!dir.exists()) dir.mkdirs();
             String safeNum = invNumber.replaceAll("[^A-Za-z0-9\u0600-\u06FF_-]", "_");
-            File file = new File(dir, "Invoice_" + safeNum + "_" + size.name() + "_" + System.currentTimeMillis() + ".pdf");
+            File file = new File(dir, (quote?"Quote_":"Invoice_") + safeNum + "_" + size.name() + "_" + System.currentTimeMillis() + ".pdf");
             try (FileOutputStream fos = new FileOutputStream(file)) {
                 document.writeTo(fos);
             }

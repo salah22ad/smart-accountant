@@ -1,0 +1,11 @@
+<resources>
+    <string name="tab_other107">Other</string>
+    <string name="profit107">Profit comparison</string>
+    <string name="ratios107">Financial ratios</string>
+    <string name="forecast107">Expected movements</string>
+    <string name="offers107">Offers by status on this page</string>
+    <string name="register107">Register asset</string>
+    <string name="center107">Revenue and costs</string>
+    <string name="income107">Revenue</string>
+    <string name="expense107">Costs</string>
+</resources>

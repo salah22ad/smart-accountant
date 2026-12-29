@@ -31,7 +31,7 @@ public class ReportsActivity extends BasicActivity {
 
         binding.viewPager.setAdapter(new androidx.viewpager2.adapter.FragmentStateAdapter(this) {
             @Override
-            public int getItemCount() { return personal == 0 ? 4 : 1; }
+            public int getItemCount() { return personal == 0 ? 5 : 1; }
 
             @Override
             public androidx.fragment.app.Fragment createFragment(int position) {
@@ -49,6 +49,7 @@ public class ReportsActivity extends BasicActivity {
                 case 0: tab.setText(R.string.tab_financial); break;
                 case 1: tab.setText(R.string.tab_sales); break;
                 case 2: tab.setText(R.string.tab_purchases); break;
+                case 4: tab.setText(R.string.tab_other107); break;
                 case 3: tab.setText(R.string.tab_warehouses); break;
             }
         }).attach();

@@ -125,12 +125,18 @@ final class AssetReport {
         EditText[] inputs=new EditText[hints.length];
         for(int i=0;i<hints.length;i++){
             EditText field=inputs[i]=new EditText(host);
-            field.setHint(hints[i]);
+            TextView label=new TextView(host);
+            label.setText(hints[i]);
+            label.setTextSize(13);
+            label.setTextColor(host.getColor(R.color.exec_rep_text_secondary));
+            field.setId(android.view.View.generateViewId());
+            label.setLabelFor(field.getId());
+            body.addView(label);
             if(i>=3)field.setInputType(InputType.TYPE_CLASS_NUMBER | (i<=4?InputType.TYPE_NUMBER_FLAG_DECIMAL:0));
             body.addView(field);
         }
         var sheet=new ActionSheet(host).title(R.string.fa_add).setMessage(host.getString(R.string.fa_note))
-                .setView(body).setNegativeButton(android.R.string.cancel,null).setPositiveButton(R.string.cc103_save,null);
+                .setView(body).setNegativeButton(android.R.string.cancel,null).setPositiveButton(R.string.register107,null);
         sheet.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(v->{
             String[] s=new String[inputs.length];
             for(int i=0;i<s.length;i++)s[i]=NumericInputHelper.toAsciiDigits(inputs[i].getText().toString()).trim();
