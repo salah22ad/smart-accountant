@@ -7,6 +7,7 @@
         android:id="@+id/action_add_account"
         android:title="@string/add_account"
         android:icon="@drawable/ic_add"
+        android:visible="false"
         app:showAsAction="ifRoom" />
 
     <!-- زر عرض شجري -->
@@ -16,6 +17,7 @@
         android:id="@+id/action_search"
         android:title="@string/search"
         android:icon="@drawable/ic_search"
+        android:visible="false"
         app:showAsAction="ifRoom" />
 
     <!-- المزيد -->
