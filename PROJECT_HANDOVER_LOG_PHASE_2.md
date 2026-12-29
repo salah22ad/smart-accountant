@@ -746,3 +746,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 97 — 2026-12-29 — Connect financial indicators to ledger and invoice details
 أضيفت شاشة مؤشرات عبر ReportListFragment وOperationalDetailActivity وProfitComparison وDashboardDao وPerformanceMetrics وkpi97 لمراجعة هامشي الربح والنمو من الأستاذ ومتوسط البيع ونسبة المرتجعات قبل الضريبة من المستندات. يفتح الضغط مقارنة الحسابات أو قائمة الفواتير. لا كتابة مالية أو تغيير مزامنة. نجح التشغيل المشترك مع safi-firebase d2a7eab بما فيه SQL و73 اختبار أندرويد و4 مجموعات قواعد و8 اختبارات للدوال وفحص توقيع Debug. لا جهاز متصل لاختبار الواجهة. يكفي تحديث التطبيق للمؤشرات. لا تشمل المؤشرات بعد دوران المخزون ونقطة التعادل.
+
+### 98 — 2026-12-29 — Issue and review sales quotations before posting
+أضيفت للمسودة السحابية عبر InvoiceFragment وfragment_invoice وQuoteSheet وq98 وPdfReportManager إمكانية حفظ عرض ومشاركة PDF بمدة وشروط ثم تسجيل موافقة العميل أو رفضه مع السبب. يقارن التحويل العرض بالمسودة نفسها ثم يفتح تأكيد البيع المعتاد دون حركة مخزنية أو مالية عند الإصدار. لا يمنع البيع العادي المستقل. تتطلب المراجعة من التبويب بقاء المسودة. نجح regression.sh بما فيه 73 اختبار وحدة و8 للدوال وأربع مجموعات قواعد واستعلامات SQL. لم تختبر مشاركة الملف على هاتف. انشر قواعد safi-firebase 3f02945 أولاً.

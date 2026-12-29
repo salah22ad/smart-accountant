@@ -1,0 +1,224 @@
+package com.hpp.accountantpro.ui.sales;
+
+import android.app.Activity;
+import android.content.Context;
+import android.content.DialogInterface;
+import android.text.InputFilter;
+import android.text.InputType;
+import android.widget.*;
+import com.google.firebase.firestore.*;
+import com.google.gson.Gson;
+import com.google.gson.annotations.SerializedName;
+import com.hpp.accountantpro.R;
+import com.hpp.accountantpro.data.AppDatabase;
+import com.hpp.accountantpro.data.entities.InvoiceHeader;
+import com.hpp.accountantpro.data.relations.InvoiceDetailItem;
+import com.hpp.accountantpro.ui.base.ActionSheet;
+import com.hpp.accountantpro.utils.*;
+import java.util.*;
+
+final class QuoteSheet {
+    private final Activity host;
+    private final String id,company,uid;
+    private final Runnable convert;
+    private final DocumentReference ref;
+    private final Gson gson=new Gson();
+
+    static boolean allowed(Context context){
+        var user=SessionManager.getInstance(context).getCurrentUser();
+        return user!=null && (user.isSuperAdmin || user.canOpenPOS)
+                && NotificationHelper.active(context,NotificationHelper.company(context),NotificationHelper.uid());
+    }
+
+    QuoteSheet(Activity activity,String draft,Runnable action){
+        host=activity;
+        id=draft;
+        convert=action;
+        company=NotificationHelper.company(host);
+        uid=NotificationHelper.uid();
+        ref=FirebaseFirestore.getInstance().collection("companies").document(company).collection("quotations").document(id);
+    }
+
+    private boolean active(){
+        return !host.isFinishing() && !host.isDestroyed() && NotificationHelper.active(host,company,uid) && allowed(host);
+    }
+
+    private void error(int message){
+        host.runOnUiThread(()->{if(active()) Toast.makeText(host,message,Toast.LENGTH_LONG).show();});
+    }
+
+    void open(){
+        if(!active()) return;
+        ref.get(Source.SERVER).addOnCompleteListener(host,t->{
+            if(!active()) return;
+            if(!t.isSuccessful()){error(R.string.q98_error);return;}
+            if(!t.getResult().exists()) form(true);
+            else review(t.getResult());
+        });
+    }
+
+    private static final class Offer {
+        @SerializedName("customer") String customer;
+        @SerializedName("partner") String partner;
+        @SerializedName("currency") String currency;
+        @SerializedName("items") InvoiceDetailItem[] items;
+        @SerializedName("discount") double discount;
+        @SerializedName("tax") double tax;
+        @SerializedName("total") double total;
+        @SerializedName("net") double net;
+    }
+
+    private String snapshot(){
+        AppDatabase db=AppDatabase.getDatabase(host.getApplicationContext());
+        return db.runInTransaction((java.util.concurrent.Callable<String>)()->{
+            InvoiceHeader h=db.invoiceDao().getInvoiceHeaderByIdSync(id);
+            if(h==null || h.isDeleted || !"SALES".equals(h.type) || !"DRAFT".equals(h.status)) return null;
+            var lines=db.invoiceDao().getInvoiceDetailsSync(id);
+            if(lines.isEmpty()) return null;
+            lines.sort(Comparator.comparing(l->l.id));
+            Offer o=new Offer();
+            o.items=lines.toArray(new InvoiceDetailItem[0]);
+            o.partner=h.partnerId;
+            o.currency=h.currencyId;
+            if(h.partnerId!=null){
+                var partner=db.partnerDao().getPartnerByIdSync(h.partnerId);
+                if(partner==null || partner.isDeleted) return null;
+                o.customer=partner.name;
+            }
+            for(var line:lines){
+                if(line.quantity<=0 || line.price<0 || line.total<0) return null;
+                o.total+=line.total;
+            }
+            o.discount=h.discountAmount;
+            o.tax=h.taxAmount;
+            o.net=Math.round((o.total-o.discount+o.tax)*100)/100.0;
+            if(o.discount<0 || o.discount>o.total || o.net<0 || Math.abs(o.net-h.netAmount)>0.005) return null;
+            return gson.toJson(o);
+        });
+    }
+
+    private void form(boolean issue){
+        LinearLayout fields=new LinearLayout(host);
+        fields.setOrientation(LinearLayout.VERTICAL);
+        EditText days=new EditText(host);
+        if(issue){
+            TextView label=new TextView(host);
+            label.setText(R.string.q98_days);
+            fields.addView(label);
+            days.setInputType(InputType.TYPE_CLASS_NUMBER);
+            days.setText("7");
+            fields.addView(days);
+        }
+        EditText note=new EditText(host);
+        note.setHint(issue?R.string.q98_terms:R.string.q98_reason);
+        note.setFilters(new InputFilter[]{new InputFilter.LengthFilter(issue?120:160)});
+        fields.addView(note);
+        var sheet=new ActionSheet(host).title(R.string.invoice_type_quotation).setView(fields)
+                .setPositiveButton(issue?R.string.q98_issue:R.string.q98_no,null)
+                .setNegativeButton(android.R.string.cancel,null);
+        if(issue) sheet.setMessage(host.getString(R.string.q98_note));
+        sheet.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(v->{
+            String text=note.getText().toString().trim().replace('\n',' ');
+            if(text.isEmpty()){note.setError(host.getString(R.string.q98_invalid));return;}
+            if(!issue){sheet.dismiss();decide(text);return;}
+            String n=NumericInputHelper.toAsciiDigits(days.getText().toString()).trim();
+            if(!n.matches("[0-9]{1,3}") || Integer.parseInt(n)<1 || Integer.parseInt(n)>365){
+                days.setError(host.getString(R.string.q98_invalid));return;
+            }
+            sheet.dismiss();
+            save(text,Integer.parseInt(n));
+        });
+        sheet.show();
+    }
+
+    private void save(String terms,int days){
+        AppExecutors.get().io().execute(()->{
+            try{
+                String payload=snapshot();
+                if(payload==null){error(R.string.q98_changed);return;}
+                Map<String,Object> data=new HashMap<>();
+                data.put("author",uid);
+                data.put("state","SENT");
+                data.put("issued",FieldValue.serverTimestamp());
+                data.put("expires",new Date(System.currentTimeMillis()+86400000L*days));
+                data.put("terms",terms);
+                data.put("payload",payload);
+                if(!active()) return;
+                FirebaseFirestore.getInstance().runTransaction(tx->{
+                    if(tx.get(ref).exists()) throw new IllegalStateException();
+                    tx.set(ref,data);
+                    return true;
+                }).addOnSuccessListener(host,ok->ref.get(Source.SERVER)
+                        .addOnSuccessListener(host,this::share).addOnFailureListener(host,e->error(R.string.q98_error)))
+                        .addOnFailureListener(host,e->error(R.string.q98_error));
+            }catch(RuntimeException e){error(R.string.q98_error);}
+        });
+    }
+
+    private void decide(String reason){
+        if(!active()) return;
+        Map<String,Object> update=new HashMap<>();
+        update.put("state",reason==null?"ACCEPTED":"REJECTED");
+        update.put("decided",FieldValue.serverTimestamp());
+        if(reason!=null) update.put("reason",reason);
+        ref.update(update).addOnSuccessListener(host,v->open()).addOnFailureListener(host,e->error(R.string.q98_error));
+    }
+
+    private void review(DocumentSnapshot doc){
+        try{
+            Offer offer=gson.fromJson(doc.getString("payload"),Offer.class);
+            Date expiry=Objects.requireNonNull(doc.getDate("expires"));
+            boolean expired=!expiry.after(new Date());
+            boolean accepted="ACCEPTED".equals(doc.getString("state"));
+            boolean rejected="REJECTED".equals(doc.getString("state"));
+            int state=rejected?R.string.q98_rejected:expired?R.string.q98_expired:accepted?R.string.q98_accepted:R.string.q98_sent;
+            String message=Objects.toString(offer.customer,host.getString(R.string.q98_customer))+" • "+
+                    UIHelper.formatSmartAmount(offer.net)+"\n"+host.getString(R.string.q98_until)+" "+
+                    java.text.DateFormat.getDateTimeInstance().format(expiry)+"\n"+doc.getString("terms");
+            if(rejected) message+="\n"+doc.getString("reason");
+            var sheet=new ActionSheet(host).title(state).setMessage(message).setNegativeButton(R.string.close,null);
+            if(!expired && !rejected){
+                sheet.setNeutralButton(R.string.q98_share,(d,w)->share(doc));
+                if(accepted) sheet.setPositiveButton(R.string.q98_convert,(d,w)->verify(doc));
+                else{
+                    sheet.setPositiveButton(R.string.q98_yes,(d,w)->decide(null));
+                    sheet.setNegativeButton(R.string.q98_no,(d,w)->form(false));
+                }
+            }
+            sheet.show();
+        }catch(RuntimeException e){error(R.string.q98_error);}
+    }
+
+    private void verify(DocumentSnapshot doc){
+        AppExecutors.get().io().execute(()->{
+            try{
+                String current=snapshot();
+                if(current==null || !current.equals(doc.getString("payload")) || !doc.getDate("expires").after(new Date())){
+                    error(R.string.q98_changed);return;
+                }
+                host.runOnUiThread(()->{if(active()) convert.run();});
+            }catch(RuntimeException e){error(R.string.q98_error);}
+        });
+    }
+
+    private void share(DocumentSnapshot doc){
+        if(!active()) return;
+        var user=SessionManager.getInstance(host).getCurrentUser();
+        AppExecutors.get().io().execute(()->{
+            try{
+                Offer o=gson.fromJson(doc.getString("payload"),Offer.class);
+                var h=new InvoiceHeader();
+                h.type="QUOTATION";
+                h.invoiceNumber="Q-"+id.substring(0,Math.min(12,id.length()));
+                h.date=doc.getDate("issued").getTime();
+                h.dueDate=doc.getDate("expires").getTime();
+                h.notes=doc.getString("terms");
+                h.totalAmount=o.total;
+                h.discountAmount=o.discount;
+                h.taxAmount=o.tax;
+                h.netAmount=o.net;
+                if(active()) new PdfReportManager(host).shareQuote(host,h,Arrays.asList(o.items),user,o.customer);
+            }catch(RuntimeException e){error(R.string.q98_error);}
+        });
+    }
+}

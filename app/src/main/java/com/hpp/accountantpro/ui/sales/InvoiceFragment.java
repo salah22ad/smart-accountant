@@ -247,6 +247,12 @@ public class InvoiceFragment extends Fragment {
 
         isPosted = "POSTED".equals(header.status);
         isPurchaseInvoice = InvoiceType.PURCHASE.name().equals(header.type);
+        binding.quoteActions.setVisibility("SALES".equals(header.type) && "DRAFT".equals(header.status)
+                && QuoteSheet.allowed(requireContext()) ? View.VISIBLE : View.GONE);
+        binding.quoteActions.setOnClickListener(v->new QuoteSheet(requireActivity(),invoiceId,()->{
+            if(binding!=null && isAdded() && !isPosted && invoiceId.equals(viewModel.getActiveInvoiceId().getValue()))
+                binding.btnMainAction.performClick();
+        }).open());
         currentDiscount = Math.max(0.0, header.discountAmount);
         currentTax = Math.max(0.0, header.taxAmount);
         postedPaidAmount = header.paidAmount;

@@ -1,0 +1,20 @@
+<resources>
+    <string name="q98_until">صالح حتى</string>
+    <string name="q98_days">مدة الصلاحية بالأيام (1 إلى 365)</string>
+    <string name="q98_terms">شروط الدفع</string>
+    <string name="q98_issue">إصدار عرض ومشاركة PDF</string>
+    <string name="q98_share">إعادة مشاركة PDF</string>
+    <string name="q98_yes">تسجيل موافقة العميل</string>
+    <string name="q98_no">تسجيل الرفض</string>
+    <string name="q98_reason">سبب الرفض</string>
+    <string name="q98_convert">تحويل إلى فاتورة ومراجعة الترحيل</string>
+    <string name="q98_sent">بانتظار العميل</string>
+    <string name="q98_accepted">وافق العميل</string>
+    <string name="q98_rejected">مرفوض</string>
+    <string name="q98_expired">انتهت الصلاحية</string>
+    <string name="q98_error">تعذر تحميل العرض أو حفظه. راجع الاتصال والصلاحية.</string>
+    <string name="q98_changed">تغيّرت المسودة. راجع الأصناف والعميل والأسعار قبل المتابعة.</string>
+    <string name="q98_note">يحفظ العرض دون ترحيل. احتفظ بهذا التبويب لمتابعة قرار العميل.</string>
+    <string name="q98_invalid">أدخل قيمة صحيحة</string>
+    <string name="q98_customer">العميل النقدي</string>
+</resources>

@@ -1,0 +1,20 @@
+<resources>
+    <string name="q98_until">Valid until</string>
+    <string name="q98_days">Validity in days (1 to 365)</string>
+    <string name="q98_terms">Payment terms</string>
+    <string name="q98_issue">Issue and share PDF</string>
+    <string name="q98_share">Share PDF again</string>
+    <string name="q98_yes">Record customer acceptance</string>
+    <string name="q98_no">Record rejection</string>
+    <string name="q98_reason">Rejection reason</string>
+    <string name="q98_convert">Convert to invoice and review posting</string>
+    <string name="q98_sent">Awaiting customer</string>
+    <string name="q98_accepted">Accepted</string>
+    <string name="q98_rejected">Rejected</string>
+    <string name="q98_expired">Expired</string>
+    <string name="q98_error">Cannot read or save the quote. Check connection and permissions.</string>
+    <string name="q98_changed">Draft changed. Review items, customer and prices.</string>
+    <string name="q98_note">No posting is made. Keep this tab open to follow up on the quote.</string>
+    <string name="q98_invalid">Enter a valid value</string>
+    <string name="q98_customer">Cash customer</string>
+</resources>

@@ -261,6 +261,14 @@ public class PdfReportManager {
                 Toast.makeText(context.getApplicationContext(), message, duration).show());
     }
 
+    private android.app.Activity quoteHost;
+
+    public void shareQuote(android.app.Activity host,InvoiceHeader header,List<InvoiceDetailItem> rows,User seller,String customer){
+        quoteHost=host;
+        try { printInvoice(header,rows,seller,customer,null,null); }
+        finally { quoteHost=null; }
+    }
+
     private void savePdf(PdfDocument document, String title) {
         try {
             File baseDir = context.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS);
@@ -275,6 +283,18 @@ public class PdfReportManager {
             }
             document.close();
 
+            android.app.Activity host=quoteHost;
+            if(host!=null){
+                android.net.Uri uri=androidx.core.content.FileProvider.getUriForFile(host,host.getPackageName()+".provider",file);
+                host.runOnUiThread(()->{
+                    if(host.isFinishing() || host.isDestroyed()) return;
+                    android.content.Intent send=new android.content.Intent(android.content.Intent.ACTION_SEND)
+                            .setType("application/pdf").putExtra(android.content.Intent.EXTRA_STREAM,uri)
+                            .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    host.startActivity(android.content.Intent.createChooser(send,host.getString(R.string.invoice_type_quotation)));
+                });
+                return;
+            }
             showToastOnMain(context.getString(R.string.msg_report_saved, file.getName()), Toast.LENGTH_LONG);
         } catch (Exception e) {
             try { document.close(); } catch (Exception ignored) {}
@@ -342,8 +362,10 @@ public class PdfReportManager {
         String invType = header.type != null ? header.type : InvoiceType.SALES.name();
         boolean isPurchaseLike = InvoiceType.PURCHASE.name().equals(invType)
                 || InvoiceType.PURCHASE_RETURN.name().equals(invType);
+        boolean quote=InvoiceType.QUOTATION.name().equals(invType);
         String docTitle;
-        if (InvoiceType.PURCHASE.name().equals(invType)) {
+        if(quote) docTitle=context.getString(R.string.invoice_type_quotation);
+        else if (InvoiceType.PURCHASE.name().equals(invType)) {
             docTitle = context.getString(R.string.pdf_purchase_invoice);
         } else if (InvoiceType.SALES_RETURN.name().equals(invType)) {
             docTitle = context.getString(R.string.pdf_sales_return_invoice);
@@ -366,7 +388,7 @@ public class PdfReportManager {
         paint.setFakeBoldText(false);
         paint.setTextSize(12);
         paint.setTextAlign(Paint.Align.RIGHT);
-        canvas.drawText(context.getString(R.string.label_invoice_number_colon) + " " + invNumber, PAGE_WIDTH - MARGIN, y, paint);
+        canvas.drawText(context.getString(quote?R.string.invoice_type_quotation:R.string.label_invoice_number_colon) + " " + invNumber, PAGE_WIDTH - MARGIN, y, paint);
         canvas.drawText(context.getString(R.string.label_date_colon) + " " + sdf.format(new Date(invDate)), PAGE_WIDTH - MARGIN, y + 20, paint);
 
         paint.setTextAlign(Paint.Align.LEFT);
@@ -380,6 +402,20 @@ public class PdfReportManager {
         canvas.drawText(context.getString(R.string.label_user_colon) + " " + (user != null && user.fullName != null ? user.fullName : "-"), MARGIN, y + 20, paint);
 
         y += 48;
+        if(quote){
+            paint.setTextAlign(Paint.Align.RIGHT);
+            canvas.drawText(context.getString(R.string.q98_until)+" "+sdf.format(new Date(header.dueDate)),PAGE_WIDTH-MARGIN,y,paint);
+            y+=18;
+            String terms=header.notes;
+            while(terms!=null && !terms.isEmpty()){
+                int n=paint.breakText(terms,true,PAGE_WIDTH-2*MARGIN,null);
+                if(n<=0) break;
+                canvas.drawText(terms.substring(0,n),PAGE_WIDTH-MARGIN,y,paint);
+                terms=terms.substring(n);
+                y+=16;
+            }
+            y+=12;
+        }
         y = drawInvoiceTableHeader(canvas, paint, y);
 
         int col1 = PAGE_WIDTH - MARGIN;
@@ -454,6 +490,12 @@ public class PdfReportManager {
 
         paint.setTextSize(12);
         paint.setColor(Color.DKGRAY);
+        if(quote){
+            drawStatementPageFooter(canvas,paint,pageNumber);
+            document.finishPage(page);
+            savePdf(document,"Quote_"+invNumber);
+            return;
+        }
         InvoicePaymentDisplayHelper.Summary paySummary =
                 InvoicePaymentDisplayHelper.summarize(context, header, vouchers);
         String payBaseCur = paySummary.baseSymbol;
