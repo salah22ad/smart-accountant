@@ -34,4 +34,6 @@
     <string name="pay91_refresh">تغيّر رصيد التسوية. زامن البيانات وراجع القيود.</string>
     <string name="pay91_invalid">أدخل مبلغًا ضمن الرصيد المتبقي</string>
     <string name="pay91_limit">يمكن اختيار 100 قيد كحد أقصى للمسير</string>
+    <string name="pay92_check">تعذر التحقق من حالة القيد. راجع الاتصال وزامن البيانات قبل إعادة المحاولة.</string>
+    <string name="pay92_used">تمت تسوية القيد كليًا أو جزئيًا في مسير رواتب. لا يمكن عكسه أو تحويله.</string>
 </resources>

@@ -412,6 +412,7 @@ public class AppRepository {
                                     @Nullable Runnable onSuccess, @Nullable Consumer<String> onError) {
         executor.execute(() -> {
             try {
+                com.hpp.accountantpro.accounting.PayrollSourceGuard.check(app,journalDao.getEntryByIdSync(entryId));
                 final JournalEntry[] revHolder = new JournalEntry[1];
                 db.runInTransaction(() -> {
                     revHolder[0] = accountingEngine.reverseJournalEntrySync(entryId, userId, userName, reason);

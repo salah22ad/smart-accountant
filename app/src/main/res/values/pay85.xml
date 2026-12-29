@@ -34,4 +34,6 @@
     <string name="pay91_refresh">Settlement changed. Sync and review the entries.</string>
     <string name="pay91_invalid">Enter an amount within the remaining balance</string>
     <string name="pay91_limit">Select up to 100 entries per payroll</string>
+    <string name="pay92_check">Cannot verify this entry. Check connectivity and sync before retrying.</string>
+    <string name="pay92_used">A payroll has settled all or part of this entry. Reversal and reassignment are blocked.</string>
 </resources>

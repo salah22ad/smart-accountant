@@ -84,6 +84,7 @@ public class HandoverSheet extends ExpressiveBottomSheetDialogFragment {
             AppExecutors.get().io().execute(()->{
                 String message;
                 try {
+                    com.hpp.accountantpro.accounting.PayrollSourceGuard.check(ctx,entry);
                     ShiftAccountingHelper.transferShortage(db,SessionManager.getInstance(ctx).getCurrentUser(),entry.id,expense);
                     SyncManager.triggerSync(ctx);
                     message="تم ترحيل قيد التحويل";
