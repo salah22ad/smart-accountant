@@ -1,0 +1,14 @@
+<resources>
+    <string name="activity125">ترتيب البطاقات حسب النشاط</string>
+    <string name="undo125">استعادة الترتيب عند فتح اللوحة</string>
+    <string-array name="presets125">
+        <item>بقالة</item>
+        <item>صيدلية</item>
+        <item>إلكترونيات</item>
+        <item>ملابس</item>
+        <item>مقاولات</item>
+        <item>خدمات</item>
+        <item>جملة وتوزيع</item>
+        <item>مطاعم</item>
+    </string-array>
+</resources>

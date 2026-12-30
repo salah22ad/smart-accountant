@@ -828,3 +828,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 124 — 2026-12-30 — Trace performance metrics to documents and current balances
 كانت المؤشرات تنتهي بقائمة نصية. ربطنا ProfitComparison وOperationalDetailActivity بمعاينة الفاتورة والقيد، وأضفنا نسبة التداول ورأس المال العامل وتفاصيل حسابات 11 و21 حتى نهاية الفترة بصلاحية عرض رأس المال عبر DashboardDao وPerformanceMetrics. قراءة فقط دون تغيير المخطط أو المزامنة أو الأرصدة. نجح بناء Debug و89 اختبار وحدة واختبارات ledger_reports وupgrade_sql وprice_history وreport_surfaces. لم يختبر التنقل على جهاز. يكفي تحديث التطبيق.
+
+### 125 — 2026-12-30 — Offer eight optional dashboard orders by business activity
+كان الترتيب يدوياً فقط. أضفنا في HomeCards عبر ActivityOrder وموارد activities125 ثمانية خيارات حسب النشاط مع استعادة الترتيب السابق أثناء فتح الشيت. يبقى ترتيب المستخدم وإخفاء البطاقات كما هو حتى الاختيار، ويحفظ الترتيب محلياً حسب المنشأة والمستخدم. لا تغيير للقيود أو قاعدة البيانات أو المزامنة والصلاحيات. نجح بناء Debug و90 اختبار وحدة وreport_surfaces وتطابق توقيع 121. لم يختبر على هاتف. يكفي تحديث التطبيق. لا يشمل معالج التهيئة.

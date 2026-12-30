@@ -1,0 +1,14 @@
+<resources>
+    <string name="activity125">Prioritize cards by business activity</string>
+    <string name="undo125">Restore order before opening</string>
+    <string-array name="presets125">
+        <item>Grocery</item>
+        <item>Pharmacy</item>
+        <item>Electronics</item>
+        <item>Clothing</item>
+        <item>Contracting</item>
+        <item>Services</item>
+        <item>Wholesale</item>
+        <item>Restaurant</item>
+    </string-array>
+</resources>

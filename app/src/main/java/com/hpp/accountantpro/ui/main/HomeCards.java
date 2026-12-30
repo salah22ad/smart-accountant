@@ -105,8 +105,7 @@ final class HomeCards {
                     if(!hidden) com.hpp.accountantpro.ui.reports.OperationalDetailActivity.launch(host,"INSTALLMENTS",0,0);
                 }:null);
                 body.setClickable(alert);
-                List<String> order=Arrays.asList(prefs.getString(key+"order","").split(","));
-                next.sort(Comparator.comparingInt(c->order.contains(c.id)?order.indexOf(c.id):Integer.MAX_VALUE));
+                ActivityOrder.apply(next,c->c.id,prefs.getString(key+"order",""));
                 rangeStart=range[0];
                 rangeEnd=range[1];
                 cards=next;
@@ -135,11 +134,47 @@ final class HomeCards {
         list.setPadding(padding,padding,padding,padding);
         scroll.addView(list);
         sheet.setContentView(scroll);
+        String initial=order();
+        LinearLayout panel=new LinearLayout(host);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        list.addView(panel);
+        TextView title=new TextView(host);
+        title.setText(R.string.activity125);
+        title.setTextSize(17);
+        title.setTypeface(title.getTypeface(),android.graphics.Typeface.BOLD);
+        panel.addView(title);
+        var choices=new com.google.android.material.chip.ChipGroup(host);
+        panel.addView(choices);
+        String[] names=host.getResources().getStringArray(R.array.presets125);
+        for(ActivityOrder preset:ActivityOrder.values()){
+            var chip=new com.google.android.material.chip.Chip(host);
+            chip.setText(names[preset.ordinal()]);
+            chip.setOnClickListener(v->reorder(list,preset.priority));
+            choices.addView(chip);
+        }
+        var restore=new com.google.android.material.button.MaterialButton(host,null,
+                com.google.android.material.R.attr.materialButtonOutlinedStyle);
+        restore.setText(R.string.undo125);
+        restore.setOnClickListener(v->reorder(list,initial));
+        panel.addView(restore);
         populate(list);
         sheet.show();
     }
+    private String order(){
+        List<String> ids=new ArrayList<>();
+        for(var item:cards) ids.add(item.id);
+        return String.join(",",ids);
+    }
+
+    private void reorder(LinearLayout list,String priority){
+        ActivityOrder.apply(cards,c->c.id,priority);
+        prefs.saveString(key+"order",order());
+        display();
+        populate(list);
+    }
+
     private void populate(LinearLayout list) {
-        list.removeAllViews();
+        list.removeViews(1,list.getChildCount()-1);
         for (int i=0;i<cards.size();i++) {
             var card=cards.get(i);
             LinearLayout row=new LinearLayout(host);
@@ -166,9 +201,7 @@ final class HomeCards {
                     for(int n=0;n<cards.size();n++) if(cards.get(n).id.equals(card.id)) pos=n;
                     if(pos<0 || pos+step<0 || pos+step>=cards.size()) return;
                     Collections.swap(cards,pos,pos+step);
-                    List<String> ids=new ArrayList<>();
-                    for(var item:cards) ids.add(item.id);
-                    prefs.saveString(key+"order",String.join(",",ids));
+                    prefs.saveString(key+"order",order());
                     display();
                     populate(list);
                 });
