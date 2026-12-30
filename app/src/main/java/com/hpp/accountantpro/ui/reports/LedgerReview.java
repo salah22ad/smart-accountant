@@ -80,7 +80,16 @@ final class LedgerReview {
         });
     }
 
+    void preview(Finding f,boolean journal,Runnable previous){
+        back.remove();
+        source(f,journal,previous,false);
+    }
+
     private void source(Finding f, boolean journal, Runnable previous) {
+        source(f,journal,previous,true);
+    }
+
+    private void source(Finding f, boolean journal, Runnable previous,boolean review) {
         List<String> lines = new ArrayList<>();
         String[] kind = {"journal_entries"};
         double[] total = new double[1];
@@ -115,7 +124,7 @@ final class LedgerReview {
                     if(!host.valid())return;
                     back.setEnabled(true);
                     int button = lines.size();
-                    if(SyncManager.canRunCloudSync(host) && com.hpp.accountantpro.sync.ShiftSync.supervisor(SessionManager.getInstance(host).getCurrentUser()))
+                    if(review && SyncManager.canRunCloudSync(host) && com.hpp.accountantpro.sync.ShiftSync.supervisor(SessionManager.getInstance(host).getCurrentUser()))
                         lines.add(host.getString(R.string.ap_request)+"  ←");
                     host.rows(host.getString(R.string.health_source)+" · "+f.label,lines,index->{
                         if(index==button) ApprovalCenter.request(host,kind[0],f.target,f.label,total[0]);

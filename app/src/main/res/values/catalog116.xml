@@ -1,0 +1,12 @@
+<resources>
+    <string name="cs_title">Global search</string>
+    <string name="cs_hint">Enter at least two characters or digits</string>
+    <string name="cs_limit">First 100 matches. Refine your search.</string>
+    <string name="cs_invoice">Invoice</string>
+    <string name="cs_journal">Journal entry</string>
+    <string name="cs_voucher">Voucher</string>
+    <string name="cs_account">Account</string>
+    <string name="cs_partner">Partner</string>
+    <string name="cs_product">Product</string>
+    <string name="steps_SEARCH">Search by name, phone, barcode, number or amount. Tap a result for details.</string>
+</resources>

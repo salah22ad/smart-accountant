@@ -801,3 +801,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 115 — 2026-12-30 — Estimate commissions from posted gross profit and summarize payroll
 كانت العمولة مبنية على المبيعات فقط. أضاف ReportsDao وCommissionReview خيار مجمل الربح بعد المرتجعات المسندة والضريبة المستبعدة مع تعطيله عند غياب قيد التكلفة أو تكراره أو اختلاله. أضاف PayrollSheet مقارنة المستحق والمصروف والعمولات وبات StaffHistory يبحث داخل التغييرات. تقديرات فقط دون ترحيل أو تعديل مزامنة أو مخطط أو حاجة لنشر Firebase. نجح بناء Debug واختبار الوحدات وledger_reports وreport_surfaces. لم يختبر على هاتف. عمولات التحصيل والتخصيص الدائم لم تنفذ هنا.
+
+### 116 — 2026-12-30 — Search local documents and reference data from the dashboard
+أضفنا CatalogSearch من MainActivity وHomeCards وقالب التقارير ومساعدة اللغتين. يبحث ReportsDao محليًا في ست فئات بحد 100 نتيجة، مع معاينة الفواتير والقيود عبر LedgerReview وفتح كشف الحساب وتفاصيل الأصناف والسندات. للمدير الأعلى والمحاسب كامل الصلاحيات المطلوبة، ويتعطل الزر عند إخفاء الأرصدة. بقي زر التخصيص ظاهرًا عند التوسيع. لا تغيير مالي أو مزامنة أو نشر Firebase. نجح بناء Debug والوحدات واختبارات ledger_reports وreport_surfaces وprice_history وupgrade_sql. لم يختبر على هاتف.

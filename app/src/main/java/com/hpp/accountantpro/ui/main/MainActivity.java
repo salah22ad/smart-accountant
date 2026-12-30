@@ -624,6 +624,12 @@ public class MainActivity extends BasicActivity {
             homeCards=new HomeCards(this,statsCardAdapter,currentUser,c.briefBody,c.briefToggle);
             c.briefPanel.setVisibility(View.VISIBLE);
             homeCards.visibility(isPrivacyMode);
+            if(com.hpp.accountantpro.ui.reports.CatalogSearch.allowed(currentUser)){
+                c.catalogSearch.setVisibility(View.VISIBLE);
+                c.catalogSearch.setOnClickListener(v->{
+                    if(!isPrivacyMode)com.hpp.accountantpro.ui.reports.OperationalDetailActivity.launch(this,"SEARCH",0,0);
+                });
+            }
             c.customCards.setOnClickListener(v->homeCards.edit());
         }
 

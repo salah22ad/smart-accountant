@@ -15,6 +15,23 @@ public interface ReportsDao {
         public Double recorded, expected;
     }
 
+    class Match {
+        public String kind,target,label,detail;
+        public Double amount;
+    }
+
+    @Query("WITH catalog AS (" +
+            "SELECT 'invoice' kind,id target,invoice_number label,type detail,net_amount amount FROM invoice_headers " +
+            "WHERE is_deleted=0 AND status='POSTED' AND type IN ('SALES','PURCHASE','SALES_RETURN','PURCHASE_RETURN') " +
+            "UNION ALL SELECT 'journal',id,entry_number,description,total_debit FROM journal_entries WHERE is_deleted=0 AND status='POSTED' " +
+            "UNION ALL SELECT 'voucher',id,voucher_number,description,amount FROM vouchers WHERE is_deleted=0 " +
+            "UNION ALL SELECT 'account',id,name,code,NULL FROM accounts WHERE is_deleted=0 AND is_leaf=1 " +
+            "UNION ALL SELECT 'partner',account_id,name,COALESCE(phone,'')||' '||COALESCE(business_name,''),NULL FROM partners WHERE is_deleted=0 " +
+            "UNION ALL SELECT 'product',id,name,barcode,NULL FROM products WHERE is_deleted=0) " +
+            "SELECT * FROM catalog WHERE length(:term)>=2 AND (instr(lower(label),:term)>0 OR instr(lower(detail),:term)>0 " +
+            "OR instr(CAST(amount AS TEXT),:term)>0) ORDER BY CASE WHEN lower(label)=:term OR lower(detail)=:term THEN 0 ELSE 1 END,kind,label,target LIMIT 101")
+    List<Match> searchCatalog(String term);
+
     class CommissionBase {
         public String seller, name;
         public double sales, refunds;

@@ -1,0 +1,12 @@
+<resources>
+    <string name="cs_title">البحث الشامل</string>
+    <string name="cs_hint">اكتب حرفين أو رقمين على الأقل</string>
+    <string name="cs_limit">أول 100 نتيجة. حدّد بحثك أكثر.</string>
+    <string name="cs_invoice">فاتورة</string>
+    <string name="cs_journal">قيد</string>
+    <string name="cs_voucher">سند</string>
+    <string name="cs_account">حساب</string>
+    <string name="cs_partner">عميل أو مورد</string>
+    <string name="cs_product">صنف</string>
+    <string name="steps_SEARCH">ابحث بالاسم أو الهاتف أو الباركود أو رقم المستند أو المبلغ. اضغط على النتيجة لعرض التفاصيل.</string>
+</resources>

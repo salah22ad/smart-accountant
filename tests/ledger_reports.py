@@ -493,3 +493,19 @@ assert setPlan101(10) and setPlan101(0) and setPlan101(10)
 db.execute("UPDATE invoice_headers SET status='POSTED' WHERE id='plan101'")
 assert not setPlan101(0)
 print('PASS installment plan validity, removal and posted immutability')
+
+def catalog(term):
+    return db.execute(sql('Reports','searchCatalog'),dict(term=term)).fetchall()
+insert('partners',id='116p',name='عميل تجريبي',phone='009671234556')
+insert('products',id='116d',name='تجربة',barcode='116XYZ',is_deleted=1)
+insert('products',id='116a',name='تجربة',barcode='116XYZ')
+insert('invoice_headers',id='116draft',invoice_number='X-116',status='DRAFT',type='SALES')
+assert [r[0] for r in catalog('009671234556')]==['partner']
+assert [r[1] for r in catalog('116xyz')]==['116a']
+assert not catalog('x-116') and not catalog('%_')
+insert('invoice_headers',id='posted116',invoice_number='X-117',status='POSTED',type='SALES',net_amount=3600)
+assert any(r[0]=='invoice' for r in catalog('3600'))
+for n in range(120):
+    insert('products',id='many'+str(n),name='catalog116')
+assert len(catalog('catalog116'))==101
+print('PASS global search phone, barcode, amount, draft/deletion exclusion and cap')
