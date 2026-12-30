@@ -15,6 +15,11 @@ import java.util.*;
 
 public final class OperationalDetailActivity extends BasicActivity {
     private ActivityOperationalDetailBinding binding;
+    private static final String XLSX="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+    private final androidx.activity.result.ActivityResultLauncher<String[]> productsFile=registerForActivityResult(
+            new androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),uri->new ProductImport(this).start(uri,false));
+    private final androidx.activity.result.ActivityResultLauncher<String> productsTemplate=registerForActivityResult(
+            new androidx.activity.result.contract.ActivityResultContracts.CreateDocument(XLSX),uri->new ProductImport(this).start(uri,true));
     private final androidx.activity.result.ActivityResultLauncher<String[]> bankFile=registerForActivityResult(
             new androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),uri->BankReport.choose(this,uri));
 
@@ -30,6 +35,7 @@ public final class OperationalDetailActivity extends BasicActivity {
         return !isFinishing() && !isDestroyed() && StaffReports.allowed(user)
                 && (!"LOCK_HISTORY".equals(getIntent().getStringExtra("type")) || (LedgerReview.allowed(user)
                     && com.hpp.accountantpro.sync.ShiftSync.supervisor(user)))
+                && (!"IMPORT".equals(getIntent().getStringExtra("type")) || user.isSuperAdmin)
                 && (!"BANK".equals(getIntent().getStringExtra("type")) || CashForecast.allowed(user))
                 && (!"AGING".equals(getIntent().getStringExtra("type")) || CashForecast.allowed(user))
                 && (!"LOTS".equals(getIntent().getStringExtra("type")) || StockCountReport.allowed(user))
@@ -64,6 +70,11 @@ public final class OperationalDetailActivity extends BasicActivity {
         switch(type==null?"":type){
             case "LOCK_HISTORY":
                 title=R.string.lock_history; load=()->PeriodReview.history(this,null,new ArrayList<>()); break;
+            case "IMPORT":
+                title=R.string.imp_title;
+                load=()->rows(getString(R.string.imp_help),Arrays.asList(getString(R.string.imp_template),getString(R.string.imp_open)),
+                        i->{if(i==0)productsTemplate.launch("products.xlsx");else productsFile.launch(new String[]{XLSX});});
+                break;
             case "BANK":
                 title=R.string.bank_title;
                 load=()->rows(getString(R.string.bank_help),Collections.singletonList(getString(R.string.bank_open)),

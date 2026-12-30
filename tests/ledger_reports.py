@@ -532,3 +532,10 @@ def bank121(start):
 assert bank121(10)==[('dep121',10,50),('out121',10,-15)]
 assert not bank121(11)
 print('PASS bank account, signed movements, draft and time filter')
+
+def used123(code):
+    return db.execute(sql('Product','importConflict'),dict(barcode=code)).fetchone()[0]
+insert('products',id='p123',name='import',barcode='abc123',is_deleted=1)
+insert('product_units',id='u123',product_id='p123',barcode='pack123')
+assert used123('ABC123') and used123('PACK123') and not used123('001234abc')
+print('PASS import conflicts include archived products and package barcodes')

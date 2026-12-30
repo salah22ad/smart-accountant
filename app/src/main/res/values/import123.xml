@@ -1,0 +1,16 @@
+<resources>
+    <string name="imp_title">Import products from Excel</string>
+    <string name="imp_desc">Preview prices and check barcodes</string>
+    <string name="imp_template">Save the blank template</string>
+    <string name="imp_open">Preview XLSX file</string>
+    <string name="imp_help">Use the Arabic template. One sheet, up to 1,000 new products. Keep barcodes as text. Enter costs and prices in base currency with up to two decimal places. Blank wholesale defaults to retail. No formulas or opening stock.</string>
+    <string name="imp_invalid">Check the file, headers, barcodes and prices</string>
+    <string name="imp_duplicate">Barcode already used</string>
+    <string name="imp_prices">Cost %1$s · Retail %2$s · Wholesale %3$s</string>
+    <string name="imp_preview">Products %1$d · Conflicts %2$d</string>
+    <string name="imp_save">Import all (%1$d)</string>
+    <string name="imp_confirm">Add all %1$d products including rows hidden by search? No stock or entries will be created.</string>
+    <string name="imp_line">Check row %1$s</string>
+    <string name="imp_failed">Nothing imported. Check the store and duplicate barcodes.</string>
+    <string name="imp_done">Added %1$d products</string>
+</resources>

@@ -14,6 +14,13 @@ import java.util.List;
 
 @Dao
 public interface ProductDao {
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    void insertImported(Product product);
+
+    @Query("SELECT EXISTS(SELECT 1 FROM products WHERE barcode=:barcode COLLATE NOCASE " +
+           "UNION ALL SELECT 1 FROM product_units WHERE barcode=:barcode COLLATE NOCASE)")
+    boolean importConflict(String barcode);
+
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     void insert(Product product);

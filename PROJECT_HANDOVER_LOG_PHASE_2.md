@@ -822,3 +822,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 122 — 2026-12-30 — Review period history and outstanding depreciation
 أصبح PeriodReview يوضح الإهلاك الذي يمنع الإقفال ويربطه بالأصول ويقصر اعتماد إعادة الفتح على المالك. أضفنا سجلًا للطلبات والقرارات بصفحات عبر OperationalDetailActivity وفتح CenterReport لشهر القرار بتوقيت عدن مع مساعدة باللغتين. لا إعادة ترحيل أو ترقية بيانات. نجح Debug والوحدات وreport_surfaces ومحاكي Firestore للفترات والأصول. لم يُختبر هاتف أو نشر إنتاجي. انشر functions:managePeriod من safi-firebase 1f0611c Check outstanding depreciation before locking a month.
+
+### 123 — 2026-12-30 — Preview and import new products from an Excel template
+أضفنا للمدير الأعلى قالب products.xlsx ومعاينة ProductImport وقراءة ProductWorkbook حتى 1000 صنف مع أسعار ووحدات أساسية. يتحقق ProductDao من التعارض مع الأصناف والتعبئات ويعيد الفحص داخل معاملة واحدة دون استبدال أو قيود أو أرصدة افتتاحية. يستخدم مسار المزامنة الحالي. لا تغيير مخطط أو نشر. نجح بناء Debug والوحدات بما فيها ملف تجريبي وأصفار الباركود ورفض الصيغ والسعر السالب، واختبارات التقارير والترقية والواجهات. لم يختبر منتقي الملفات على هاتف أو التزامن بين جهازين. يقتصر على الأصناف الجديدة.

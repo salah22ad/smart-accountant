@@ -1,0 +1,101 @@
+package com.hpp.accountantpro.utils;
+
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+import java.util.zip.*;
+import javax.xml.parsers.DocumentBuilderFactory;
+import org.w3c.dom.*;
+import org.xml.sax.InputSource;
+
+/** Single-sheet import format. No formulas, relationships, or external data are evaluated. */
+public final class ProductWorkbook {
+    private ProductWorkbook(){}
+    public static final class Row {
+        public final String barcode,name,unit;
+        public final double cost,retail,wholesale;
+        public final int number;
+        Row(String[] values,int n){
+            number=n;
+            barcode=values[0]; name=values[1]; unit=values[2];
+            if(!barcode.matches("[A-Za-z0-9._/-]{1,64}") || name.isEmpty() || name.length()>120 ||
+                    unit.isEmpty() || unit.length()>40)throw new IllegalArgumentException();
+            cost=price(values[3]); retail=price(values[4]);
+            wholesale=values[5].isEmpty()?retail:price(values[5]);
+        }
+        private static double price(String value){
+            if(!value.matches("[0-9]{1,10}([.][0-9]{1,2})?"))throw new IllegalArgumentException();
+            return Double.parseDouble(value);
+        }
+    }
+    private static NodeList nodes(byte[] bytes,String tag)throws Exception{
+        String xml=new String(bytes,StandardCharsets.UTF_8);
+        if(xml.contains("<!") || xml.indexOf('\uFFFD')>=0)throw new IOException();
+        DocumentBuilderFactory factory=DocumentBuilderFactory.newInstance();
+        factory.setNamespaceAware(true);
+        var parser=factory.newDocumentBuilder();
+        parser.setEntityResolver((publicId,systemId)->{throw new org.xml.sax.SAXException("External reference");});
+        return parser.parse(new InputSource(new StringReader(xml))).getElementsByTagNameNS("*",tag);
+    }
+    public static List<Row> read(InputStream input)throws Exception{
+        byte[] sheet=null,strings=null;
+        int total=0,entries=0;
+        try(ZipInputStream zip=new ZipInputStream(input)){
+            for(ZipEntry e;(e=zip.getNextEntry())!=null;){
+                if(++entries>100)throw new IOException();
+                String path=e.getName();
+                boolean data=path.equals("xl/worksheets/sheet1.xml"), shared=path.equals("xl/sharedStrings.xml");
+                if(path.startsWith("xl/worksheets/sheet")&&!data)throw new IOException();
+                ByteArrayOutputStream bytes=new ByteArrayOutputStream();
+                byte[] block=new byte[8192];
+                for(int n;(n=zip.read(block))!=-1;){
+                    total+=n;
+                    if(total>4194304)throw new IOException();
+                    if(data || shared)bytes.write(block,0,n);
+                }
+                if(data){if(sheet!=null)throw new IOException();sheet=bytes.toByteArray();}
+                if(shared){if(strings!=null)throw new IOException();strings=bytes.toByteArray();}
+            }
+        }
+        if(sheet==null)throw new IOException();
+        NodeList pool=strings==null?null:nodes(strings,"si");
+        NodeList rows=nodes(sheet,"row");
+        List<Row> result=new ArrayList<>();
+        Set<String> seen=new HashSet<>();
+        String[] header={"الباركود","الصنف","الوحدة","التكلفة","التجزئة","الجملة"};
+        int last=0;
+        for(int i=0;i<rows.getLength();i++){
+            Element row=(Element)rows.item(i);
+            int number=Integer.parseInt(row.getAttribute("r"));
+            try{
+                if(number<=last)throw new IllegalArgumentException();
+                last=number;
+                String[] values={"","","","","",""};
+                var cells=row.getElementsByTagNameNS("*","c");
+                for(int k=0;k<cells.getLength();k++){
+                    Element cell=(Element)cells.item(k);
+                    if(cell.getElementsByTagNameNS("*","f").getLength()>0)throw new IllegalArgumentException();
+                    String value=cell.getTextContent().trim();
+                    if(value.isEmpty())continue;
+                    String ref=cell.getAttribute("r"),type=cell.getAttribute("t");
+                    if(!ref.matches("[A-F]"+number))throw new IllegalArgumentException();
+                    int col=ref.charAt(0)-'A';
+                    if(!values[col].isEmpty())throw new IllegalArgumentException();
+                    if("s".equals(type))value=pool.item(Integer.parseInt(value)).getTextContent().trim();
+                    else if(!"str".equals(type) && !"inlineStr".equals(type) &&
+                            (col==0 || !(type.isEmpty() || "n".equals(type))))throw new IllegalArgumentException();
+                    values[col]=value;
+                }
+                if(i==0){
+                    if(number!=1 || !Arrays.equals(header,values))throw new IllegalArgumentException();
+                }else if(!String.join("",values).isEmpty()){
+                    Row item=new Row(values,number);
+                    if(!seen.add(item.barcode.toLowerCase(Locale.ROOT)) || result.size()>=1000)throw new IllegalArgumentException();
+                    result.add(item);
+                }
+            }catch(RuntimeException invalid){throw new IllegalArgumentException(Integer.toString(number));}
+        }
+        if(result.isEmpty())throw new IOException();
+        return result;
+    }
+}
