@@ -26,6 +26,7 @@ public final class OperationalDetailActivity extends BasicActivity {
     boolean valid(){
         var user=SessionManager.getInstance(this).getCurrentUser();
         return !isFinishing() && !isDestroyed() && StaffReports.allowed(user)
+                && (!"LOTS".equals(getIntent().getStringExtra("type")) || StockCountReport.allowed(user))
                 && (!"SEARCH".equals(getIntent().getStringExtra("type")) || CatalogSearch.allowed(user))
                 && (!"SYNC".equals(getIntent().getStringExtra("type")) || LedgerReview.allowed(user))
                 && (!"DEVICES".equals(getIntent().getStringExtra("type")) || StaffHistory.allowed(user))
@@ -55,6 +56,8 @@ public final class OperationalDetailActivity extends BasicActivity {
         int title;
         Runnable load;
         switch(type==null?"":type){
+            case "LOTS":
+                title=R.string.lot_title; load=()->ReceiptLots.open(this,user); break;
             case "SEARCH":
                 title=R.string.cs_title; load=()->new CatalogSearch(this).open(); break;
             case "SYNC":

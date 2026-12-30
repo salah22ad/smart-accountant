@@ -15,6 +15,24 @@ public interface ReportsDao {
         public Double recorded, expected;
     }
 
+    @Query("SELECT COUNT(*) FROM invoice_details d JOIN invoice_headers h ON h.id=d.invoice_id " +
+            "JOIN products p ON p.id=d.product_id WHERE h.type='PURCHASE' AND h.status='POSTED' " +
+            "AND h.is_deleted=0 AND d.is_deleted=0 AND COALESCE(p.type,'')<>'SERVICE' " +
+            "AND (d.lot_code IS NULL OR d.lot_expiry IS NULL) AND (:storeId IS NULL OR d.store_id=:storeId)")
+    long unknownLots(String storeId);
+
+    class ReceiptLot {
+        public String name,code,expiry,store,number,unit,barcode;
+        public double quantity;
+    }
+
+    @Query("SELECT p.name name,p.barcode barcode,d.lot_code code,d.lot_expiry expiry,s.name store,h.invoice_number number," +
+            "d.quantity quantity,COALESCE(d.unit_name,p.unit_name) unit FROM invoice_details d " +
+            "JOIN invoice_headers h ON h.id=d.invoice_id JOIN products p ON p.id=d.product_id JOIN stores s ON s.id=d.store_id " +
+            "WHERE d.is_deleted=0 AND h.is_deleted=0 AND h.status='POSTED' AND h.type='PURCHASE' AND d.lot_code IS NOT NULL " +
+            "AND d.lot_expiry IS NOT NULL AND (:storeId IS NULL OR d.store_id=:storeId) ORDER BY d.lot_expiry,p.name,h.date,d.id")
+    List<ReceiptLot> receiptLots(String storeId);
+
     class Match {
         public String kind,target,label,detail;
         public Double amount;

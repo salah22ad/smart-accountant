@@ -93,6 +93,12 @@ public class ProductPickerBottomSheet extends ExpressiveBottomSheetDialogFragmen
         }
 
         btnToggleLayout = view.findViewById(R.id.btnTogglePickerLayout);
+        lotEdit=view.findViewById(R.id.lotEdit);
+        lotEdit.setOnClickListener(v->LotSheet.edit(requireContext(),lotCode,lotExpiry,(code,expiry)->{
+            lotCode=code;
+            lotExpiry=expiry;
+            lotEdit.setText(code==null?getString(R.string.lot_edit):code+" · "+expiry);
+        }));
         btnConfirmAdd = view.findViewById(R.id.btnConfirmAddProduct);
         cardCustomQtyEditor = view.findViewById(R.id.cardCustomQtyEditor);
         tvEditingProductName = view.findViewById(R.id.tvEditingProductName);
@@ -203,6 +209,10 @@ public class ProductPickerBottomSheet extends ExpressiveBottomSheetDialogFragmen
         if (item == null || item.product == null) return;
         editingItem = item;
         Product p = item.product;
+        lotCode=null;
+        lotExpiry=null;
+        lotEdit.setText(R.string.lot_edit);
+        lotEdit.setVisibility(isPurchase && !"SERVICE".equals(p.type)?View.VISIBLE:View.GONE);
         tvEditingProductName.setText(p.name);
         etPickerQty.setText("1");
 
@@ -245,6 +255,8 @@ public class ProductPickerBottomSheet extends ExpressiveBottomSheetDialogFragmen
         etPickerQty.selectAll();
     }
 
+    private String lotCode,lotExpiry;
+    private MaterialButton lotEdit;
     private int priceRequest;
 
     private void displayPrice(Product product) {
@@ -305,7 +317,7 @@ public class ProductPickerBottomSheet extends ExpressiveBottomSheetDialogFragmen
             }
             viewModel.addProductToInvoiceWithUnit(original, qty, selectedEditorUnit, viewModel.canChangePrice() ? finalSellPrice : -1.0);
         } else {
-            viewModel.addProductToInvoiceWithUnit(original, qty, selectedEditorUnit, enteredPrice);
+            viewModel.addWithLot(original,qty,selectedEditorUnit,enteredPrice,false,lotCode,lotExpiry);
         }
 
         cardCustomQtyEditor.setVisibility(View.GONE);

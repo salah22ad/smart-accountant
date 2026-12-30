@@ -5,7 +5,7 @@ from pathlib import Path
 root = Path(__file__).resolve().parents[1] / 'app'
 src = root / 'src/main/java/com/hpp/accountantpro'
 db = sqlite3.connect(':memory:')
-for entity in json.loads(next((root/'schemas').glob('*/15.json')).read_text())['database']['entities']:
+for entity in json.loads(next((root/'schemas').glob('*/17.json')).read_text())['database']['entities']:
     db.execute(entity['createSql'].replace('${TABLE_NAME}',entity['tableName']))
 
 def insert(table, **data):
@@ -189,7 +189,7 @@ print('PASS settled customer retains debit and credit turnover')
 # One independent company, three consecutive roles. Use real Room queries over fixture entries.
 db=sqlite3.connect(':memory:')
 db.row_factory=sqlite3.Row
-for entity in json.loads(next((root/'schemas').glob('*/15.json')).read_text())['database']['entities']:
+for entity in json.loads(next((root/'schemas').glob('*/17.json')).read_text())['database']['entities']:
     db.execute(entity['createSql'].replace('${TABLE_NAME}',entity['tableName']))
 for key,code,section in [('safe','110101','ASSET'),('bank','110201','ASSET'),('drawer','110102','ASSET'),
                          ('goods','110401','ASSET'),('debtor','1103001','ASSET'),('staff','2103001','LIABILITY'),
@@ -306,7 +306,7 @@ print('PASS age-independent eligibility, prior vouchers, paid invoices, shifts a
 reset=(src/'utils/LocalSessionReset.java').read_text()
 catalog=re.search(r'sql.query\("(SELECT name FROM sqlite_master[^"]+)"',reset).group(1)
 db=sqlite3.connect(':memory:')
-entities=json.loads(next((root/'schemas').glob('*/15.json')).read_text())['database']['entities']
+entities=json.loads(next((root/'schemas').glob('*/17.json')).read_text())['database']['entities']
 for entity in entities:
     db.execute(entity['createSql'].replace('${TABLE_NAME}',entity['tableName']))
 for meta in ['android_metadata','room_master_table']:
@@ -509,3 +509,17 @@ for n in range(120):
     insert('products',id='many'+str(n),name='catalog116')
 assert len(catalog('catalog116'))==101
 print('PASS global search phone, barcode, amount, draft/deletion exclusion and cap')
+
+for store in ('118A','118B'):
+    insert('stores',id=store,name=store)
+for ix,(status,store,day) in enumerate([('POSTED','118A','2028-04-01'),('POSTED','118B','2028-01-02'),('DRAFT','118A','2027-02-01'),('POSTED','118A',None)]):
+    key='receipt118'+str(ix)
+    insert('invoice_headers',id=key,type='PURCHASE',status=status,invoice_number=key)
+    insert('invoice_details',id=key,invoice_id=key,product_id='116a',store_id=store,quantity=4,lot_code=key if day else None,lot_expiry=day)
+def receipts(store):
+    return [r[2] for r in db.execute(sql('Reports','receiptLots'),dict(storeId=store))]
+assert receipts(None)==['receipt1181','receipt1180']
+assert receipts('118A')==['receipt1180']
+print('PASS lot order, store isolation, draft and legacy exclusion')
+assert db.execute(sql('Reports','unknownLots'),dict(storeId='118A')).fetchone()==(1,)
+assert db.execute(sql('Reports','unknownLots'),dict(storeId='118B')).fetchone()==(0,)

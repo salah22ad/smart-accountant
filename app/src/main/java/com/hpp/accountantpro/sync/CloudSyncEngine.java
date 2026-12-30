@@ -500,6 +500,10 @@ public final class CloudSyncEngine {
                         dm.put("quantity", d.quantity);
                         dm.put("price", d.price);
                         dm.put("costPrice", d.costPrice);
+                        if(d.lotCode!=null){
+                            dm.put("lotCode",d.lotCode);
+                            dm.put("lotExpiry",d.lotExpiry);
+                        }
                         dm.put("discount", d.discount);
                         dm.put("taxAmount", d.taxAmount);
                         dm.put("total", d.total);
@@ -1095,7 +1099,7 @@ public final class CloudSyncEngine {
                     p.bankAccount = doc.getString("bankAccount");
                     p.notes = doc.getString("notes");
                     p.creditLimit = readDouble(doc, "creditLimit", 0.0);
-                    if(doc.contains("wholesale")) p.wholesale = Boolean.TRUE.equals(doc.get("wholesale"));
+                    if(doc.get("wholesale") instanceof Boolean) p.wholesale = Boolean.TRUE.equals(doc.get("wholesale"));
                     p.accountId = resolvedAccId;
                     p.isDeleted = Boolean.TRUE.equals(doc.getBoolean("isDeleted"));
                     p.isSynced = true;
@@ -1585,6 +1589,12 @@ public final class CloudSyncEngine {
         String remoteId = doc.getId();
         boolean missingProductRef = false;
 
+        InvoiceHeader existing = roomDb.invoiceDao().getInvoiceHeaderByIdSync(remoteId);
+        java.util.Map<String,InvoiceDetail> previousLots=new java.util.HashMap<>();
+        if(existing!=null && "PURCHASE".equals(existing.type) && "PURCHASE".equals(doc.getString("type"))){
+            for(InvoiceDetail old:roomDb.invoiceDao().getRawDetailsByInvoiceIdSync(remoteId))
+                if(!old.isDeleted && old.lotCode!=null)previousLots.put(old.id,old);
+        }
         Object itemsObj = doc.get("items");
         List<InvoiceDetail> parsedDetails = new ArrayList<>();
         if (itemsObj instanceof List) {
@@ -1610,6 +1620,18 @@ public final class CloudSyncEngine {
                 d.quantity = asDouble(dm.get("quantity"), 0.0);
                 d.price = asDouble(dm.get("price"), 0.0);
                 d.costPrice = asDouble(dm.get("costPrice"), 0.0);
+                if(dm.get("lotCode") instanceof String && dm.get("lotExpiry") instanceof String){
+                    d.lotCode=(String)dm.get("lotCode");
+                    d.lotExpiry=(String)dm.get("lotExpiry");
+                } else if(!dId.isEmpty() && !dm.containsKey("lotCode") && !dm.containsKey("lotExpiry")){
+                    // A legacy client may resend an existing line without lot metadata.
+                    InvoiceDetail prior=previousLots.get(dId);
+                    if(prior!=null && remoteId.equals(prior.invoiceId) && prodId.equals(prior.productId)
+                            && java.util.Objects.equals(d.unitId,prior.unitId) && java.util.Objects.equals(d.storeId,prior.storeId)){
+                        d.lotCode=prior.lotCode;
+                        d.lotExpiry=prior.lotExpiry;
+                    }
+                }
                 d.discount = asDouble(dm.get("discount"), 0.0);
                 d.taxAmount = asDouble(dm.get("taxAmount"), 0.0);
                 d.total = asDouble(dm.get("total"), 0.0);
@@ -1619,7 +1641,6 @@ public final class CloudSyncEngine {
         }
         if (missingProductRef) return -1;
 
-        InvoiceHeader existing = roomDb.invoiceDao().getInvoiceHeaderByIdSync(remoteId);
         InvoiceHeader h = existing != null ? existing : new InvoiceHeader();
         h.id = remoteId;
         h.invoiceNumber = safeStr(doc.getString("invoiceNumber"));

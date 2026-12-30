@@ -195,7 +195,7 @@ public class ReportListFragment extends Fragment {
 
     private void openReportDetails(ReportItem item) {
         if (item == null || item.reportType == null) return;
-        if(java.util.Arrays.asList("SYNC","DEVICES","APPROVALS","QUOTES","METRICS","PROFIT_CHANGE","PAYROLL","COMMISSION","COUNT_SHEET","ASSETS","CENTERS","INSTALLMENTS","FORECAST","REORDER","IDLE_STOCK","STAFF_HISTORY").contains(item.reportType)){
+        if(java.util.Arrays.asList("LOTS","SYNC","DEVICES","APPROVALS","QUOTES","METRICS","PROFIT_CHANGE","PAYROLL","COMMISSION","COUNT_SHEET","ASSETS","CENTERS","INSTALLMENTS","FORECAST","REORDER","IDLE_STOCK","STAFF_HISTORY").contains(item.reportType)){
             OperationalDetailActivity.launch(requireActivity(),item.reportType,0,0);
             return;
         }
@@ -269,6 +269,8 @@ public class ReportListFragment extends Fragment {
         if (index == 3 && IdleReport.allowed(user))
             list.add(new ReportItem(getString(R.string.idle83_title),getString(R.string.idle83_desc),R.drawable.ic_inventory,"IDLE_STOCK"));
         if (index == 3 && StockCountReport.allowed(user))
+            list.add(new ReportItem(getString(R.string.lot_title),getString(R.string.lot_desc),R.drawable.ic_inventory,"LOTS"));
+        if (index == 3 && StockCountReport.allowed(user))
             list.add(new ReportItem(getString(R.string.count80_title),getString(R.string.count80_desc),R.drawable.ic_inventory,"COUNT_SHEET"));
         if (personal != 0) {
             if (index != personal) return list;
@@ -335,7 +337,7 @@ public class ReportListFragment extends Fragment {
         if (!BasicActivity.isAdvancedMode(requireContext())) {
             list.removeIf(item -> {
                 int[] labels = MerchantReports.labels(item.reportType);
-                if (labels == null) return !"SYNC".equals(item.reportType) && !"DEVICES".equals(item.reportType) && !"APPROVALS".equals(item.reportType) && !"ASSETS".equals(item.reportType) && !"CENTERS".equals(item.reportType) && !"INSTALLMENTS".equals(item.reportType) && !"QUOTES".equals(item.reportType) && !"METRICS".equals(item.reportType) && !"FORECAST".equals(item.reportType) && !"REORDER".equals(item.reportType) && !"PROFIT_CHANGE".equals(item.reportType) && !"PAYROLL".equals(item.reportType) && !"COMMISSION".equals(item.reportType) && !"IDLE_STOCK".equals(item.reportType) && !"STAFF_HISTORY".equals(item.reportType) && !"REVIEW".equals(item.reportType) && !"COUNT_SHEET".equals(item.reportType)
+                if (labels == null) return !"LOTS".equals(item.reportType) && !"SYNC".equals(item.reportType) && !"DEVICES".equals(item.reportType) && !"APPROVALS".equals(item.reportType) && !"ASSETS".equals(item.reportType) && !"CENTERS".equals(item.reportType) && !"INSTALLMENTS".equals(item.reportType) && !"QUOTES".equals(item.reportType) && !"METRICS".equals(item.reportType) && !"FORECAST".equals(item.reportType) && !"REORDER".equals(item.reportType) && !"PROFIT_CHANGE".equals(item.reportType) && !"PAYROLL".equals(item.reportType) && !"COMMISSION".equals(item.reportType) && !"IDLE_STOCK".equals(item.reportType) && !"STAFF_HISTORY".equals(item.reportType) && !"REVIEW".equals(item.reportType) && !"COUNT_SHEET".equals(item.reportType)
                         && !com.hpp.accountantpro.ui.reports.executive.OperationsReport.managerMode(item.reportType);
                 item.title = getString(labels[0]);
                 item.description = getString(labels[1]);

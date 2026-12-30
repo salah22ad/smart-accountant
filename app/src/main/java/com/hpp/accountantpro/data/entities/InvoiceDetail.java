@@ -20,6 +20,11 @@ import com.google.gson.annotations.SerializedName;
     }
 )
 public class InvoiceDetail extends BaseEntity {
+    @ColumnInfo(name="lot_code") @SerializedName("lot_code")
+    public String lotCode;
+    @ColumnInfo(name="lot_expiry") @SerializedName("lot_expiry")
+    public String lotExpiry;
+
 
     @ColumnInfo(name = "invoice_id")
     @SerializedName("invoice_id")

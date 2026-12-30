@@ -295,6 +295,11 @@ public class SalesViewModel extends AndroidViewModel {
                                              @androidx.annotation.Nullable ProductUnit chosenUnit,
                                              double customPriceOverride,
                                              boolean autoPickDefaultPurchaseUnit) {
+        addWithLot(product,quantity,chosenUnit,customPriceOverride,autoPickDefaultPurchaseUnit,null,null);
+    }
+
+    void addWithLot(Product product,double quantity,ProductUnit chosenUnit,double customPriceOverride,
+                    boolean autoPickDefaultPurchaseUnit,String lotCode,String lotExpiry) {
         if (product == null || quantity <= 0) return;
         String invoiceId = activeInvoiceId.getValue();
         if (invoiceId == null || invoiceId.isEmpty()) {
@@ -323,6 +328,12 @@ public class SalesViewModel extends AndroidViewModel {
                             : getApplication().getString(R.string.piece));
 
                 InvoiceDetail existing = db.invoiceDao().getDetailByProductAndUnitSync(invoiceId, product.id, unitId);
+                if(lotCode!=null && (!isPurchase || "SERVICE".equals(product.type)))return;
+                if(existing!=null && (!java.util.Objects.equals(existing.lotCode,lotCode)
+                        || !java.util.Objects.equals(existing.lotExpiry,lotExpiry))){
+                    toastMessage.postValue(getApplication().getString(R.string.lot_conflict));
+                    return;
+                }
                 double newLineQty = (existing != null) ? (existing.quantity + quantity) : quantity;
 
                 if (!isPurchase) {
@@ -386,6 +397,8 @@ public class SalesViewModel extends AndroidViewModel {
                     db.invoiceDao().updateDetail(existing);
                 } else {
                     InvoiceDetail detail = new InvoiceDetail();
+                    detail.lotCode=lotCode;
+                    detail.lotExpiry=lotExpiry;
                     detail.invoiceId = invoiceId;
                     detail.productId = product.id;
                     detail.storeId = validStoreId;
@@ -539,6 +552,11 @@ public class SalesViewModel extends AndroidViewModel {
 
                 InvoiceDetail sameUnitOther = db.invoiceDao().getDetailByProductAndUnitSync(item.invoiceId, product.id, newUnitId);
                 if (sameUnitOther != null && !sameUnitOther.id.equals(detail.id)) {
+                    if(!java.util.Objects.equals(sameUnitOther.lotCode,detail.lotCode)
+                            || !java.util.Objects.equals(sameUnitOther.lotExpiry,detail.lotExpiry)){
+                        toastMessage.postValue(getApplication().getString(R.string.lot_conflict));
+                        return;
+                    }
                     sameUnitOther.quantity += detail.quantity;
                     sameUnitOther.total = Math.round(sameUnitOther.quantity * sameUnitOther.price * 100.0) / 100.0;
                     db.invoiceDao().updateDetail(sameUnitOther);

@@ -1,0 +1,42 @@
+package com.hpp.accountantpro.ui.reports;
+
+import com.hpp.accountantpro.R;
+import com.hpp.accountantpro.data.AppDatabase;
+import com.hpp.accountantpro.data.entities.User;
+import com.hpp.accountantpro.utils.*;
+import java.time.LocalDate;
+import java.util.*;
+
+final class ReceiptLots {
+    static void open(OperationalDetailActivity host,User actor){
+        String scope=StaffReports.category(actor)==3?actor.defaultStoreId:null;
+        AppExecutors.get().io().execute(()->{
+            try{
+                var dao=AppDatabase.getDatabase(host).reportsDao();
+                var rows=dao.receiptLots(scope);
+                long unknown=dao.unknownLots(scope);
+                String today=LocalDate.now().toString(),limit=LocalDate.now().plusDays(30).toString();
+                int[] labels={R.string.lot_expired,R.string.lot_soon,R.string.lot_later};
+                int[] counts=new int[3];
+                List<String> data=new ArrayList<>();
+                for(var row:rows){
+                    int status=row.expiry.compareTo(today)<0?0:row.expiry.compareTo(limit)<=0?1:2;
+                    counts[status]++;
+                    data.add(row.name+" · "+row.code+"\n"+row.expiry+" · "+host.getString(labels[status])
+                            +"\n"+row.store+" · "+row.number+" · "+Objects.toString(row.barcode,"")
+                            +"\n"+UIHelper.formatSmartAmount(row.quantity)+" "+Objects.toString(row.unit,""));
+                }
+                host.runOnUiThread(()->{
+                    if(!host.valid())return;
+                    var user=SessionManager.getInstance(host).getCurrentUser();
+                    if(!Objects.equals(scope,StaffReports.category(user)==3?user.defaultStoreId:null)){host.finish();return;}
+                    ReportChart chart=new ReportChart(R.string.lot_chart,false);
+                    for(int n=0;n<3;n++)chart.add(labels[n],(double)counts[n]);
+                    host.render(host.getString(R.string.lot_notice)+"\n"+host.getString(R.string.lot_unknown,unknown),data,null,true,data.isEmpty()?null:chart);
+                });
+            }catch(RuntimeException failure){
+                host.runOnUiThread(()->{if(host.valid())OperationalDetailActivity.failed(host,R.string.review_error);});
+            }
+        });
+    }
+}
