@@ -86,6 +86,62 @@ public final class CashForecast {
         });
     }
 
+    static void aging(OperationalDetailActivity host){
+        var report=new CashForecast(host,SessionManager.getInstance(host).getCurrentUser());
+        AppExecutors.get().io().execute(()->{
+            try{
+                var db=AppDatabase.getDatabase(host.getApplicationContext());
+                var snapshot=db.runInTransaction((java.util.concurrent.Callable<Snapshot>)()->new Snapshot(db));
+                Map<String,List<DebtAging.Movement>> groups=new HashMap<>();
+                for(var m:snapshot.moves)groups.computeIfAbsent(m.partnerId,k->new ArrayList<>()).add(m);
+                int[] bands={R.string.i102_future,R.string.i102_today,R.string.age_first,R.string.age_second,
+                        R.string.age_old,R.string.c100_unknown};
+                long[] totals=new long[bands.length];
+                var ordered=new TreeMap<Long,List<Integer>>();
+                List<String> text=new ArrayList<>(),names=new ArrayList<>(),accounts=new ArrayList<>();
+                DateFormat date=DateFormat.getDateInstance();
+                for(var row:snapshot.partners){
+                    if(row.currentBalance<=0 || "SUPPLIER".equals(row.type))continue;
+                    DebtAging debt=new DebtAging(groups.getOrDefault(row.id,Collections.emptyList()),row.currentBalance,report.now);
+                    for(var part:debt.parts){
+                        int band=DebtAging.segment(part);
+                        totals[band]=Math.addExact(totals[band],part.cents);
+                        ordered.computeIfAbsent(part.due>0?part.due:Long.MAX_VALUE,k->new ArrayList<>()).add(text.size());
+                        names.add(row.name);
+                        accounts.add(row.accountId);
+                        String detail=host.getString(bands[band]);
+                        if(part.due>0)detail+=" · "+date.format(new Date(part.due));
+                        text.add(row.name+" · "+Objects.toString(part.label,"—")+"\n"+detail+"\n"+
+                                UIHelper.formatSmartAmount(part.cents/100d));
+                    }
+                }
+                List<Integer> indices=new ArrayList<>();
+                for(var group:ordered.values())indices.addAll(group);
+                List<String> labels=new ArrayList<>();
+                for(int i:indices)labels.add(text.get(i));
+                var chart=new ReportChart(R.string.age_title,false);
+                for(int i=0;i<bands.length;i++)chart.add(bands[i],totals[i]/100d);
+                String heading=report.amount(R.string.i102_late,Math.addExact(Math.addExact(totals[2],totals[3]),totals[4]))
+                        +"\n"+report.amount(R.string.i102_today,totals[1])+"\n"+report.amount(R.string.c100_unknown,totals[5]);
+                host.runOnUiThread(()->{
+                    if(!report.active())return;
+                    host.render(heading,labels,index->{
+                        if(!report.active())return;
+                        int i=indices.get(index);
+                        if(android.text.TextUtils.isEmpty(accounts.get(i))){
+                            Toast.makeText(host,R.string.health_no_account,Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                        com.hpp.accountantpro.ui.reports.executive.ExecutiveReportsLiveBinder.openStatement(
+                                host,null,accounts.get(i),names.get(i));
+                    },true,labels.isEmpty()?null:chart);
+                });
+            }catch(RuntimeException failure){
+                host.runOnUiThread(()->{if(report.active())OperationalDetailActivity.failed(host,R.string.cash95_error);});
+            }
+        });
+    }
+
     static void installments(OperationalDetailActivity host){
         var user=SessionManager.getInstance(host).getCurrentUser();
         if(!allowed(user)){host.finish();return;}

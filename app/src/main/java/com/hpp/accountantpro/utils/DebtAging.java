@@ -91,6 +91,14 @@ public final class DebtAging {
         parts.removeIf(p -> p.cents == 0);
     }
 
+    /** Future, today, 1–30, 31–60, 61+, and unreconciled. */
+    public static int segment(Part part){
+        if(part.bucket==UNKNOWN)return 5;
+        if(part.days<0)return 0;
+        if(part.days==0)return 1;
+        return part.days<=30?2:part.days<=60?3:4;
+    }
+
     public double amount(int bucket) {
         long total = 0;
         for (Part p : parts) if (bucket == -1 || p.bucket == bucket) total += p.cents;

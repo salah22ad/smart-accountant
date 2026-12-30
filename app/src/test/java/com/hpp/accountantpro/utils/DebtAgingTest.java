@@ -21,6 +21,16 @@ public class DebtAgingTest {
         assertEquals(70,a.amount(0),0);
         assertEquals(124.75,a.amount(-1),0);
     }
+    @Test public void separateTodayAndUnmatched(){
+        int[] ages={-1,0,1,30,31,60,61};
+        int[] segments={0,1,2,2,3,3,4};
+        for(int i=0;i<ages.length;i++){
+            DebtAging d=new DebtAging(Collections.singletonList(movement("a",ages[i],20,null)),20,now);
+            assertEquals(segments[i],DebtAging.segment(d.parts.get(0)));
+        }
+        assertEquals(5,DebtAging.segment(new DebtAging(Collections.emptyList(),25,now).parts.get(0)));
+    }
+
     @Test public void boundaries() {
         DebtAging a = new DebtAging(Arrays.asList(movement("a",31,10,null),movement("b",60,20,null),
                 movement("c",-1,50,null)),80,now);

@@ -813,3 +813,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 119 — 2026-12-30 — Review and share multi-item purchase requests
 كانت اقتراحات الشراء تشارك صنفًا واحدًا. أضاف ReorderReport مسودة مؤقتة متعددة الأصناف ومراجعة وتعديلًا وإزالة قبل المشاركة، يحتفظ بها ViewModel عند الدوران ويحذّر OperationalDetailActivity عند الرجوع. حدّثنا تعليمات اللغتين. لا ترحيل أو تخزين دائم أو تأثير على المخزون والمزامنة ولا تغيير قاعدة البيانات. نجح Debug والوحدات وreport_surfaces. لم تختبر المشاركة على هاتف. لم ينفذ الجرد الجماعي في هذه الدفعة.
+
+### 120 — 2026-12-30 — Analyze receivables by due date and open customer statements
+أضفنا إلى أخرى تقرير الأعمار عبر CashForecast وDebtAging وOperationalDetailActivity وReportListFragment. يفصل استحقاق اليوم عن المتأخر ويستبعد غير المطابق من المتأخرات مع عرض الأقساط والانتقال للكشف ومساعدة اللغتين. لا تغيير على توزيع التحصيل أو البيانات أو المزامنة ولا نشر. نجح Debug والوحدات ومنها حدود الأيام والرصيد غير المطابق، واختبارات الترقية والواجهات والتقارير والأسعار. لم يختبر على هاتف ولم يضف تخصيص سند يدوي.

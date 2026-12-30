@@ -1,0 +1,8 @@
+<resources>
+    <string name="age_title">أعمار ديون العملاء</string>
+    <string name="age_desc">المتبقي من الفواتير والأقساط حسب الاستحقاق</string>
+    <string name="age_first">تأخر 1–30 يومًا</string>
+    <string name="age_second">تأخر 31–60 يومًا</string>
+    <string name="age_old">تأخر أكثر من 60 يومًا</string>
+    <string name="steps_AGING">ابحث بالعميل أو المستند. اضغط على السطر لفتح كشف الحساب. عند غياب الاستحقاق يُستخدم تاريخ الفاتورة أو القيد. تُستبعد الأرصدة غير المطابقة من إجمالي المتأخرات.</string>
+</resources>
