@@ -38,6 +38,16 @@ public final class ProductWorkbook {
         return parser.parse(new InputSource(new StringReader(xml))).getElementsByTagNameNS("*",tag);
     }
     public static List<Row> read(InputStream input)throws Exception{
+        Set<String> seen=new HashSet<>();
+        return readRows(input,new String[]{"الباركود","الصنف","الوحدة","التكلفة","التجزئة","الجملة"},1000,1,(values,n)->{
+            Row item=new Row(values,n);
+            if(!seen.add(item.barcode.toLowerCase(Locale.ROOT)))throw new IllegalArgumentException();
+            return item;
+        });
+    }
+
+    static <T> List<T> readRows(InputStream input,String[] header,int limit,int firstNumber,
+                               java.util.function.BiFunction<String[],Integer,T> parse)throws Exception{
         byte[] sheet=null,strings=null;
         int total=0,entries=0;
         try(ZipInputStream zip=new ZipInputStream(input)){
@@ -60,9 +70,7 @@ public final class ProductWorkbook {
         if(sheet==null)throw new IOException();
         NodeList pool=strings==null?null:nodes(strings,"si");
         NodeList rows=nodes(sheet,"row");
-        List<Row> result=new ArrayList<>();
-        Set<String> seen=new HashSet<>();
-        String[] header={"الباركود","الصنف","الوحدة","التكلفة","التجزئة","الجملة"};
+        List<T> result=new ArrayList<>();
         int last=0;
         for(int i=0;i<rows.getLength();i++){
             Element row=(Element)rows.item(i);
@@ -83,15 +91,14 @@ public final class ProductWorkbook {
                     if(!values[col].isEmpty())throw new IllegalArgumentException();
                     if("s".equals(type))value=pool.item(Integer.parseInt(value)).getTextContent().trim();
                     else if(!"str".equals(type) && !"inlineStr".equals(type) &&
-                            (col==0 || !(type.isEmpty() || "n".equals(type))))throw new IllegalArgumentException();
+                            (col<firstNumber || !(type.isEmpty() || "n".equals(type))))throw new IllegalArgumentException();
                     values[col]=value;
                 }
                 if(i==0){
                     if(number!=1 || !Arrays.equals(header,values))throw new IllegalArgumentException();
                 }else if(!String.join("",values).isEmpty()){
-                    Row item=new Row(values,number);
-                    if(!seen.add(item.barcode.toLowerCase(Locale.ROOT)) || result.size()>=1000)throw new IllegalArgumentException();
-                    result.add(item);
+                    if(result.size()>=limit)throw new IllegalArgumentException();
+                    result.add(parse.apply(values,number));
                 }
             }catch(RuntimeException invalid){throw new IllegalArgumentException(Integer.toString(number));}
         }

@@ -38,6 +38,7 @@ public final class OperationalDetailActivity extends BasicActivity {
                 && (!getIntent().getBooleanExtra("liquidity",false) || CashForecast.allowed(user))
                 && (!"LOCK_HISTORY".equals(getIntent().getStringExtra("type")) || (LedgerReview.allowed(user)
                     && com.hpp.accountantpro.sync.ShiftSync.supervisor(user)))
+                && (!"PARTNER_IMPORT".equals(getIntent().getStringExtra("type")) || user.isSuperAdmin)
                 && (!"IMPORT".equals(getIntent().getStringExtra("type")) || user.isSuperAdmin)
                 && (!"BANK".equals(getIntent().getStringExtra("type")) || CashForecast.allowed(user))
                 && (!"AGING".equals(getIntent().getStringExtra("type")) || CashForecast.allowed(user))
@@ -73,6 +74,11 @@ public final class OperationalDetailActivity extends BasicActivity {
         switch(type==null?"":type){
             case "LOCK_HISTORY":
                 title=R.string.lock_history; load=()->PeriodReview.history(this,null,new ArrayList<>()); break;
+            case "PARTNER_IMPORT":
+                title=R.string.pi_title;
+                load=()->rows(getString(R.string.pi_help),Arrays.asList(getString(R.string.imp_template),getString(R.string.imp_open)),
+                        i->{if(i==0)productsTemplate.launch("partners.xlsx");else productsFile.launch(new String[]{XLSX});});
+                break;
             case "IMPORT":
                 title=R.string.imp_title;
                 load=()->rows(getString(R.string.imp_help),Arrays.asList(getString(R.string.imp_template),getString(R.string.imp_open)),

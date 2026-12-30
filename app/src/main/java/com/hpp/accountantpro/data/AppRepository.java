@@ -19,6 +19,7 @@ import com.hpp.accountantpro.data.relations.InvoiceDetailItem;
 import com.hpp.accountantpro.utils.AccountConstants;
 import com.hpp.accountantpro.utils.SessionManager;
 import com.hpp.accountantpro.utils.PartnerOpening;
+import com.hpp.accountantpro.utils.PartnerWorkbook;
 
 import java.util.List;
 import java.util.concurrent.ExecutorService;
@@ -729,6 +730,33 @@ public class AppRepository {
             new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> done.accept(true));
             com.hpp.accountantpro.sync.SyncManager.triggerSync(app);
         });
+    }
+
+    public void importPartnersSync(List<PartnerWorkbook.Row> rows, String company, String actorId) {
+        if(rows.isEmpty() || rows.size()>100) throw new IllegalArgumentException();
+        db.runInTransaction(()->{
+            User actor=checkImportSession(company,actorId);
+            var index=new PartnerWorkbook.Index(partnerDao.includingArchivedForImport());
+            for(var row:rows){
+                if(!index.add(row.name,row.phone)) throw new IllegalStateException();
+                insertPartnerOpening(row.create(),row.debit,actor);
+            }
+            checkImportSession(company,actorId);
+        });
+        // Room has committed. A scheduling failure must not suggest retrying the import.
+        try {
+            com.hpp.accountantpro.sync.SyncManager.triggerSync(app);
+        } catch (RuntimeException scheduling) {
+            android.util.Log.w("Partner", "Pending periodic sync");
+        }
+    }
+
+    private User checkImportSession(String company,String actorId){
+        User user=SessionManager.getInstance(app).getCurrentUser();
+        if(!PartnerOpening.allowed(user) || !user.isSuperAdmin || !user.id.equals(actorId) ||
+                !java.util.Objects.equals(company,com.hpp.accountantpro.utils.NotificationHelper.company(app)))
+            throw new SecurityException();
+        return user;
     }
 
     private void insertPartnerOpening(Partner partner,double debit,User actor) {

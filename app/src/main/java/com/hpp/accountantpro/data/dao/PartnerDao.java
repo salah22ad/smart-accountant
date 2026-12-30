@@ -10,6 +10,9 @@ import java.util.List;
 
 @Dao
 public interface PartnerDao {
+    @Query("SELECT * FROM partners")
+    List<Partner> includingArchivedForImport();
+
     @Insert
     void insert(Partner partner);
 

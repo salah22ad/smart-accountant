@@ -1,0 +1,11 @@
+<resources>
+    <string name="pi_title">Import customers and suppliers</string>
+    <string name="pi_desc">Excel workbook with opening balances</string>
+    <string name="pi_help">Up to 100 new partners. Use the Arabic headers in order (name, type, phone, address, receivable, payable). Use CUSTOMER, SUPPLIER or BOTH. Keep optional phone numbers as text. Enter a base currency amount on one side only or leave both blank. No formulas or duplicate names or phones.</string>
+    <string name="pi_invalid">Check headers, type, phone and opening balance direction</string>
+    <string name="pi_duplicate">Duplicate name or phone</string>
+    <string name="pi_preview">Partners %1$d · Conflicts %2$d\nReceivable %3$s · Payable %4$s</string>
+    <string name="pi_confirm">Import all rows including filtered rows and post nonzero opening balances today in base currency? Check that these amounts have not already been posted.</string>
+    <string name="pi_failed">Import failed. Check duplicates, permissions and period locks.</string>
+    <string name="pi_done">Added %1$d partners</string>
+</resources>
