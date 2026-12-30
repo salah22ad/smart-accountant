@@ -3,6 +3,16 @@ package com.hpp.accountantpro.utils;
 public final class PerformanceMetrics {
     private double prior,sales,cost,profit,invoices,returns;
     private int count;
+    private long assets,liabilities;
+    public void balance(String code,double value){
+        long cents=Math.round(value*100);
+        if(code.startsWith("11"))assets=Math.addExact(assets,cents);
+        if(code.startsWith("21"))liabilities=Math.addExact(liabilities,cents);
+    }
+    public Double currentRatio(){return liabilities>0?(double)assets/liabilities:null;}
+    public double workingCapital(){return Math.subtractExact(assets,liabilities)/100d;}
+    public double currentAssets(){return assets/100d;}
+    public double currentLiabilities(){return liabilities/100d;}
 
     public void ledger(String code,double before,double current){
         profit+=current;

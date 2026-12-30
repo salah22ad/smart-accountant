@@ -33,6 +33,9 @@ public final class OperationalDetailActivity extends BasicActivity {
     boolean valid(){
         var user=SessionManager.getInstance(this).getCurrentUser();
         return !isFinishing() && !isDestroyed() && StaffReports.allowed(user)
+                && (!"METRICS".equals(getIntent().getStringExtra("type")) || ProfitComparison.allowed(user))
+                && (!"PROFIT_CHANGE".equals(getIntent().getStringExtra("type")) || ProfitComparison.allowed(user))
+                && (!getIntent().getBooleanExtra("liquidity",false) || CashForecast.allowed(user))
                 && (!"LOCK_HISTORY".equals(getIntent().getStringExtra("type")) || (LedgerReview.allowed(user)
                     && com.hpp.accountantpro.sync.ShiftSync.supervisor(user)))
                 && (!"IMPORT".equals(getIntent().getStringExtra("type")) || user.isSuperAdmin)

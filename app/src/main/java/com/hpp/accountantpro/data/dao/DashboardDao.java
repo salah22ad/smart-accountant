@@ -75,12 +75,25 @@ public interface DashboardDao {
     String LEDGER = " FROM journal_entry_lines l JOIN journal_entries e ON e.id=l.journal_entry_id " +
             "JOIN accounts a ON a.id=l.account_id WHERE e.status IN ('POSTED','REVERSED') AND e.is_deleted=0 AND l.is_deleted=0 " +
             "AND COALESCE(e.reference_type,'')!='YEAR_CLOSING' AND a.type IN ('REVENUE','EXPENSE') AND e.entry_date BETWEEN :start AND :end ";
+    class LiquidAccount {
+        public String id,code,name;
+        public double balance;
+    }
+
+    @Query("SELECT a.id,a.code,a.name,ROUND(SUM(CASE WHEN a.code LIKE '11%' THEN l.debit-l.credit " +
+            "ELSE l.credit-l.debit END),2) balance FROM journal_entries e JOIN journal_entry_lines l ON e.id=l.journal_entry_id " +
+            "JOIN accounts a ON a.id=l.account_id WHERE e.status IN ('POSTED','REVERSED') AND e.is_deleted=0 " +
+            "AND l.is_deleted=0 AND e.entry_date<=:end AND (a.code LIKE '11%' OR a.code LIKE '21%') " +
+            "GROUP BY a.id,a.code,a.name HAVING balance<>0 ORDER BY a.code")
+    List<LiquidAccount> liquidity(long end);
+
     class SalesDocument {
+        public String id;
         public String number,kind;
         public long posted;
         public double value;
     }
-    @Query("SELECT invoice_number number,type kind,date posted,net_amount-COALESCE(tax_amount,0) value " +
+    @Query("SELECT invoice_number number,type kind,date posted,net_amount-COALESCE(tax_amount,0) value,id " +
             "FROM invoice_headers WHERE type IN ('SALES','SALES_RETURN') AND status='POSTED' AND is_deleted=0 " +
             "AND date BETWEEN :start AND :end ORDER BY date DESC,id")
     List<SalesDocument> salesDocuments(long start,long end);
@@ -114,11 +127,12 @@ public interface DashboardDao {
     List<ProfitChange> profitChange(long start,long split,long end);
 
     class ProfitSource {
+        public String id;
         public String number,label;
         public long posted;
         public double amount;
     }
-    @Query("SELECT e.entry_number number,e.description label,e.entry_date posted,ROUND(SUM(l.credit-l.debit),2) amount "
+    @Query("SELECT e.entry_number number,e.description label,e.entry_date posted,ROUND(SUM(l.credit-l.debit),2) amount,e.id "
             + LEDGER + " AND a.id=:account GROUP BY e.id ORDER BY e.entry_date DESC,e.id")
     List<ProfitSource> profitSources(long start,long end,String account);
 

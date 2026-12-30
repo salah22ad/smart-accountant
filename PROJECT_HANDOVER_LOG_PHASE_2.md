@@ -825,3 +825,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 123 — 2026-12-30 — Preview and import new products from an Excel template
 أضفنا للمدير الأعلى قالب products.xlsx ومعاينة ProductImport وقراءة ProductWorkbook حتى 1000 صنف مع أسعار ووحدات أساسية. يتحقق ProductDao من التعارض مع الأصناف والتعبئات ويعيد الفحص داخل معاملة واحدة دون استبدال أو قيود أو أرصدة افتتاحية. يستخدم مسار المزامنة الحالي. لا تغيير مخطط أو نشر. نجح بناء Debug والوحدات بما فيها ملف تجريبي وأصفار الباركود ورفض الصيغ والسعر السالب، واختبارات التقارير والترقية والواجهات. لم يختبر منتقي الملفات على هاتف أو التزامن بين جهازين. يقتصر على الأصناف الجديدة.
+
+### 124 — 2026-12-30 — Trace performance metrics to documents and current balances
+كانت المؤشرات تنتهي بقائمة نصية. ربطنا ProfitComparison وOperationalDetailActivity بمعاينة الفاتورة والقيد، وأضفنا نسبة التداول ورأس المال العامل وتفاصيل حسابات 11 و21 حتى نهاية الفترة بصلاحية عرض رأس المال عبر DashboardDao وPerformanceMetrics. قراءة فقط دون تغيير المخطط أو المزامنة أو الأرصدة. نجح بناء Debug و89 اختبار وحدة واختبارات ledger_reports وupgrade_sql وprice_history وreport_surfaces. لم يختبر التنقل على جهاز. يكفي تحديث التطبيق.

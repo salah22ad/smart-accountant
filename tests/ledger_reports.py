@@ -539,3 +539,14 @@ insert('products',id='p123',name='import',barcode='abc123',is_deleted=1)
 insert('product_units',id='u123',product_id='p123',barcode='pack123')
 assert used123('ABC123') and used123('PACK123') and not used123('001234abc')
 print('PASS import conflicts include archived products and package barcodes')
+
+insert('accounts',id='cur124',code='1101124',name='cash')
+insert('accounts',id='liab124',code='2101124',name='debt')
+post('balance124','cur124','liab124',123.45)
+post('draft124','cur124','liab124',990,'DRAFT')
+def liquidity124(end):
+    return {r[0]:r[3] for r in db.execute(sql('Dashboard','liquidity'),dict(end=end))}
+assert 'cur124' not in liquidity124(9)
+assert liquidity124(10)['cur124']==liquidity124(10)['liab124']==123.45
+assert all(row[4]==row[0] and row[4] for row in docs97)
+print('PASS current balances at cutoff, drafts excluded and source IDs retained')

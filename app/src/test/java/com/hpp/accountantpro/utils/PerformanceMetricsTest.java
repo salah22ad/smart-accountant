@@ -4,6 +4,17 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class PerformanceMetricsTest {
+    @Test public void liquidity(){
+        PerformanceMetrics m=new PerformanceMetrics();
+        m.balance("110101",500.15);
+        m.balance("1201",800);
+        assertNull(m.currentRatio());
+        m.balance("210101",200.06);
+        assertEquals(2.5,m.currentRatio(),0.0001);
+        assertEquals(300.09,m.workingCapital(),0.0001);
+        m.balance("2102",-201);
+        assertNull(m.currentRatio());
+    }
     @Test public void marginsAndGrowth(){
         PerformanceMetrics m=new PerformanceMetrics();
         assertNull(m.growth());

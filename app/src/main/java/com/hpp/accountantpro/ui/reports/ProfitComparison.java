@@ -43,13 +43,15 @@ final class ProfitComparison {
             try {
                 var dao=AppDatabase.getDatabase(host.getApplicationContext()).dashboardDao();
                 List<String> labels=new ArrayList<>();
+                List<com.hpp.accountantpro.data.dao.ReportsDao.Finding> sources=new ArrayList<>();
                 if(account!=null){
                     for(var entry:dao.profitSources(start,end,account)){
+                        sources.add(source(entry.id,entry.number));
                         String date=Instant.ofEpochMilli(entry.posted).atZone(zone).toLocalDate().toString();
                         labels.add(date+" • "+entry.number+"\n"+Objects.toString(entry.label,"")+"\n"+
                                 host.getString(entry.posted<split?R.string.change90_prior:R.string.change90_recent)+"  "+amount(entry.amount));
                     }
-                    host.runOnUiThread(()->host.rows(intent.getStringExtra("label"),labels,null));
+                    host.runOnUiThread(()->host.rows(intent.getStringExtra("label"),labels,i->new LedgerReview(host).preview(sources.get(i),true,()->open(host))));
                     return;
                 }
                 if(metrics){
@@ -57,19 +59,37 @@ final class ProfitComparison {
                     List<String> documents=new ArrayList<>();
                     boolean showDocs=intent.getBooleanExtra("documents",false);
                     var db=AppDatabase.getDatabase(host.getApplicationContext());
+                    boolean capital=CashForecast.allowed(SessionManager.getInstance(host).getCurrentUser());
+                    if(capital && intent.getBooleanExtra("liquidity",false)){
+                        var balances=dao.liquidity(end);
+                        for(var row:balances){
+                            totals.balance(row.code,row.balance);
+                            labels.add(row.code+" · "+row.name+"\n"+UIHelper.formatSmartAmount(row.balance));
+                        }
+                        var chart=new ReportChart(R.string.capital124,false)
+                                .add(R.string.seed_acc_current_assets,totals.currentAssets())
+                                .add(R.string.seed_acc_current_liabilities,totals.currentLiabilities());
+                        host.runOnUiThread(()->host.render(host.getString(R.string.capital124)+" · "+until.minusDays(1),labels,i->{
+                            var row=balances.get(i);
+                            com.hpp.accountantpro.ui.reports.executive.ExecutiveReportsLiveBinder.openStatement(host,null,row.id,row.name);
+                        },true,chart));
+                        return;
+                    }
                     db.runInTransaction(()->{
+                        if(capital && !showDocs)for(var row:dao.liquidity(end))totals.balance(row.code,row.balance);
                         if(!showDocs) for(var row:dao.profitChange(start,split,end))
                             totals.ledger(row.code,row.prior,row.recent);
                         for(var doc:dao.salesDocuments(split,end)){
                             boolean refund="SALES_RETURN".equals(doc.kind);
                             totals.document(refund,doc.value);
+                            if(showDocs)sources.add(source(doc.id,doc.number));
                             if(showDocs) documents.add(Instant.ofEpochMilli(doc.posted).atZone(zone).toLocalDate()+" • "+
                                     doc.number+"\n"+amount(refund?-doc.value:doc.value));
                         }
                     });
                     String heading=current+" – "+until.minusDays(1);
                     if(showDocs){
-                        host.runOnUiThread(()->host.metrics(heading,documents,null));
+                        host.runOnUiThread(()->host.metrics(heading,documents,i->new LedgerReview(host).preview(sources.get(i),false,()->open(host))));
                         return;
                     }
                     labels.add(host.getString(R.string.kpi97_gross)+"\n"+metric(totals.grossMargin(),true));
@@ -77,13 +97,18 @@ final class ProfitComparison {
                     labels.add(host.getString(R.string.kpi97_growth)+"\n"+metric(totals.growth(),true));
                     labels.add(host.getString(R.string.kpi97_average)+"\n"+metric(totals.average(),false));
                     labels.add(host.getString(R.string.kpi97_returns)+"\n"+metric(totals.returnRate(),true));
+                    if(capital){
+                        labels.add(host.getString(R.string.ratio124)+"\n"+metric(totals.currentRatio(),false));
+                        labels.add(host.getString(R.string.capital124)+"\n"+metric(totals.workingCapital(),false));
+                    }
                     ReportChart ratios=new ReportChart(R.string.ratios107,true)
                             .add(R.string.kpi97_gross,totals.grossMargin()).add(R.string.kpi97_net,totals.netMargin())
                             .add(R.string.kpi97_growth,totals.growth()).add(R.string.kpi97_returns,totals.returnRate());
                     host.runOnUiThread(()->host.render(heading,labels,i->{
                         Intent detail=new Intent(intent);
                         if(i<3) detail.putExtra("type","PROFIT_CHANGE");
-                        else detail.putExtra("documents",true);
+                        else if(i<5)detail.putExtra("documents",true);
+                        else detail.putExtra("liquidity",true);
                         host.startActivity(detail);
                     },true,ratios));
                     return;
@@ -111,6 +136,13 @@ final class ProfitComparison {
             }
         });
     }
+    private static com.hpp.accountantpro.data.dao.ReportsDao.Finding source(String id,String number){
+        var result=new com.hpp.accountantpro.data.dao.ReportsDao.Finding();
+        result.target=id;
+        result.label=number;
+        return result;
+    }
+
     private static String metric(Double value,boolean percent){
         if(value==null) return "—";
         return "\u2066"+UIHelper.formatSmartAmount(Math.round(value*100)/100.0)+(percent?"%":"")+"\u2069";
