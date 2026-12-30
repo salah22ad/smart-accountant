@@ -61,6 +61,9 @@ public class Partner extends BaseEntity {
     @SerializedName("current_balance")
     public double currentBalance;
 
+    @ColumnInfo(name = "wholesale", defaultValue = "0")
+    public boolean wholesale;
+
     public Partner() { super(); }
 
     @Override

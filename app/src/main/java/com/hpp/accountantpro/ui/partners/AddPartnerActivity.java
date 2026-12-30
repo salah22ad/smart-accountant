@@ -34,6 +34,11 @@ public class AddPartnerActivity extends BasicActivity {
                 R.drawable.ic_back_arrow, null);
 
         setupTypeSpinner();
+        var actor=com.hpp.accountantpro.utils.SessionManager.getInstance(this).getCurrentUser();
+        binding.wholesale.setEnabled(actor!=null && (actor.isSuperAdmin || actor.canChangePrice));
+        binding.actType.setOnItemClickListener((parent,view,index,id)->
+                binding.wholesale.setVisibility(index==1?android.view.View.GONE:android.view.View.VISIBLE));
+        binding.btnSave.setEnabled(!isEditMode);
 
         if (isEditMode) {
             loadPartnerForEdit(partnerId);
@@ -57,6 +62,9 @@ public class AddPartnerActivity extends BasicActivity {
         viewModel.getPartnerById(partnerId).observe(this, partner -> {
             if (partner != null) {
                 editingPartner = partner;
+                binding.btnSave.setEnabled(true);
+                binding.wholesale.setChecked(partner.wholesale);
+                binding.wholesale.setVisibility("SUPPLIER".equals(partner.type)?android.view.View.GONE:android.view.View.VISIBLE);
                 binding.etName.setText(partner.name);
                 binding.etPhone.setText(partner.phone);
                 binding.etAddress.setText(partner.address);
@@ -98,6 +106,8 @@ public class AddPartnerActivity extends BasicActivity {
                 partner.type = "CUSTOMER";
             }
         }
+        if(binding.wholesale.isEnabled())
+            partner.wholesale=!"SUPPLIER".equals(partner.type) && binding.wholesale.isChecked();
         partner.updatedAt = System.currentTimeMillis();
 
         viewModel.savePartner(partner, isEditMode);

@@ -323,6 +323,7 @@ public final class CloudSyncEngine {
                 m.put("bankAccount", safeStr(p.bankAccount));
                 m.put("notes", safeStr(p.notes));
                 m.put("creditLimit", p.creditLimit);
+                m.put("wholesale", p.wholesale);
                 m.put("accountId", p.accountId);
                 Account acc = p.accountId != null ? accById.get(p.accountId) : null;
                 m.put("accountCode", acc != null ? safeStr(acc.code) : "");
@@ -1094,6 +1095,7 @@ public final class CloudSyncEngine {
                     p.bankAccount = doc.getString("bankAccount");
                     p.notes = doc.getString("notes");
                     p.creditLimit = readDouble(doc, "creditLimit", 0.0);
+                    if(doc.contains("wholesale")) p.wholesale = Boolean.TRUE.equals(doc.get("wholesale"));
                     p.accountId = resolvedAccId;
                     p.isDeleted = Boolean.TRUE.equals(doc.getBoolean("isDeleted"));
                     p.isSynced = true;

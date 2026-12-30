@@ -250,8 +250,8 @@ public class ProductPickerBottomSheet extends ExpressiveBottomSheetDialogFragmen
     private void displayPrice(Product product) {
         int request = ++priceRequest;
         double fallback = resolveUnitDefaultPrice(product, selectedEditorUnit);
-        if (isPurchase || (!prefs.getBoolean(PrefsManager.LAST_PRODUCT_PRICE, false)
-                && !prefs.getBoolean(PrefsManager.LAST_CUSTOMER_PRICE, false))) {
+        tilPickerPrice.setHelperText(null);
+        if (isPurchase) {
             etPickerPrice.setText(String.format(Locale.US, "%.2f", fallback));
             return;
         }
@@ -260,7 +260,8 @@ public class ProductPickerBottomSheet extends ExpressiveBottomSheetDialogFragmen
         etPickerPrice.setText("");
         viewModel.previewPrice(product, selectedEditorUnit, fallback, price -> {
             if (getView() == null || request != priceRequest) return;
-            etPickerPrice.setText(String.format(Locale.US, "%.2f", price));
+            etPickerPrice.setText(String.format(Locale.US, "%.2f", price.amount));
+            tilPickerPrice.setHelperText(getString(R.string.source117,getString(price.source)));
             etPickerPrice.setEnabled(viewModel.canChangePrice());
             btnConfirmAdd.setEnabled(true);
         });
@@ -388,14 +389,13 @@ public class ProductPickerBottomSheet extends ExpressiveBottomSheetDialogFragmen
             h.tvName.setText(p.name != null ? p.name : "");
             double priceToShow = isPurchase ? (p.costPrice > 0 ? p.costPrice : p.sellPriceRetail) : p.sellPriceRetail;
             h.tvPrice.setText(UIHelper.formatCurrency(priceToShow, prefs));
-            if (!isPurchase && (prefs.getBoolean(PrefsManager.LAST_PRODUCT_PRICE, false)
-                    || prefs.getBoolean(PrefsManager.LAST_CUSTOMER_PRICE, false))) {
+            if (!isPurchase) {
                 Object request = new Object();
                 h.tvPrice.setTag(request);
                 h.tvPrice.setText("…");
                 viewModel.previewPrice(p, null, priceToShow, price -> {
                     if (getView() != null && h.tvPrice.getTag() == request)
-                        h.tvPrice.setText(UIHelper.formatCurrency(price, prefs));
+                        h.tvPrice.setText(UIHelper.formatCurrency(price.amount, prefs));
                 });
             }
 

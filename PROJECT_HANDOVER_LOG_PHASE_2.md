@@ -804,3 +804,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 116 — 2026-12-30 — Search local documents and reference data from the dashboard
 أضفنا CatalogSearch من MainActivity وHomeCards وقالب التقارير ومساعدة اللغتين. يبحث ReportsDao محليًا في ست فئات بحد 100 نتيجة، مع معاينة الفواتير والقيود عبر LedgerReview وفتح كشف الحساب وتفاصيل الأصناف والسندات. للمدير الأعلى والمحاسب كامل الصلاحيات المطلوبة، ويتعطل الزر عند إخفاء الأرصدة. بقي زر التخصيص ظاهرًا عند التوسيع. لا تغيير مالي أو مزامنة أو نشر Firebase. نجح بناء Debug والوحدات واختبارات ledger_reports وreport_surfaces وprice_history وupgrade_sql. لم يختبر على هاتف.
+
+### 117 — 2026-12-30 — Apply customer wholesale pricing and show the suggested source
+كانت المبيعات تقترح آخر سعر أو التجزئة. أضفنا خيار الجملة للعميل بإذن تغيير السعر، وخيارًا محليًا لأولوية القائمة على آخر سعر للعميل، مع مصدر السعر في محرر الصنف وتطبيقه عند تبديل الوحدة عبر SellingPrice وSalesViewModel وProductPickerBottomSheet. يضيف AppDatabase ترقية 15 إلى 16 بقيمة افتراضية معطلة في Partner ويمرر CloudSyncEngine الحقل مع بيانات العميل. لا إعادة تسعير للمستندات المرحلة ولا تغيير للقيود، ولا نشر دوال. نجح بناء Debug و81 اختبارًا بعد تحديث اختبارات إصدار Room، وترقية 7–15 إلى 16 وprice_history وreport_surfaces. لم يختبر على هاتف أو مزامنة حية. لم تضف أسعار التعاقد والموزع بعد.

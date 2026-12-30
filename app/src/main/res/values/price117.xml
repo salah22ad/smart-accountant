@@ -1,0 +1,6 @@
+<resources>
+    <string name="wholesale117">Use wholesale prices for this customer</string>
+    <string name="list_first117">Prefer wholesale over customer history</string>
+    <string name="list_desc117">For wholesale customers only. Otherwise customer history takes priority.</string>
+    <string name="source117">Suggested from %1$s</string>
+</resources>

@@ -1,0 +1,6 @@
+<resources>
+    <string name="wholesale117">استخدام أسعار الجملة لهذا العميل</string>
+    <string name="list_first117">تقديم سعر الجملة على آخر سعر للعميل</string>
+    <string name="list_desc117">لعملاء الجملة فقط. عند التعطيل تكون الأولوية لآخر سعر للعميل إذا كان مفعّلًا.</string>
+    <string name="source117">مصدر الاقتراح · %1$s</string>
+</resources>

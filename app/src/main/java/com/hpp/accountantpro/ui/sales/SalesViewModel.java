@@ -256,25 +256,27 @@ public class SalesViewModel extends AndroidViewModel {
         com.hpp.accountantpro.utils.AppExecutors.get().io().execute(() -> db.invoiceDao().updateDateSync(headerId, ms));
     }
 
-    private double suggestedPrice(InvoiceHeader h, String product, String unit, double factor, double fallback) {
-        if (h == null || !InvoiceType.SALES.name().equals(h.type)) return fallback;
-        if (prefs.getBoolean(PrefsManager.LAST_CUSTOMER_PRICE, false)
-                && h.partnerId != null && !h.partnerId.trim().isEmpty()) {
-            Double price = db.invoiceDao().lastSalePrice(product, unit, h.currencyId, h.id, h.partnerId, factor);
-            if (price != null) return price;
+    private SellingPrice suggestedPrice(InvoiceHeader h, Product product, ProductUnit unit, double fallback) {
+        if (h == null || !InvoiceType.SALES.name().equals(h.type)) return SellingPrice.retail(fallback);
+        String unitId=unit==null?null:unit.id;
+        double factor=unit==null || unit.conversionFactor<=0?1:unit.conversionFactor;
+        boolean hasCustomer=h.partnerId!=null && !h.partnerId.trim().isEmpty();
+        var customer=hasCustomer?db.partnerDao().getPartnerByIdSync(h.partnerId):null;
+        double wholesale=0;
+        if(customer!=null && !customer.isDeleted && customer.wholesale && !"SUPPLIER".equals(customer.type)){
+            wholesale=unit==null?product.sellPriceWholesale:unit.sellPriceWholesale;
         }
-        if (prefs.getBoolean(PrefsManager.LAST_PRODUCT_PRICE, false)) {
-            Double price = db.invoiceDao().lastSalePrice(product, unit, h.currencyId, h.id, null, factor);
-            if (price != null) return price;
-        }
-        return fallback;
+        return SellingPrice.choose(fallback,wholesale,prefs.getBoolean(PrefsManager.LIST_FIRST,false),
+                ()->hasCustomer && prefs.getBoolean(PrefsManager.LAST_CUSTOMER_PRICE,false)
+                        ?db.invoiceDao().lastSalePrice(product.id,unitId,h.currencyId,h.id,h.partnerId,factor):null,
+                ()->prefs.getBoolean(PrefsManager.LAST_PRODUCT_PRICE,false)
+                        ?db.invoiceDao().lastSalePrice(product.id,unitId,h.currencyId,h.id,null,factor):null);
     }
 
-    void previewPrice(Product product, ProductUnit unit, double fallback, java.util.function.DoubleConsumer show) {
+    void previewPrice(Product product, ProductUnit unit, double fallback, java.util.function.Consumer<SellingPrice> show) {
         String invoice = activeInvoiceId.getValue();
         executor.execute(() -> {
-            double result = suggestedPrice(db.invoiceDao().getInvoiceHeaderByIdSync(invoice), product.id,
-                    unit == null ? null : unit.id, unit == null ? 1 : unit.conversionFactor, fallback);
+            SellingPrice result = suggestedPrice(db.invoiceDao().getInvoiceHeaderByIdSync(invoice),product,unit,fallback);
             new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> show.accept(result));
         });
     }
@@ -358,7 +360,7 @@ public class SalesViewModel extends AndroidViewModel {
                 }
 
                 if (!isPurchase && customPriceOverride < 0) {
-                    unitPrice = suggestedPrice(header, product.id, unitId, factor, unitPrice);
+                    unitPrice = suggestedPrice(header, product, effectiveUnit, unitPrice).amount;
                 }
 
                 double unitCostForLine = isPurchase ? unitPrice : (Math.round(product.costPrice * factor * 10000.0) / 10000.0);
@@ -523,6 +525,7 @@ public class SalesViewModel extends AndroidViewModel {
                             : product.sellPriceRetail;
                 }
 
+                if(!isPurchase) newPrice=suggestedPrice(header,product,targetUnit,newPrice).amount;
                 double newCost = isPurchase ? newPrice : (Math.round(product.costPrice * newFactor * 10000.0) / 10000.0);
                 if (!isPurchase) {
                     boolean preventBelowCost = prefs.getBoolean(PrefsManager.KEY_PREVENT_SELL_BELOW_COST, false);
