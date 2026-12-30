@@ -73,6 +73,13 @@ public class NotificationsBottomSheet extends ExpressiveBottomSheetDialogFragmen
             emptyCard.setVisibility(View.VISIBLE);
             return;
         }
+        var silent=(com.google.android.material.materialswitch.MaterialSwitch)
+                contentView.findViewById(R.id.announcementSilent);
+        var settings=NotificationHelper.prefs(requireContext());
+        String key=NotificationHelper.silentKey(company,uid);
+        silent.setVisibility(View.VISIBLE);
+        silent.setChecked(settings.getBoolean(key,false));
+        silent.setOnCheckedChangeListener((v,checked)->settings.edit().putBoolean(key,checked).apply());
         CollectionReference inbox=NotificationHelper.inbox(company,uid);
         NotificationsAdapter adapter = new NotificationsAdapter(inbox);
         rv.setLayoutManager(new LinearLayoutManager(requireContext()));

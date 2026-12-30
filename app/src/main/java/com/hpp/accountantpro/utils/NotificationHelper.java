@@ -15,6 +15,10 @@ import java.util.*;
 
 public final class NotificationHelper {
     private NotificationHelper() {}
+    public static String silentKey(String company,String uid){
+        return "announcementSilent."+company+"."+uid;
+    }
+
     public static String company(Context c) {
         return PrefsManager.getInstance(c).getString(PrefsManager.KEY_ACTIVE_COMPANY_ID,"");
     }
@@ -58,7 +62,15 @@ public final class NotificationHelper {
             }
             int count = error == null && docs != null && active(host,company,uid) ? docs.size() : 0;
             if (docs!=null && !docs.getMetadata().isFromCache() && active(host,company,uid)) {
-                if (previous[0]>=0 && count>previous[0]) FeedbackTone.play(host,false);
+                if(previous[0]>=0 && count>previous[0]){
+                    for(DocumentChange change:docs.getDocumentChanges()){
+                        if(change.getType()==DocumentChange.Type.ADDED &&
+                                !"announcement".equals(change.getDocument().getString("category"))){
+                            FeedbackTone.play(host,false);
+                            break;
+                        }
+                    }
+                }
                 previous[0]=count;
             }
             badge.setText(count > 99 ? "99+" : String.valueOf(count));

@@ -59,6 +59,16 @@
     <com.google.android.material.button.MaterialButton style="@style/Widget.Material3.Button.OutlinedButton" app:strokeColor="?attr/colorPrimary" app:strokeWidth="1dp" android:id="@+id/btnBroadcast" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:text="@string/bell_compose" android:visibility="gone"/>
 
+    <com.google.android.material.materialswitch.MaterialSwitch
+        android:id="@+id/announcementSilent"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp"
+        android:text="@string/announce_silent"
+        android:textSize="13sp"
+        android:textColor="@color/primary_text_color"
+        android:visibility="gone" />
+
     <!-- حالة فارغة تعبيرية -->
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/cardEmptyNotifications"

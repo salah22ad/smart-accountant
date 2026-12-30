@@ -1,0 +1,3 @@
+<resources>
+    <string name="announce_silent">Play company announcements in silent mode using alarm volume</string>
+</resources>

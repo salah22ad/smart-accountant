@@ -1,6 +1,10 @@
 package com.hpp.accountantpro.utils;
 
 import android.app.*;
+import android.media.AudioAttributes;
+import android.media.AudioManager;
+import android.media.MediaPlayer;
+import android.net.Uri;
 import android.content.*;
 import androidx.core.app.NotificationCompat;
 import com.google.android.gms.tasks.Tasks;
@@ -65,9 +69,20 @@ public final class DeveloperMessages extends FirebaseMessagingService {
             if (body==null) body=msg.getNotification().getBody();
         }
         if (body==null || (android.os.Build.VERSION.SDK_INT>=33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0)) return;
-        String channel=company?"announcements":"developer";
+        String channel=company?"company_announcements_v2":"developer";
         NotificationManager nm=getSystemService(NotificationManager.class);
-        nm.createNotificationChannel(new NotificationChannel(channel,getString(company?R.string.bell_announcement:R.string.bell_news),NotificationManager.IMPORTANCE_HIGH));
+        NotificationChannel config=new NotificationChannel(channel,
+                getString(company?R.string.bell_announcement:R.string.bell_news),NotificationManager.IMPORTANCE_HIGH);
+        if(company){
+            NotificationChannel old=nm.getNotificationChannel("announcements");
+            if(old!=null && old.getImportance()==NotificationManager.IMPORTANCE_NONE)return;
+            if(old!=null && (old.getSound()==null || old.getImportance()<NotificationManager.IMPORTANCE_DEFAULT))
+                channel="announcements";
+        }
+        Uri tone=Uri.parse("android.resource://"+getPackageName()+"/raw/"+getResources().getResourceEntryName(R.raw.owner_notice));
+        if(company)config.setSound(tone,new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_NOTIFICATION).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+        nm.createNotificationChannel(config);
         Intent open=new Intent(this,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
         if (company) open.putExtra("openInbox",true).putExtra("session",d.get("session"));
         else open.putExtra("screen",d.get("screen"));
@@ -78,7 +93,43 @@ public final class DeveloperMessages extends FirebaseMessagingService {
             .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
             .setContentIntent(PendingIntent.getActivity(this,id,open,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT));
         synchronized (NotificationHelper.class) {
-            if (!company || current(d)) nm.notify(id,b.build());
+            if(company && !current(d))return;
+            nm.notify(id,b.setOnlyAlertOnce(true).build());
+            if(company)playSilentAlert(nm,channel,d,tone);
+        }
+    }
+
+    private static final Set<MediaPlayer> playing=Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());
+
+    private static void releaseTone(MediaPlayer player){
+        if(playing.remove(player))player.release();
+    }
+
+    private void playSilentAlert(NotificationManager manager,String channel,Map<String,String> data,Uri tone){
+        var prefs=NotificationHelper.prefs(this);
+        String key=NotificationHelper.silentKey(data.get("companyId"),data.get("uid"));
+        if(!prefs.getBoolean(key,false) || !manager.areNotificationsEnabled()
+                || manager.getCurrentInterruptionFilter()!=NotificationManager.INTERRUPTION_FILTER_ALL)return;
+        NotificationChannel actual=manager.getNotificationChannel(channel);
+        AudioManager audio=getSystemService(AudioManager.class);
+        if(actual==null || actual.getImportance()<NotificationManager.IMPORTANCE_DEFAULT
+                || actual.getSound()==null || audio==null || audio.getRingerMode()==AudioManager.RINGER_MODE_NORMAL
+                || audio.getStreamVolume(AudioManager.STREAM_ALARM)==0 || audio.getMode()!=AudioManager.MODE_NORMAL)return;
+        String id=data.get("id");
+        if(id==null || id.equals(prefs.getString(key+".last","")))return;
+        MediaPlayer player=new MediaPlayer();
+        playing.add(player);
+        try{
+            player.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+            player.setDataSource(this,tone);
+            player.setOnCompletionListener(DeveloperMessages::releaseTone);
+            player.setOnErrorListener((p,what,extra)->{releaseTone(p);return true;});
+            player.prepare();
+            player.start();
+            prefs.edit().putString(key+".last",id).apply();
+        }catch(java.io.IOException | RuntimeException unavailable){
+            releaseTone(player);
         }
     }
 }
