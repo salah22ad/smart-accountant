@@ -114,22 +114,30 @@ final class StockCountReport {
         pdf.setText(R.string.count80_pdf);
         if(valid(true)) panel.views.getRoot().addView(pdf,-1,-2);
         List<CountLine> selected=new ArrayList<>();
+        Map<CountLine,List<String>> matching=new IdentityHashMap<>();
         ArrayAdapter<CountLine> adapter=new ArrayAdapter<>(host,android.R.layout.simple_list_item_1,selected) {
             @Override public View getView(int position, View recycled, ViewGroup parent) {
                 CountLine row=getItem(position);
                 return ReportPanel.card(parent,recycled,row.name+"\n"+safe(row.barcode)+"\n"+
                         row.storeName+" • "+group(host,row.groupName)+"\n"+
-                        android.text.TextUtils.join(" · ",byRow.get(row)),quantity(row)+" "+safe(row.unit));
+                        android.text.TextUtils.join(" · ",matching.get(row)),quantity(row)+" "+safe(row.unit));
             }
         };
         list.setAdapter(adapter);
         Runnable update=()->{
             int s=warehouse.getSelectedItemPosition(), g=category.getSelectedItemPosition();
             selected.clear();
+            matching.clear();
             String term=ReportPanel.key(search.getText().toString()).trim();
             for(CountLine row:rows)
-                if(byRow.get(row).stream().anyMatch(expiry::matches) && ReportPanel.key(row.name+" "+safe(row.barcode)).contains(term) && (s<=0 || ids.get(s-1).equals(row.storeId)) && (g<=0 || categories.get(g-1).equals(row.groupName)))
+                if(ReportPanel.key(row.name+" "+safe(row.barcode)).contains(term) && (s<=0 || ids.get(s-1).equals(row.storeId)) && (g<=0 || categories.get(g-1).equals(row.groupName)))
+                {
+                    List<String> hits=new ArrayList<>();
+                    for(String day:byRow.get(row))if(expiry.matches(day))hits.add(day);
+                    if(hits.isEmpty())continue;
+                    matching.put(row,hits);
                     selected.add(row);
+                }
             adapter.notifyDataSetChanged();
             title.setText(host.getString(R.string.count80_rows)+" "+selected.size()+"\n"+host.getString(R.string.stock_hint134));
             pdf.setEnabled(!selected.isEmpty());
@@ -150,6 +158,8 @@ final class StockCountReport {
         pdf.setOnClickListener(v->{
             if(!valid(true)) return;
             var copy=new ArrayList<>(selected);
+            String filterLabel=expiry.label();
+            Map<CountLine,List<String>> datesForPdf=new IdentityHashMap<>(matching);
             pdf.setEnabled(false);
             warehouse.setEnabled(false);
             category.setEnabled(false);
@@ -157,7 +167,7 @@ final class StockCountReport {
             search.setEnabled(false);
             AppExecutors.get().io().execute(()->{
                 try {
-                    var file=StockCountPdf.write(host,copy,snapshot,safe(actor.fullName));
+                    var file=StockCountPdf.write(host,copy,snapshot,safe(actor.fullName),filterLabel,datesForPdf);
                     host.runOnUiThread(()->{
                         if(!valid(true)) return;
                         try {

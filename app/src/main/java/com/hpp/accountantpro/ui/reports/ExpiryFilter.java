@@ -28,6 +28,8 @@ final class ExpiryFilter {
         container.addView(picker,-1,-2);
     }
 
+    String label(){return options.get(Math.max(0,picker.getSelectedItemPosition()));}
+
     void enable(boolean enabled){picker.setEnabled(enabled);}
 
     void onChange(Runnable update){
@@ -39,6 +41,10 @@ final class ExpiryFilter {
 
     boolean matches(String day){
         int index=picker.getSelectedItemPosition();
+        return matches(day,index,hasUnknown,options,today,limit);
+    }
+
+    static boolean matches(String day,int index,boolean hasUnknown,List<String> options,String today,String limit){
         if(index<=0)return true;
         if(day.isEmpty())return index==4 && hasUnknown;
         if(index>=4)return options.get(index).equals(day);

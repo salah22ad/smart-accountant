@@ -62,6 +62,10 @@ public class InvoiceItemsAdapter extends RecyclerView.Adapter<InvoiceItemsAdapte
         InvoiceDetailItem item = items.get(position);
 
         holder.tvName.setText(item.productName != null ? item.productName : "-");
+        boolean dated=item.lotExpiry!=null && !item.lotExpiry.isEmpty();
+        holder.tvExpiry.setVisibility(dated ? View.VISIBLE : View.GONE);
+        holder.tvExpiry.setText(dated ? holder.itemView.getContext().getString(R.string.expiry_date)
+                +" · \u2066"+item.lotExpiry+"\u2069" : "");
         holder.tvPrice.setText(String.format(Locale.US, "%,.2f", item.price));
         holder.tvQty.setText(UnitConversionHelper.formatQty(item.quantity));
         holder.tvTotal.setText(String.format(Locale.US, "%,.2f", item.total));
@@ -90,11 +94,12 @@ public class InvoiceItemsAdapter extends RecyclerView.Adapter<InvoiceItemsAdapte
     public int getItemCount() { return items.size(); }
 
     static class ViewHolder extends RecyclerView.ViewHolder {
-        TextView tvName, tvPrice, tvQty, tvTotal, tvUnitBadge;
+        TextView tvName, tvExpiry, tvPrice, tvQty, tvTotal, tvUnitBadge;
         ImageView btnInc, btnDec;
 
         public ViewHolder(@NonNull View itemView) {
             super(itemView);
+            tvExpiry = itemView.findViewById(R.id.tvReceiptExpiry);
             tvName = itemView.findViewById(R.id.tvProductName);
             tvPrice = itemView.findViewById(R.id.tvUnitPrice);
             tvQty = itemView.findViewById(R.id.tvQuantity);

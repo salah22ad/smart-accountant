@@ -19,10 +19,14 @@ final class StockCountPdf {
     private final int width,height;
     private final boolean rtl;
     private final String shop,time,user;
+    private final String filter;
+    private final Map<CountLine,List<String>> dates;
     private Canvas canvas;
     private int y;
 
-    private StockCountPdf(Activity host,Date date,String user){
+    private StockCountPdf(Activity host,Date date,String user,String filter,Map<CountLine,List<String>> dates){
+        this.filter=filter;
+        this.dates=dates;
         this.host=host;
         this.user=user;
         var prefs=PrefsManager.getInstance(host);
@@ -35,10 +39,10 @@ final class StockCountPdf {
         paint.setTextAlign(Paint.Align.CENTER);
     }
 
-    static File write(Activity host,List<CountLine> rows,Date date,String user) throws IOException {
+    static File write(Activity host,List<CountLine> rows,Date date,String user,String filter,Map<CountLine,List<String>> dates) throws IOException {
         PdfDocument doc=new PdfDocument();
         try {
-            new StockCountPdf(host,date,user).render(doc,rows);
+            new StockCountPdf(host,date,user,filter,dates).render(doc,rows);
             File file=File.createTempFile("StockCount-", ".pdf",host.getCacheDir());
             try(var stream=new FileOutputStream(file)){ doc.writeTo(stream); }
             return file;
@@ -55,7 +59,7 @@ final class StockCountPdf {
 
     private void line(CountLine row){
         boolean header=row==null;
-        int h=header?23:34;
+        int h=header?23:46;
         int[] portions={40,12,16,16,16};
         String[] values=header?new String[]{host.getString(R.string.count80_item),host.getString(R.string.count80_unit),
                 host.getString(R.string.count80_qty),host.getString(R.string.count80_actual),host.getString(R.string.count80_diff)}
@@ -71,7 +75,15 @@ final class StockCountPdf {
             float center=left+size/2;
             boolean item=!header && i==0;
             text(values[i],center,y+(item?14:h/2+4),size-5,width==420?10:12,header?Color.WHITE:Color.BLACK);
-            if(item) text(safe(row.barcode),center,y+28,size-5,9,Color.DKGRAY);
+            if(item){
+                text(safe(row.barcode),center,y+27,size-5,9,Color.DKGRAY);
+                List<String> days=dates.get(row);
+                String first=days.get(0);
+                String label=first.isEmpty()?host.getString(R.string.unknown134):
+                        host.getString(R.string.expiry_date)+" · "+first;
+                if(days.size()>1)label+="  (+"+(days.size()-1)+")";
+                text(label,center,y+40,size-5,9,GREEN);
+            }
             edge+=rtl?-size:size;
         }
         y+=h;
@@ -85,8 +97,10 @@ final class StockCountPdf {
                 canvas=sheet.getCanvas();
                 text(shop+" • "+host.getString(R.string.count80_title),width/2,28,width-40,16,GREEN);
                 text(time+"   |   "+page,width/2,45,width-40,10,Color.DKGRAY);
-                y=52;
-                while(index<rows.size() && y+82<=height-42){
+                text(host.getString(R.string.expiry_date)+" · "+filter,width/2,60,width-40,10,GREEN);
+                text(host.getString(R.string.stock_hint134),width/2,74,width-40,9,Color.DKGRAY);
+                y=80;
+                while(index<rows.size() && y+94<=height-42){
                     CountLine first=rows.get(index);
                     text(first.storeName+"   /   "+group(host,first.groupName),width/2,y+16,width-40,12,GREEN);
                     y+=25;
@@ -96,7 +110,7 @@ final class StockCountPdf {
                         if(index==rows.size()) break;
                         CountLine next=rows.get(index);
                         if(!next.storeId.equals(first.storeId) || !next.groupName.equals(first.groupName)) break;
-                    } while(y+34<=height-42);
+                    } while(y+46<=height-42);
                 }
                 text("Safi Pro   •   "+user+"      |      "+host.getString(R.string.count80_sign)+"  ____________",
                         width/2,height-18,width-40,10,GREEN);
