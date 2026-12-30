@@ -127,7 +127,9 @@ final class LedgerReview {
                     if(review && SyncManager.canRunCloudSync(host) && com.hpp.accountantpro.sync.ShiftSync.supervisor(SessionManager.getInstance(host).getCurrentUser()))
                         lines.add(host.getString(R.string.ap_request)+"  ←");
                     host.rows(host.getString(R.string.health_source)+" · "+f.label,lines,index->{
-                        if(index==button) ApprovalCenter.request(host,kind[0],f.target,f.label,total[0]);
+                        if(index==button) ApprovalCenter.request(host,kind[0],f.target,f.label,total[0],
+                                f instanceof com.hpp.accountantpro.data.dao.ReportsDao.StockGap
+                                        ? (com.hpp.accountantpro.data.dao.ReportsDao.StockGap)f : null);
                     });
                     host.getOnBackPressedDispatcher().addCallback(host,new OnBackPressedCallback(true){
                         @Override public void handleOnBackPressed(){ remove(); previous.run(); }

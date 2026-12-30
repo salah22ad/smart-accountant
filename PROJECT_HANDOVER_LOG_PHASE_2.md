@@ -882,3 +882,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 142 — 2026-12-31 — Connect period decisions to staff names and audit coverage
 لم تعرض PeriodReview مقدّم طلب الفترة وصاحب القرار ووقته. رُبطت مع StaffHistory عبر MemberDirectory لقراءة الأسماء ضمن المنشأة وعلى دفعات مع بديل محلي وموارد period142، وأضيف MemberDirectoryTest وفحص staff_history إلى regression.sh. حُدّث SAFI_PRO_AUDIT وSAFI_PRO_PLAN. لا تغيير محاسبي أو ترحيل أو تعديل للمزامنة، وتوجد قراءات إضافية للأعضاء في سجل الفترات. نجح بناء Debug والتوقيع و105 اختبارات Android وخمسة فحوص Python و14 اختبار دوال على محاكي محلي مع safi-firebase عند 1e813bf. لم تختبر واجهة هاتفين أو بيانات حقيقية. يكفي تحديث التطبيق. المرحلة السابقة 7b2532b.
+
+### 143 — 2026-12-31 — Route stock discrepancies separately from missing journals
+كانت إحالة المرحلة 140 تتعامل مع وجود القيد باعتباره انتهاء المشكلة. يمرر LedgerReview وApprovalCenter قيم المقارنة لمسار مستقل ويعرضانها قبل الإرسال مع إرشاد مزامنة عند تعذر التحقق. لا تعديل للقيود أو مخطط البيانات أو المزامنة. نجح بناء Debug والوحدة واختبار إحالات المحاكي. بقيت تجربة هاتفين. انشر ledgerReview من safi-firebase عند dcb262d قبل التحديث. المرحلة السابقة 1b88d09.

@@ -108,7 +108,8 @@ public final class ApprovalCenter {
         }
     }
 
-    static void request(OperationalDetailActivity host,String kind,String id,String number,double amount){
+    static void request(OperationalDetailActivity host,String kind,String id,String number,double amount,
+                        com.hpp.accountantpro.data.dao.ReportsDao.StockGap gap){
         String company=NotificationHelper.company(host),uid=NotificationHelper.uid();
         if(!host.valid() || !NotificationHelper.active(host,company,uid))return;
         EditText reason=new EditText(host);
@@ -116,14 +117,21 @@ public final class ApprovalCenter {
         reason.setMinLines(2);
         reason.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(180)});
         ActionSheet sheet=new ActionSheet(host).title(R.string.ap_request)
-                .setMessage(number+" · "+UIHelper.formatSmartAmount(amount)+"\n"+host.getString(R.string.ap_note))
+                .setMessage(number+" · "+UIHelper.formatSmartAmount(amount)+"\n"+
+                        (gap==null?"":host.getString(R.string.stock140_row,UIHelper.formatSmartAmount(gap.recorded),
+                                UIHelper.formatSmartAmount(gap.expected),UIHelper.formatSmartAmount(gap.difference))+"\n")+
+                        host.getString(R.string.ap_note))
                 .setView(reason).setPositiveButton(R.string.period_request,null).setNegativeButton(R.string.cancel,null);
         sheet.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(v->{
             String text=reason.getText().toString().trim();
             if(text.length()<3){reason.setError(host.getString(R.string.ap_reason));return;}
             if(!host.valid() || !NotificationHelper.active(host,company,uid))return;
             Map<String,Object> data=new HashMap<>();
-            data.put("kind",kind); data.put("id",id); data.put("number",number);
+            if(gap!=null){
+                data.put("movementCost",gap.recorded);
+                data.put("ledgerImpact",gap.expected);
+            }
+            data.put("kind",gap==null?kind:"stock_"+kind); data.put("id",id); data.put("number",number);
             data.put("amount",amount); data.put("reason",text); data.put("action","request");
             sheet.dismiss();
             send(host,company,uid,data,false);
@@ -168,6 +176,10 @@ public final class ApprovalCenter {
                         case "STALE": case "CLOSED": message=R.string.ap_closed;break;
                     }
                 }
+                if(data.containsKey("movementCost") && task.getException() instanceof com.google.firebase.functions.FirebaseFunctionsException
+                        && ((com.google.firebase.functions.FirebaseFunctionsException)task.getException()).getCode()
+                        ==com.google.firebase.functions.FirebaseFunctionsException.Code.FAILED_PRECONDITION)
+                    message=R.string.stock143_refresh;
                 Toast.makeText(host,message,Toast.LENGTH_LONG).show();
             });
     }
