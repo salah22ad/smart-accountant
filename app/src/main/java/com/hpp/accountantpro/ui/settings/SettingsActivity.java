@@ -29,6 +29,21 @@ public class SettingsActivity extends BasicActivity {
                 R.string.personal_and_business_info, R.string.shop_info,
                 () -> startActivity(new Intent(this, ShopProfileActivity.class)));
 
+        var actor=com.hpp.accountantpro.utils.SessionManager.getInstance(this).getCurrentUser();
+        if(actor!=null && actor.isSuperAdmin){
+            setupCard(binding.btnImports,R.drawable.ic_inventory,R.color.icon_sales,
+                    R.string.import128,R.string.importDesc128,()->{
+                var links=getLayoutInflater().inflate(R.layout.import_links,null);
+                com.hpp.accountantpro.utils.ImportTemplates.link(links.findViewById(R.id.downloadProducts),false);
+                com.hpp.accountantpro.utils.ImportTemplates.link(links.findViewById(R.id.downloadPartners),true);
+                new com.hpp.accountantpro.ui.base.ActionSheet(this).title(R.string.import128)
+                        .setMessage(getString(R.string.instructions128)).setView(links)
+                        .setItems(new String[]{getString(R.string.imp_title),getString(R.string.pi_title)},
+                            (dialog,index)->com.hpp.accountantpro.ui.reports.OperationalDetailActivity.launch(
+                                this,index==0?"IMPORT":"PARTNER_IMPORT",0,0)).show();
+            });
+        }else binding.btnImports.getRoot().setVisibility(android.view.View.GONE);
+
         setupCard(binding.btnCurrencies, R.drawable.ic_monetization_on, R.color.icon_sales,
                 R.string.menu_currencies_rates, R.string.currencies_settings_desc,
                 () -> CurrencyManagerBottomSheet.newInstance()

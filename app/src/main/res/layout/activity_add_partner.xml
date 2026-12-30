@@ -57,6 +57,11 @@
             </com.google.android.material.textfield.TextInputLayout>
 
             <include layout="@layout/partner_opening" />
+            <com.google.android.material.button.MaterialButton
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:id="@+id/btnLegacyOpening" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:visibility="gone"
+                android:singleLine="false" android:text="@string/add128" />
             <com.google.android.material.textfield.TextInputLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

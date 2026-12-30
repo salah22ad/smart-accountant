@@ -95,7 +95,10 @@ public final class ProductWorkbook {
                     values[col]=value;
                 }
                 if(i==0){
-                    if(number!=1 || !Arrays.equals(header,values))throw new IllegalArgumentException();
+                    String[] english=firstNumber==1 ?
+                            new String[]{"Barcode","Product","Unit","Cost","Retail","Wholesale"} :
+                            new String[]{"Name","Type","Phone","Address","Receivable","Payable"};
+                    if(number!=1 || !(Arrays.equals(header,values) || Arrays.equals(english,values)))throw new IllegalArgumentException();
                 }else if(!String.join("",values).isEmpty()){
                     if(result.size()>=limit)throw new IllegalArgumentException();
                     result.add(parse.apply(values,number));

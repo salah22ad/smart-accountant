@@ -46,6 +46,8 @@ public class AddPartnerActivity extends BasicActivity {
         binding.btnSave.setEnabled(!isEditMode);
 
         if (isEditMode) {
+            if(com.hpp.accountantpro.utils.PartnerOpening.allowed(actor))
+                new ExistingOpening(this,partnerId,binding.btnLegacyOpening,actor);
             loadPartnerForEdit(partnerId);
         }
 

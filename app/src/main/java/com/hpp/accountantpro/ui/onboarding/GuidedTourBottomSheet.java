@@ -15,13 +15,15 @@ import com.hpp.accountantpro.ui.base.ExpressiveBottomSheetDialogFragment;
 import com.hpp.accountantpro.utils.PrefsManager;
 
 /**
- * شيت الجولة التعريفية التعبيري (5 خطوات متصلة داخل نفس الشيت بسلاسة بدون وميض).
+ * شيت الجولة التعريفية التعبيري (6 خطوات متصلة داخل نفس الشيت بسلاسة بدون وميض).
  */
 public class GuidedTourBottomSheet extends ExpressiveBottomSheetDialogFragment {
 
+    private View links;
     private int step = 0;
 
     private final int[] titles = {
+            R.string.import128,
             R.string.tour_welcome_title,
             R.string.tour_sales_title,
             R.string.tour_partners_title,
@@ -30,6 +32,7 @@ public class GuidedTourBottomSheet extends ExpressiveBottomSheetDialogFragment {
     };
 
     private final int[] messages = {
+            R.string.instructions128,
             R.string.tour_welcome_msg,
             R.string.tour_sales_msg,
             R.string.tour_partners_msg,
@@ -38,6 +41,7 @@ public class GuidedTourBottomSheet extends ExpressiveBottomSheetDialogFragment {
     };
 
     private final int[] icons = {
+            R.drawable.ic_inventory,
             R.drawable.ic_app_logo,
             R.drawable.ic_point_of_sale,
             R.drawable.ic_group,
@@ -66,6 +70,9 @@ public class GuidedTourBottomSheet extends ExpressiveBottomSheetDialogFragment {
 
     @Override
     protected void onSheetViewCreated(@NonNull View v, @Nullable Bundle savedInstanceState) {
+        links=v.findViewById(R.id.importLinks);
+        com.hpp.accountantpro.utils.ImportTemplates.link(v.findViewById(R.id.downloadProducts),false);
+        com.hpp.accountantpro.utils.ImportTemplates.link(v.findViewById(R.id.downloadPartners),true);
         tvBadge = v.findViewById(R.id.tvTourBadge);
         ivIcon = v.findViewById(R.id.ivTourIcon);
         tvTitle = v.findViewById(R.id.tvTourTitle);
@@ -95,6 +102,7 @@ public class GuidedTourBottomSheet extends ExpressiveBottomSheetDialogFragment {
     }
 
     private void renderStep() {
+        links.setVisibility(step==0?View.VISIBLE:View.GONE);
         boolean isLast = (step == titles.length - 1);
         tvBadge.setText(getString(R.string.tour_step_badge, step + 1, titles.length));
         ivIcon.setImageResource(icons[step]);

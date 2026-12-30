@@ -22,6 +22,7 @@
             android:padding="16dp">
 
             <include layout="@layout/item_settings_card" android:id="@+id/btnShopProfile"/>
+            <include layout="@layout/item_settings_card" android:id="@+id/btnImports"/>
             <include layout="@layout/item_settings_card" android:id="@+id/btnCurrencies"/>
             <include layout="@layout/item_settings_card" android:id="@+id/btnBoxesBanks"/>
             <include layout="@layout/item_settings_card" android:id="@+id/btnInvoiceSettings"/>

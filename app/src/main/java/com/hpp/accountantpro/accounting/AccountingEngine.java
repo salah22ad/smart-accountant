@@ -1530,6 +1530,11 @@ public class AccountingEngine {
 
     public void postAccountOpeningBalanceSync(@NonNull Account account, double openingAmount,
                                               @Nullable String userId, @Nullable String partnerId) {
+        postAccountOpeningBalanceSync(account,openingAmount,userId,partnerId,System.currentTimeMillis());
+    }
+
+    public void postAccountOpeningBalanceSync(@NonNull Account account,double openingAmount,
+                                              @Nullable String userId,@Nullable String partnerId,long timestamp) {
         double absVal = round2(Math.abs(openingAmount));
         if (absVal < 0.01) return;
         Account targetAcc = resolvePostingAccountSync(account);
@@ -1597,7 +1602,7 @@ public class AccountingEngine {
         lines.add(contraLine);
         lines.add(targetLine);
         JournalEntry entry = new JournalEntry();
-        entry.entryDate = System.currentTimeMillis();
+        entry.entryDate = timestamp;
         entry.referenceType = "OPENING";
         entry.referenceId = targetAcc.id;
         entry.description = desc;

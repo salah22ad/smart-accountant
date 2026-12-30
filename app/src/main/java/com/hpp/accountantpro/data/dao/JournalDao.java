@@ -14,6 +14,11 @@ import java.util.List;
 
 @Dao
 public interface JournalDao {
+    @Query("SELECT EXISTS(SELECT 1 FROM journal_entries e WHERE e.is_deleted=0 AND e.status='POSTED' " +
+            "AND e.reference_type='OPENING' AND (e.reference_id=:account OR EXISTS(SELECT 1 FROM journal_entry_lines l " +
+            "WHERE l.journal_entry_id=e.id AND l.account_id=:account AND l.is_deleted=0)))")
+    boolean hasPostedOpening(String account);
+
     class PayrollSource {
         public String id, number, kind, description;
         public long posted, cents;

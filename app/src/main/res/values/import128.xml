@@ -1,0 +1,13 @@
+<resources>
+    <string name="import128">Import data</string>
+    <string name="importDesc128">Products, customers, suppliers and Excel templates</string>
+    <string name="instructions128">Download a template and keep its headers. Set type to CUSTOMER, SUPPLIER or BOTH. Enter any opening amount on one side only. Under Settings → Import data, the super admin can preview rows, check duplicates and confirm.</string>
+    <string name="products128">Download product template</string>
+    <string name="partners128">Download customer and supplier template</string>
+    <string name="add128">Add opening journal entry</string>
+    <string name="before128">%1$s\nCurrent balance %2$s\nEnter only the unrecorded opening amount. This adds to existing activity. Available through January 31, 2027.</string>
+    <string name="review128">Review entry</string>
+    <string name="preview128">Current %1$s\nOpening %2$s\nAfter posting %3$s\nPosts a separate entry today in base currency. Sync first and check for previous manual entries.</string>
+    <string name="already128">An opening entry is already posted. Check the journal.</string>
+    <string name="failed128">Unable to post. Check connection, permissions, account link, balance and period.</string>
+</resources>

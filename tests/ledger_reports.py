@@ -566,3 +566,19 @@ for kind,nature in [('CUSTOMER','DEBIT'),('BOTH','DEBIT'),('SUPPLIER','CREDIT')]
         assert db.execute('SELECT current_balance FROM partners WHERE id=?',(key,)).fetchone()==(expected,)
         assert db.execute('SELECT COUNT(*), COALESCE(SUM(debit-credit),0) FROM journal_entry_lines WHERE journal_entry_id=?',(key,)).fetchone()==(2 if debit else 0,0)
 print('PASS opening debit/credit and zero for customers, suppliers and both, linked balance sync')
+
+def has_opening129(account):
+    return db.execute(sql('Journal','hasPostedOpening'),dict(account=account)).fetchone()[0]
+
+assert not has_opening129('new129')
+post('legacy129','new129','cap129',27,ref='new129',kind='OPENING')
+assert has_opening129('new129')
+db.execute("UPDATE journal_entries SET status='REVERSED' WHERE id='legacy129'")
+assert not has_opening129('new129')
+post('legacyLine129','cap129','new129',12,ref='other129',kind='OPENING')
+assert has_opening129('new129')
+db.execute("UPDATE journal_entries SET is_deleted=1 WHERE id='legacyLine129'")
+assert not has_opening129('new129')
+post('sales129','new129','cap129',35,ref='new129')
+assert not has_opening129('new129')
+print('PASS existing partner opening guard by reference or line, reversed, deleted and ordinary activity')

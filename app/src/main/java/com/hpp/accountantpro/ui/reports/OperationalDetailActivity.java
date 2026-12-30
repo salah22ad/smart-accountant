@@ -77,12 +77,12 @@ public final class OperationalDetailActivity extends BasicActivity {
             case "PARTNER_IMPORT":
                 title=R.string.pi_title;
                 load=()->rows(getString(R.string.pi_help),Arrays.asList(getString(R.string.imp_template),getString(R.string.imp_open)),
-                        i->{if(i==0)productsTemplate.launch("partners.xlsx");else productsFile.launch(new String[]{XLSX});});
+                        i->{if(i==0)productsTemplate.launch(com.hpp.accountantpro.utils.ImportTemplates.file(this,true));else productsFile.launch(new String[]{XLSX});});
                 break;
             case "IMPORT":
                 title=R.string.imp_title;
                 load=()->rows(getString(R.string.imp_help),Arrays.asList(getString(R.string.imp_template),getString(R.string.imp_open)),
-                        i->{if(i==0)productsTemplate.launch("products.xlsx");else productsFile.launch(new String[]{XLSX});});
+                        i->{if(i==0)productsTemplate.launch(com.hpp.accountantpro.utils.ImportTemplates.file(this,false));else productsFile.launch(new String[]{XLSX});});
                 break;
             case "BANK":
                 title=R.string.bank_title;

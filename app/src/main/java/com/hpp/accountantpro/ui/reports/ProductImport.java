@@ -23,7 +23,7 @@ final class ProductImport {
         AppExecutors.get().io().execute(()->{
             try{
                 if(template){
-                    try(var in=host.getAssets().open(partners?"partners.xlsx":"products.xlsx");var out=host.getContentResolver().openOutputStream(uri,"wt")){
+                    try(var in=host.getAssets().open(ImportTemplates.file(host,partners).replace("-ar.xlsx",".xlsx"));var out=host.getContentResolver().openOutputStream(uri,"wt")){
                         byte[] block=new byte[4096];
                         for(int n;(n=in.read(block))!=-1;)out.write(block,0,n);
                     }

@@ -578,9 +578,18 @@ public class AppRepository {
     public void updatePartner(Partner partner) {
         if (partner == null) return;
         executor.execute(() -> {
-            partner.isSynced = false;
-            partner.updatedAt = System.currentTimeMillis();
-            partnerDao.update(partner);
+            db.runInTransaction(()->{
+                Partner current=partnerDao.getPartnerByIdSync(partner.id);
+                if(current==null || current.isDeleted)return;
+                current.name=partner.name;
+                current.phone=partner.phone;
+                current.address=partner.address;
+                current.taxNumber=partner.taxNumber;
+                current.wholesale=partner.wholesale;
+                current.isSynced=false;
+                current.updatedAt=System.currentTimeMillis();
+                partnerDao.update(current);
+            });
             com.hpp.accountantpro.sync.SyncManager.triggerSync(app);
         });
     }
