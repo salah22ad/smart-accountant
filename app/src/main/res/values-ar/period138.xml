@@ -1,0 +1,7 @@
+<resources>
+    <string name="period_loading138">يرجى الانتظار، جارٍ تجميع بيانات الإقفال…</string>
+    <string name="period_sending138">جارٍ فحص الفترة وإرسال الإجراء…</string>
+    <string name="period_month138">شهر الإقفال</string>
+    <string name="period_reason138">أدخل السبب في 300 حرف كحد أقصى</string>
+    <string name="period_retry138">تعذر تحميل الفترة. يرجى إعادة المحاولة.</string>
+</resources>

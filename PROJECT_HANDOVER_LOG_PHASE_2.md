@@ -867,3 +867,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 137 — 2026-12-31 — Give company announcements a dedicated tone and optional silent mode playback
 كانت التعميمات تستخدم صوت القناة العام وقد يصاحبه تنبيه داخلي إضافي. أضيف owner_notice.wav وقناة خاصة في DeveloperMessages وخيار لكل حساب ومنشأة على الهاتف في NotificationsBottomSheet وsheet_notifications وNotificationHelper. يُستخدم مستوى المنبه عند تفعيل الخيار في الصامت مع احترام تعطيل الإشعارات وعدم الإزعاج. لا تعديل للصوت العام أو المحاسبة أو المخطط أو المزامنة. نجح بناء Debug و103 اختبارات وحدة وفحص الصوت والتوقيع. يتطلب تحديث جهاز المستلم وتفعيل الخيار. لم يُختبر وصول FCM أثناء الصامت على هاتف حقيقي. المرحلة السابقة f2742fe.
+
+### 138 — 2026-12-31 — Serialize monthly closing requests and show localized progress
+كانت النقرات المتتابعة تكرر قراءة الفترة والشيت. يحجز PeriodReview جلسة للشاشة ويعرض انتظاراً أثناء القراءة والإرسال ويرفض السبب الفارغ ويتجاهل الرد المتأخر بعد مهلة القراءة. استُخرج MonthPicker من AssetReport لاختيار الشهر وأضيفت موارد period138 باللغتين. لا تغيير في الترحيل أو المخطط أو المزامنة. نجح بناء Debug واختبار الوحدة، وبقي اختبار النقر السريع على هاتف مع اتصال ضعيف. يكفي تحديث التطبيق. المرحلة السابقة 55a2963.

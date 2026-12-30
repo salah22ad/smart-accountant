@@ -22,11 +22,88 @@ final class PeriodReview {
         company = NotificationHelper.company(host);
         uid = NotificationHelper.uid();
     }
-    static void open(Activity host) { new PeriodReview(host).refresh(); }
+    private androidx.appcompat.app.AlertDialog progress;
+    private com.hpp.accountantpro.ui.base.ActionSheet current;
+    private final android.os.Handler handler=new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable timeout=this::onTimeout;
+    private void onTimeout(){
+        if(ownsWindow()){
+            finish();
+            if(active())Toast.makeText(host,R.string.period_retry138,Toast.LENGTH_LONG).show();
+        }
+    };
+
+    static void open(Activity host){
+        if(host.isFinishing() || host.isDestroyed())return;
+        var root=host.getWindow().getDecorView();
+        if(root.getTag(R.id.period_session)!=null)return;
+        var flow=new PeriodReview(host);
+        if(!flow.active()){
+            Toast.makeText(host,R.string.period_error,Toast.LENGTH_LONG).show();
+            return;
+        }
+        root.setTag(R.id.period_session,flow);
+        if(host instanceof androidx.lifecycle.LifecycleOwner)
+            ((androidx.lifecycle.LifecycleOwner)host).getLifecycle().addObserver(flow.cleanup);
+        flow.refresh();
+    }
+
+    private final androidx.lifecycle.DefaultLifecycleObserver cleanup=new androidx.lifecycle.DefaultLifecycleObserver(){
+        @Override public void onDestroy(androidx.lifecycle.LifecycleOwner owner){finish();}
+    };
+
+    private boolean ownsWindow(){
+        return host.getWindow().getDecorView().getTag(R.id.period_session)==this;
+    }
+
+    private void hideProgress(){
+        handler.removeCallbacks(timeout);
+        if(progress!=null){progress.dismiss();progress=null;}
+    }
+
+    private void finish(){
+        hideProgress();
+        if(current!=null){current.setOnDismissListener(null);current.dismiss();current=null;}
+        if(ownsWindow())host.getWindow().getDecorView().setTag(R.id.period_session,null);
+        if(host instanceof androidx.lifecycle.LifecycleOwner)
+            ((androidx.lifecycle.LifecycleOwner)host).getLifecycle().removeObserver(cleanup);
+    }
+
+    private void waitFor(int message){
+        if(progress==null){
+            var bar=new ProgressBar(host);
+            var box=new FrameLayout(host);
+            int size=Math.round(44*host.getResources().getDisplayMetrics().density);
+            box.addView(bar,new FrameLayout.LayoutParams(size,size,android.view.Gravity.CENTER));
+            box.setPadding(0,size/3,0,size/2);
+            progress=new MaterialAlertDialogBuilder(host).setMessage(message).setView(box)
+                    .setCancelable(false).show();
+            AppFontHelper.applyFontToDialog(host,progress);
+        }else progress.setMessage(host.getString(message));
+        handler.removeCallbacks(timeout);
+        if(message==R.string.period_loading138)handler.postDelayed(timeout,30000);
+    }
+
+    private void present(com.hpp.accountantpro.ui.base.ActionSheet sheet){
+        hideProgress();
+        current=sheet;
+        sheet.setOnDismissListener(d->{if(current==sheet)finish();});
+        sheet.show();
+    }
+
+    private boolean advance(){
+        if(!ownsWindow() || current==null || !active())return false;
+        current.setOnDismissListener(null);
+        current.dismiss();
+        current=null;
+        return true;
+    }
     private boolean active() {
         return !host.isFinishing() && !host.isDestroyed() && NotificationHelper.active(host,company,uid);
     }
     private void error(Exception e) {
+        if(!ownsWindow())return;
+        finish();
         if (!active()) return;
         FeedbackTone.play(host,true);
         if(e instanceof FirebaseFunctionsException){
@@ -49,23 +126,26 @@ final class PeriodReview {
         Toast.makeText(host,host.getString(R.string.period_error)+" "+code,Toast.LENGTH_LONG).show();
     }
     private void refresh() {
-        if (!active()) return;
-        PeriodLock.state(company).getParent().document("review").get(Source.SERVER)
-                .addOnSuccessListener(doc -> {
-                    if (!active()) return;
-                    NotificationHelper.member(company,uid).get(Source.SERVER)
-                            .addOnSuccessListener(actor -> show(doc,actor)).addOnFailureListener(this::error);
-                }).addOnFailureListener(this::error);
+        if(!ownsWindow())return;
+        if(!active()){finish();return;}
+        waitFor(R.string.period_loading138);
+        var state=PeriodLock.state(company).getParent().document("review").get(Source.SERVER);
+        var member=NotificationHelper.member(company,uid).get(Source.SERVER);
+        com.google.android.gms.tasks.Tasks.whenAll(state,member).addOnCompleteListener(done->{
+            if(!ownsWindow())return;
+            if(!active()){finish();return;}
+            if(!done.isSuccessful()){error(done.getException());return;}
+            show(state.getResult(),member.getResult());
+        });
     }
     private void show(DocumentSnapshot doc,DocumentSnapshot actor) {
-        if (!active()) return;
         Long until = doc.getLong("until");
         boolean locked = until != null && until > 0;
         PeriodLock.remember(host,company,until);
         YearMonth next = locked ? YearMonth.from(Instant.ofEpochMilli(until).atZone(ADEN)) : YearMonth.now(ADEN).minusMonths(1);
         String status = locked ? host.getString(R.string.locked_period)+" · "+next.minusMonths(1) : host.getString(R.string.period_open);
         var dialog = new com.hpp.accountantpro.ui.base.ActionSheet(host).title(R.string.period_title)
-                .setNeutralButton(android.R.string.cancel,null);
+                .setNeutralButton(R.string.cancel,null);
         Long expires = doc.getLong("pending.expires");
         if (expires != null && expires > System.currentTimeMillis()) {
             String id = doc.getString("pending.id");
@@ -80,8 +160,8 @@ final class PeriodReview {
             }
         } else {
             dialog.setMessage(status+"\n"+host.getString(R.string.period_warn))
-                    .setPositiveButton(R.string.period_close,(d,w)->request(true,next,locked));
-            if (locked) dialog.setNegativeButton(R.string.period_reopen,(d,w)->request(false,next.minusMonths(1),true));
+                    .setPositiveButton(R.string.period_close,(d,w)->{if(current==dialog)request(true,next,locked);});
+            if (locked) dialog.setNegativeButton(R.string.period_reopen,(d,w)->{if(current==dialog)request(false,next.minusMonths(1),true);});
         }
         var history=new com.google.android.material.button.MaterialButton(host,null,
                 com.google.android.material.R.attr.materialButtonOutlinedStyle);
@@ -92,7 +172,7 @@ final class PeriodReview {
             OperationalDetailActivity.launch(host,"LOCK_HISTORY",0,0);
         });
         dialog.setView(history);
-        dialog.show();
+        present(dialog);
     }
     static void history(OperationalDetailActivity page,DocumentSnapshot cursor,List<DocumentSnapshot> previous){
         var review=new PeriodReview(page);
@@ -136,6 +216,7 @@ final class PeriodReview {
     }
 
     private void request(boolean close,YearMonth month,boolean fixed) {
+        if(!advance())return;
         LinearLayout fields = new LinearLayout(host);
         fields.setOrientation(LinearLayout.VERTICAL);
         int pad = (int)(24*host.getResources().getDisplayMetrics().density);
@@ -143,17 +224,32 @@ final class PeriodReview {
         EditText date = new EditText(host), reason = new EditText(host);
         date.setText(month.toString());
         date.setEnabled(!fixed);
+        date.setFocusable(false);
+        if(!fixed){
+            date.setCompoundDrawablesRelativeWithIntrinsicBounds(android.R.drawable.ic_menu_my_calendar,0,0,0);
+            date.setOnClickListener(v->MonthPicker.show(host,date,R.string.period_month138));
+        }
         date.setSingleLine();
         reason.setHint(R.string.period_reason);
         fields.addView(date);
         fields.addView(reason);
-        new com.hpp.accountantpro.ui.base.ActionSheet(host).title(close ? R.string.period_close : R.string.period_reopen)
-                .setView(fields).setNegativeButton(android.R.string.cancel,null)
-                .setPositiveButton(R.string.period_request,(d,w)->send(close?"close":"reopen",null,
-                        date.getText().toString().trim(),reason.getText().toString().trim(),close)).show();
+        var form=new com.hpp.accountantpro.ui.base.ActionSheet(host).title(close ? R.string.period_close : R.string.period_reopen)
+                .setView(fields).setNegativeButton(R.string.cancel,null)
+                .setPositiveButton(R.string.period_request,null);
+        form.getButton(android.content.DialogInterface.BUTTON_POSITIVE).setOnClickListener(v->{
+            String note=reason.getText().toString().trim();
+            if(note.isEmpty() || note.length()>300){
+                reason.setError(host.getString(R.string.period_reason138));
+                return;
+            }
+            v.setEnabled(false);
+            send(close?"close":"reopen",null,NumericInputHelper.toAsciiDigits(date.getText().toString()),note,close);
+        });
+        present(form);
     }
     private void send(String action,String id,String month,String reason,boolean close) {
-        if (!active()) return;
+        if(!advance())return;
+        waitFor(R.string.period_sending138);
         Map<String,Object> data = new HashMap<>();
         data.put("companyId",company);
         data.put("action",action);
@@ -165,16 +261,19 @@ final class PeriodReview {
                 boolean blocked = close && (dao.pendingUploads()>0 || !dao.suspectEntries().isEmpty()
                         || !dao.missingInvoiceEntries().isEmpty() || !dao.pendingHandovers().isEmpty());
                 host.runOnUiThread(()->{
-                    if (!active()) return;
+                    if(!ownsWindow())return;
+                    if(!active()){finish();return;}
                     if (blocked) {
+                        finish();
                         Toast.makeText(host,R.string.period_blocked,Toast.LENGTH_LONG).show();
                         return;
                     }
                     FirebaseFunctions.getInstance().getHttpsCallable("managePeriod").call(data)
                             .addOnSuccessListener(result -> {
-                                if (!active()) return;
+                                if(!ownsWindow())return;
+                                if(!active()){finish();return;}
                                 Object limit = ((Map<?,?>)result.getData()).get("until");
-                                PeriodLock.remember(host,company,((Number)limit).longValue());
+                                if(limit instanceof Number)PeriodLock.remember(host,company,((Number)limit).longValue());
                                 refresh();
                             }).addOnFailureListener(this::error);
                 });

@@ -1,0 +1,8 @@
+<resources>
+    <item type="id" name="period_session"/>
+    <string name="period_loading138">Please wait while we gather the closing data…</string>
+    <string name="period_sending138">Checking the period and submitting your decision…</string>
+    <string name="period_month138">Closing month</string>
+    <string name="period_reason138">Enter a reason of up to 300 characters</string>
+    <string name="period_retry138">Unable to load the period. Please try again.</string>
+</resources>
