@@ -15,6 +15,8 @@ import java.util.*;
 
 public final class OperationalDetailActivity extends BasicActivity {
     private ActivityOperationalDetailBinding binding;
+    private final androidx.activity.result.ActivityResultLauncher<String[]> bankFile=registerForActivityResult(
+            new androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),uri->BankReport.choose(this,uri));
 
     public static void launch(Activity host,String type,long start,long end){
         host.startActivity(new Intent(host,OperationalDetailActivity.class).putExtra("type",type)
@@ -26,6 +28,7 @@ public final class OperationalDetailActivity extends BasicActivity {
     boolean valid(){
         var user=SessionManager.getInstance(this).getCurrentUser();
         return !isFinishing() && !isDestroyed() && StaffReports.allowed(user)
+                && (!"BANK".equals(getIntent().getStringExtra("type")) || CashForecast.allowed(user))
                 && (!"AGING".equals(getIntent().getStringExtra("type")) || CashForecast.allowed(user))
                 && (!"LOTS".equals(getIntent().getStringExtra("type")) || StockCountReport.allowed(user))
                 && (!"SEARCH".equals(getIntent().getStringExtra("type")) || CatalogSearch.allowed(user))
@@ -57,6 +60,11 @@ public final class OperationalDetailActivity extends BasicActivity {
         int title;
         Runnable load;
         switch(type==null?"":type){
+            case "BANK":
+                title=R.string.bank_title;
+                load=()->rows(getString(R.string.bank_help),Collections.singletonList(getString(R.string.bank_open)),
+                        i->bankFile.launch(new String[]{"text/*","application/csv","application/vnd.ms-excel"}));
+                break;
             case "AGING":
                 title=R.string.age_title; load=()->CashForecast.aging(this); break;
             case "LOTS":

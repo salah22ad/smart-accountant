@@ -21,6 +21,19 @@ public interface ReportsDao {
             "AND (d.lot_code IS NULL OR d.lot_expiry IS NULL) AND (:storeId IS NULL OR d.store_id=:storeId)")
     long unknownLots(String storeId);
 
+    class BankLine {
+        public String number;
+        public long day;
+        public double amount;
+    }
+
+    @Query("SELECT e.entry_number number,e.entry_date day,l.debit-l.credit amount FROM journal_entries e " +
+            "JOIN journal_entry_lines l ON l.journal_entry_id=e.id JOIN accounts a ON a.id=l.account_id " +
+            "WHERE a.id=:account AND a.code LIKE '1102%' AND a.is_leaf=1 AND a.is_deleted=0 AND a.is_active=1 " +
+            "AND e.is_deleted=0 AND l.is_deleted=0 AND e.status IN ('POSTED','REVERSED') " +
+            "AND e.entry_date>=:start AND e.entry_date<:end AND l.debit<>l.credit ORDER BY e.entry_date,e.id,l.id")
+    List<BankLine> bankLines(String account,long start,long end);
+
     class ReceiptLot {
         public String name,code,expiry,store,number,unit,barcode;
         public double quantity;

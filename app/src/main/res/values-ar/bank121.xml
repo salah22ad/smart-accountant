@@ -1,0 +1,14 @@
+<resources>
+    <string name="bank_title">مطابقة كشف البنك</string>
+    <string name="bank_desc">مراجعة حركات CSV مع أستاذ البنك</string>
+    <string name="bank_open">اختيار ملف CSV</string>
+    <string name="bank_none">لا يوجد حساب بنك فرعي نشط تحت 1102</string>
+    <string name="bank_invalid">راجع صيغة CSV والتواريخ وحجم الملف</string>
+    <string name="bank_match">تطابق محتمل</string>
+    <string name="bank_only">في الكشف فقط</string>
+    <string name="bank_check">مراجعة سطر الكشف</string>
+    <string name="bank_book">في الأستاذ فقط</string>
+    <string name="bank_review">مراجعة سطر الأستاذ</string>
+    <string name="bank_note">معاينة بالتاريخ والمبلغ وإشارته دون ترحيل قيود.</string>
+    <string name="bank_help">ملف CSV بترميز UTF-8 حتى 2 ميجابايت و20 ألف سطر. مثال للعنوان والحركة\ndate,amount,reference\n2026-12-01,-150.25,REF1\nبالعملة الأساسية، الإيداع موجب والسحب سالب. تجنّب الفواصل في المرجع. اختر حساب البنك من 1102. تشمل المقارنة الفترة من أول حركة إلى آخر حركة فقط.</string>
+</resources>

@@ -816,3 +816,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 120 — 2026-12-30 — Analyze receivables by due date and open customer statements
 أضفنا إلى أخرى تقرير الأعمار عبر CashForecast وDebtAging وOperationalDetailActivity وReportListFragment. يفصل استحقاق اليوم عن المتأخر ويستبعد غير المطابق من المتأخرات مع عرض الأقساط والانتقال للكشف ومساعدة اللغتين. لا تغيير على توزيع التحصيل أو البيانات أو المزامنة ولا نشر. نجح Debug والوحدات ومنها حدود الأيام والرصيد غير المطابق، واختبارات الترقية والواجهات والتقارير والأسعار. لم يختبر على هاتف ولم يضف تخصيص سند يدوي.
+
+### 121 — 2026-12-30 — Preview signed bank CSV movements against ledger accounts
+أضفنا BankReport وBankComparison وbankLines في ReportsDao وربطنا تبويب أخرى والمساعدة. مطابقة محلية لملف CSV من اختيار المستخدم مع حساب 1102 وفروعه بالعملة الأساسية بين أول وآخر حركة. التاريخ والمبلغ والإشارة لمطابقة محتملة فقط والتكرار للمراجعة. لا رفع للملف أو تعديل للقيود أو ترقية بيانات أو نشر. نجح Debug والوحدات واختبارات المطابقة والتقارير والترقيات والأسعار والواجهات. لم يختبر على هاتف. لا اعتماد للتسويات أو استيراد Excel أو مصروفات متكررة في هذه الدفعة.

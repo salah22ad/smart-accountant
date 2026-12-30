@@ -523,3 +523,12 @@ assert receipts('118A')==['receipt1180']
 print('PASS lot order, store isolation, draft and legacy exclusion')
 assert db.execute(sql('Reports','unknownLots'),dict(storeId='118A')).fetchone()==(1,)
 assert db.execute(sql('Reports','unknownLots'),dict(storeId='118B')).fetchone()==(0,)
+insert('accounts',id='bank121',code='11020121',is_active=1,is_leaf=1)
+post('dep121','bank121','cash',50)
+post('out121','cash','bank121',15)
+post('draft121','bank121','cash',20,state='DRAFT')
+def bank121(start):
+    return db.execute(sql('Reports','bankLines'),dict(account='bank121',start=start,end=11)).fetchall()
+assert bank121(10)==[('dep121',10,50),('out121',10,-15)]
+assert not bank121(11)
+print('PASS bank account, signed movements, draft and time filter')
