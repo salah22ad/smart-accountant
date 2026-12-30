@@ -1,0 +1,9 @@
+<resources>
+    <string name="req_review">Review request</string>
+    <string name="req_note">Review all items before sharing. Search filters the view only. Tap an item to edit or remove it.</string>
+    <string name="req_add">Add to request</string>
+    <string name="req_remove">Remove from request</string>
+    <string name="req_discard">Leaving will discard this temporary request.</string>
+    <string name="req_leave">Discard and leave</string>
+    <string name="req_limit">Request too long. Split it into smaller requests.</string>
+</resources>

@@ -119,7 +119,7 @@ public final class OperationalDetailActivity extends BasicActivity {
         }
         initFloatingToolbar(binding.getRoot(),binding.topBar.getRoot(),binding.reportBody,binding.topBar.toolbar,
                 getString(title),R.drawable.ic_back_arrow,null);
-        if ("REVIEW".equals(type)) binding.topBar.toolbar.setNavigationOnClickListener(v -> getOnBackPressedDispatcher().onBackPressed());
+        if ("REVIEW".equals(type) || "REORDER".equals(type)) binding.topBar.toolbar.setNavigationOnClickListener(v -> getOnBackPressedDispatcher().onBackPressed());
         load.run();
     }
 

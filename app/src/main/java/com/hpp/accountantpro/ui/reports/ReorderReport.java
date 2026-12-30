@@ -11,7 +11,15 @@ import com.hpp.accountantpro.utils.*;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 
-final class ReorderReport {
+public final class ReorderReport {
+    public static final class Basket extends androidx.lifecycle.ViewModel {
+        final Map<Demand,String> selected=new LinkedHashMap<>();
+        List<Demand> rows;
+        List<String> labels;
+        int lead;
+        boolean reviewing;
+    }
+    private final Basket basket;
     private final Activity host;
     private final String company,uid;
     private final long now=System.currentTimeMillis();
@@ -22,6 +30,7 @@ final class ReorderReport {
 
     private ReorderReport(Activity host,User u){
         this.host=host;
+        basket=new androidx.lifecycle.ViewModelProvider((OperationalDetailActivity)host).get(Basket.class);
         uid=u.id;
         company=PrefsManager.getInstance(host).getString(PrefsManager.KEY_ACTIVE_COMPANY_ID);
     }
@@ -37,6 +46,18 @@ final class ReorderReport {
         User u=SessionManager.getInstance(host).getCurrentUser();
         if(!allowed(u)){host.finish();return;}
         ReorderReport report=new ReorderReport(host,u);
+        OperationalDetailActivity page=(OperationalDetailActivity)host;
+        page.getOnBackPressedDispatcher().addCallback(page,new androidx.activity.OnBackPressedCallback(true){
+            @Override public void handleOnBackPressed(){
+                if(report.basket.reviewing)report.show(false);
+                else if(report.basket.selected.isEmpty())host.finish();
+                else new ActionSheet(host).title(R.string.order94_draft)
+                        .setMessage(host.getString(R.string.req_discard))
+                        .setNegativeButton(R.string.cancel,null)
+                        .setPositiveButton(R.string.req_leave,(dialog,which)->host.finish()).show();
+            }
+        });
+        if(report.basket.rows!=null){report.show(report.basket.reviewing);return;}
         EditText days=new EditText(host);
         days.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
         days.setText("5");
@@ -72,8 +93,11 @@ final class ReorderReport {
                         qty(ReorderMath.quantity(row.sold,row.stock,lead)),Objects.toString(row.unit,"")));
                 }
                 host.runOnUiThread(()->{
-                    if(active()) OperationalDetailActivity.results(host,host.getString(R.string.order94_summary,lead),
-                            lines,index->draft(rows.get(index),lead));
+                    if(!active())return;
+                    basket.rows=rows;
+                    basket.labels=lines;
+                    basket.lead=lead;
+                    show(false);
                 });
             } catch(RuntimeException e){
                 host.runOnUiThread(()->{if(active()) OperationalDetailActivity.failed(host,R.string.idle83_error);});
@@ -83,17 +107,63 @@ final class ReorderReport {
 
     private static String qty(double value){return UnitConversionHelper.formatQty(value);}
 
+    private String line(Demand row){
+        return row.name+"  "+Objects.toString(row.barcode,"")+"\n"+
+                host.getString(R.string.order94_qty)+" · "+basket.selected.get(row)+" "+Objects.toString(row.unit,"");
+    }
+
+    private void show(boolean review){
+        if(!active())return;
+        basket.reviewing=review && !basket.selected.isEmpty();
+        OperationalDetailActivity page=(OperationalDetailActivity)host;
+        List<Demand> visible=basket.reviewing?new ArrayList<>(basket.selected.keySet()):basket.rows;
+        List<String> labels=new ArrayList<>();
+        for(int i=0;i<visible.size();i++){
+            Demand row=visible.get(i);
+            String amount=basket.selected.get(row);
+            labels.add(basket.reviewing?line(row):basket.labels.get(i)+(amount==null?"":"\n✓ "+amount+" "+Objects.toString(row.unit,"")));
+        }
+        page.rows(basket.reviewing?host.getString(R.string.req_note):host.getString(R.string.order94_summary,basket.lead),
+                labels,i->draft(visible.get(i),basket.lead));
+        if(basket.selected.isEmpty())return;
+        LinearLayout panel=(LinearLayout)host.findViewById(R.id.summary).getParent();
+        var action=new com.google.android.material.button.MaterialButton(host);
+        action.setText(host.getString(basket.reviewing?R.string.order94_share:R.string.req_review)+" · "+basket.selected.size());
+        action.setAllCaps(false);
+        action.setOnClickListener(v->{
+            if(!active())return;
+            if(!basket.reviewing){show(true);return;}
+            StringBuilder text=new StringBuilder(host.getString(R.string.order94_draft));
+            int index=0;
+            for(Demand row:basket.selected.keySet()){
+                text.append("\n\n").append(++index).append(". ").append(line(row));
+                if(text.length()>60000){
+                    Toast.makeText(host,R.string.req_limit,Toast.LENGTH_LONG).show();
+                    return;
+                }
+            }
+            var intent=new android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
+                    .putExtra(android.content.Intent.EXTRA_TEXT,text.toString());
+            host.startActivity(android.content.Intent.createChooser(intent,host.getString(R.string.order94_share)));
+        });
+        panel.addView(action,-1,-2);
+        OperationalDetailActivity.style(action);
+    }
+
     private void draft(Demand row,int lead){
         if(!active()) return;
         String name=row.name+"  "+Objects.toString(row.barcode,"");
         EditText input=new EditText(host);
         input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER|android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        input.setText(String.valueOf(ReorderMath.quantity(row.sold,row.stock,lead)));
+        input.setText(basket.selected.getOrDefault(row,String.valueOf(ReorderMath.quantity(row.sold,row.stock,lead))));
         input.setSelectAllOnFocus(true);
         var sheet=new ActionSheet(host).title(R.string.order94_draft)
                 .setMessage(name+"\n"+host.getString(R.string.order94_qty)+" • "+Objects.toString(row.unit,""))
                 .setView(input).setNegativeButton(android.R.string.cancel,null)
-                .setPositiveButton(R.string.order94_share,null);
+                .setPositiveButton(basket.selected.containsKey(row)?R.string.save_data:R.string.req_add,null);
+        if(basket.selected.containsKey(row))sheet.setNeutralButton(R.string.req_remove,(dialog,which)->{
+            if(active()){basket.selected.remove(row);show(basket.reviewing);}
+        });
         sheet.getButton(android.content.DialogInterface.BUTTON_POSITIVE).setOnClickListener(v->{
             if(!active()) return;
             String amount=NumericInputHelper.toAsciiDigits(input.getText().toString()).trim().replace(',','.').replace('٫','.');
@@ -101,11 +171,8 @@ final class ReorderReport {
                 input.setError(host.getString(R.string.order94_qty));
                 return;
             }
-            String text=host.getString(R.string.order94_draft)+"\n"+name+"\n"+
-                    host.getString(R.string.order94_qty)+" "+amount+" "+Objects.toString(row.unit,"");
-            var intent=new android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
-                    .putExtra(android.content.Intent.EXTRA_TEXT,text);
-            host.startActivity(android.content.Intent.createChooser(intent,host.getString(R.string.order94_share)));
+            basket.selected.put(row,amount);
+            show(basket.reviewing);
             sheet.dismiss();
         });
         sheet.show();

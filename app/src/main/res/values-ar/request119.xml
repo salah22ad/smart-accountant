@@ -1,0 +1,9 @@
+<resources>
+    <string name="req_review">مراجعة الطلب</string>
+    <string name="req_note">راجع كل الأصناف قبل المشاركة. البحث يصفّي العرض فقط. اضغط على صنف لتعديله أو إزالته.</string>
+    <string name="req_add">إضافة للطلب</string>
+    <string name="req_remove">إزالة من الطلب</string>
+    <string name="req_discard">سيُحذف الطلب المؤقت عند المغادرة.</string>
+    <string name="req_leave">تجاهل ومغادرة</string>
+    <string name="req_limit">الطلب طويل جدًا. قسّمه إلى طلبات أصغر.</string>
+</resources>

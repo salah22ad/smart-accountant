@@ -46,7 +46,7 @@
     <string name="steps_CENTERS">1. Choose entry\n\n2. Allocate shares totaling 100 percent before saving</string>
     <string name="steps_INSTALLMENTS">1. Find customer\n\n2. Check due dates and outstanding amounts</string>
     <string name="steps_FORECAST">1. Select horizon\n\n2. Compare expected receipts and payments with available cash</string>
-    <string name="steps_REORDER">1. Check stock and sales rate\n\n2. Verify quantities before ordering</string>
+    <string name="steps_REORDER">1. Check stock and sales rate\n\n2. Verify quantities before ordering\n\n3. Add items, review the request and share before leaving. Balances are unaffected.</string>
     <string name="steps_IDLE_STOCK">1. Check inactivity period\n\n2. Compare quantities and value</string>
     <string name="steps_PAYROLL">1. Choose employee and period\n\n2. Review allowances, deductions and net pay</string>
     <string name="steps_COMMISSION">1. Check employee and commission basis\n\n2. Verify rate and amount</string>
