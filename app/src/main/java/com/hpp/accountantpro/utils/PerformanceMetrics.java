@@ -3,9 +3,26 @@ package com.hpp.accountantpro.utils;
 public final class PerformanceMetrics {
     private double prior,sales,cost,profit,invoices,returns;
     private int count;
-    private long assets,liabilities;
+    private long assets,liabilities,openingStock,closingStock;
+
+    public void openingBalance(String code,double value){
+        if(code.startsWith(AccountConstants.CODE_INVENTORY))
+            openingStock=Math.addExact(openingStock,Math.round(value*100));
+    }
+
+    public Double turnover(){
+        if(openingStock<0 || closingStock<0 || cost<0) return null;
+        double average=(openingStock+(double)closingStock)/200d;
+        return average>0 ? cost/average : null;
+    }
+
+    public double openingInventory(){return openingStock/100d;}
+    public double closingInventory(){return closingStock/100d;}
+    public double netCost(){return cost;}
+
     public void balance(String code,double value){
         long cents=Math.round(value*100);
+        if(code.startsWith(AccountConstants.CODE_INVENTORY))closingStock=Math.addExact(closingStock,cents);
         if(code.startsWith("11"))assets=Math.addExact(assets,cents);
         if(code.startsWith("21"))liabilities=Math.addExact(liabilities,cents);
     }

@@ -76,7 +76,10 @@ final class ProfitComparison {
                         return;
                     }
                     db.runInTransaction(()->{
-                        if(capital && !showDocs)for(var row:dao.liquidity(end))totals.balance(row.code,row.balance);
+                        if(capital && !showDocs){
+                            for(var row:dao.liquidity(split-1)) totals.openingBalance(row.code,row.balance);
+                            for(var row:dao.liquidity(end)) totals.balance(row.code,row.balance);
+                        }
                         if(!showDocs) for(var row:dao.profitChange(start,split,end))
                             totals.ledger(row.code,row.prior,row.recent);
                         for(var doc:dao.salesDocuments(split,end)){
@@ -100,6 +103,9 @@ final class ProfitComparison {
                     if(capital){
                         labels.add(host.getString(R.string.ratio124)+"\n"+metric(totals.currentRatio(),false));
                         labels.add(host.getString(R.string.capital124)+"\n"+metric(totals.workingCapital(),false));
+                        labels.add(host.getString(R.string.turnover132,metric(totals.openingInventory(),false),
+                                metric(totals.closingInventory(),false),metric(totals.netCost(),false))
+                                +"\n"+metric(totals.turnover(),false));
                     }
                     ReportChart ratios=new ReportChart(R.string.ratios107,true)
                             .add(R.string.kpi97_gross,totals.grossMargin()).add(R.string.kpi97_net,totals.netMargin())

@@ -849,3 +849,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 131 — 2026-12-30 — Link bilingual help and practice topics
 كانت الروابط محدودة. يختار ScreenHelpBottomSheet وموارد practice131 لغة الجولات ويضيفان تدريبات الشاشات، ووُثّق المسار في SAFI_PRO_PLAN. لا أثر على القيود أو البيانات أو المزامنة. نجح البناء و98 اختبار وحدة وفحوص SQL والترقية والأسعار والتقارير. نُشر Hosting بنجاح من safi-firebase af9dd48، يلزم تحديث التطبيق وتجربة فتح المتصفح على هاتف. المساعد السابق 2fe7e04.
+
+### 132 — 2026-12-30 — Measure period inventory turnover from ledger balances
+كانت المؤشرات تفتقر لدوران المخزون. تجمع PerformanceMetrics وProfitComparison رصيدي 1104 مع صافي 5101 في معاملة قراءة للمخولين وتعرض المدخلات بلغتين عبر turnover132. تحديث مرجع الخطة واختبار PerformanceMetricsTest. لا تغيير للمخطط أو القيود أو المزامنة. نجح Debug واختبار الوحدة والحالات الحدية وفحوص الترقية والتقارير والأسعار. يلزم تحديث التطبيق ومراجعة العرض على الهاتف. الربط السابق 3d3cdc7.

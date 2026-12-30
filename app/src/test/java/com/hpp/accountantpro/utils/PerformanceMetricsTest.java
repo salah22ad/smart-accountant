@@ -34,4 +34,26 @@ public class PerformanceMetricsTest {
         assertEquals(12.5,m.returnRate(),0.001);
         assertEquals(60,m.average(),0.001);
     }
+    @Test public void turnoverUsesInventoryOnlyAndNetCost(){
+        PerformanceMetrics m=new PerformanceMetrics();
+        assertNull(m.turnover());
+        m.openingBalance("110401",100);
+        m.openingBalance("1101",900);
+        m.balance("1104",180);
+        m.balance("110402",20);
+        m.balance("1103",500);
+        m.ledger("5101",-700,-350);
+        m.ledger("510101",0,50);
+        assertEquals(2,m.turnover(),0.000001);
+        m.balance("1104",-201);
+        assertNull(m.turnover());
+    }
+
+    @Test public void turnoverRejectsNetReturns(){
+        PerformanceMetrics m=new PerformanceMetrics();
+        m.balance("1104",100);
+        assertEquals(0,m.turnover(),0);
+        m.ledger("5101",0,10);
+        assertNull(m.turnover());
+    }
 }
