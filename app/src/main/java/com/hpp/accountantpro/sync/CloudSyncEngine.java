@@ -118,6 +118,7 @@ public final class CloudSyncEngine {
         }
 
         try {
+            prefs.saveLong("sync.attempt."+companyId,System.currentTimeMillis());
             FirebaseFirestore fs = FirebaseFirestore.getInstance();
             AppDatabase roomDb = AppDatabase.getDatabase(appCtx);
             String deviceId = DeviceInfoHelper.getOrCreateDeviceId(appCtx);

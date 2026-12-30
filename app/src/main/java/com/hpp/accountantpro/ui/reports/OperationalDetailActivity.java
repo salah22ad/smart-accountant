@@ -26,6 +26,8 @@ public final class OperationalDetailActivity extends BasicActivity {
     boolean valid(){
         var user=SessionManager.getInstance(this).getCurrentUser();
         return !isFinishing() && !isDestroyed() && StaffReports.allowed(user)
+                && (!"SYNC".equals(getIntent().getStringExtra("type")) || LedgerReview.allowed(user))
+                && (!"DEVICES".equals(getIntent().getStringExtra("type")) || StaffHistory.allowed(user))
                 && (!"APPROVALS".equals(getIntent().getStringExtra("type")) || ApprovalCenter.allowed(user))
                 && (!"REVIEW".equals(getIntent().getStringExtra("type")) || LedgerReview.allowed(user))
                 && Objects.equals(user.id,getIntent().getStringExtra("actor"))
@@ -52,6 +54,10 @@ public final class OperationalDetailActivity extends BasicActivity {
         int title;
         Runnable load;
         switch(type==null?"":type){
+            case "SYNC":
+                title=R.string.sc_title; load=()->SyncCenter.open(this); break;
+            case "DEVICES":
+                title=R.string.sc_devices; load=()->SyncCenter.devices(this); break;
             case "APPROVALS":
                 title=R.string.ap_title; load=()->{}; break;
             case "REVIEW":

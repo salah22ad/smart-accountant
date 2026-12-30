@@ -1,0 +1,26 @@
+<resources>
+    <string name="sc_title">مركز المزامنة</string>
+    <string name="sc_desc">آخر مزامنة ناجحة والسجلات بانتظار الرفع</string>
+    <string name="sc_devices">أجهزة الموظفين</string>
+    <string name="sc_details">مراجعة نشاط الأجهزة وإلغاء الاقتران</string>
+    <string name="sc_success">آخر مزامنة مكتملة</string>
+    <string name="sc_attempt">آخر محاولة</string>
+    <string name="sc_docs">الفواتير والسندات والورديات والقيود</string>
+    <string name="sc_stock">حركات المخزون</string>
+    <string name="sc_refs">البيانات الأساسية</string>
+    <string name="sc_retry">طلب المزامنة</string>
+    <string name="sc_refresh">تحديث الحالة</string>
+    <string name="sc_pending">بانتظار الرفع</string>
+    <string name="sc_list">عرض أرقام الفواتير والسندات والقيود المعلقة</string>
+    <string name="sc_sent">طُلبت المزامنة. حدّث الحالة لمتابعتها.</string>
+    <string name="sc_online">متصل بالإنترنت</string>
+    <string name="sc_offline">لم يتأكد الاتصال بالإنترنت</string>
+    <string name="sc_remove">إلغاء الاقتران</string>
+    <string name="sc_warn">ستنتهي الجلسة عند اتصال الجهاز. قد تُفقد التغييرات غير المرفوعة.</string>
+    <string name="sc_stale">تغيرت بيانات الجهاز. راجع آخر نشاط له.</string>
+    <string name="sc_removed">أُلغي الاقتران</string>
+    <string name="sc_error">تعذّر إكمال الطلب. تحقق من الصلاحيات والاتصال.</string>
+    <string name="sc_last">آخر نشاط</string>
+    <string name="steps_SYNC">راجع آخر مزامنة مكتملة.\nافتح أرقام المستندات المعلقة.\nاطلب المزامنة مرة واحدة ثم حدّث الحالة.</string>
+    <string name="steps_DEVICES">راجع الموظف والجهاز وآخر نشاط.\nتأكد من رفع جميع التغييرات قبل إلغاء الاقتران.</string>
+</resources>

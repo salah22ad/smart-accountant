@@ -1,0 +1,26 @@
+<resources>
+    <string name="sc_title">Sync center</string>
+    <string name="sc_desc">Last successful sync and pending uploads</string>
+    <string name="sc_devices">Employee devices</string>
+    <string name="sc_details">Review device activity and remove a binding</string>
+    <string name="sc_success">Last complete sync</string>
+    <string name="sc_attempt">Last attempt</string>
+    <string name="sc_docs">Invoices, vouchers, shifts and entries</string>
+    <string name="sc_stock">Stock movements</string>
+    <string name="sc_refs">Reference records</string>
+    <string name="sc_retry">Request sync</string>
+    <string name="sc_refresh">Refresh status</string>
+    <string name="sc_pending">Pending uploads</string>
+    <string name="sc_list">View pending invoice, voucher and entry numbers</string>
+    <string name="sc_sent">Sync requested. Refresh to check progress.</string>
+    <string name="sc_online">Internet available</string>
+    <string name="sc_offline">Internet not verified</string>
+    <string name="sc_remove">Remove binding</string>
+    <string name="sc_warn">The device will sign out when connected. Unsynced changes may be lost.</string>
+    <string name="sc_stale">Device changed. Check its latest activity.</string>
+    <string name="sc_removed">Binding removed</string>
+    <string name="sc_error">Could not complete the request. Check access and connectivity.</string>
+    <string name="sc_last">Last activity</string>
+    <string name="steps_SYNC">Check the last complete sync.\nOpen pending numbers to identify documents.\nRequest sync once, then refresh the status.</string>
+    <string name="steps_DEVICES">Check the employee, device and last activity.\nConfirm all changes have uploaded before removing a binding.</string>
+</resources>

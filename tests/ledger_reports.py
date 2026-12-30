@@ -48,6 +48,7 @@ post('undo','cash','employee',20,kind='REVERSAL',ref='error')
 assert not db.execute(sql('Reports','suspectEntries')).fetchall()
 assert sorted(x[0] for x in db.execute(sql('Reports','missingInvoiceEntries')))==['old','other']
 assert db.execute(sql('Reports','pendingUploads')).fetchone()[0]==19
+assert sum(row[0] for row in db.execute(sql('Reports','pendingGroups')))==19
 db.execute('SAVEPOINT broken')
 db.execute("UPDATE journal_entry_lines SET debit=debit+1 WHERE id='salecustomer'")
 assert db.execute(sql('Reports','suspectEntries')).fetchall()==[('sale','sale',3601,3600)]
