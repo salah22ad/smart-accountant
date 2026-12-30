@@ -1,0 +1,9 @@
+<resources>
+    <string name="lock_asset">Depreciation is due for %1$s (%2$s) for %3$s. Review it before closing.</string>
+    <string name="lock_history">Period review history</string>
+    <string name="lock_approved">Approved</string>
+    <string name="lock_rejected">Rejected</string>
+    <string name="lock_expired">Expired</string>
+    <string name="lock_pending">Pending</string>
+    <string name="lock_help">Review decisions and reasons. Tap a month to see cost centers if authorized. Only the owner can approve reopening.</string>
+</resources>

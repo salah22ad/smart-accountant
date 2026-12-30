@@ -57,6 +57,9 @@ final class CenterReport {
 
     void open(){
         if(!active()){host.finish();return;}
+        start=host.getIntent().getLongExtra("from",0);
+        end=host.getIntent().getLongExtra("to",0);
+        if(start>0 && end>start && end-start<=TimeUnit.DAYS.toMillis(31)){load();return;}
         int[] periods={1,7,30,90,365};
         String[] labels=new String[periods.length];
         for(int i=0;i<periods.length;i++) labels[i]=host.getString(R.string.idle83_days,periods[i]);
@@ -144,6 +147,7 @@ final class CenterReport {
             labels.add(name(center)+"\n"+values(revenue,expense));
         }
         var format=java.text.DateFormat.getDateInstance();
+        if(host.getIntent().getLongExtra("from",0)>0)format.setTimeZone(TimeZone.getTimeZone("Asia/Aden"));
         String dates=format.format(new Date(start))+" – "+format.format(new Date(end));
         var comparison=new ReportChart(R.string.center107,false)
                 .add(R.string.income107,totalRevenue/100d).add(R.string.expense107,totalExpense/100d);

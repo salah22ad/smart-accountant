@@ -28,6 +28,8 @@ public final class OperationalDetailActivity extends BasicActivity {
     boolean valid(){
         var user=SessionManager.getInstance(this).getCurrentUser();
         return !isFinishing() && !isDestroyed() && StaffReports.allowed(user)
+                && (!"LOCK_HISTORY".equals(getIntent().getStringExtra("type")) || (LedgerReview.allowed(user)
+                    && com.hpp.accountantpro.sync.ShiftSync.supervisor(user)))
                 && (!"BANK".equals(getIntent().getStringExtra("type")) || CashForecast.allowed(user))
                 && (!"AGING".equals(getIntent().getStringExtra("type")) || CashForecast.allowed(user))
                 && (!"LOTS".equals(getIntent().getStringExtra("type")) || StockCountReport.allowed(user))
@@ -60,6 +62,8 @@ public final class OperationalDetailActivity extends BasicActivity {
         int title;
         Runnable load;
         switch(type==null?"":type){
+            case "LOCK_HISTORY":
+                title=R.string.lock_history; load=()->PeriodReview.history(this,null,new ArrayList<>()); break;
             case "BANK":
                 title=R.string.bank_title;
                 load=()->rows(getString(R.string.bank_help),Collections.singletonList(getString(R.string.bank_open)),

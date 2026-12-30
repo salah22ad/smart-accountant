@@ -819,3 +819,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 121 — 2026-12-30 — Preview signed bank CSV movements against ledger accounts
 أضفنا BankReport وBankComparison وbankLines في ReportsDao وربطنا تبويب أخرى والمساعدة. مطابقة محلية لملف CSV من اختيار المستخدم مع حساب 1102 وفروعه بالعملة الأساسية بين أول وآخر حركة. التاريخ والمبلغ والإشارة لمطابقة محتملة فقط والتكرار للمراجعة. لا رفع للملف أو تعديل للقيود أو ترقية بيانات أو نشر. نجح Debug والوحدات واختبارات المطابقة والتقارير والترقيات والأسعار والواجهات. لم يختبر على هاتف. لا اعتماد للتسويات أو استيراد Excel أو مصروفات متكررة في هذه الدفعة.
+
+### 122 — 2026-12-30 — Review period history and outstanding depreciation
+أصبح PeriodReview يوضح الإهلاك الذي يمنع الإقفال ويربطه بالأصول ويقصر اعتماد إعادة الفتح على المالك. أضفنا سجلًا للطلبات والقرارات بصفحات عبر OperationalDetailActivity وفتح CenterReport لشهر القرار بتوقيت عدن مع مساعدة باللغتين. لا إعادة ترحيل أو ترقية بيانات. نجح Debug والوحدات وreport_surfaces ومحاكي Firestore للفترات والأصول. لم يُختبر هاتف أو نشر إنتاجي. انشر functions:managePeriod من safi-firebase 1f0611c Check outstanding depreciation before locking a month.

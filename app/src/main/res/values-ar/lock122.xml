@@ -1,0 +1,9 @@
+<resources>
+    <string name="lock_asset">يوجد إهلاك مستحق للأصل %1$s (%2$s) لشهر %3$s. راجعه قبل الإقفال.</string>
+    <string name="lock_history">سجل الإقفال وإعادة الفتح</string>
+    <string name="lock_approved">معتمد</string>
+    <string name="lock_rejected">مرفوض</string>
+    <string name="lock_expired">منتهي المهلة</string>
+    <string name="lock_pending">بانتظار القرار</string>
+    <string name="lock_help">راجع القرارات وأسبابها. اضغط على الشهر لمراجعة مراكز التكلفة حسب الصلاحية. يعتمد المالك وحده إعادة الفتح.</string>
+</resources>

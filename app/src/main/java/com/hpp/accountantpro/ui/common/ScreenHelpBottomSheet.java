@@ -79,6 +79,7 @@ public class ScreenHelpBottomSheet extends ExpressiveBottomSheetDialogFragment {
             case "ExecutiveFinancialReportActivity": steps = R.string.steps_ExecutiveFinancialReportActivity; break;
             case "ExecutiveStatementActivity": steps = R.string.steps_ExecutiveStatementActivity; break;
             case "OperationalDetailActivity": steps = R.string.steps_OperationalDetailActivity; break;
+            case "LOCK_HISTORY": steps = R.string.lock_help; break;
             case "BANK": steps = R.string.bank_help; break;
             case "AGING": steps = R.string.steps_AGING; break;
             case "LOTS": steps = R.string.steps_LOTS; break;
