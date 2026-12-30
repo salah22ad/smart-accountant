@@ -837,3 +837,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 127 — 2026-12-30 — Import partners and opening balances from reviewed Excel batches
 كان الاستيراد محصورًا بالأصناف. أضفنا للمدير الأعلى في أخرى عبر ReportListFragment وOperationalDetailActivity وProductImport وScreenHelpBottomSheet قالب partners.xlsx ومعاينة الطرف والاتجاه والمجاميع. يعيد AppRepository عبر PartnerDao وPartnerWorkbook فحص التعارض مع الأرشيف والدفعة داخل معاملة واحدة حتى 100 طرف، ويستخدم قيد المرحلة 126 ثم يطلب المزامنة. لا تغيير مخطط أو نشر خادم. نجح بناء Debug و97 اختبار وحدة وفحوص ledger_reports وupgrade_sql وprice_history وreport_surfaces. لم يُختبر منتقي الملفات أو الاستيراد المتزامن عبر جهازين أو الترحيل على هاتف. يكفي تحديث التطبيق.
+
+### توثيق 127 — 2026-12-30 — Document Safi Pro workflows and delivery status across forty plan items
+جمع SAFI_PRO_PLAN.md ما كان متفرقًا في سجلات المراحل. يشرح الأهداف ومبادئ التشغيل والخطوات وحدود التنفيذ والمستبعد واختبارات القبول، ومنها استيراد الأطراف 738f917. تحققنا من تسلسل البنود الأربعين والروابط المحلية. ملف مرجعي فقط دون أثر محاسبي أو تغيير بيانات أو مزامنة أو نشر. لا تمثل سيناريوهات القبول اختبارات ميدانية مكتملة.
