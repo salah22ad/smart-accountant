@@ -42,7 +42,7 @@ import java.util.concurrent.Executors;
         ProductUnit.class,
         Employee.class,
         CashShift.class
-}, version = 17, exportSchema = true)
+}, version = 18, exportSchema = true)
 public abstract class AppDatabase extends RoomDatabase {
 
     public abstract UserDao userDao();
@@ -323,6 +323,15 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
 
+    public static final Migration MIGRATION_17_18 = new Migration(17, 18) {
+        @Override public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("ALTER TABLE users ADD COLUMN member_company TEXT");
+            db.execSQL("ALTER TABLE users ADD COLUMN member_request TEXT");
+            db.execSQL("ALTER TABLE users ADD COLUMN member_error TEXT");
+            db.execSQL("ALTER TABLE users ADD COLUMN member_bells TEXT");
+        }
+    };
+
     public static final Migration MIGRATION_16_17 = new Migration(16, 17) {
         @Override public void migrate(@NonNull SupportSQLiteDatabase db) {
             db.execSQL("ALTER TABLE invoice_details ADD COLUMN lot_code TEXT");
@@ -409,7 +418,7 @@ public abstract class AppDatabase extends RoomDatabase {
                 if (INSTANCE == null) {
                     INSTANCE = Room.databaseBuilder(context.getApplicationContext(),
                                     AppDatabase.class, "accountant_pro_db")
-                            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17)
+                            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18)
                             .build();
                 }
             }

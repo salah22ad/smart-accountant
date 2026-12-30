@@ -11,6 +11,25 @@ import java.util.List;
 
 @Dao
 public interface UserDao {
+    @Query("SELECT * FROM users WHERE member_company=:company AND member_request IS NOT NULL AND member_error IS NULL AND is_super_admin=0 AND is_deleted=0")
+    List<User> pendingMembers(String company);
+
+    @Query("SELECT EXISTS(SELECT 1 FROM users WHERE member_request IS NOT NULL AND is_deleted=0)")
+    boolean hasPendingMembers();
+
+    @Query("UPDATE users SET member_request=NULL,member_company=NULL,member_bells=NULL,member_error=NULL,is_synced=1,employee_code=:code WHERE id=:id AND member_request=:request")
+    int confirmMember(String id,String request,String code);
+
+    @Query("UPDATE users SET member_error=:error WHERE id=:id AND member_request=:request")
+    void rejectMember(String id,String request,String error);
+
+    @androidx.room.Transaction
+    default void mergeMember(User remote){
+        User local=getUserByIdSync(remote.id);
+        if(local==null)insert(remote);
+        else if(local.memberRequest==null)update(remote);
+    }
+
     @Query("SELECT EXISTS(SELECT 1 FROM users WHERE is_deleted=0 AND is_super_admin=0 " +
             "AND COALESCE(role_code,'') NOT IN ('OWNER','GUEST') AND id<>:owner)")
     LiveData<Boolean> hasStaff(String owner);
@@ -51,10 +70,10 @@ public interface UserDao {
     @Query("SELECT COUNT(*) FROM users WHERE is_deleted = 0 AND UPPER(employee_code) = UPPER(:code)")
     int countByEmployeeCode(String code);
 
-    @Query("SELECT * FROM users WHERE is_deleted = 0 AND (LOWER(email) = LOWER(:identifier) OR phone = :identifier OR LOWER(username) = LOWER(:identifier)) AND password_hash = :passwordHash LIMIT 1")
+    @Query("SELECT * FROM users WHERE is_deleted = 0 AND member_request IS NULL AND (LOWER(email) = LOWER(:identifier) OR phone = :identifier OR LOWER(username) = LOWER(:identifier)) AND password_hash = :passwordHash LIMIT 1")
     LiveData<User> login(String identifier, String passwordHash);
 
-    @Query("SELECT * FROM users WHERE is_deleted = 0 AND (LOWER(email) = LOWER(:identifier) OR phone = :identifier OR LOWER(username) = LOWER(:identifier)) AND password_hash = :passwordHash LIMIT 1")
+    @Query("SELECT * FROM users WHERE is_deleted = 0 AND member_request IS NULL AND (LOWER(email) = LOWER(:identifier) OR phone = :identifier OR LOWER(username) = LOWER(:identifier)) AND password_hash = :passwordHash LIMIT 1")
     User loginByIdentifierSync(String identifier, String passwordHash);
 
     @Query("SELECT * FROM users WHERE is_deleted = 0 AND (LOWER(email) = LOWER(:identifier) OR phone = :identifier OR LOWER(username) = LOWER(:identifier)) LIMIT 1")

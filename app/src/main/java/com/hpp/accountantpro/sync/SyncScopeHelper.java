@@ -323,7 +323,7 @@ public final class SyncScopeHelper {
     }
 
     public static boolean hasAnyUnsyncedRecordsSync(@NonNull AppDatabase db) {
-        return isNotEmpty(db.shiftDao().getUnsyncedShiftsSync())
+        return db.userDao().hasPendingMembers() || isNotEmpty(db.shiftDao().getUnsyncedShiftsSync())
                 || isNotEmpty(db.currencyDao().getUnsyncedCurrenciesSync())
                 || isNotEmpty(db.accountDao().getUnsyncedAccountsSync())
                 || isNotEmpty(db.storeDao().getUnsyncedStoresSync())

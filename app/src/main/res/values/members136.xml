@@ -1,0 +1,5 @@
+<resources>
+    <string name="member_wait">Saved locally. Access changes take effect after cloud confirmation.</string>
+    <string name="member_pending">Pending sync</string>
+    <string name="member_local_failed">Could not save the user locally. Review the details and retry.</string>
+</resources>

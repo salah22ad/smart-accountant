@@ -147,6 +147,7 @@ public final class CloudSyncEngine {
                 PENDING_RESYNC.set(false);
                 passes++;
                 int pushedCount = pushAllUnsyncedSync(appCtx, fs, compRef, roomDb, deviceId, branchId, actorId, isSignedInOwner);
+                if (!MemberDelivery.flush(appCtx,roomDb,compRef,isSignedInOwner)) anyError=true;
                 try {
                     ShiftSync.exchange(appCtx, roomDb, compRef, deviceId);
                 } catch (Exception failure) {
@@ -357,7 +358,7 @@ public final class CloudSyncEngine {
                 writes.add(new PendingWrite(compRef.collection("employees").document(e.id), m, true));
             }
             if (commitBatchedWritesSafe(fs, writes, "employees")) {
-                for (Employee e : unsyncedEmps) roomDb.employeeDao().markSyncedSync(e.id);
+                for (Employee e : unsyncedEmps) roomDb.employeeDao().confirmUpload(e.id,e.updatedAt);
                 totalPushed += unsyncedEmps.size();
                 touchedMaster = true;
             }
@@ -885,8 +886,7 @@ public final class CloudSyncEngine {
                     int maxDev = CloudAuthRepository.extractMaxDevices(doc);
                     User emp = CloudEmployeeRepository.mapMemberDocToUser(doc, memberId, maxDev);
                     emp.isSynced = true;
-                    User existing = roomDb.userDao().getUserByIdSync(memberId);
-                    if (existing != null) roomDb.userDao().update(emp); else roomDb.userDao().insert(emp);
+                    roomDb.userDao().mergeMember(emp);
                     pulledTotal++;
                 }
                 saveCollectionCursor(prefs, k, c, maxMs[0], err[0]);
@@ -1137,7 +1137,7 @@ public final class CloudSyncEngine {
                     e.isDeleted = Boolean.TRUE.equals(doc.getBoolean("isDeleted"));
                     e.isSynced = true;
                     e.updatedAt = readLong(doc, "clientUpdatedAt", System.currentTimeMillis());
-                    if (existing != null) roomDb.employeeDao().update(e); else roomDb.employeeDao().insert(e);
+                    roomDb.employeeDao().mergeSynced(e);
                     needAccountingReconcile = true;
                     pulledTotal++;
                 }

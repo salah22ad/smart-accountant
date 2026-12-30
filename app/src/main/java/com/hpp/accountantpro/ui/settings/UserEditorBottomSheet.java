@@ -32,7 +32,6 @@ import com.hpp.accountantpro.data.entities.User;
 import com.hpp.accountantpro.ui.base.ExpressiveBottomSheetDialogFragment;
 import com.hpp.accountantpro.utils.AppFontHelper;
 import com.hpp.accountantpro.utils.RoleManager;
-import com.hpp.accountantpro.data.cloud.CloudEmployeeRepository;
 import com.hpp.accountantpro.utils.EmployeeAuthHelper;
 import com.hpp.accountantpro.utils.SecurityHelper;
 
@@ -43,7 +42,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.Executors;
 
-import com.hpp.accountantpro.utils.EmployeeCodeHelper;
 /**
  * شيت إضافة وتعديل الموظف وصلاحياته (Enterprise RBAC BottomSheet)
  * بديل عصري عن شاشة AddUserActivity المنفصلة.
@@ -56,8 +54,6 @@ public class UserEditorBottomSheet extends ExpressiveBottomSheetDialogFragment {
     private static final String[] BELL_KEYS = {"sales","purchases","returns","vouchers","shifts","inventory","access","credit"};
     private User tempUser = new User();
     private boolean isEditMode = false;
-    private String originalEmail = null;
-    private String originalPhone = null;
 
     private String[] rolesDisplay;
     private final String[] rolesCodes = {
@@ -317,8 +313,6 @@ public class UserEditorBottomSheet extends ExpressiveBottomSheetDialogFragment {
             User found = AppDatabase.getDatabase(appCtx).userDao().getUserByIdSync(userId);
             if (found != null && isAdded() && getActivity() != null) {
                 tempUser = found;
-                originalEmail = found.email;
-                originalPhone = found.phone;
                 selectedBoxId = found.defaultBoxId;
                 selectedStoreId = found.defaultStoreId;
                 selectedEmployeeId = found.employeeId;
@@ -638,88 +632,55 @@ public class UserEditorBottomSheet extends ExpressiveBottomSheetDialogFragment {
                 return;
             }
 
+            var db=AppDatabase.getDatabase(appCtx);
             try {
-                com.hpp.accountantpro.utils.DrawerPolicy.provision(AppDatabase.getDatabase(appCtx), tempUser);
-            } catch (RuntimeException error) {
-                new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
-                    if (!isAdded()) return;
+                db.runInTransaction(()->{
+                    com.hpp.accountantpro.utils.DrawerPolicy.provision(db,tempUser);
+                    if (!tempUser.isSuperAdmin) {
+                        // ربط أو إنشاء سجل موظف جديد تلقائياً في قسم الموظفين والأستاذ العام (2103)
+                        if ((createNewEmployeeOnSave || tempUser.requireShiftOpening || "CASHIER".equals(tempUser.roleCode)) && (tempUser.employeeId == null || tempUser.employeeId.trim().isEmpty())) {
+                            Employee newEmp = new Employee();
+                            newEmp.fullName = tempUser.fullName;
+                            newEmp.phone = tempUser.phone;
+                            newEmp.email = tempUser.email;
+                            newEmp.jobTitle = tempUser.roleTitle;
+                            newEmp.jobDescription = tempUser.jobDescription;
+                            newEmp.isActive = tempUser.isActive;
+                            Employee savedEmp = AppRepository.getInstance(appObj).createEmployeeWithAccountSync(newEmp);
+                            if (savedEmp != null) {
+                                tempUser.employeeId = savedEmp.id;
+                            }
+                        } else if (tempUser.employeeId != null && !tempUser.employeeId.trim().isEmpty()) {
+                            Employee linked = AppDatabase.getDatabase(appCtx).employeeDao().getEmployeeByIdSync(tempUser.employeeId);
+                            if (linked != null) {
+                                linked.fullName = tempUser.fullName;
+                                linked.phone = tempUser.phone;
+                                linked.email = tempUser.email;
+                                if (tempUser.jobDescription != null) linked.jobDescription = tempUser.jobDescription;
+                                linked.isSynced = false;
+                                linked.updatedAt = System.currentTimeMillis();
+                                AppDatabase.getDatabase(appCtx).employeeDao().update(linked);
+                            }
+                        }
+                        com.hpp.accountantpro.sync.MemberDelivery.queue(appCtx,dao,tempUser);
+                    }
+                    if(isEditMode) dao.update(tempUser); else dao.insert(tempUser);
+                });
+            } catch(RuntimeException failure){
+                tempUser.employeeId=selectedEmployeeId;
+                new android.os.Handler(android.os.Looper.getMainLooper()).post(()->{
+                    if(!isAdded())return;
                     progress.busy(false);
-                    android.widget.Toast.makeText(appCtx, error.getMessage(), android.widget.Toast.LENGTH_LONG).show();
+                    Toast.makeText(appCtx,R.string.member_local_failed,Toast.LENGTH_LONG).show();
                 });
                 return;
             }
-            if (tempUser.isSuperAdmin) {
-                if (isEditMode) dao.update(tempUser); else dao.insert(tempUser);
-                finishSaveOnUi(appCtx, isEditMode ? R.string.msg_user_updated_successfully : R.string.msg_user_added_successfully, null);
-                return;
-            }
-
-            // ربط أو إنشاء سجل موظف جديد تلقائياً في قسم الموظفين والأستاذ العام (2103)
-            if ((createNewEmployeeOnSave || tempUser.requireShiftOpening || "CASHIER".equals(tempUser.roleCode)) && (tempUser.employeeId == null || tempUser.employeeId.trim().isEmpty())) {
-                Employee newEmp = new Employee();
-                newEmp.fullName = tempUser.fullName;
-                newEmp.phone = tempUser.phone;
-                newEmp.email = tempUser.email;
-                newEmp.jobTitle = tempUser.roleTitle;
-                newEmp.jobDescription = tempUser.jobDescription;
-                newEmp.isActive = tempUser.isActive;
-                Employee savedEmp = AppRepository.getInstance(appObj).createEmployeeWithAccountSync(newEmp);
-                if (savedEmp != null) {
-                    tempUser.employeeId = savedEmp.id;
-                }
-            } else if (tempUser.employeeId != null && !tempUser.employeeId.trim().isEmpty()) {
-                Employee linked = AppDatabase.getDatabase(appCtx).employeeDao().getEmployeeByIdSync(tempUser.employeeId);
-                if (linked != null) {
-                    linked.fullName = tempUser.fullName;
-                    linked.phone = tempUser.phone;
-                    linked.email = tempUser.email;
-                    if (tempUser.jobDescription != null) linked.jobDescription = tempUser.jobDescription;
-                    linked.isSynced = false;
-                    linked.updatedAt = System.currentTimeMillis();
-                    AppDatabase.getDatabase(appCtx).employeeDao().update(linked);
-                    com.hpp.accountantpro.sync.SyncManager.triggerSync(appCtx);
-                }
-            }
-
-            // فحص ومزامنة الموظف سحابياً مع فهرس الدخول employee_login_index
-            CloudEmployeeRepository.saveEmployeeToCloud(appCtx, tempUser, originalEmail, originalPhone, isEditMode, (code, errMsg) -> {
-                if (code == CloudEmployeeRepository.SAVE_CONFLICT_EMAIL) {
-                    postFieldError(etEmail, R.string.err_email_exists_employee);
-                    return;
-                }
-                if (code == CloudEmployeeRepository.SAVE_CONFLICT_PHONE) {
-                    postFieldError(etPhone, R.string.err_phone_exists_employee);
-                    return;
-                }
-
-                boolean guest = "GUEST".equals(com.hpp.accountantpro.utils.PrefsManager.getInstance(appCtx)
-                        .getString(com.hpp.accountantpro.utils.PrefsManager.KEY_AUTH_TYPE, "GUEST"));
-                if (code != CloudEmployeeRepository.SAVE_OK && !guest) {
-                    new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
-                        if (!isAdded()) return;
-                        progress.busy(false);
-                        Toast.makeText(appCtx, R.string.employee_not_registered, Toast.LENGTH_LONG).show();
-                    });
-                    return;
-                }
-                AppExecutors.get().io().execute(() -> {
-                    if (isEditMode) {
-                        dao.update(tempUser);
-                    } else {
-                        dao.insert(tempUser);
-                        com.hpp.accountantpro.utils.UsageLimitGuard.recordEmployeeAdded(appCtx,
-                                tempUser.roleCode != null ? tempUser.roleCode : com.hpp.accountantpro.utils.RoleManager.ROLE_CASHIER);
-                    }
-                    com.hpp.accountantpro.sync.SyncManager.triggerSync(appCtx);
-                    if (code == CloudEmployeeRepository.SAVE_OK) {
-                        finishSaveOnUi(appCtx, R.string.msg_employee_synced_cloud, null);
-                    } else if (code == CloudEmployeeRepository.SAVE_ERROR && errMsg != null) {
-                        finishSaveOnUi(appCtx, R.string.err_employee_cloud_sync_failed, errMsg);
-                    } else {
-                        finishSaveOnUi(appCtx, isEditMode ? R.string.msg_user_updated_successfully : R.string.msg_user_added_successfully, null);
-                    }
-                });
-            });
+            if (!isEditMode && !tempUser.isSuperAdmin)
+                com.hpp.accountantpro.utils.UsageLimitGuard.recordEmployeeAdded(appCtx,
+                        tempUser.roleCode!=null?tempUser.roleCode:com.hpp.accountantpro.utils.RoleManager.ROLE_CASHIER);
+            com.hpp.accountantpro.sync.SyncManager.triggerSync(appCtx);
+            finishSaveOnUi(appCtx,tempUser.memberRequest!=null ? R.string.member_wait :
+                    (isEditMode ? R.string.msg_user_updated_successfully:R.string.msg_user_added_successfully),null);
         });
     }
 

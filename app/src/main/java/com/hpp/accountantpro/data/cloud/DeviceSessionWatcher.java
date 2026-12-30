@@ -37,6 +37,8 @@ public class DeviceSessionWatcher {
         void onSessionRevoked(int reasonCode);
     }
 
+    private Runnable onAccessChanged;
+    public void setOnAccessChanged(Runnable callback){onAccessChanged=callback;}
     private ListenerRegistration registration;
     private boolean alreadyRevoked = false;
 
@@ -63,7 +65,7 @@ public class DeviceSessionWatcher {
         try {
             FirebaseFirestore db = FirebaseFirestore.getInstance();
             DocumentReference ref = db.document(docPath);
-            registration = ref.addSnapshotListener((snapshot, error) -> {
+            registration = ref.addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE,(snapshot, error) -> {
                 if (error != null || snapshot == null || !snapshot.exists()) return;
                 if (snapshot.getMetadata().isFromCache() || snapshot.getMetadata().hasPendingWrites()) return;
                 handleFreshSnapshot(appCtx, prefs, snapshot, currentDeviceId, listener);
@@ -116,11 +118,22 @@ public class DeviceSessionWatcher {
                 String newBox = updated.defaultBoxId != null ? updated.defaultBoxId : "";
                 String oldStore = oldUser != null && oldUser.defaultStoreId != null ? oldUser.defaultStoreId : "";
                 String newStore = updated.defaultStoreId != null ? updated.defaultStoreId : "";
-                if (!oldScopeSig.equals(newScopeSig) || !oldBox.equals(newBox) || !oldStore.equals(newStore)) {
+                if (oldUser==null || !updated.id.equals(oldUser.id))return;
+                if (!CloudEmployeeRepository.permissions(oldUser).equals(CloudEmployeeRepository.permissions(updated))
+                        || !java.util.Objects.equals(oldUser.roleCode,updated.roleCode)
+                        || !java.util.Objects.equals(oldUser.employeeCode,updated.employeeCode)
+                        || !java.util.Objects.equals(oldUser.employeeId,updated.employeeId)
+                        || !java.util.Objects.equals(oldUser.employeeAccountId,updated.employeeAccountId)
+                        || !java.util.Objects.equals(oldUser.fullName,updated.fullName)
+                        || !java.util.Objects.equals(oldUser.roleTitle,updated.roleTitle)
+                        || Double.compare(oldUser.maxDiscountPercent,updated.maxDiscountPercent)!=0
+                        || !oldScopeSig.equals(newScopeSig) || !oldBox.equals(newBox) || !oldStore.equals(newStore)) {
+                    updated.isSynced=true;
                     SessionManager.getInstance(appCtx).loginUser(updated);
                     AppExecutors.get().io().execute(() ->
-                            AppDatabase.getDatabase(appCtx).userDao().upsert(updated));
-                    com.hpp.accountantpro.sync.SyncManager.triggerSyncNow(appCtx);
+                            AppDatabase.getDatabase(appCtx).userDao().mergeMember(updated));
+                    com.hpp.accountantpro.sync.SyncManager.triggerSync(appCtx);
+                    if(onAccessChanged!=null)onAccessChanged.run();
                 }
             }
         }

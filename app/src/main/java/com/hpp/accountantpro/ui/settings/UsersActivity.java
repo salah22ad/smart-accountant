@@ -96,36 +96,15 @@ public class UsersActivity extends BasicActivity {
                     applyFilter();
                     return;
                 }
-                final long now = System.currentTimeMillis();
-                AppExecutors.get().io().execute(() -> {
-                    AppDatabase.getDatabase(getApplicationContext()).userDao()
-                            .setUserActiveSync(user.id, newActiveState, now);
-                    user.isActive = newActiveState;
-                    user.updatedAt = now;
-                    if (!user.isSuperAdmin) {
-                        CloudEmployeeRepository.saveEmployeeToCloud(
-                                getApplicationContext(), user, user.email, user.phone, true,
-                                (statusCode, errorMsg) -> runOnUiThread(() -> {
-                                    if (isFinishing() || isDestroyed()) return;
-                                    if (statusCode == CloudEmployeeRepository.SAVE_OK
-                                            || statusCode == CloudEmployeeRepository.SAVE_SKIPPED_OFFLINE_OR_GUEST) {
-                                        Toast.makeText(UsersActivity.this,
-                                                getString(newActiveState ? R.string.msg_user_status_active : R.string.msg_user_status_suspended),
-                                                Toast.LENGTH_SHORT).show();
-                                    } else {
-                                        Toast.makeText(UsersActivity.this,
-                                                errorMsg != null && !errorMsg.isEmpty() ? errorMsg : getString(R.string.err_no_permission),
-                                                Toast.LENGTH_LONG).show();
-                                    }
-                                }));
-                    } else {
-                        runOnUiThread(() -> {
-                            if (isFinishing() || isDestroyed()) return;
-                            Toast.makeText(UsersActivity.this,
-                                    getString(newActiveState ? R.string.msg_user_status_active : R.string.msg_user_status_suspended),
-                                    Toast.LENGTH_SHORT).show();
-                        });
-                    }
+                AppExecutors.get().io().execute(()->{
+                    int result=com.hpp.accountantpro.sync.MemberDelivery.changeLogin(
+                            getApplicationContext(),user.id,newActiveState,null);
+                    runOnUiThread(()->{
+                        if(isFinishing() || isDestroyed())return;
+                        Toast.makeText(UsersActivity.this,result!=0?result:(newActiveState?
+                                R.string.msg_user_status_active:R.string.msg_user_status_suspended),Toast.LENGTH_LONG).show();
+                        if(result==R.string.member_local_failed)applyFilter();
+                    });
                 });
             }
 
@@ -262,6 +241,12 @@ public class UsersActivity extends BasicActivity {
                     ? u.roleTitle : holder.itemView.getContext().getString(R.string.role_cashier);
             if (u.jobDescription != null && !u.jobDescription.trim().isEmpty()) {
                 role = role + " • " + u.jobDescription.trim();
+            }
+            if(u.memberRequest!=null){
+                int message="email".equals(u.memberError)?R.string.err_email_exists_employee:
+                        "phone".equals(u.memberError)?R.string.err_phone_exists_employee:
+                        u.memberError!=null?R.string.employee_not_registered:R.string.member_pending;
+                role=holder.itemView.getContext().getString(message)+" · "+role;
             }
             holder.b.tvUserRoleBadge.setText(role);
         if (u.employeeCode != null && !u.employeeCode.trim().isEmpty()) {

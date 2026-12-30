@@ -17,13 +17,13 @@ def columns(db):
         for idx in db.execute(f'pragma index_list({table})'):
             result[table,idx[1]]=(idx[2],tuple(row[2] for row in db.execute(f'pragma index_info({idx[1]})')))
     return result
-expected=columns(create(17))
-for v in range(7,17):
+expected=columns(create(18))
+for v in range(7,18):
     db=create(v)
     db.execute("INSERT INTO document_sequences (id,doc_type,fiscal_year,last_number,created_at,updated_at,is_synced,is_deleted) VALUES ('fixture','SALES',2026,999,1,1,0,0)")
     # Preserve every pre-existing field, including unsent edits and fractional costs.
     before={}
-    for table in ('partners','products','stores','stock_balances','invoice_headers','invoice_details','accounts','journal_entries','journal_entry_lines'):
+    for table in ('users','partners','products','stores','stock_balances','invoice_headers','invoice_details','accounts','journal_entries','journal_entry_lines'):
         fields=[r[1] for r in db.execute(f'PRAGMA table_info({table})')]
         values={name:('fixture' if kind=='TEXT' else 1) for _,name,kind,required,_,pk in db.execute(f'PRAGMA table_info({table})') if required or pk}
         for k,value in dict(id='fixture',invoice_id='fixture',product_id='fixture',store_id='fixture',
@@ -34,15 +34,16 @@ for v in range(7,17):
         db.execute(f"INSERT INTO {table} ({','.join(values)}) VALUES ({','.join('?' for _ in values)})",tuple(values.values()))
         query=f"SELECT {','.join(fields)} FROM {table}"
         before[query]=db.execute(query).fetchall()
-    for n in range(v,17):
+    for n in range(v,18):
         block=source.split(f'MIGRATION_{n}_{n+1} = new Migration')[1].split('};')[0]
         for raw in re.findall(r'db.execSQL\((.*?)\);',block,re.S):
             db.execute(''.join(re.findall(r'"([^"]*)"',raw)))
     for query,rows in before.items():
         assert db.execute(query).fetchall()==rows,(v,query)
+    assert db.execute("SELECT member_company,member_request,member_error,member_bells FROM users").fetchone()==(None,None,None,None)
     assert db.execute('SELECT wholesale FROM partners').fetchone()==(int(v>=16),)
     assert db.execute('SELECT lot_code,lot_expiry FROM invoice_details').fetchone()==(None,None)
     actual=columns(db)
     assert actual==expected,[k for k in set(actual)|set(expected) if actual.get(k)!=expected.get(k)]
     assert db.execute("SELECT last_number FROM document_sequences WHERE id='fixture'").fetchone()==(999,)
-    print(f'PASS {v} -> 17 columns, indexes and sequence retention')
+    print(f'PASS {v} -> 18 columns, indexes and sequence retention')

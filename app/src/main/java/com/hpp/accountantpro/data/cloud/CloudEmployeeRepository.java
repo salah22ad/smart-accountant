@@ -143,6 +143,10 @@ public class CloudEmployeeRepository {
         final String branchId = DeviceInfoHelper.getOrCreateDefaultBranchId(appCtx);
         final Map<String, Object> memberData = buildMemberDocumentMap(employee, normEmail, normPhone, branchId, isEditMode);
         // إزالة FieldValue.serverTimestamp() لأنها غير قابلة للتسلسل في HTTPS Callable payload (تُضاف على الخادم)
+        if(employee.memberRequest!=null){
+            if(!companyId.equals(employee.memberCompany)){callback.onResult(SAVE_ERROR,null);return;}
+            memberData.put("memberRequestId",employee.memberRequest);
+        }
         memberData.remove("updatedAt");
         memberData.remove("serverUpdatedAt");
         memberData.remove("createdAt");
@@ -209,11 +213,7 @@ public class CloudEmployeeRepository {
         return m;
     }
 
-    private static Map<String, Object> buildMemberDocumentMap(@NonNull User u,
-                                                              @NonNull String normEmail,
-                                                              @NonNull String normPhone,
-                                                              @NonNull String defaultBranchId,
-                                                              boolean isEditMode) {
+    static Map<String,Object> permissions(User u){
         Map<String, Object> perms = new HashMap<>();
         perms.put("canOpenPOS", u.canOpenPOS);
         perms.put("canApplyDiscount", u.canApplyDiscount);
@@ -244,6 +244,15 @@ public class CloudEmployeeRepository {
         perms.put("canAccessSettings", u.canAccessSettings);
         perms.put("canManageBackup", u.canManageBackup);
 
+        return perms;
+    }
+
+    private static Map<String, Object> buildMemberDocumentMap(@NonNull User u,
+                                                              @NonNull String normEmail,
+                                                              @NonNull String normPhone,
+                                                              @NonNull String defaultBranchId,
+                                                              boolean isEditMode) {
+        Map<String,Object> perms=permissions(u);
         Map<String, Object> data = new HashMap<>();
         data.put("uid", u.id);
         data.put("memberId", u.id);
@@ -383,7 +392,7 @@ public class CloudEmployeeRepository {
                         FirebaseAuth.getInstance().signInWithCustomToken(customToken)
                                 .addOnSuccessListener(authResult -> AppExecutors.get().io().execute(() -> {
                                     try {
-                                        AppDatabase.getDatabase(appCtx).userDao().upsert(employee);
+                                        AppDatabase.getDatabase(appCtx).userDao().mergeMember(employee);
                                     } catch (Throwable ignored) {}
                                     mainHandler.post(() -> {
                                         if (done.get()) return;

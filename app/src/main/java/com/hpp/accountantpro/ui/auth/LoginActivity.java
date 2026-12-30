@@ -921,7 +921,7 @@ public class LoginActivity extends BasicActivity {
                 runOnUiThread(()->LocalSessionReset.blockOldData(this));
                 return;
             }
-            roomDb.userDao().upsert(employee);
+            roomDb.userDao().mergeMember(employee);
             if (roomDb.accountDao().getCount() == 0) {
                 com.hpp.accountantpro.sync.SyncScopeHelper.resetAllSyncState(prefs);
             }

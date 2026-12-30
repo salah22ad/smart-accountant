@@ -33,6 +33,16 @@ public interface EmployeeDao {
     @Query("UPDATE employees SET is_synced = 1 WHERE id = :id")
     void markSyncedSync(String id);
 
+    @Query("UPDATE employees SET is_synced=1 WHERE id=:id AND updated_at IS :stamp")
+    void confirmUpload(String id,Long stamp);
+
+    @androidx.room.Transaction
+    default void mergeSynced(Employee incoming){
+        Employee old=getEmployeeByIdSync(incoming.id);
+        if(old==null)insert(incoming);
+        else if(old.isSynced)update(incoming);
+    }
+
     @Query("UPDATE employees SET current_balance = :balance WHERE id = :employeeId")
     void setEmployeeBalanceSync(String employeeId, double balance);
 

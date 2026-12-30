@@ -269,7 +269,7 @@ public class MainActivity extends BasicActivity {
             list.add(new NavMenuItem(getString(R.string.menu_sales_multitab), R.drawable.ic_point_of_sale, R.color.icon_sales, R.color.pastel_emerald_bg, "ACT_POS"));
         }
 
-        if (currentUser.canAccessPurchases || currentUser.isSuperAdmin) {
+        if (currentUser.canAccessPurchases || currentUser.canAddPurchaseInvoice || currentUser.isSuperAdmin) {
             list.add(new NavMenuItem(getString(R.string.purchases), R.drawable.ic_shopping_cart, R.color.icon_purchases, R.color.pastel_amber_bg, "ACT_PURCHASE_NEW"));
         }
 
@@ -291,7 +291,7 @@ public class MainActivity extends BasicActivity {
             list.add(inventory);
         }
 
-        if (currentUser.canCreateReceipt || currentUser.canCreatePayment || currentUser.canAddExpense || currentUser.canTransferBoxes || currentUser.canCloseShift || currentUser.isSuperAdmin) {
+        if (currentUser.canCreateReceipt || currentUser.canCreatePayment || currentUser.canAddExpense || currentUser.canTransferBoxes || currentUser.canCloseShift || currentUser.canManageAccounts || currentUser.canAccessSettings || currentUser.isSuperAdmin) {
             NavMenuItem finance = new NavMenuItem(getString(R.string.menu_finance), R.drawable.ic_account_balance_wallet, R.color.icon_finance, R.color.pastel_rose_bg);
             if (currentUser.canCreateReceipt || currentUser.canCreatePayment || currentUser.isSuperAdmin) {
                 finance.children.add(new NavMenuItem(getString(R.string.menu_receipt_payment_voucher), "ACT_VOUCHER"));
@@ -323,10 +323,10 @@ public class MainActivity extends BasicActivity {
                     R.color.icon_reports, R.color.pastel_indigo_bg, "ACT_HANDOVERS"));
         }
 
-        if (currentUser.canAccessSettings || currentUser.isSuperAdmin) {
+        if (currentUser.canAccessSettings || currentUser.canManageUsers || currentUser.isSuperAdmin) {
             NavMenuItem settings = new NavMenuItem(getString(R.string.settings), R.drawable.ic_settings, R.color.icon_settings, R.color.pastel_slate_bg);
-            settings.children.add(new NavMenuItem(getString(R.string.general_settings), "ACT_SETTINGS"));
-            settings.children.add(new NavMenuItem(getString(R.string.menu_users), "ACT_USERS"));
+            if(currentUser.canAccessSettings || currentUser.isSuperAdmin) settings.children.add(new NavMenuItem(getString(R.string.general_settings), "ACT_SETTINGS"));
+            if(currentUser.canManageUsers || currentUser.isSuperAdmin) settings.children.add(new NavMenuItem(getString(R.string.menu_users), "ACT_USERS"));
             list.add(settings);
         }
 
@@ -1049,6 +1049,12 @@ public class MainActivity extends BasicActivity {
     protected void onStart() {
         super.onStart();
         if (isFinishing() || LocalSessionReset.pending(this)) return;
+        deviceSessionWatcher.setOnAccessChanged(()->{
+            if(!isFinishing() && !isDestroyed()){
+                currentUser=SessionManager.getInstance(this).getCurrentUser();
+                recreate();
+            }
+        });
         deviceSessionWatcher.start(this, this::handleRemoteSessionRevoked);
         bell = NotificationHelper.start(this,binding.viewNotifDot);
         // P2-5: يديره AppSyncLifecycleManager

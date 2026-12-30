@@ -64,33 +64,12 @@ public class ResetPasswordBottomSheet extends ExpressiveBottomSheetDialogFragmen
             Context appCtx = requireContext().getApplicationContext();
             String hash = SecurityHelper.hashPassword(raw);
             AppExecutors.get().io().execute(() -> {
-                var dao = AppDatabase.getDatabase(appCtx).userDao();
-                var user = dao.getUserByIdSync(userId);
-                if (user == null) return;
-                user.passwordHash = hash;
-                user.updatedAt = System.currentTimeMillis();
-                Runnable persist = () -> {
-                    dao.update(user);
-                    new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
-                        if (!isAdded()) return;
-                        Toast.makeText(appCtx, R.string.msg_password_reset_done, Toast.LENGTH_SHORT).show();
-                        dismissAllowingStateLoss();
-                    });
-                };
-                if (user.isSuperAdmin || "GUEST".equals(com.hpp.accountantpro.utils.PrefsManager.getInstance(appCtx)
-                        .getString(com.hpp.accountantpro.utils.PrefsManager.KEY_AUTH_TYPE, "GUEST"))) {
-                    persist.run();
-                    return;
-                }
-                com.hpp.accountantpro.data.cloud.CloudEmployeeRepository.saveEmployeeToCloud(
-                        appCtx,user,user.email,user.phone,true,(status,error) -> {
-                    if (status == com.hpp.accountantpro.data.cloud.CloudEmployeeRepository.SAVE_OK) {
-                        AppExecutors.get().io().execute(persist);
-                    } else new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
-                        if (!isAdded()) return;
-                        btnConfirm.setEnabled(true);
-                        Toast.makeText(appCtx,R.string.employee_not_registered,Toast.LENGTH_LONG).show();
-                    });
+                int result=com.hpp.accountantpro.sync.MemberDelivery.changeLogin(appCtx,userId,null,hash);
+                AppExecutors.get().main(()->{
+                    if(!isAdded())return;
+                    Toast.makeText(appCtx,result==0?R.string.msg_password_reset_done:result,Toast.LENGTH_LONG).show();
+                    if(result==R.string.member_local_failed)btnConfirm.setEnabled(true);
+                    else dismissAllowingStateLoss();
                 });
             });
         });

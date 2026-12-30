@@ -5,7 +5,7 @@ from pathlib import Path
 root = Path(__file__).resolve().parents[1] / 'app'
 src = root / 'src/main/java/com/hpp/accountantpro'
 db = sqlite3.connect(':memory:')
-for entity in json.loads(next((root/'schemas').glob('*/17.json')).read_text())['database']['entities']:
+for entity in json.loads(next((root/'schemas').glob('*/18.json')).read_text())['database']['entities']:
     db.execute(entity['createSql'].replace('${TABLE_NAME}',entity['tableName']))
 
 def insert(table, **data):
@@ -189,7 +189,7 @@ print('PASS settled customer retains debit and credit turnover')
 # One independent company, three consecutive roles. Use real Room queries over fixture entries.
 db=sqlite3.connect(':memory:')
 db.row_factory=sqlite3.Row
-for entity in json.loads(next((root/'schemas').glob('*/17.json')).read_text())['database']['entities']:
+for entity in json.loads(next((root/'schemas').glob('*/18.json')).read_text())['database']['entities']:
     db.execute(entity['createSql'].replace('${TABLE_NAME}',entity['tableName']))
 for key,code,section in [('safe','110101','ASSET'),('bank','110201','ASSET'),('drawer','110102','ASSET'),
                          ('goods','110401','ASSET'),('debtor','1103001','ASSET'),('staff','2103001','LIABILITY'),
@@ -306,7 +306,7 @@ print('PASS age-independent eligibility, prior vouchers, paid invoices, shifts a
 reset=(src/'utils/LocalSessionReset.java').read_text()
 catalog=re.search(r'sql.query\("(SELECT name FROM sqlite_master[^"]+)"',reset).group(1)
 db=sqlite3.connect(':memory:')
-entities=json.loads(next((root/'schemas').glob('*/17.json')).read_text())['database']['entities']
+entities=json.loads(next((root/'schemas').glob('*/18.json')).read_text())['database']['entities']
 for entity in entities:
     db.execute(entity['createSql'].replace('${TABLE_NAME}',entity['tableName']))
 for meta in ['android_metadata','room_master_table']:
@@ -589,3 +589,18 @@ def product_dates(store):
 assert product_dates('118A')=={('118A','2026-01-01'),('118A','2028-04-01')}
 assert product_dates('118B')=={('118B','2028-01-02')}
 print('PASS original expiry and posted receipts stay independent per store')
+
+insert('users',id='member136',member_company='A',member_request='new',employee_code='XYZ',
+       email='member136@example.test',password_hash='sample',is_active=1)
+pending=lambda company: db.execute(sql('User','pendingMembers'),dict(company=company)).fetchall()
+assert len(pending('A'))==1 and not pending('B')
+offline=lambda: db.execute(sql('User','loginByIdentifierSync'),dict(identifier='member136@example.test',passwordHash='sample')).fetchone()
+assert not offline()
+confirm=lambda token: db.execute(sql('User','confirmMember'),dict(id='member136',request=token,code='ABC')).rowcount
+assert confirm('stale')==0 and len(pending('A'))==1
+db.execute(sql('User','rejectMember'),dict(error='email',id='member136',request='new'))
+assert not pending('A') and not offline() and db.execute(sql('User','hasPendingMembers')).fetchone()==(1,)
+db.execute("UPDATE users SET member_request='corrected',member_error=NULL WHERE id='member136'")
+assert confirm('new')==0 and confirm('corrected')==1 and confirm('corrected')==0
+assert not pending('A') and offline() and db.execute("SELECT employee_code,is_synced FROM users WHERE id='member136'").fetchone()==('ABC',1)
+print('PASS queued members, tenant isolation, conflicts, offline guard and stale/repeated acknowledgments')

@@ -204,12 +204,12 @@ public interface ReportsDao {
            "(SELECT COUNT(*) FROM accounts WHERE is_synced=0)+(SELECT COUNT(*) FROM boxes WHERE is_synced=0)+" +
            "(SELECT COUNT(*) FROM partners WHERE is_synced=0)+(SELECT COUNT(*) FROM employees WHERE is_synced=0)+" +
            "(SELECT COUNT(*) FROM currencies WHERE is_synced=0)+(SELECT COUNT(*) FROM stores WHERE is_synced=0)+" +
-           "(SELECT COUNT(*) FROM products WHERE is_synced=0)")
+           "(SELECT COUNT(*) FROM products WHERE is_synced=0)+(SELECT COUNT(*) FROM users WHERE member_request IS NOT NULL AND is_deleted=0)")
     long pendingUploads();
 
     @Query("SELECT (SELECT COUNT(*) FROM invoice_headers WHERE is_synced=0 AND status='POSTED')+(SELECT COUNT(*) FROM vouchers WHERE is_synced=0)+(SELECT COUNT(*) FROM cash_shifts WHERE is_synced=0)+(SELECT COUNT(*) FROM journal_entries WHERE is_synced=0) UNION ALL " +
            "SELECT (SELECT COUNT(*) FROM stock_movements WHERE is_synced=0) UNION ALL " +
-           "SELECT (SELECT COUNT(*) FROM accounts WHERE is_synced=0)+(SELECT COUNT(*) FROM boxes WHERE is_synced=0)+(SELECT COUNT(*) FROM partners WHERE is_synced=0)+(SELECT COUNT(*) FROM employees WHERE is_synced=0)+(SELECT COUNT(*) FROM currencies WHERE is_synced=0)+(SELECT COUNT(*) FROM stores WHERE is_synced=0)+(SELECT COUNT(*) FROM products WHERE is_synced=0)")
+           "SELECT (SELECT COUNT(*) FROM accounts WHERE is_synced=0)+(SELECT COUNT(*) FROM boxes WHERE is_synced=0)+(SELECT COUNT(*) FROM partners WHERE is_synced=0)+(SELECT COUNT(*) FROM employees WHERE is_synced=0)+(SELECT COUNT(*) FROM currencies WHERE is_synced=0)+(SELECT COUNT(*) FROM stores WHERE is_synced=0)+(SELECT COUNT(*) FROM products WHERE is_synced=0)+(SELECT COUNT(*) FROM users WHERE member_request IS NOT NULL AND is_deleted=0)")
     List<Long> pendingGroups();
 
     // ============================================================

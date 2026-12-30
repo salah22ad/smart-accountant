@@ -8,6 +8,12 @@ import com.google.gson.annotations.SerializedName;
 public class User extends BaseEntity {
     @androidx.room.Ignore public transient java.util.Map<String,Boolean> notificationPrefs;
 
+    // Local delivery state. Null is the safe default for all pre-existing users.
+    @ColumnInfo(name="member_company") public String memberCompany;
+    @ColumnInfo(name="member_request") public String memberRequest;
+    @ColumnInfo(name="member_error") public String memberError;
+    @ColumnInfo(name="member_bells") public String memberBells;
+
     // --- البيانات الشخصية والتعريفية ---
     @ColumnInfo(name = "full_name")
     @SerializedName("full_name")

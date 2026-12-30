@@ -1,0 +1,5 @@
+<resources>
+    <string name="member_wait">تم الحفظ محليًا. تسري تغييرات الدخول بعد تأكيد المزامنة.</string>
+    <string name="member_pending">بانتظار المزامنة</string>
+    <string name="member_local_failed">تعذر حفظ المستخدم محليًا. راجع البيانات وأعد المحاولة.</string>
+</resources>
