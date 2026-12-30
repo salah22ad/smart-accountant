@@ -1,0 +1,5 @@
+<resources>
+    <string name="pc_profit">مجمل الربح</string>
+    <string name="pc_missing">مجمل الربح غير متاح، راجع قيود التكلفة</string>
+    <string name="pc_payroll">مبالغ مسير الرواتب المرحّل</string>
+</resources>

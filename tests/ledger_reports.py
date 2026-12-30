@@ -413,6 +413,18 @@ for key,kind,actor,ref,net,tax,date in [
            net_amount=net,tax_amount=tax,date=date,status='POSTED')
 bases=db.execute(sql('Reports','commissionBases'),dict(start=1000,end=2000)).fetchall()
 assert [(r[0],r[2],r[3]) for r in bases]==[('A',200,50),(None,0,30)]
+def seller_profit():
+    return db.execute(sql('Reports','commissionBases'),dict(start=1000,end=2000)).fetchone()[4]
+assert seller_profit() is None
+post('c115','customer','cash',120,ref='84sale',kind='COGS')
+assert seller_profit() is None
+post('r115','cash','customer',30,ref='84return',kind='COGS_RETURN')
+assert seller_profit()==60
+post('dup115','customer','cash',120,ref='84sale',kind='COGS')
+assert seller_profit() is None
+db.execute("UPDATE journal_entries SET status='REVERSED' WHERE id='dup115'")
+assert seller_profit()==60
+print('PASS posted gross profit, missing, duplicate and reversed cost entries')
 print('PASS seller attribution, cross-month and free returns, tax and month boundaries')
 for i in range(16):
     key='range89'+str(i)

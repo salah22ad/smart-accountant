@@ -64,11 +64,14 @@ final class PayrollSheet {
             for(var r:payroll.getResult()) records.put(r.getString("employeeId"),r);
             List<String> labels=new ArrayList<>();
             List<Runnable> actions=new ArrayList<>();
-            long outstanding=0;
+            long outstanding=0,paid=0,commissions=0;
             for(var r:records.values()){
                 boolean due="ACCRUED".equals(r.getString("state"));
                 long net=r.getLong("net");
                 if(due) outstanding+=net;
+                else if("PAID".equals(r.getString("state"))) paid+=net;
+                Long commission=r.getLong("commission");
+                if(commission!=null)commissions+=commission;
                 String name=r.getString("name");
                 int status=due?R.string.pay85_accrued:"PAID".equals(r.getString("state"))?R.string.pay85_paid:R.string.pay85_settled;
                 labels.add(name+" • "+host.getString(status)+"  "+money(net));
@@ -86,7 +89,12 @@ final class PayrollSheet {
             }
             String summary=labels.isEmpty()?host.getString(R.string.pay85_empty):
                     host.getString(R.string.pay85_outstanding)+"  "+money(outstanding);
-            OperationalDetailActivity.results(host,month+" • "+summary,labels,i->{if(active()) actions.get(i).run();});
+            ReportChart chart=records.isEmpty()?null:new ReportChart(R.string.pc_payroll,false)
+                    .add(R.string.pay85_outstanding,outstanding/100d)
+                    .add(R.string.pay85_paid,paid/100d)
+                    .add(R.string.pay85_commission,commissions/100d);
+            ((OperationalDetailActivity)host).render(month+" • "+summary,labels,
+                    i->{if(active()) actions.get(i).run();},false,chart);
         });
     }
 

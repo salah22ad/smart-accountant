@@ -82,10 +82,18 @@ final class CommissionReview {
             }
             var box=new LinearLayout(host);
             box.setOrientation(LinearLayout.VERTICAL);
-            CheckBox net=new CheckBox(host);
+            RadioGroup basis=new RadioGroup(host);
+            RadioButton sales=new RadioButton(host),net=new RadioButton(host),profit=new RadioButton(host);
+            sales.setText(host.getString(R.string.com84_gross)+" "+formatSmartAmount(row.sales));
+            profit.setText(row.grossProfit==null?host.getString(R.string.pc_missing):
+                    host.getString(R.string.pc_profit)+" "+formatSmartAmount(row.grossProfit));
+            profit.setEnabled(row.grossProfit!=null);
+            basis.addView(sales);
+            basis.addView(net);
+            basis.addView(profit);
             net.setChecked(true);
             net.setText(host.getString(R.string.com84_net)+" "+formatSmartAmount(row.sales-row.refunds));
-            box.addView(net);
+            box.addView(basis);
             EditText rate=new EditText(host);
             rate.setHint(R.string.com84_rate);
             rate.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL);
@@ -94,14 +102,14 @@ final class CommissionReview {
             result.setTextSize(18);
             box.addView(result);
             Runnable calculate=()->{
-                BigDecimal amount=CommissionMath.estimate(row.sales,row.refunds,net.isChecked(),rate.getText().toString());
+                BigDecimal amount=CommissionMath.estimate(profit.isChecked()?row.grossProfit:row.sales,row.refunds,net.isChecked(),rate.getText().toString());
                 if(amount==null){
                     result.setText(R.string.com84_invalid);
                     return;
                 }
                 result.setText(host.getString(R.string.com84_estimate)+"  "+amount.toPlainString());
             };
-            net.setOnCheckedChangeListener((v,checked)->calculate.run());
+            basis.setOnCheckedChangeListener((v,checked)->calculate.run());
             rate.addTextChangedListener(new TextWatcher(){
                 public void beforeTextChanged(CharSequence s,int i,int n,int m){}
                 public void onTextChanged(CharSequence s,int i,int n,int m){}

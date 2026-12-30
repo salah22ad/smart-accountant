@@ -1,0 +1,5 @@
+<resources>
+    <string name="pc_profit">Gross profit</string>
+    <string name="pc_missing">Gross profit unavailable — check cost entries</string>
+    <string name="pc_payroll">Posted payroll amounts</string>
+</resources>

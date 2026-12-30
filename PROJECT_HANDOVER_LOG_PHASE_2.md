@@ -798,3 +798,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 114 — 2026-12-30 — Add synchronization and employee device reports
 كانت متابعة السجلات المعلقة وإزالة الاقتران موزعة بين عدة شاشات. أضيف SyncCenter بتبويب أخرى عبر ReportListFragment وOperationalDetailActivity والمساعدة بالعربية والإنجليزية. يفصل CloudSyncEngine وقت المحاولة عن آخر نجاح، ويجمع ReportsDao أعداد الرفع، مع طلب مزامنة عبر المسار الحالي دون ترحيل مالي. الإزالة تتحقق من نسخة الجهاز وتحتاج نشر functions:revokeEmployeeDevice من safi-firebase ea745a5 Allow authorized managers to remove a specific device binding. لا تغيير لمخطط البيانات. نجح بناء Debug واختبارات الوحدات وledger_reports وreport_surfaces. لم يختبر على هاتف ولم ينشر.
+
+### 115 — 2026-12-30 — Estimate commissions from posted gross profit and summarize payroll
+كانت العمولة مبنية على المبيعات فقط. أضاف ReportsDao وCommissionReview خيار مجمل الربح بعد المرتجعات المسندة والضريبة المستبعدة مع تعطيله عند غياب قيد التكلفة أو تكراره أو اختلاله. أضاف PayrollSheet مقارنة المستحق والمصروف والعمولات وبات StaffHistory يبحث داخل التغييرات. تقديرات فقط دون ترحيل أو تعديل مزامنة أو مخطط أو حاجة لنشر Firebase. نجح بناء Debug واختبار الوحدات وledger_reports وreport_surfaces. لم يختبر على هاتف. عمولات التحصيل والتخصيص الدائم لم تنفذ هنا.

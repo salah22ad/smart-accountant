@@ -131,6 +131,7 @@ final class StaffHistory {
             if(index>0 && !codes.get(index).equals(value(d,"action"))) continue;
             String row=summary(d);
             String fields=row+" "+value(d,"deviceId")+" "+value(d,"previousDevice")+" "+value(d,"memberId")+" "+value(d,"actor");
+            if(d.get("changes") instanceof List<?>) fields+=" "+value(d,"changes");
             if(!ReportPanel.key(fields).contains(term)) continue;
             visible.add(d);
             adapter.add(row);

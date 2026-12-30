@@ -18,15 +18,21 @@ public interface ReportsDao {
     class CommissionBase {
         public String seller, name;
         public double sales, refunds;
+        public Double grossProfit;
     }
 
-    @Query("WITH activity AS (SELECT CASE WHEN h.type='SALES' THEN h.user_id ELSE original.user_id END seller, " +
+    @Query("WITH costs AS (SELECT reference_id, reference_type, CASE WHEN COUNT(*)=1 AND MIN(total_debit)>0 " +
+            "AND MIN(total_debit)=MIN(total_credit) THEN MIN(total_debit) END cost FROM journal_entries " +
+            "WHERE status='POSTED' AND is_deleted=0 AND reference_type IN ('COGS','COGS_RETURN') GROUP BY reference_id,reference_type), " +
+            "activity AS (SELECT c.cost,CASE WHEN h.type='SALES' THEN h.user_id ELSE original.user_id END seller, " +
             "h.type kind,h.net_amount-COALESCE(h.tax_amount,0) amount FROM invoice_headers h " +
+            "LEFT JOIN costs c ON c.reference_id=h.id AND c.reference_type=CASE WHEN h.type='SALES' THEN 'COGS' ELSE 'COGS_RETURN' END " +
             "LEFT JOIN invoice_headers original ON original.id=h.reference_invoice_id AND original.type='SALES' " +
             "AND original.status='POSTED' AND original.is_deleted=0 " +
             "WHERE h.status='POSTED' AND h.is_deleted=0 AND h.type IN ('SALES','SALES_RETURN') AND h.date>=:start AND h.date<:end) " +
             "SELECT a.seller,u.full_name name,ROUND(SUM(CASE WHEN kind='SALES' THEN amount ELSE 0 END),2) sales," +
-            "ROUND(SUM(CASE WHEN kind='SALES_RETURN' THEN amount ELSE 0 END),2) refunds " +
+            "ROUND(SUM(CASE WHEN kind='SALES_RETURN' THEN amount ELSE 0 END),2) refunds, " +
+            "CASE WHEN COUNT(cost)=COUNT(*) THEN ROUND(SUM(CASE WHEN kind='SALES' THEN amount-cost ELSE cost-amount END),2) END grossProfit " +
             "FROM activity a LEFT JOIN users u ON u.id=a.seller GROUP BY a.seller ORDER BY sales DESC")
     List<CommissionBase> commissionBases(long start,long end);
 
