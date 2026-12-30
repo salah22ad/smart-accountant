@@ -161,10 +161,34 @@ public interface ReportsDao {
             "GROUP BY reference_type,reference_id HAVING COUNT(*)>1")
     List<String> repeatedDocuments();
 
-    @Query("SELECT ROUND((SELECT COALESCE(SUM(s.quantity*p.cost_price),0) FROM stock_balances s JOIN products p ON p.id=s.product_id WHERE p.is_deleted=0) " +
-            "- (SELECT COALESCE(SUM(l.debit-l.credit),0) FROM journal_entry_lines l JOIN journal_entries e ON e.id=l.journal_entry_id " +
-            "JOIN accounts a ON a.id=l.account_id WHERE a.code LIKE '1104%' AND e.status IN ('POSTED','REVERSED') AND l.is_deleted=0 AND e.is_deleted=0),2)")
-    double stockLedgerDifference();
+    class StockTotals {
+        public double valuation, ledger, difference;
+    }
+
+    @Query("SELECT valuation,ledger,ROUND(valuation-ledger,2) difference FROM (SELECT " +
+            "(SELECT COALESCE(SUM(s.quantity*p.cost_price),0) FROM stock_balances s JOIN products p ON p.id=s.product_id WHERE p.is_deleted=0) valuation, " +
+            "(SELECT COALESCE(SUM(l.debit-l.credit),0) FROM journal_entry_lines l JOIN journal_entries e ON e.id=l.journal_entry_id " +
+            "JOIN accounts a ON a.id=l.account_id WHERE a.code LIKE '1104%' AND e.status IN ('POSTED','REVERSED') AND l.is_deleted=0 AND e.is_deleted=0) ledger)")
+    StockTotals stockTotals();
+
+    class StockGap extends Finding {
+        public boolean freeReturn;
+        public double difference;
+    }
+
+    // Aggregate separately so multiple stock movements and split postings never multiply each other.
+    @Query("WITH moves AS (SELECT reference_id ref,SUM((quantity_in-quantity_out)*unit_cost) cost " +
+            "FROM stock_movements WHERE is_deleted=0 AND reference_id IS NOT NULL GROUP BY reference_id), " +
+            "posted AS (SELECT e.reference_id ref,SUM(l.debit-l.credit) amount FROM journal_entries e " +
+            "JOIN journal_entry_lines l ON l.journal_entry_id=e.id JOIN accounts a ON a.id=l.account_id " +
+            "WHERE e.is_deleted=0 AND l.is_deleted=0 AND e.status='POSTED' AND a.code LIKE '1104%' GROUP BY e.reference_id) " +
+            "SELECT h.invoice_number label,h.id target,COALESCE(m.cost,0) recorded,COALESCE(p.amount,0) expected, " +
+            "CASE WHEN h.type='SALES_RETURN' AND COALESCE(h.reference_invoice_id,'')='' THEN 1 ELSE 0 END freeReturn, " +
+            "ROUND(COALESCE(m.cost,0)-COALESCE(p.amount,0),2) difference FROM invoice_headers h " +
+            "LEFT JOIN moves m ON m.ref=h.id LEFT JOIN posted p ON p.ref=h.id " +
+            "WHERE h.status='POSTED' AND h.is_deleted=0 AND h.type IN ('SALES','SALES_RETURN','PURCHASE','PURCHASE_RETURN') " +
+            "AND ROUND(COALESCE(m.cost,0)-COALESCE(p.amount,0),2)<>0 ORDER BY ABS(difference) DESC,h.date DESC,h.id")
+    List<StockGap> stockGaps();
 
     @Query("SELECT invoice_number FROM invoice_headers WHERE is_synced=0 AND status='POSTED' " +
             "UNION ALL SELECT voucher_number FROM vouchers WHERE is_synced=0 " +

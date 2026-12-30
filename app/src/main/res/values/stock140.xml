@@ -1,0 +1,7 @@
+<resources>
+    <string name="stock140_totals">Stock value %1$s • Ledger 1104 %2$s\nDifference %3$s</string>
+    <string name="stock140_count">Invoices to review (%1$d)</string>
+    <string name="stock140_free">Unlinked sales return</string>
+    <string name="stock140_row">Movement cost %1$s • Ledger impact %2$s\nDifference %3$s</string>
+    <string name="stock140_hint">Tap to inspect a posted invoice. Also check opening balances, stock counts and cost changes before adjusting.</string>
+</resources>

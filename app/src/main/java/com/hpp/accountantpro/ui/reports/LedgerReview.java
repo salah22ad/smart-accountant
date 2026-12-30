@@ -159,11 +159,20 @@ final class LedgerReview {
         findings(R.string.review_partners,R.string.health_check_balance,R.string.health_values,dao.inconsistentPartners());
         findings(R.string.review_boxes,R.string.health_check_balance,R.string.health_values,dao.inconsistentBaseBoxes());
         references(R.string.review_duplicates,R.string.health_check_invoice,dao.repeatedDocuments(),true);
-        double stock = dao.stockLedgerDifference();
-        add(host.getString(R.string.review_stock)+"\n"+status(stock!=0,UIHelper.formatCurrency(stock,prefs)),()->{
+        var totals=dao.stockTotals();
+        var gaps=dao.stockGaps();
+        int stockIndex=actions.size();
+        String detail=host.getString(R.string.stock140_totals,amount(totals.valuation),amount(totals.ledger),amount(totals.difference));
+        add(host.getString(R.string.review_stock)+"\n"+status(totals.difference!=0 || !gaps.isEmpty(),UIHelper.formatCurrency(totals.difference,prefs))
+                +"\n"+host.getString(R.string.stock140_count,gaps.size()),()->{
+            List<String> details=new ArrayList<>();
+            for(var gap:gaps){
+                String label=gap.freeReturn?host.getString(R.string.stock140_free)+" · "+gap.label:gap.label;
+                details.add(label+"\n"+host.getString(R.string.stock140_row,amount(gap.recorded),amount(gap.expected),amount(gap.difference)));
+            }
             back.setEnabled(true);
-            host.rows(host.getString(R.string.health_check_stock),
-                Collections.singletonList(host.getString(R.string.review_stock)+"\n"+UIHelper.formatCurrency(stock,prefs)),null);
+            host.rows(detail+"\n"+host.getString(R.string.stock140_hint),details,
+                    index->source(gaps.get(index),false,actions.get(stockIndex)));
         });
         references(R.string.review_handovers,R.string.health_check_shift,dao.pendingHandovers(),false);
         references(R.string.review_docs,R.string.health_check_sync,dao.waitingDocuments(),false);

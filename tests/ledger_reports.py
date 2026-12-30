@@ -366,7 +366,31 @@ insert('boxes',id='b',name='till',balance=25,account_id='box',currency_id='base'
 assert db.execute(sql('Reports','inconsistentBaseBoxes')).fetchone()[0]=='till'
 db.execute("UPDATE boxes SET balance=50")
 assert not db.execute(sql('Reports','inconsistentBaseBoxes')).fetchall()
-assert db.execute(sql('Reports','stockLedgerDifference')).fetchone()[0]==0
+assert db.execute(sql('Reports','stockTotals')).fetchone()[2]==0
+db.execute('SAVEPOINT stock140')
+insert('accounts',id='inv140',code='11040140')
+def gaps140():
+    return [row for row in db.execute(sql('Reports','stockGaps')) if row[1].startswith('test140')]
+for n,kind,link in [('free','SALES_RETURN',None),('linked','SALES_RETURN','s'),('sale','SALES',None)]:
+    key='test140'+n
+    insert('invoice_headers',id=key,invoice_number=n,status='POSTED',type=kind,reference_invoice_id=link)
+    for i in range(2):
+        insert('stock_movements',id=key+str(i),reference_id=key,quantity_in=int(n!='sale'),quantity_out=int(n=='sale'),unit_cost=25)
+assert len(gaps140())==3
+assert sum(row[4] for row in gaps140())==1
+assert sum(row[5] for row in gaps140())==50
+for i in range(2):
+    post('r140'+str(i),'inv140','cash',25,ref='test140free',kind='COGS_RETURN')
+post('s140','cash','inv140',50,ref='test140sale',kind='COGS')
+assert gaps140()==[('linked','test140linked',50,0,0,50)]
+db.execute("UPDATE invoice_headers SET status='REVERSED' WHERE id='test140linked'")
+assert not gaps140()
+db.execute("UPDATE journal_entries SET is_deleted=1 WHERE id='s140'")
+assert gaps140()[0][-1]==-50
+assert db.execute(sql('Reports','stockTotals')).fetchone()[2]==-50
+db.execute('ROLLBACK TO stock140')
+db.execute('RELEASE stock140')
+print('PASS posted stock gaps, split lines, free and linked returns, deleted and reversed records')
 print('PASS local draft guard, repeated entries, till and stock review')
 for key in ['north','south','hidden']:
     insert('stores',id=key,name=key,is_deleted=int(key=='hidden'))

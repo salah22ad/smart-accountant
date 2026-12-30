@@ -1,0 +1,7 @@
+<resources>
+    <string name="stock140_totals">قيمة المخزون %1$s • الأستاذ 1104 %2$s\nالفرق %3$s</string>
+    <string name="stock140_count">فواتير تحتاج مراجعة (%1$d)</string>
+    <string name="stock140_free">مرتجع مبيعات حر</string>
+    <string name="stock140_row">تكلفة الحركات %1$s • أثر القيد %2$s\nالفرق %3$s</string>
+    <string name="stock140_hint">اضغط لفتح الفاتورة. المقارنة للفواتير المرحّلة فقط. راجع الافتتاحي والجرد وتغيّر التكلفة أيضًا قبل أي تسوية.</string>
+</resources>

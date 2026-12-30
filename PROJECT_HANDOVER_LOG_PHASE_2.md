@@ -873,3 +873,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 139 — 2026-12-31 — Localize staff audit changes and resolve report names
 كان سجل الرقابة يعرض رموز الصلاحيات والقيم المنطقية والمعرفات دون انتظار واضح. أضيف مؤشر تحميل للصفحات واسترجاع أسماء محلي ثم سحابي للمفقود ضمن المنشأة في StaffHistory، وتسميات محرر الصلاحيات عبر StaffChangeLabels وموارد staff139. عولجت معرفات العمولات والورديات والنشاط وتاريخ مراكز التكلفة في CommissionReview وOperationsReport وCenterReport. عند غياب الاسم يظهر وصف محلي. حُدّث SAFI_PRO_PLAN. لا تعديل للمخطط أو القيود أو كتابة المزامنة. نجح بناء Debug والتوقيع و103 اختبارات وحدة وفحوص staff_history وledger_reports وupgrade_sql وprice_history وreport_surfaces. لم تُجر تجربة فعلية على جهاز بحسابين. يكفي تحديث التطبيق. المرحلة السابقة 2fee148.
+
+### 140 — 2026-12-31 — Trace stock ledger gaps to posted invoices
+كان LedgerReview يكرر الفرق الإجمالي دون تفاصيل. يفصل ReportsDao قيمة الرصيد عن الأستاذ 1104 ويقارن تكلفة الحركات بالأثر الدفتري لكل فاتورة مرحّلة مع تمييز المرتجع الحر وفتح المستند وإحالته للمراجعة حسب الصلاحية. هذا فحص للقراءة فقط لا يثبت سبب الفرق ولا يغير الأرصدة أو المزامنة أو المخطط. نجح بناء Debug واختبار الوحدة وledger_reports.py على بيانات اصطناعية تشمل التجزئة والحذف والعكس. لم تختبر بيانات منشأة فعلية. يكفي تحديث التطبيق. المرحلة السابقة 22ee937.
