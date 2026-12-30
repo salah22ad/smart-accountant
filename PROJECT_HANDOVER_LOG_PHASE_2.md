@@ -888,3 +888,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 144 — 2026-12-31 — Open the owner dashboard from company settings
 أضيف مدخل المالك في SettingsActivity وactivity_settings وportal144 للوحة المستقلة بلغة التطبيق. لا تمرير للهوية في الرابط أو تعديل للقيود أو المزامنة أو المخطط. نجح بناء Debug والوحدة. بقي التحقق من المتصفح على هاتف حقيقي. يتطلب نشر قواعد ودالة ولوحة safi-firebase عند e7abd76 قبل التحديث. المرحلة السابقة 4a438da.
+
+### 144ب — 2026-12-31 — Remove the standalone owner settings link
+استُبعدت لوحة المالك حسب الطلب فأزيل رابط SettingsActivity وactivity_settings وموارد portal144. سيُبحث تطبيق لابتوب HTML حسب الموظف وصلاحياته لاحقًا. تأكد غياب الرابط ويعاد البناء في المرحلة التالية. لا تغيير محاسبي أو ترحيل أو مزامنة. يقابله Retire the standalone owner portal before deployment في safi-firebase. المرحلة السابقة 2f90042.

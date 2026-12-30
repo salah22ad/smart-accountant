@@ -31,18 +31,6 @@ public class SettingsActivity extends BasicActivity {
 
         var actor=com.hpp.accountantpro.utils.SessionManager.getInstance(this).getCurrentUser();
         if(actor!=null && actor.isSuperAdmin){
-            binding.btnOwnerPortal.getRoot().setVisibility(android.view.View.VISIBLE);
-            setupCard(binding.btnOwnerPortal,R.drawable.ic_business,R.color.icon_sales,
-                    R.string.portal144_title,R.string.portal144_info,()->{
-                String language=getResources().getConfiguration().getLocales().get(0).getLanguage();
-                android.net.Uri uri=android.net.Uri.parse("https://safi-hpp.web.app/owner/")
-                        .buildUpon().appendQueryParameter("lang",language).build();
-                try{
-                    startActivity(new Intent(Intent.ACTION_VIEW,uri));
-                }catch(android.content.ActivityNotFoundException unavailable){
-                    android.widget.Toast.makeText(this,uri.toString(),android.widget.Toast.LENGTH_LONG).show();
-                }
-            });
             setupCard(binding.btnImports,R.drawable.ic_inventory,R.color.icon_sales,
                     R.string.import128,R.string.importDesc128,()->{
                 var links=getLayoutInflater().inflate(R.layout.import_links,null);
