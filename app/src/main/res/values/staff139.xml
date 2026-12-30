@@ -1,0 +1,22 @@
+<resources>
+    <string name="staff139_name">Name</string>
+    <string name="staff139_role">Role</string>
+    <string name="staff139_employee_code">Employee code</string>
+    <string name="staff139_is_active">Account status</string>
+    <string name="staff139_max_discount_percent">Discount limit (%)</string>
+    <string name="staff139_max_devices">Device limit</string>
+    <string name="staff139_default_store_id">Default warehouse</string>
+    <string name="staff139_default_box_id">Default cash box</string>
+    <string name="staff139_employee_id">Linked employee</string>
+    <string name="staff139_unknown">Name unavailable</string>
+    <string name="staff139_field">Other setting</string>
+    <string name="staff139_loading">Loading staff history…</string>
+    <string name="staff139_on">Enabled</string>
+    <string name="staff139_off">Disabled</string>
+    <string name="staff139_active">Active</string>
+    <string name="staff139_inactive">Suspended</string>
+    <string name="staff139_owner">Owner</string>
+    <string name="staff139_admin">Administrator</string>
+    <string name="staff139_employee">Employee</string>
+    <string name="staff139_diff">Before %1$s  •  After %2$s</string>
+</resources>

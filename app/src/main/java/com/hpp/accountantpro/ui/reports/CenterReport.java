@@ -238,7 +238,8 @@ final class CenterReport {
             for(Object raw:docs){
                 var item=(Map<?,?>)raw;
                 var date=new Date(((Number)item.get("updatedAt")).longValue());
-                String actor=Objects.toString(item.get("actorName"),Objects.toString(item.get("actor"),""));
+                String actor=Objects.toString(item.get("actorName"),"").trim();
+                if(actor.isEmpty() || actor.equals(item.get("actor")))actor=host.getString(R.string.staff139_unknown);
                 String reason=Objects.toString(item.get("reason"),"");
                 labels.add("#"+item.get("version")+" • "+format.format(date)+"\n"+actor+
                         "\n"+host.getString(R.string.cc104_before,formatParts(item.get("before")))+

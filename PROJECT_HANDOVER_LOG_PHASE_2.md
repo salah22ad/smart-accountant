@@ -870,3 +870,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 138 — 2026-12-31 — Serialize monthly closing requests and show localized progress
 كانت النقرات المتتابعة تكرر قراءة الفترة والشيت. يحجز PeriodReview جلسة للشاشة ويعرض انتظاراً أثناء القراءة والإرسال ويرفض السبب الفارغ ويتجاهل الرد المتأخر بعد مهلة القراءة. استُخرج MonthPicker من AssetReport لاختيار الشهر وأضيفت موارد period138 باللغتين. لا تغيير في الترحيل أو المخطط أو المزامنة. نجح بناء Debug واختبار الوحدة، وبقي اختبار النقر السريع على هاتف مع اتصال ضعيف. يكفي تحديث التطبيق. المرحلة السابقة 55a2963.
+
+### 139 — 2026-12-31 — Localize staff audit changes and resolve report names
+كان سجل الرقابة يعرض رموز الصلاحيات والقيم المنطقية والمعرفات دون انتظار واضح. أضيف مؤشر تحميل للصفحات واسترجاع أسماء محلي ثم سحابي للمفقود ضمن المنشأة في StaffHistory، وتسميات محرر الصلاحيات عبر StaffChangeLabels وموارد staff139. عولجت معرفات العمولات والورديات والنشاط وتاريخ مراكز التكلفة في CommissionReview وOperationsReport وCenterReport. عند غياب الاسم يظهر وصف محلي. حُدّث SAFI_PRO_PLAN. لا تعديل للمخطط أو القيود أو كتابة المزامنة. نجح بناء Debug والتوقيع و103 اختبارات وحدة وفحوص staff_history وledger_reports وupgrade_sql وprice_history وreport_surfaces. لم تُجر تجربة فعلية على جهاز بحسابين. يكفي تحديث التطبيق. المرحلة السابقة 2fee148.

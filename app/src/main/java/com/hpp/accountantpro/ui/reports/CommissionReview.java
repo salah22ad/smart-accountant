@@ -69,7 +69,7 @@ final class CommissionReview {
         for(int i=0;i<rows.size();i++){
             var row=rows.get(i);
             labels[i]=(TextUtils.isEmpty(row.seller)?host.getString(R.string.com84_unknown):
-                    (TextUtils.isEmpty(row.name)?row.seller:row.name+" • "+row.seller))
+                    (TextUtils.isEmpty(row.name)||row.seller.equals(row.name)?host.getString(R.string.staff139_unknown):row.name))
                     +"\n"+host.getString(R.string.com84_gross)+" "+formatSmartAmount(row.sales)
                     +" • "+host.getString(R.string.com84_refunds)+" "+formatSmartAmount(row.refunds);
         }

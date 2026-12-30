@@ -87,7 +87,7 @@ public final class OperationsReport {
         return new KpiItem(name,num.format(value),null);
     }
 
-    private static final String SHIFTS = "SELECT s.id,s.shift_number,COALESCE(s.user_name,s.user_id),s.status,s.opened_at,s.closed_at,s.opening_balance,s.expected_closing_balance,s.actual_closing_balance,s.variance,s.transit_amount,u.full_name,s.approved_at, (SELECT SUM(j.total_debit) FROM journal_entries j WHERE j.reference_id=s.id AND j.reference_type='SHIFT_APPROVAL' AND j.status='POSTED' AND j.is_deleted=0) ,s.notes FROM cash_shifts s LEFT JOIN users u ON u.id=s.approved_by WHERE ";
+    private static final String SHIFTS = "SELECT s.id,s.shift_number,COALESCE(NULLIF(NULLIF(TRIM(s.user_name),''),s.user_id),NULLIF(cashier.full_name,s.user_id),''),s.status,s.opened_at,s.closed_at,s.opening_balance,s.expected_closing_balance,s.actual_closing_balance,s.variance,s.transit_amount,u.full_name,s.approved_at, (SELECT SUM(j.total_debit) FROM journal_entries j WHERE j.reference_id=s.id AND j.reference_type='SHIFT_APPROVAL' AND j.status='POSTED' AND j.is_deleted=0) ,s.notes FROM cash_shifts s LEFT JOIN users cashier ON cashier.id=s.user_id LEFT JOIN users u ON u.id=s.approved_by WHERE ";
     private static final String CLOSED = "s.status IN ('CLOSED','PENDING_HANDOVER') AND s.closed_at BETWEEN ? AND ?";
     private static final String OVERLAP = "s.opened_at<=? AND (s.status='OPEN' OR s.closed_at>=?)";
 
@@ -120,7 +120,7 @@ public final class OperationsReport {
                     p.finalTotalAmount+=c.getDouble(8);
                 }
                 if (!c.isNull(14) && !c.getString(14).trim().isEmpty()) info+="\n"+c.getString(14);
-                add(state,c.getString(2)+" · "+c.getString(1)+" ‹ القيود",info,
+                add(state,(clean(c.getString(2)).isEmpty()?display.getString(R.string.staff139_unknown):c.getString(2))+" · "+c.getString(1)+" ‹ القيود",info,
                         active?c.getDouble(6):c.getDouble(8)).shiftId=c.getString(0);
             }
         }
@@ -202,7 +202,7 @@ public final class OperationsReport {
         p.finalTotalAmount=p.exportRows.size();
     }
 
-    private static final String USERS = "SELECT COALESCE(NULLIF(u.full_name,''),a.actor,''),a.at_ms,a.kind,a.detail,a.uid FROM (SELECT user_id uid,NULL actor,date at_ms,type kind,invoice_number detail FROM invoice_headers WHERE is_deleted=0 AND status='POSTED' UNION ALL SELECT user_id,NULL,date,type,voucher_number FROM vouchers WHERE is_deleted=0 UNION ALL SELECT m.user_id,NULL,m.movement_date,'STOCK_'||m.movement_type,COALESCE(h.invoice_number||' · ','')||COALESCE(p.name,'') FROM stock_movements m LEFT JOIN products p ON p.id=m.product_id LEFT JOIN invoice_headers h ON h.id=m.reference_id WHERE m.is_deleted=0 UNION ALL SELECT user_id,user_name,timestamp,action_type,details FROM audit_logs WHERE is_deleted=0) a LEFT JOIN users u ON u.id=a.uid WHERE a.at_ms BETWEEN ? AND ? ORDER BY a.at_ms DESC";
+    private static final String USERS = "SELECT COALESCE(NULLIF(NULLIF(u.full_name,''),a.uid),NULLIF(a.actor,a.uid),''),a.at_ms,a.kind,a.detail,a.uid FROM (SELECT user_id uid,NULL actor,date at_ms,type kind,invoice_number detail FROM invoice_headers WHERE is_deleted=0 AND status='POSTED' UNION ALL SELECT user_id,NULL,date,type,voucher_number FROM vouchers WHERE is_deleted=0 UNION ALL SELECT m.user_id,NULL,m.movement_date,'STOCK_'||m.movement_type,COALESCE(h.invoice_number||' · ','')||COALESCE(p.name,'') FROM stock_movements m LEFT JOIN products p ON p.id=m.product_id LEFT JOIN invoice_headers h ON h.id=m.reference_id WHERE m.is_deleted=0 UNION ALL SELECT user_id,user_name,timestamp,action_type,details FROM audit_logs WHERE is_deleted=0) a LEFT JOIN users u ON u.id=a.uid WHERE a.at_ms BETWEEN ? AND ? ORDER BY a.at_ms DESC";
     private String kind(String raw) {
         String code=raw==null?"":raw.toUpperCase(Locale.ROOT).replaceFirst("^POST_","");
         int key;

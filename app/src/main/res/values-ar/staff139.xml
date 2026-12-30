@@ -1,0 +1,22 @@
+<resources>
+    <string name="staff139_name">الاسم</string>
+    <string name="staff139_role">الدور الوظيفي</string>
+    <string name="staff139_employee_code">رمز الموظف</string>
+    <string name="staff139_is_active">حالة الحساب</string>
+    <string name="staff139_max_discount_percent">سقف الخصم (%)</string>
+    <string name="staff139_max_devices">الحد الأقصى للأجهزة</string>
+    <string name="staff139_default_store_id">المخزن الافتراضي</string>
+    <string name="staff139_default_box_id">الصندوق الافتراضي</string>
+    <string name="staff139_employee_id">الموظف المرتبط</string>
+    <string name="staff139_unknown">الاسم غير متاح</string>
+    <string name="staff139_field">إعداد آخر</string>
+    <string name="staff139_loading">جارٍ تحميل سجل الرقابة…</string>
+    <string name="staff139_on">مفعّل</string>
+    <string name="staff139_off">غير مفعّل</string>
+    <string name="staff139_active">نشط</string>
+    <string name="staff139_inactive">موقوف</string>
+    <string name="staff139_owner">المالك</string>
+    <string name="staff139_admin">مدير النظام</string>
+    <string name="staff139_employee">الموظف</string>
+    <string name="staff139_diff">قبل التعديل %1$s  •  بعد التعديل %2$s</string>
+</resources>
