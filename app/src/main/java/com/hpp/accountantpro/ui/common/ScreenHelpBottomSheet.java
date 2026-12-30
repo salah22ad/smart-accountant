@@ -122,6 +122,22 @@ public class ScreenHelpBottomSheet extends ExpressiveBottomSheetDialogFragment {
         } else if ("SalesActivity".equals(screenKey) || "Quotation".equals(screenKey)) {
             link(tvScreenKey, screenKey, "Quotation".equals(screenKey) ? R.string.guide_quote : R.string.guide_sale);
         }
+        switch(topic){
+            case "AddPartnerActivity": case "PartnersListActivity": practice(tvScreenKey,"Partners",screenTitle); break;
+            case "AccountsActivity": practice(tvScreenKey,"Accounts",screenTitle); break;
+            case "VoucherActivity": practice(tvScreenKey,"Voucher",screenTitle); break;
+            case "UsersActivity": practice(tvScreenKey,"Users",screenTitle); break;
+            case "SalesActivity": case "PurchasesActivity": practice(extra,"Returns",getString(R.string.practice_returns)); break;
+            case "WelcomeActivity": case "SettingsActivity": case "ShopProfileActivity": practice(tvScreenKey,"Setup",getString(R.string.practice_setup)); break;
+            case "ReportsActivity": case "FinancialReportsActivity": case "ExecutiveFinancialReportActivity":
+                practice(tvScreenKey,"Reports",screenTitle);
+                practice(extra,"Shifts",getString(R.string.guide_shifts)); break;
+            case "COUNT_SHEET": practice(tvScreenKey,"Stock",screenTitle); break;
+            case "PrintSettingsActivity": practice(tvScreenKey,"Print",screenTitle); break;
+            case "PAYROLL": practice(tvScreenKey,"Payroll",screenTitle); break;
+            case "ASSETS": practice(tvScreenKey,"Assets",screenTitle); break;
+            case "CENTERS": practice(tvScreenKey,"Centers",screenTitle); break;
+        }
         if (tvScreenKey.getVisibility() == View.VISIBLE)
             tvMessage.append("\n\n" + getString(R.string.guide_more));
 
@@ -137,11 +153,23 @@ public class ScreenHelpBottomSheet extends ExpressiveBottomSheetDialogFragment {
     }
 
     private void link(TextView view, String page, int title) {
+        web(view,getString(R.string.guide_link,getString(title)),language()+"/"+page+".html");
+    }
+
+    private String language(){
+        return "ar".equals(getResources().getConfiguration().getLocales().get(0).getLanguage())?"ar":"en";
+    }
+
+    private void practice(TextView view,String key,String label){
+        web(view,getString(R.string.practice_link,label),"practice.html?lang="+language()+"&topic="+key);
+    }
+
+    private void web(TextView view,String label,String path){
         view.setVisibility(View.VISIBLE);
-        view.setText(getString(R.string.guide_link, getString(title)));
+        view.setText(label);
         view.setPaintFlags(view.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
         view.setOnClickListener(button -> {
-            android.net.Uri url = android.net.Uri.parse("https://safi-hpp.web.app/help/ar/" + page + ".html");
+            android.net.Uri url = android.net.Uri.parse("https://safi-hpp.web.app/help/" + path);
             try {
                 startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, url)
                         .addCategory(android.content.Intent.CATEGORY_BROWSABLE));

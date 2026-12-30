@@ -1,0 +1,5 @@
+<resources>
+    <string name="practice_link">Practice · %s</string>
+    <string name="practice_returns">Invoice returns</string>
+    <string name="practice_setup">Company setup</string>
+</resources>

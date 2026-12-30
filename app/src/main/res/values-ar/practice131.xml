@@ -1,0 +1,5 @@
+<resources>
+    <string name="practice_link">تمرين تفاعلي · %s</string>
+    <string name="practice_returns">مرتجعات الفواتير</string>
+    <string name="practice_setup">تهيئة المنشأة</string>
+</resources>
