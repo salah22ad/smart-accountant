@@ -24,11 +24,11 @@ public class PartnersViewModel extends AndroidViewModel {
         return repository.getPartnerById(id);
     }
 
-    public void savePartner(Partner partner, boolean isEditMode) {
-        if (isEditMode) {
-            repository.updatePartner(partner);
-        } else {
-            repository.createPartnerWithAccount(partner);
-        }
+    public void updatePartner(Partner partner) {
+        repository.updatePartner(partner);
+    }
+
+    public void createPartner(Partner partner,double debit,java.util.function.Consumer<Boolean> done) {
+        repository.createPartnerWithAccount(partner,debit,done);
     }
 }

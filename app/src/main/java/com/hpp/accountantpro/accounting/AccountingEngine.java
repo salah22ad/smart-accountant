@@ -1525,6 +1525,11 @@ public class AccountingEngine {
     public void postAccountOpeningBalanceSync(@NonNull Account account,
                                               double openingAmount,
                                               @Nullable String userId) {
+        postAccountOpeningBalanceSync(account, openingAmount, userId, null);
+    }
+
+    public void postAccountOpeningBalanceSync(@NonNull Account account, double openingAmount,
+                                              @Nullable String userId, @Nullable String partnerId) {
         double absVal = round2(Math.abs(openingAmount));
         if (absVal < 0.01) return;
         Account targetAcc = resolvePostingAccountSync(account);
@@ -1564,6 +1569,8 @@ public class AccountingEngine {
             targetLine = new JournalEntryLine(targetAcc.id, null, desc, absVal, 0.0);
             contraLine = new JournalEntryLine(contraAcc.id, null, desc, 0.0, absVal);
         }
+
+        targetLine.partnerId = partnerId;
 
         // تحديث الصندوق فقط إذا كان الحساب مملوكاً لصندوق نشط واحد حصراً (تطابقاً مع uniqueAccountIdToBoxId)
         List<Box> activeBoxes = boxDao.getAllActiveBoxesSync();

@@ -14,6 +14,7 @@ public class AddPartnerActivity extends BasicActivity {
     public static final String EXTRA_PARTNER_ID = "PARTNER_ID";
 
     private ActivityAddPartnerBinding binding;
+    private OpeningField opening;
     private PartnersViewModel viewModel;
     private boolean isEditMode = false;
     private Partner editingPartner = null;
@@ -35,9 +36,13 @@ public class AddPartnerActivity extends BasicActivity {
 
         setupTypeSpinner();
         var actor=com.hpp.accountantpro.utils.SessionManager.getInstance(this).getCurrentUser();
+        opening=new OpeningField(binding.getRoot(),!isEditMode &&
+                com.hpp.accountantpro.utils.PartnerOpening.allowed(actor),false);
         binding.wholesale.setEnabled(actor!=null && (actor.isSuperAdmin || actor.canChangePrice));
-        binding.actType.setOnItemClickListener((parent,view,index,id)->
-                binding.wholesale.setVisibility(index==1?android.view.View.GONE:android.view.View.VISIBLE));
+        binding.actType.setOnItemClickListener((parent,view,index,id)->{
+            opening.defaultSide(index==1);
+            binding.wholesale.setVisibility(index==1?android.view.View.GONE:android.view.View.VISIBLE);
+        });
         binding.btnSave.setEnabled(!isEditMode);
 
         if (isEditMode) {
@@ -110,7 +115,19 @@ public class AddPartnerActivity extends BasicActivity {
             partner.wholesale=!"SUPPLIER".equals(partner.type) && binding.wholesale.isChecked();
         partner.updatedAt = System.currentTimeMillis();
 
-        viewModel.savePartner(partner, isEditMode);
+        if (!isEditMode) {
+            Double debit=opening.read();
+            if(debit==null) return;
+            binding.btnSave.setEnabled(false);
+            viewModel.createPartner(partner,debit,ok->{
+                if(isDestroyed() || isFinishing()) return;
+                binding.btnSave.setEnabled(!ok);
+                Toast.makeText(this,ok?R.string.msg_saved_successfully:R.string.failed126,Toast.LENGTH_LONG).show();
+                if(ok) finish();
+            });
+            return;
+        }
+        viewModel.updatePartner(partner);
         Toast.makeText(this, getString(R.string.msg_saved_successfully), Toast.LENGTH_SHORT).show();
         finish();
     }

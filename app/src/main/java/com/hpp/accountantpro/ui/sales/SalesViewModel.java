@@ -841,8 +841,9 @@ public class SalesViewModel extends AndroidViewModel {
     public LiveData<Partner> getPartnerById(String id) { return repository.getPartnerById(id); }
     public LiveData<List<Box>> getBoxes() { return androidx.lifecycle.Transformations.map(repository.getAllBoxes(), boxes -> com.hpp.accountantpro.utils.DrawerPolicy.visible(currentUser, boxes)); }
     public LiveData<List<Currency>> getCurrencies() { return repository.getAllCurrencies(); }
-    public void quickAddPartner(String name, String phone) { repository.createPartnerWithAccount(name, phone, "CUSTOMER"); }
-    public void quickAddSupplier(String name, String phone) { repository.createPartnerWithAccount(name, phone, "SUPPLIER"); }
+    public void createPartner(Partner partner,double debit,java.util.function.Consumer<Boolean> done) {
+        repository.createPartnerWithAccount(partner,debit,done);
+    }
     public boolean canChangePrice() { return currentUser == null || currentUser.canChangePrice || currentUser.isSuperAdmin; }
 
     public void confirmPostingMulti(@Nullable List<PaymentLeg> legs, @Nullable String note) {

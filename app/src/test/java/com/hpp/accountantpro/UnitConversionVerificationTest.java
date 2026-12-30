@@ -215,7 +215,11 @@ public class UnitConversionVerificationTest {
         assertTrue(prodSrc.contains("image_media_id"));
         assertTrue(prodSrc.contains("image_hash"));
 
-        String rulesSrc = new String(Files.readAllBytes(new File(repoRoot, "firestore.rules").toPath()));
+    }
+
+    @Test
+    public void firebaseRules_restrictEmployeeDeviceUpdates() throws Exception {
+        String rulesSrc = PhaseAVerificationTest.firebaseRules();
         assertTrue(rulesSrc.contains("employee_login_index"));
         assertTrue(rulesSrc.contains("affectedKeys().hasOnly(['devices', 'lastLoginAt', 'updatedAt', 'serverUpdatedAt'])"));
     }

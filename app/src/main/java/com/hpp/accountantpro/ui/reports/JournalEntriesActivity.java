@@ -72,7 +72,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 public class JournalEntriesActivity extends BasicActivity {
 
     private enum EntryFilter {
-        ALL, POSTED, REVERSED, SALES, PURCHASE, VOUCHER, MANUAL
+        ALL, POSTED, REVERSED, SALES, PURCHASE, VOUCHER, OPENING, MANUAL
     }
 
     private static final Set<String> BLOCKED_REVERSE_TYPES = new HashSet<>(Arrays.asList(
@@ -210,6 +210,7 @@ public class JournalEntriesActivity extends BasicActivity {
         binding.chipFilterSales.setOnClickListener(v -> selectFilter(EntryFilter.SALES));
         binding.chipFilterPurchase.setOnClickListener(v -> selectFilter(EntryFilter.PURCHASE));
         binding.chipFilterVouchers.setOnClickListener(v -> selectFilter(EntryFilter.VOUCHER));
+        binding.chipFilterOpening.setOnClickListener(v -> selectFilter(EntryFilter.OPENING));
         binding.chipFilterManual.setOnClickListener(v -> selectFilter(EntryFilter.MANUAL));
 
         binding.etSearch.addTextChangedListener(new TextWatcher() {
@@ -333,6 +334,7 @@ public class JournalEntriesActivity extends BasicActivity {
         styleChip(binding.chipFilterSales, activeFilter == EntryFilter.SALES);
         styleChip(binding.chipFilterPurchase, activeFilter == EntryFilter.PURCHASE);
         styleChip(binding.chipFilterVouchers, activeFilter == EntryFilter.VOUCHER);
+        styleChip(binding.chipFilterOpening, activeFilter == EntryFilter.OPENING);
         styleChip(binding.chipFilterManual, activeFilter == EntryFilter.MANUAL);
     }
 
@@ -414,8 +416,10 @@ public class JournalEntriesActivity extends BasicActivity {
             case VOUCHER:
                 return "RECEIPT".equals(rt) || "PAYMENT".equals(rt)
                         || "EXPENSE".equals(rt) || "TRANSFER".equals(rt) || "BOX_TRANSFER".equals(rt);
+            case OPENING:
+                return isOpening(rt);
             case MANUAL:
-                return !("SALES".equals(rt) || "SALES_RETURN".equals(rt)
+                return !(isOpening(rt) || "SALES".equals(rt) || "SALES_RETURN".equals(rt)
                         || "COGS".equals(rt) || "COGS_RETURN".equals(rt)
                         || "PURCHASE".equals(rt) || "PURCHASE_RETURN".equals(rt)
                         || "RECEIPT".equals(rt) || "PAYMENT".equals(rt)
@@ -483,13 +487,19 @@ public class JournalEntriesActivity extends BasicActivity {
         sheet.show(getSupportFragmentManager(), "sheet_confirm_reverse_je");
     }
 
+    private static boolean isOpening(String type) {
+        return "OPENING".equals(type) || "OPENING_STOCK".equals(type) || "STOCK_OPENING".equals(type);
+    }
+
     private void resolveTypeTag(@Nullable String rawType, TextView tv) {
         String rt = rawType != null ? rawType.trim().toUpperCase(Locale.US) : "";
         int labelRes = R.string.exec_jrn_tag_manual;
         int bgRes = R.drawable.bg_exec_badge_info;
         int colorRes = R.color.exec_rep_info;
 
-        if ("SALES".equals(rt)) {
+        if (isOpening(rt)) {
+            labelRes = R.string.ops_opening;
+        } else if ("SALES".equals(rt)) {
             labelRes = R.string.exec_jrn_tag_sales;
             bgRes = R.drawable.bg_exec_badge_positive;
             colorRes = R.color.exec_rep_positive;

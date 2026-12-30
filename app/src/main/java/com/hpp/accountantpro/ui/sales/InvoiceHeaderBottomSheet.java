@@ -50,7 +50,7 @@ public class InvoiceHeaderBottomSheet extends ExpressiveBottomSheetDialogFragmen
     private AutoCompleteTextView actHeaderPartner;
     private MaterialCardView cardInlineAddPartner, cardHeaderCash, cardHeaderCredit;
     private TextView tvHeaderCash, tvHeaderCredit, tvDiscountLimitHint;
-    private TextInputEditText etInlinePartnerName, etInlinePartnerPhone, etHeaderDiscount;
+    private TextInputEditText etInlinePartnerName, etHeaderDiscount;
     private MaterialButton btnSaveHeader;
 
     public static InvoiceHeaderBottomSheet newInstance(boolean isPurchase) {
@@ -84,7 +84,8 @@ public class InvoiceHeaderBottomSheet extends ExpressiveBottomSheetDialogFragmen
         tvHeaderCredit = view.findViewById(R.id.tvHeaderCredit);
         tvDiscountLimitHint = view.findViewById(R.id.tvDiscountLimitHint);
         etInlinePartnerName = view.findViewById(R.id.etInlinePartnerName);
-        etInlinePartnerPhone = view.findViewById(R.id.etInlinePartnerPhone);
+        var opening=new com.hpp.accountantpro.ui.partners.OpeningField(view,
+                com.hpp.accountantpro.utils.PartnerOpening.allowed(currentUser),isPurchase);
         etHeaderDiscount = view.findViewById(R.id.etHeaderDiscount);
         btnSaveHeader = view.findViewById(R.id.btnSaveHeaderSettings);
         MaterialButton btnToggleInline = view.findViewById(R.id.btnToggleInlinePartner);
@@ -132,19 +133,33 @@ public class InvoiceHeaderBottomSheet extends ExpressiveBottomSheetDialogFragmen
 
         btnSaveInline.setOnClickListener(v -> {
             String name = etInlinePartnerName.getText() != null ? etInlinePartnerName.getText().toString().trim() : "";
-            String phone = etInlinePartnerPhone.getText() != null ? etInlinePartnerPhone.getText().toString().trim() : "";
+
             if (name.isEmpty()) {
                 etInlinePartnerName.setError(getString(R.string.err_required));
                 return;
             }
-            if (isPurchase) viewModel.quickAddSupplier(name, phone);
-            else viewModel.quickAddPartner(name, phone);
-
-            actHeaderPartner.setText(name, false);
-            etInlinePartnerName.setText("");
-            etInlinePartnerPhone.setText("");
-            cardInlineAddPartner.setVisibility(View.GONE);
-            Toast.makeText(requireContext(), R.string.msg_saved_successfully, Toast.LENGTH_SHORT).show();
+            Double debit=opening.read();
+            if(debit==null) return;
+            Partner created=new Partner();
+            created.name=name;
+            created.type=isPurchase?"SUPPLIER":"CUSTOMER";
+            btnSaveInline.setEnabled(false);
+            btnSaveHeader.setEnabled(false);
+            btnToggleInline.setEnabled(false);
+            viewModel.createPartner(created,debit,ok->{
+                if(!isAdded() || getView()==null || btnSaveInline!=getView().findViewById(R.id.btnSaveInlinePartner)) return;
+                btnSaveInline.setEnabled(true);
+                btnSaveHeader.setEnabled(true);
+                btnToggleInline.setEnabled(true);
+                Toast.makeText(requireContext(),ok?R.string.msg_saved_successfully:R.string.failed126,Toast.LENGTH_LONG).show();
+                if(!ok) return;
+                selectedPartnerId=created.id;
+                if(partnersCache.stream().noneMatch(p->created.id.equals(p.id))) partnersCache.add(created);
+                actHeaderPartner.setText(name,false);
+                etInlinePartnerName.setText("");
+                opening.reset(isPurchase);
+                cardInlineAddPartner.setVisibility(View.GONE);
+            });
         });
 
         (isPurchase ? viewModel.getAllSuppliers() : viewModel.getAllCustomers())
@@ -198,8 +213,11 @@ public class InvoiceHeaderBottomSheet extends ExpressiveBottomSheetDialogFragmen
         if (!typedName.isEmpty()) {
             for (Partner p : partnersCache) {
                 if (p.name != null && p.name.equalsIgnoreCase(typedName)) {
-                    resolvedPartnerId = p.id;
-                    break;
+                    if(resolvedPartnerId==null) resolvedPartnerId=p.id;
+                    if(p.id.equals(selectedPartnerId)){
+                        resolvedPartnerId=p.id;
+                        break;
+                    }
                 }
             }
         }

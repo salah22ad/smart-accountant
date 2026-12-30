@@ -18,6 +18,7 @@ import com.hpp.accountantpro.data.models.TrialBalanceRow;
 import com.hpp.accountantpro.data.relations.InvoiceDetailItem;
 import com.hpp.accountantpro.utils.AccountConstants;
 import com.hpp.accountantpro.utils.SessionManager;
+import com.hpp.accountantpro.utils.PartnerOpening;
 
 import java.util.List;
 import java.util.concurrent.ExecutorService;
@@ -712,61 +713,82 @@ public class AppRepository {
     }
 
     public void createPartnerWithAccount(Partner partner) {
-        if (partner == null) return;
-        executor.execute(() -> db.runInTransaction(() -> {
-            String parentCode = "SUPPLIER".equals(partner.type)
-                    ? AccountConstants.CODE_SUPPLIERS
-                    : AccountConstants.CODE_CUSTOMERS;
-            Account parentAccount = accountDao.getAccountByCodeSync(parentCode);
-            if (parentAccount != null) {
-                if (parentAccount.isLeaf) {
-                    parentAccount.isLeaf = false;
-                    parentAccount.isSynced = false;
-                    parentAccount.updatedAt = System.currentTimeMillis();
-                    accountDao.update(parentAccount);
-                }
-                String maxCode = accountDao.getMaxCodeInParent(parentAccount.id);
-                String nextCode;
-                try {
-                    long candidate = (maxCode == null || maxCode.trim().isEmpty())
-                            ? Long.parseLong(parentAccount.code.trim() + "001")
-                            : (Long.parseLong(maxCode.trim()) + 1L);
-                    int guard = 0;
-                    while (accountDao.getAccountByCodeSync(String.valueOf(candidate)) != null && guard < 1000) {
-                        candidate++;
-                        guard++;
-                    }
-                    nextCode = String.valueOf(candidate);
-                } catch (NumberFormatException nfe) {
-                    nextCode = parentAccount.code.trim() + String.format(java.util.Locale.US, "%03d", (System.currentTimeMillis() % 1000L));
-                    int guard = 0;
-                    while (accountDao.getAccountByCodeSync(nextCode) != null && guard < 50) {
-                        nextCode = parentAccount.code.trim() + (System.currentTimeMillis() % 10000L) + guard;
-                        guard++;
-                    }
-                }
+        if (partner != null) createPartnerWithAccount(partner,0,ok -> {});
+    }
 
-                Account newAccount = new Account();
-                newAccount.name = partner.name;
-                newAccount.code = nextCode;
-                newAccount.parentId = parentAccount.id;
-                newAccount.type = parentAccount.type;
-                newAccount.nature = parentAccount.nature;
-                newAccount.level = parentAccount.level + 1;
-                newAccount.isLeaf = true;
-                newAccount.isActive = true;
-                newAccount.isSystem = false;
-                newAccount.isSynced = false;
-                newAccount.updatedAt = System.currentTimeMillis();
-                newAccount.currentBalance = 0.0;
-                accountDao.insert(newAccount);
-                partner.accountId = newAccount.id;
+    public void createPartnerWithAccount(Partner partner,double debit,Consumer<Boolean> done) {
+        User actor=SessionManager.getInstance(app).getCurrentUser();
+        executor.execute(() -> {
+            try {
+                db.runInTransaction(() -> insertPartnerOpening(partner,debit,actor));
+            } catch (RuntimeException error) {
+                android.util.Log.e("Partner", "Creation failed: "+error.getClass().getSimpleName());
+                new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> done.accept(false));
+                return;
             }
-            partner.isSynced = false;
-            partner.updatedAt = System.currentTimeMillis();
-            partnerDao.insert(partner);
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> done.accept(true));
             com.hpp.accountantpro.sync.SyncManager.triggerSync(app);
-        }));
+        });
+    }
+
+    private void insertPartnerOpening(Partner partner,double debit,User actor) {
+        if (partnerDao.getPartnerByIdSync(partner.id)!=null) throw new IllegalStateException();
+        User current=SessionManager.getInstance(app).getCurrentUser();
+        if (debit!=0 && (!PartnerOpening.allowed(actor) || !PartnerOpening.allowed(current) ||
+                !actor.id.equals(current.id))) throw new SecurityException();
+        String parentCode = "SUPPLIER".equals(partner.type)
+            ? AccountConstants.CODE_SUPPLIERS
+            : AccountConstants.CODE_CUSTOMERS;
+        Account parentAccount = accountDao.getAccountByCodeSync(parentCode);
+        if (parentAccount == null) throw new IllegalStateException();
+        if (parentAccount.isLeaf) {
+            parentAccount.isLeaf = false;
+            parentAccount.isSynced = false;
+            parentAccount.updatedAt = System.currentTimeMillis();
+            accountDao.update(parentAccount);
+        }
+        String maxCode = accountDao.getMaxCodeInParent(parentAccount.id);
+        String nextCode;
+        try {
+            long candidate = (maxCode == null || maxCode.trim().isEmpty())
+                    ? Long.parseLong(parentAccount.code.trim() + "001")
+                    : (Long.parseLong(maxCode.trim()) + 1L);
+            int guard = 0;
+            while (accountDao.getAccountByCodeSync(String.valueOf(candidate)) != null && guard < 1000) {
+                candidate++;
+                guard++;
+            }
+            nextCode = String.valueOf(candidate);
+        } catch (NumberFormatException nfe) {
+            nextCode = parentAccount.code.trim() + String.format(java.util.Locale.US, "%03d", (System.currentTimeMillis() % 1000L));
+            int guard = 0;
+            while (accountDao.getAccountByCodeSync(nextCode) != null && guard < 50) {
+                nextCode = parentAccount.code.trim() + (System.currentTimeMillis() % 10000L) + guard;
+                guard++;
+            }
+        }
+
+        Account newAccount = new Account();
+        newAccount.name = partner.name;
+        newAccount.code = nextCode;
+        newAccount.parentId = parentAccount.id;
+        newAccount.type = parentAccount.type;
+        newAccount.nature = parentAccount.nature;
+        newAccount.level = parentAccount.level + 1;
+        newAccount.isLeaf = true;
+        newAccount.isActive = true;
+        newAccount.isSystem = false;
+        newAccount.isSynced = false;
+        newAccount.updatedAt = System.currentTimeMillis();
+        newAccount.currentBalance = 0.0;
+        accountDao.insert(newAccount);
+        partner.accountId = newAccount.id;
+        partner.currentBalance = 0;
+        partner.isSynced = false;
+        partner.updatedAt = System.currentTimeMillis();
+        partnerDao.insert(partner);
+        if (debit!=0) accountingEngine.postAccountOpeningBalanceSync(newAccount,
+                PartnerOpening.forAccount(debit,newAccount.nature),actor.id,partner.id);
     }
 
     // --- Employees & General Ledger (2103) ---

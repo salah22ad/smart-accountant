@@ -1,0 +1,7 @@
+<resources>
+    <string name="opening126">Opening balance in base currency</string>
+    <string name="debit126">They owe us</string>
+    <string name="credit126">We owe them</string>
+    <string name="invalid126">Use a positive amount with up to two decimals or leave blank</string>
+    <string name="failed126">Could not create account. Check permissions and accounting period.</string>
+</resources>

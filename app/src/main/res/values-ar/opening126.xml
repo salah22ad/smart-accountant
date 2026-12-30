@@ -1,0 +1,7 @@
+<resources>
+    <string name="opening126">الرصيد الافتتاحي بالعملة الأساسية</string>
+    <string name="debit126">لنا عليه</string>
+    <string name="credit126">له علينا</string>
+    <string name="invalid126">أدخل مبلغًا موجبًا حتى منزلتين عشريتين أو اتركه فارغًا</string>
+    <string name="failed126">تعذّر إنشاء الحساب. تحقّق من الصلاحيات والفترة المحاسبية.</string>
+</resources>

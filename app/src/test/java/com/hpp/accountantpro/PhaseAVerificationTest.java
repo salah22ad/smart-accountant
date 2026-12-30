@@ -32,7 +32,7 @@ import javax.xml.parsers.DocumentBuilderFactory;
  * 5. خلو جميع ملفات styles/themes من المراجع الدائرية (?attr/...) المسببة للانهيار.
  * 6. تطابق 100% بين مفاتيح values/strings.xml و values-ar/strings.xml بدون تكرار.
  * 7. سلامة ملف cairo_variable.ttf كملف TrueType حقيقي وليس HTML.
- * 8. سلامة قواعد firestore.rules في جذر المستودع.
+ * 8. سلامة قواعد firestore.rules في مستودع Firebase.
  */
 public class PhaseAVerificationTest {
 
@@ -123,7 +123,7 @@ public class PhaseAVerificationTest {
     }
 
     @Test
-    public void cairoFont_isGenuineTrueTypeBinaryAndRulesExist() throws Exception {
+    public void cairoFont_isGenuineTrueTypeBinary() throws Exception {
         File resDir = resolveAppResDir();
         File cairoTtf = new File(resDir, "font/cairo_variable.ttf");
         assertTrue("cairo_variable.ttf must exist", cairoTtf.exists());
@@ -131,9 +131,19 @@ public class PhaseAVerificationTest {
         assertTrue("cairo_variable.ttf must be valid TrueType binary",
                 bytes.length > 100_000 && bytes[0] == 0x00 && bytes[1] == 0x01 && bytes[2] == 0x00 && bytes[3] == 0x00);
 
-        File rulesFile = new File(resDir.getParentFile().getParentFile().getParentFile().getParentFile(), "firestore.rules");
-        assertTrue("firestore.rules must exist in repository root", rulesFile.exists());
-        String rules = new String(Files.readAllBytes(rulesFile.toPath()));
+    }
+
+    static String firebaseRules() throws Exception {
+        File repo = resolveAppResDir().getCanonicalFile().getParentFile().getParentFile().getParentFile().getParentFile();
+        String override = System.getenv("SAFI_FIREBASE_RULES");
+        File rules = override == null ? new File(repo.getParentFile(), "safi-firebase/firestore.rules") : new File(override);
+        if (override == null) org.junit.Assume.assumeTrue("Checkout safi-firebase or set SAFI_FIREBASE_RULES", rules.isFile());
+        return new String(Files.readAllBytes(rules.toPath()), java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    @Test
+    public void firebaseRules_protectGuestsAndCompanyCreation() throws Exception {
+        String rules = firebaseRules();
         assertTrue(rules.contains("match /users/{uid}"));
         assertTrue(rules.contains("match /guests/{guestUid}"));
         assertTrue(rules.contains("match /companies/{companyId}"));
@@ -169,7 +179,7 @@ public class PhaseAVerificationTest {
         return keys;
     }
 
-    private File resolveAppResDir() throws Exception {
+    private static File resolveAppResDir() throws Exception {
         File direct = new File("src/main/res");
         if (direct.exists()) return direct.getCanonicalFile();
         return new File("app/src/main/res").getCanonicalFile();

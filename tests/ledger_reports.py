@@ -550,3 +550,19 @@ assert 'cur124' not in liquidity124(9)
 assert liquidity124(10)['cur124']==liquidity124(10)['liab124']==123.45
 assert all(row[4]==row[0] and row[4] for row in docs97)
 print('PASS current balances at cutoff, drafts excluded and source IDs retained')
+
+# OPENING is posted after the linked partner exists. Reapplying sync must not add twice.
+for kind,nature in [('CUSTOMER','DEBIT'),('BOTH','DEBIT'),('SUPPLIER','CREDIT')]:
+    for debit in [123.45,-123.45,0]:
+        key='opening126'+kind+str(debit)
+        insert('accounts',id=key,code=key,nature=nature,current_balance=0)
+        insert('partners',id=key,type=kind,account_id=key,current_balance=0)
+        expected=debit if nature=='DEBIT' else -debit
+        if debit:
+            post(key,key if debit>0 else 'capital','capital' if debit>0 else key,abs(debit),ref=key,kind='OPENING')
+            db.execute(sql('Account','updateAccountBalance'),dict(accountId=key,amount=expected))
+        for _ in range(2):
+            db.execute(sql('Account','syncPartner'),dict(id=key))
+        assert db.execute('SELECT current_balance FROM partners WHERE id=?',(key,)).fetchone()==(expected,)
+        assert db.execute('SELECT COUNT(*), COALESCE(SUM(debit-credit),0) FROM journal_entry_lines WHERE journal_entry_id=?',(key,)).fetchone()==(2 if debit else 0,0)
+print('PASS opening debit/credit and zero for customers, suppliers and both, linked balance sync')
