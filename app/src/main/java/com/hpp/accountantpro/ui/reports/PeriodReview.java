@@ -151,8 +151,17 @@ final class PeriodReview {
             String id = doc.getString("pending.id");
             boolean close = "close".equals(doc.getString("pending.action"));
             String requester = doc.getString("pending.requester");
-            dialog.setMessage(status+"\n"+host.getString(close ? R.string.period_close : R.string.period_reopen)
-                    +" · "+doc.getString("pending.month")+"\n"+doc.getString("pending.reason")+"\n"+host.getString(R.string.period_warn));
+            String detail=status+"\n"+host.getString(close ? R.string.period_close : R.string.period_reopen)
+                    +" · "+doc.getString("pending.month")+"\n"+doc.getString("pending.reason");
+            String warning="\n"+host.getString(R.string.period_warn);
+            dialog.setMessage(detail+warning);
+            Map<String,String> names=new HashMap<>();
+            MemberDirectory.complete(company,uid,Collections.singletonList(requester),names,()->{
+                if(ownsWindow() && active() && (current==dialog || current==null)){
+                    dialog.setMessage(detail+"\n"+host.getString(R.string.period142_requester,
+                            names.getOrDefault(requester,host.getString(R.string.staff139_unknown)))+warning);
+                }
+            });
             if (NotificationHelper.manager(actor)) {
                 if ((close && !uid.equals(requester)) || "owner".equals(actor.getString("role")))
                     dialog.setPositiveButton(R.string.period_approve,(d,w)->send("approve",id,null,null,close));
@@ -184,33 +193,50 @@ final class PeriodReview {
             if(!page.valid() || !review.active())return;
             if(!task.isSuccessful()){OperationalDetailActivity.failed(page,R.string.period_error);return;}
             var docs=task.getResult().getDocuments();
-            List<String> labels=new ArrayList<>();
-            List<Runnable> actions=new ArrayList<>();
-            if(!previous.isEmpty()){
-                labels.add(page.getString(R.string.fa_prev));
-                actions.add(()->history(page,previous.remove(previous.size()-1),previous));
+            var batch=docs.subList(0,Math.min(50,docs.size()));
+            Set<String> ids=new HashSet<>();
+            for(var doc:batch){
+                ids.add(doc.getString("requester"));
+                ids.add(doc.getString("by"));
             }
-            for(DocumentSnapshot doc:docs.subList(0,Math.min(50,docs.size()))){
-                String month=doc.getString("month"),status=doc.getString("status");
-                Long expires=doc.getLong("expires");
-                int outcome="approve".equals(status)?R.string.lock_approved:"reject".equals(status)?R.string.lock_rejected:
-                        "expired".equals(status)||(expires!=null && expires<=System.currentTimeMillis())?R.string.lock_expired:R.string.lock_pending;
-                String title=page.getString("close".equals(doc.getString("action"))?R.string.period_close:R.string.period_reopen);
-                labels.add(title+" · "+month+"\n"+page.getString(outcome)+" · "+doc.getString("reason")+"\n"+
-                        java.text.DateFormat.getDateTimeInstance().format(new Date(doc.getLong("at"))));
-                actions.add(()->{
-                    if(!CenterReport.allowed(SessionManager.getInstance(page).getCurrentUser()))return;
-                    YearMonth period=YearMonth.parse(month);
-                    OperationalDetailActivity.launch(page,"CENTERS",period.atDay(1).atStartOfDay(ADEN).toInstant().toEpochMilli(),
-                            period.plusMonths(1).atDay(1).atStartOfDay(ADEN).toInstant().toEpochMilli()-1);
+            Map<String,String> names=new HashMap<>();
+            MemberDirectory.complete(review.company,review.uid,ids,names,()->{
+                if(!page.valid() || !review.active())return;
+                List<String> labels=new ArrayList<>();
+                List<Runnable> actions=new ArrayList<>();
+                if(!previous.isEmpty()){
+                    labels.add(page.getString(R.string.fa_prev));
+                    actions.add(()->history(page,previous.remove(previous.size()-1),previous));
+                }
+                for(DocumentSnapshot doc:batch){
+                    String month=doc.getString("month"),status=doc.getString("status");
+                    Long expires=doc.getLong("expires");
+                    int outcome="approve".equals(status)?R.string.lock_approved:"reject".equals(status)?R.string.lock_rejected:
+                            "expired".equals(status)||(expires!=null && expires<=System.currentTimeMillis())?R.string.lock_expired:R.string.lock_pending;
+                    String title=page.getString("close".equals(doc.getString("action"))?R.string.period_close:R.string.period_reopen);
+                    String unknown=page.getString(R.string.staff139_unknown);
+                    String people=page.getString(R.string.period142_requester,names.getOrDefault(doc.getString("requester"),unknown));
+                    if(doc.getString("by")!=null){
+                        people+="\n"+page.getString(R.string.period142_decider,names.getOrDefault(doc.getString("by"),unknown));
+                        Long decision=doc.getLong("decidedAt");
+                        if(decision!=null)people+=" · "+java.text.DateFormat.getDateTimeInstance().format(new Date(decision));
+                    }
+                    labels.add(title+" · "+month+"\n"+page.getString(outcome)+" · "+doc.getString("reason")+"\n"+
+                            java.text.DateFormat.getDateTimeInstance().format(new Date(doc.getLong("at")))+"\n"+people);
+                    actions.add(()->{
+                        if(!CenterReport.allowed(SessionManager.getInstance(page).getCurrentUser()))return;
+                        YearMonth period=YearMonth.parse(month);
+                        OperationalDetailActivity.launch(page,"CENTERS",period.atDay(1).atStartOfDay(ADEN).toInstant().toEpochMilli(),
+                                period.plusMonths(1).atDay(1).atStartOfDay(ADEN).toInstant().toEpochMilli()-1);
+                    });
+                }
+                if(docs.size()>50){
+                    labels.add(page.getString(R.string.fa_more));
+                    actions.add(()->{previous.add(cursor);history(page,docs.get(49),previous);});
+                }
+                page.rows(page.getString(R.string.lock_history),labels,index->{
+                    if(review.active())actions.get(index).run();
                 });
-            }
-            if(docs.size()>50){
-                labels.add(page.getString(R.string.fa_more));
-                actions.add(()->{previous.add(cursor);history(page,docs.get(49),previous);});
-            }
-            page.rows(page.getString(R.string.lock_history),labels,index->{
-                if(review.active())actions.get(index).run();
             });
         });
     }

@@ -879,3 +879,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 141 — 2026-12-31 — Include live monthly requests in the approvals inbox
 كان ApprovalCenter يحصي إشعارات الأجهزة والمراجعات فقط. يتابع الآن طلب الفترة للمشرفين ويعرض نوعه وشهره ويحدّث العدد عند القرار أو انتهاء المهلة ويوقف المؤقت بمغادرة الشاشة. تبقى صلاحية القرار للخادم. لا تعديل للقيود أو المخطط أو الكتابة السحابية. نجح بناء Debug واختبارات الوحدة ومنها ApprovalCenterTest واختبارات periods وledgerReviews وfixedAssets في محاكي Firestore من safi-firebase دون تغيير الخادم. بقيت تجربة واجهة جهازين. يكفي تحديث التطبيق. المرحلة السابقة 37ef25e.
+
+### 142 — 2026-12-31 — Connect period decisions to staff names and audit coverage
+لم تعرض PeriodReview مقدّم طلب الفترة وصاحب القرار ووقته. رُبطت مع StaffHistory عبر MemberDirectory لقراءة الأسماء ضمن المنشأة وعلى دفعات مع بديل محلي وموارد period142، وأضيف MemberDirectoryTest وفحص staff_history إلى regression.sh. حُدّث SAFI_PRO_AUDIT وSAFI_PRO_PLAN. لا تغيير محاسبي أو ترحيل أو تعديل للمزامنة، وتوجد قراءات إضافية للأعضاء في سجل الفترات. نجح بناء Debug والتوقيع و105 اختبارات Android وخمسة فحوص Python و14 اختبار دوال على محاكي محلي مع safi-firebase عند 1e813bf. لم تختبر واجهة هاتفين أو بيانات حقيقية. يكفي تحديث التطبيق. المرحلة السابقة 7b2532b.

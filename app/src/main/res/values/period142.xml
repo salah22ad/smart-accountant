@@ -1,0 +1,4 @@
+<resources>
+    <string name="period142_requester">Requested by • %1$s</string>
+    <string name="period142_decider">Decision by • %1$s</string>
+</resources>

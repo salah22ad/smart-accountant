@@ -10,6 +10,7 @@ git log -1 --oneline
 git -C "$firebase_dir" log -1 --oneline
 python3 tests/ledger_reports.py
 python3 tests/report_surfaces.py
+python3 tests/staff_history.py
 python3 tests/price_history.py
 python3 tests/upgrade_sql.py
 bash gradlew "$@" :app:assembleDebug :app:testDebugUnitTest

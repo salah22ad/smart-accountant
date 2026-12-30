@@ -171,17 +171,8 @@ final class StaffHistory {
             }
             host.runOnUiThread(()->{
                 if(!active()){host.finish();return;}
-                pending.removeIf(id->id.contains("/") || !found.getOrDefault(id,"").isEmpty());
-                List<String> ids=new ArrayList<>(pending);
-                List<com.google.android.gms.tasks.Task<QuerySnapshot>> reads=new ArrayList<>();
-                for(int i=0;i<ids.size();i+=30){
-                    reads.add(NotificationHelper.member(company,uid).getParent()
-                            .whereIn(FieldPath.documentId(),ids.subList(i,Math.min(i+30,ids.size()))).get(Source.SERVER));
-                }
-                com.google.android.gms.tasks.Tasks.whenAllComplete(reads).addOnCompleteListener(done->{
+                MemberDirectory.complete(company,uid,pending,found,()->{
                     if(!active()){host.finish();return;}
-                    for(var read:reads) if(read.isSuccessful())for(var member:read.getResult())
-                        remember(found,member.getId(),member.getId(),member.getString("name"));
                     names.putAll(found);
                     events.addAll(page);
                     if(!page.isEmpty()) last=page.get(page.size()-1);

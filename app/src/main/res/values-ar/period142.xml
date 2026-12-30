@@ -1,0 +1,4 @@
+<resources>
+    <string name="period142_requester">مقدّم الطلب • %1$s</string>
+    <string name="period142_decider">صاحب القرار • %1$s</string>
+</resources>
