@@ -1,0 +1,13 @@
+<resources>
+    <string name="ask_title">المساعد المحاسبي</string>
+    <string name="ask_hint">ابحث في الأسئلة واضغط الإجابة لفتح التفاصيل</string>
+    <string name="ask_help">إجابات محلية حسب آخر مزامنة. اختر يومًا واحدًا لتفاصيل الربح و30 يومًا للمقارنة و7 أيام للسيولة. المستحقات المتوقعة تستبعد المتأخر وغير المطابق.</string>
+    <string name="ask_profit">كم ربحت اليوم؟</string>
+    <string name="ask_staff">من الأعلى في صافي مبيعات اليوم؟</string>
+    <string name="ask_stock">ما الأصناف التي بلغت حد الطلب؟</string>
+    <string name="ask_customer">من أكثر عميل عليه ديون؟</string>
+    <string name="ask_pay">كم يستحق الموردون من اليوم إلى 7 أيام؟</string>
+    <string name="ask_change">ما تغير ربح آخر 30 يومًا وأكبر أثر سلبي؟</string>
+    <string name="ask_none">لا توجد نتائج</string>
+    <string name="ask_units">المتاح %1$s · حد الطلب %2$s %3$s</string>
+</resources>

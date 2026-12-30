@@ -843,3 +843,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 128–129 — 2026-12-30 — Connect bilingual imports and guarded openings for existing partners
 أضيفت قوالب Excel الإنجليزية ودعم اللغتين عبر ProductWorkbook وImportTemplates والجولة والإعدادات مع ملفات Hosting في 1008dd3. يتيح AddPartnerActivity وExistingOpening قيدًا مستقلًا للطرف القائم ويعرض أثره قبل الحفظ. يراجع JournalDao الافتتاحيات المحلية ويمنع التكرار ويستخدم AccountingEngine وقت الخادم ويراعي الإقفال. يحافظ AppRepository على الرصيد عند تعديل البيانات. لا ترقية مخطط. نُشرت القوالب وتحققت مطابقتها، ونُشرت partnerOpeningWindow بعد تعديل 7fe5158 لتعمل فورًا للمنشآت المنشأة قبل 1 يناير 2027 فقط حتى نهاية يناير بتوقيت عدن. نجح بناء Debug و98 اختبار وحدة وفحوص SQL والترقية والأسعار والواجهات وتوقيع 127. لم يختبر هاتف أو مستخدم حقيقي أو التزامن بين جهازين. منع التكرار محلي ويستلزم المزامنة قبل التنفيذ. يكفي تحديث التطبيق.
+
+### 130 — 2026-12-30 — Add local accounting questions with source reports
+لم يكن هناك مساعد أسئلة. أضيف LocalAssistant وربط ReportListFragment وOperationalDetailActivity والمساعدة بست إجابات ضمن صلاحيات مالية ومخزنية مع فتح التقارير. قراءة محلية فقط دون ترحيل أو تغيير مخطط أو مزامنة. نجح بناء Debug واختبارات الوحدة وقواعد المحاكي و14 اختبار دوال. لم تُختبر شاشة الهاتف. يتطلب تحديث التطبيق. لا يدعم نصوصًا حرة.

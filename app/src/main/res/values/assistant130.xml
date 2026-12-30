@@ -1,0 +1,13 @@
+<resources>
+    <string name="ask_title">Accounting assistant</string>
+    <string name="ask_hint">Search questions and tap an answer for details</string>
+    <string name="ask_help">Local answers as of last sync. Choose one day for profit, 30 days for comparison and 7 days for cash flow. Forecasts exclude overdue and unmatched balances.</string>
+    <string name="ask_profit">What is my net profit today?</string>
+    <string name="ask_staff">Who leads net sales today?</string>
+    <string name="ask_stock">Which items are at the reorder point?</string>
+    <string name="ask_customer">Which customer owes the most?</string>
+    <string name="ask_pay">What do suppliers expect from today through day 7?</string>
+    <string name="ask_change">How did profit change over 30 days and what hurt it most?</string>
+    <string name="ask_none">No results</string>
+    <string name="ask_units">Available %1$s · Reorder point %2$s %3$s</string>
+</resources>
