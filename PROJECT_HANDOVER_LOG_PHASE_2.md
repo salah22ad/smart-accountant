@@ -852,3 +852,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 132 — 2026-12-30 — Measure period inventory turnover from ledger balances
 كانت المؤشرات تفتقر لدوران المخزون. تجمع PerformanceMetrics وProfitComparison رصيدي 1104 مع صافي 5101 في معاملة قراءة للمخولين وتعرض المدخلات بلغتين عبر turnover132. تحديث مرجع الخطة واختبار PerformanceMetricsTest. لا تغيير للمخطط أو القيود أو المزامنة. نجح Debug واختبار الوحدة والحالات الحدية وفحوص الترقية والتقارير والأسعار. يلزم تحديث التطبيق ومراجعة العرض على الهاتف. الربط السابق 3d3cdc7.
+
+### 133 — 2026-12-30 — Audit requested milestones against both delivery logs
+لمنع الخلط بين ترقيم المرفق وتسليمات المستودعين أضيف SAFI_PRO_AUDIT.md بموانع الإغلاق ومعايير القبول. تحقق الفهرس من 40 بندًا و132 رقم تسليم حتى Android 290b819 وFirebase af9dd48. توثيق فقط بلا أثر على الحسابات أو البيانات أو المزامنة أو حاجة لنشر التطبيق. لم تُعد محاكاة الإصدارات التاريخية.
