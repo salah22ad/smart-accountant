@@ -885,3 +885,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 143 — 2026-12-31 — Route stock discrepancies separately from missing journals
 كانت إحالة المرحلة 140 تتعامل مع وجود القيد باعتباره انتهاء المشكلة. يمرر LedgerReview وApprovalCenter قيم المقارنة لمسار مستقل ويعرضانها قبل الإرسال مع إرشاد مزامنة عند تعذر التحقق. لا تعديل للقيود أو مخطط البيانات أو المزامنة. نجح بناء Debug والوحدة واختبار إحالات المحاكي. بقيت تجربة هاتفين. انشر ledgerReview من safi-firebase عند dcb262d قبل التحديث. المرحلة السابقة 1b88d09.
+
+### 144 — 2026-12-31 — Open the owner dashboard from company settings
+أضيف مدخل المالك في SettingsActivity وactivity_settings وportal144 للوحة المستقلة بلغة التطبيق. لا تمرير للهوية في الرابط أو تعديل للقيود أو المزامنة أو المخطط. نجح بناء Debug والوحدة. بقي التحقق من المتصفح على هاتف حقيقي. يتطلب نشر قواعد ودالة ولوحة safi-firebase عند e7abd76 قبل التحديث. المرحلة السابقة 4a438da.
