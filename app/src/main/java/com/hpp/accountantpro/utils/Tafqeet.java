@@ -16,8 +16,7 @@ public final class Tafqeet {
 
     /** يبني حاوية الكلمات من موارد اللغة الحالية للتطبيق. */
     public static TafqeetWords wordsFor(Context ctx) {
-        Context app = ctx.getApplicationContext();
-        Resources r = app.getResources();
+        Resources r = com.hpp.accountantpro.ui.base.BasicActivity.wrapContextWithLanguage(ctx).getResources();
         TafqeetWords w = new TafqeetWords();
         w.mode = r.getString(R.string.tafqeet_grammar);
         w.join = r.getString(R.string.tafqeet_join);

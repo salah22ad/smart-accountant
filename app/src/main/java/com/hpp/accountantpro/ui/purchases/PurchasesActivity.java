@@ -194,7 +194,7 @@ public class PurchasesActivity extends BasicActivity {
             runOnUiThread(() -> {
                 if (isFinishing()) return;
                 if (pr != null) {
-                    viewModel.addProductToInvoice(pr, 1.0);
+                    com.hpp.accountantpro.ui.sales.LotSheet.quick(this,viewModel,pr);
                 } else {
                     new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
                         .setTitle(R.string.msg_product_not_found_title)

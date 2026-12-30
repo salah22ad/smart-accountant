@@ -1,0 +1,9 @@
+<resources>
+    <string name="first_month134">First depreciation month</string>
+    <string name="expiry134">Purchase expiry date</string>
+    <string name="expiry_desc134">Offer an optional expiry date for incoming stock, including quick add and barcode scans.</string>
+    <string name="clear134">Clear batch and date</string>
+    <string name="all134">All expiry dates</string>
+    <string name="unknown134">No recorded date</string>
+    <string name="stock_hint134">Item or receipt dates · quantities show total stock, not remaining batch stock</string>
+</resources>

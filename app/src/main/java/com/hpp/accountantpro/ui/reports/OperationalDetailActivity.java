@@ -234,7 +234,12 @@ public final class OperationalDetailActivity extends BasicActivity {
     }
 
     public void render(String heading,List<String> data,java.util.function.IntConsumer click,boolean highlight,ReportChart chart){
+        render(heading,data,click,highlight,chart,null);
+    }
+
+    void render(String heading,List<String> data,java.util.function.IntConsumer click,boolean highlight,ReportChart chart,List<String> dates){
         ReportPanel panel=new ReportPanel(this,heading);
+        ExpiryFilter expiry=dates==null?null:new ExpiryFilter(this,panel.filters,dates);
         if(chart!=null)chart.mount(panel.filters);
         EditText search=panel.views.query;
         if(highlight && data.size()<=5)search.setVisibility(View.GONE);
@@ -257,7 +262,7 @@ public final class OperationalDetailActivity extends BasicActivity {
         Runnable filter=()->{
             String term=ReportPanel.key(search.getText().toString()).trim();
             indices.clear();
-            for(int i=0;i<data.size();i++) if(ReportPanel.key(data.get(i)).contains(term)) indices.add(i);
+            for(int i=0;i<data.size();i++) if((expiry==null || expiry.matches(dates.get(i))) && ReportPanel.key(data.get(i)).contains(term)) indices.add(i);
             count.setText(indices.isEmpty()?getString(R.string.report106_empty):
                     getString(R.string.count80_rows)+"  "+indices.size()+" / "+data.size());
             adapter.notifyDataSetChanged();
@@ -267,6 +272,7 @@ public final class OperationalDetailActivity extends BasicActivity {
             public void onTextChanged(CharSequence s,int start,int before,int count){}
             public void afterTextChanged(Editable e){filter.run();}
         });
+        if(expiry!=null)expiry.onChange(filter);
         filter.run();
         panel.attach(this);
     }

@@ -1,8 +1,8 @@
 <resources>
     <string name="lot_edit">التشغيلة والصلاحية (اختياري)</string>
     <string name="lot_code">رقم التشغيلة (1–64 حرفًا)</string>
-    <string name="lot_date">تاريخ الصلاحية YYYY-MM-DD</string>
-    <string name="lot_help">أدخل الحقلين معًا أو امسحهما لإلغاء التشغيلة قبل إضافة الصنف.</string>
+    <string name="lot_date">اختر تاريخ الانتهاء</string>
+    <string name="lot_help">اختر التاريخ. عند ترك رقم التشغيلة فارغًا يُستخدم EXP مع التاريخ كمرجع. للحفظ دون صلاحية اترك الحقلين فارغين.</string>
     <string name="lot_conflict">تعذّر دمج تشغيلتين مختلفتين. استخدم فاتورة شراء مستقلة.</string>
     <string name="lot_title">التشغيلات المستلمة</string>
     <string name="lot_desc">تشغيلات المشتريات حسب الصلاحية والمخزن</string>

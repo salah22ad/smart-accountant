@@ -20,7 +20,7 @@
     <string-array name="fa_fields">
         <item>Asset ID in Latin letters or digits</item>
         <item>Asset name</item>
-        <item>First month YYYY-MM</item>
+        <item>@string/first_month134</item>
         <item>Cost</item>
         <item>Residual value</item>
         <item>Useful life in months</item>

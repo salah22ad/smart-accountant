@@ -19,7 +19,9 @@ final class ReceiptLots {
                 int[] labels={R.string.lot_expired,R.string.lot_soon,R.string.lot_later};
                 int[] counts=new int[3];
                 List<String> data=new ArrayList<>();
+                List<String> dates=new ArrayList<>();
                 for(var row:rows){
+                    dates.add(row.expiry);
                     int status=row.expiry.compareTo(today)<0?0:row.expiry.compareTo(limit)<=0?1:2;
                     counts[status]++;
                     data.add(row.name+" · "+row.code+"\n"+row.expiry+" · "+host.getString(labels[status])
@@ -32,7 +34,7 @@ final class ReceiptLots {
                     if(!Objects.equals(scope,StaffReports.category(user)==3?user.defaultStoreId:null)){host.finish();return;}
                     ReportChart chart=new ReportChart(R.string.lot_chart,false);
                     for(int n=0;n<3;n++)chart.add(labels[n],(double)counts[n]);
-                    host.render(host.getString(R.string.lot_notice)+"\n"+host.getString(R.string.lot_unknown,unknown),data,null,true,data.isEmpty()?null:chart);
+                    host.render(host.getString(R.string.lot_notice)+"\n"+host.getString(R.string.lot_unknown,unknown),data,null,true,data.isEmpty()?null:chart,dates);
                 });
             }catch(RuntimeException failure){
                 host.runOnUiThread(()->{if(host.valid())OperationalDetailActivity.failed(host,R.string.review_error);});

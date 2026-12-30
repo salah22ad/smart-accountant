@@ -308,8 +308,15 @@ public class BarcodePrintActivity extends BasicActivity {
                     }
                 }
                 int qty = Math.max(1, (int) Math.round(d.quantity));
+                Long expiry=null;
+                if(d.lotExpiry!=null){
+                    try{
+                        expiry=java.time.LocalDate.parse(d.lotExpiry).atStartOfDay(java.time.ZoneId.systemDefault())
+                                .toInstant().toEpochMilli();
+                    } catch(java.time.DateTimeException invalid){ /* Do not substitute another batch date. */ }
+                }
                 imported.add(new BarcodeLabelManager.LabelItem(
-                        p.id, p.name, d.unitName, bc, sellPrice, p.expiryDate, qty));
+                        p.id, p.name, d.unitName, bc, sellPrice, expiry, qty));
             }
             runOnUiThread(() -> {
                 for (BarcodeLabelManager.LabelItem it : imported) {
@@ -323,7 +330,8 @@ public class BarcodePrintActivity extends BasicActivity {
 
     private void enqueueOrIncrement(BarcodeLabelManager.LabelItem newItem) {
         for (BarcodeLabelManager.LabelItem existing : queue) {
-            if (existing.barcode.equals(newItem.barcode) && existing.productId.equals(newItem.productId)) {
+            if (existing.barcode.equals(newItem.barcode) && existing.productId.equals(newItem.productId)
+                    && java.util.Objects.equals(existing.expiryDate,newItem.expiryDate)) {
                 existing.copies += newItem.copies;
                 return;
             }

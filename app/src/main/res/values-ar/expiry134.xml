@@ -1,0 +1,9 @@
+<resources>
+    <string name="first_month134">أول شهر للإهلاك</string>
+    <string name="expiry134">تاريخ انتهاء الوارد</string>
+    <string name="expiry_desc134">إظهار خيار الصلاحية في المشتريات، بما فيها الإضافة السريعة والباركود.</string>
+    <string name="clear134">مسح التشغيلة والتاريخ</string>
+    <string name="all134">كل تواريخ الصلاحية</string>
+    <string name="unknown134">بدون تاريخ مسجل</string>
+    <string name="stock_hint134">التواريخ للصنف أو الوارد والكمية إجمالي المخزون وليست المتبقي من التشغيلة</string>
+</resources>

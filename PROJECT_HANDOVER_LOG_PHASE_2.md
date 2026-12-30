@@ -855,3 +855,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 133 — 2026-12-30 — Audit requested milestones against both delivery logs
 لمنع الخلط بين ترقيم المرفق وتسليمات المستودعين أضيف SAFI_PRO_AUDIT.md بموانع الإغلاق ومعايير القبول. تحقق الفهرس من 40 بندًا و132 رقم تسليم حتى Android 290b819 وFirebase af9dd48. توثيق فقط بلا أثر على الحسابات أو البيانات أو المزامنة أو حاجة لنشر التطبيق. لم تُعد محاكاة الإصدارات التاريخية.
+
+### 134 — 2026-12-30 — Localize amount words and track purchase expiry separately
+عولج اعتماد Tafqeet على لغة السياق العام واستبدلت الكتابة اليدوية في AssetReport بمنتقي شهر وسنة. أضيف خيار محلي مفعّل في InvoiceSettingsActivity وPrefsManager لتاريخ الوارد في LotSheet وProductPickerBottomSheet وPurchasesActivity، مع مرجع EXP عند ترك الرمز. رُبط ReportsDao وStockCountReport وReceiptLots بفلتر ExpiryFilter، وInvoiceDao وInvoiceDetailItem بطباعة تاريخ السطر في BarcodePrintActivity بدل تاريخ الصنف مع فصل الملصقات المختلفة. لا تغيير للأرصدة أو الترحيل أو المخطط. تستخدم الصلاحية حقول السطر المتزامنة القائمة ولا تمثل رصيد دفعة. نجح بناء Debug و100 اختبار وحدة والتحقق من التوقيع وفحوص ledger_reports بما فيها تاريخ الأصل ووارد مخزنين، وupgrade_sql وprice_history وreport_surfaces. لم يُجرّب هاتف أو طابعة أو تزامن جهازين. يلزم تحديث التطبيق. الأدلة في safi-firebase 1e813bf تتطلب Hosting فقط.

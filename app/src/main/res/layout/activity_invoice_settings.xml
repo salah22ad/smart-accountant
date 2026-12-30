@@ -26,6 +26,7 @@
             <include layout="@layout/item_setting_switch" android:id="@+id/swLastProduct"/>
             <include layout="@layout/item_setting_switch" android:id="@+id/swLastCustomer"/>
             <include layout="@layout/item_setting_switch" android:id="@+id/swListFirst"/>
+            <include layout="@layout/item_setting_switch" android:id="@+id/swExpiry"/>
 
         </LinearLayout>
     </ScrollView>

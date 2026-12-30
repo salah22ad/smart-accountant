@@ -123,6 +123,17 @@ public interface ReportsDao {
             "ORDER BY amount DESC,p.name")
     List<IdleStock> idleStock(long now,long cutoff);
 
+    class ProductExpiry {
+        public String productId,storeId,day;
+    }
+
+    @Query("SELECT id productId,default_store_id storeId,date(expiry_date/1000,'unixepoch') day FROM products " +
+            "WHERE is_deleted=0 AND expiry_date>0 AND (:scope IS NULL OR default_store_id=:scope) " +
+            "UNION SELECT d.product_id,d.store_id,d.lot_expiry FROM invoice_details d " +
+            "JOIN invoice_headers h ON h.id=d.invoice_id WHERE h.type='PURCHASE' AND h.status='POSTED' " +
+            "AND h.is_deleted=0 AND d.is_deleted=0 AND d.lot_expiry IS NOT NULL AND (:scope IS NULL OR d.store_id=:scope)")
+    List<ProductExpiry> productExpiries(String scope);
+
     class CountLine {
         public String storeId, storeName, groupName, productId, name, barcode, unit;
         public double quantity;

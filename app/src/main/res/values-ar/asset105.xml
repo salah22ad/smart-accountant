@@ -20,7 +20,7 @@
     <string-array name="fa_fields">
         <item>رمز الأصل بالأحرف الإنجليزية أو الأرقام</item>
         <item>اسم الأصل</item>
-        <item>أول شهر YYYY-MM</item>
+        <item>@string/first_month134</item>
         <item>تكلفة الأصل</item>
         <item>القيمة المتبقية</item>
         <item>العمر بالأشهر</item>

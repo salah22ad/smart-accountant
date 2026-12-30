@@ -202,7 +202,8 @@ public class ProductPickerBottomSheet extends ExpressiveBottomSheetDialogFragmen
 
         }
         // في المشتريات يختار SalesViewModel وحدة الشراء الافتراضية تلقائياً، وفي المبيعات يضيف الوحدة الأساسية
-        viewModel.addProductToInvoice(p, 1.0);
+        if(isPurchase) LotSheet.quick(requireContext(),viewModel,p);
+        else viewModel.addProductToInvoice(p, 1.0);
     }
 
     private void openInlineEditor(ProductWithStock item) {
@@ -212,7 +213,7 @@ public class ProductPickerBottomSheet extends ExpressiveBottomSheetDialogFragmen
         lotCode=null;
         lotExpiry=null;
         lotEdit.setText(R.string.lot_edit);
-        lotEdit.setVisibility(isPurchase && !"SERVICE".equals(p.type)?View.VISIBLE:View.GONE);
+        lotEdit.setVisibility(isPurchase && prefs.getBoolean(PrefsManager.PURCHASE_EXPIRY,true) && !"SERVICE".equals(p.type)?View.VISIBLE:View.GONE);
         tvEditingProductName.setText(p.name);
         etPickerQty.setText("1");
 

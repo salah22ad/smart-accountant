@@ -64,7 +64,7 @@ public interface InvoiceDao {
     LiveData<Estimate> draftEstimate(String invoiceId);
 
     // جلب التفاصيل للعرض
-    @Query("SELECT d.id, d.invoice_id, p.name as product_name, d.store_id, d.quantity, d.price, d.total, d.product_id, " +
+    @Query("SELECT d.id, d.invoice_id, d.lot_expiry, p.name as product_name, d.store_id, d.quantity, d.price, d.total, d.product_id, " +
             "COALESCE(d.unit_name, p.unit_name) as unit_name, d.unit_id, " +
             "CASE WHEN d.conversion_factor > 0 THEN d.conversion_factor ELSE 1.0 END as conversion_factor " +
             "FROM invoice_details d JOIN products p ON d.product_id = p.id " +
@@ -97,7 +97,7 @@ public interface InvoiceDao {
     double calculateTotalSync(String invoiceId);
 
 
-    @Query("SELECT d.id, d.invoice_id, p.name as product_name, d.store_id, d.quantity, d.price, d.total, d.product_id, " +
+    @Query("SELECT d.id, d.invoice_id, d.lot_expiry, p.name as product_name, d.store_id, d.quantity, d.price, d.total, d.product_id, " +
             "COALESCE(d.unit_name, p.unit_name) as unit_name, d.unit_id, " +
             "CASE WHEN d.conversion_factor > 0 THEN d.conversion_factor ELSE 1.0 END as conversion_factor " +
             "FROM invoice_details d JOIN products p ON d.product_id = p.id WHERE d.invoice_id = :invoiceId AND d.is_deleted=0")

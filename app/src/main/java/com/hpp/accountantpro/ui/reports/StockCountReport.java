@@ -52,8 +52,15 @@ final class StockCountReport {
         var report=new StockCountReport(host,u);
         AppExecutors.get().io().execute(()->{
             try {
-                var rows=AppDatabase.getDatabase(host.getApplicationContext()).reportsDao().countLines(report.scope);
-                host.runOnUiThread(()->{ if (report.valid(false)) report.show(rows); });
+                var db=AppDatabase.getDatabase(host.getApplicationContext());
+                Map<String,Set<String>> dates=new HashMap<>();
+                List<CountLine> rows=new ArrayList<>();
+                db.runInTransaction(()->{
+                    rows.addAll(db.reportsDao().countLines(report.scope));
+                    for(var e:db.reportsDao().productExpiries(report.scope))
+                        if(e.day!=null) dates.computeIfAbsent(e.storeId+"|"+e.productId,k->new TreeSet<>()).add(e.day);
+                });
+                host.runOnUiThread(()->{ if (report.valid(false)) report.show(rows,dates); });
             } catch (RuntimeException e) { host.runOnUiThread(()->OperationalDetailActivity.failed(host,R.string.count80_error)); }
         });
     }
@@ -71,7 +78,14 @@ final class StockCountReport {
         return s;
     }
 
-    private void show(List<CountLine> rows) {
+    private void show(List<CountLine> rows,Map<String,Set<String>> dates) {
+        Map<CountLine,Set<String>> byRow=new IdentityHashMap<>();
+        Set<String> days=new TreeSet<>();
+        for(CountLine row:rows){
+            Set<String> values=dates.getOrDefault(row.storeId+"|"+row.productId,Collections.singleton(""));
+            byRow.put(row,values);
+            days.addAll(values);
+        }
 
         ReportPanel panel=new ReportPanel(host,host.getString(R.string.count80_title));
         LinearLayout box=panel.filters;
@@ -90,6 +104,7 @@ final class StockCountReport {
         labels.add(host.getString(R.string.count80_groups));
         for(String g:categories) labels.add(group(host,g));
         Spinner warehouse=filter(box,names), category=filter(box,labels);
+        ExpiryFilter expiry=new ExpiryFilter(host,box,days);
         if(scope!=null && !ids.isEmpty()) {
             warehouse.setSelection(1);
             warehouse.setEnabled(false);
@@ -103,7 +118,8 @@ final class StockCountReport {
             @Override public View getView(int position, View recycled, ViewGroup parent) {
                 CountLine row=getItem(position);
                 return ReportPanel.card(parent,recycled,row.name+"\n"+safe(row.barcode)+"\n"+
-                        row.storeName+" • "+group(host,row.groupName),quantity(row)+" "+safe(row.unit));
+                        row.storeName+" • "+group(host,row.groupName)+"\n"+
+                        android.text.TextUtils.join(" · ",byRow.get(row)),quantity(row)+" "+safe(row.unit));
             }
         };
         list.setAdapter(adapter);
@@ -112,16 +128,17 @@ final class StockCountReport {
             selected.clear();
             String term=ReportPanel.key(search.getText().toString()).trim();
             for(CountLine row:rows)
-                if(ReportPanel.key(row.name+" "+safe(row.barcode)).contains(term) && (s<=0 || ids.get(s-1).equals(row.storeId)) && (g<=0 || categories.get(g-1).equals(row.groupName)))
+                if(byRow.get(row).stream().anyMatch(expiry::matches) && ReportPanel.key(row.name+" "+safe(row.barcode)).contains(term) && (s<=0 || ids.get(s-1).equals(row.storeId)) && (g<=0 || categories.get(g-1).equals(row.groupName)))
                     selected.add(row);
             adapter.notifyDataSetChanged();
-            title.setText(host.getString(R.string.count80_rows)+" "+selected.size());
+            title.setText(host.getString(R.string.count80_rows)+" "+selected.size()+"\n"+host.getString(R.string.stock_hint134));
             pdf.setEnabled(!selected.isEmpty());
         };
         var listener=new AdapterView.OnItemSelectedListener(){
             public void onItemSelected(AdapterView<?> a,View v,int i,long id){ update.run(); }
             public void onNothingSelected(AdapterView<?> a){}
         };
+        expiry.onChange(update);
         warehouse.setOnItemSelectedListener(listener);
         category.setOnItemSelectedListener(listener);
         search.addTextChangedListener(new android.text.TextWatcher(){
@@ -136,6 +153,7 @@ final class StockCountReport {
             pdf.setEnabled(false);
             warehouse.setEnabled(false);
             category.setEnabled(false);
+            expiry.enable(false);
             search.setEnabled(false);
             AppExecutors.get().io().execute(()->{
                 try {
@@ -152,6 +170,7 @@ final class StockCountReport {
                 finally { host.runOnUiThread(()->{
                     warehouse.setEnabled(scope==null);
                     category.setEnabled(true);
+                    expiry.enable(true);
                     search.setEnabled(true);
                     update.run();
                 }); }

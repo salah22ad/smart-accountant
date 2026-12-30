@@ -1,8 +1,8 @@
 <resources>
     <string name="lot_edit">Batch and expiry (optional)</string>
     <string name="lot_code">Batch code (1–64 characters)</string>
-    <string name="lot_date">Expiry date YYYY-MM-DD</string>
-    <string name="lot_help">Enter both fields or clear both to remove the batch before adding the item.</string>
+    <string name="lot_date">Select expiry date</string>
+    <string name="lot_help">Choose a date. Without a batch code, EXP plus the date is used as a reference. Save both fields empty to skip.</string>
     <string name="lot_conflict">Different batches cannot be merged. Use a separate purchase invoice.</string>
     <string name="lot_title">Received batches</string>
     <string name="lot_desc">Purchase batches by expiry date and store</string>

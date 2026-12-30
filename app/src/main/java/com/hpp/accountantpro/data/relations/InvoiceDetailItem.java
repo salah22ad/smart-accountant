@@ -9,6 +9,10 @@ import com.google.gson.annotations.SerializedName;
  * تم تطبيق نفس معايير الحماية (SerializedName) لضمان عدم ضياع البيانات عند التشفير.
  */
 public class InvoiceDetailItem {
+    @ColumnInfo(name = "lot_expiry")
+    @SerializedName("lot_expiry")
+    public String lotExpiry;
+
 
     @ColumnInfo(name = "id")
     @SerializedName("id")

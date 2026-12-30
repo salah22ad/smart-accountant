@@ -51,6 +51,9 @@ public class InvoiceSettingsActivity extends BasicActivity {
         setupSwitch(binding.swListFirst.getRoot(), PrefsManager.LIST_FIRST,
                 getString(R.string.list_first117), getString(R.string.list_desc117),
                 R.drawable.ic_account_balance_wallet, R.color.icon_sales, false);
+        setupSwitch(binding.swExpiry.getRoot(), PrefsManager.PURCHASE_EXPIRY,
+                getString(R.string.expiry134),getString(R.string.expiry_desc134),
+                android.R.drawable.ic_menu_my_calendar,R.color.icon_purchases,true);
         setupSwitch(binding.swReturnNoInvoice.getRoot(), PrefsManager.KEY_ALLOW_RETURN_NO_INVOICE,
                 getString(R.string.setting_free_return_title), getString(R.string.setting_free_return_desc),
                 R.drawable.ic_assignment_return, R.color.icon_purchases, false);

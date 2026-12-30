@@ -582,3 +582,10 @@ assert not has_opening129('new129')
 post('sales129','new129','cap129',35,ref='new129')
 assert not has_opening129('new129')
 print('PASS existing partner opening guard by reference or line, reversed, deleted and ordinary activity')
+
+db.execute("UPDATE products SET expiry_date=1767225600000, default_store_id='118A' WHERE id='116a'")
+def product_dates(store):
+    return {(r[1],r[2]) for r in db.execute(sql('Reports','productExpiries'),dict(scope=store)) if r[0]=='116a'}
+assert product_dates('118A')=={('118A','2026-01-01'),('118A','2028-04-01')}
+assert product_dates('118B')=={('118B','2028-01-02')}
+print('PASS original expiry and posted receipts stay independent per store')
