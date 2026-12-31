@@ -78,29 +78,36 @@ public final class ApprovalCenter {
         private void render(){
             handler.removeCallbacks(expiry);
             if(!active() || snapshot==null)return;
-            int count=snapshot.size();
+            int count=0;
+            long now=System.currentTimeMillis(), deadline=Long.MAX_VALUE;
             List<String> labels=new ArrayList<>();
             List<Runnable> actions=new ArrayList<>();
             if(ShiftSync.supervisor(SessionManager.getInstance(host).getCurrentUser())){
                 String detail=host.getString(periodError?R.string.period_error:R.string.period_desc);
                 Long expires=period==null?null:period.getLong("pending.expires");
-                long now=System.currentTimeMillis();
                 if(livePeriod(expires,now)){
                     count++;
                     String action=period.getString("pending.action");
                     detail=host.getString(R.string.lock_pending)+" • "+
                             PeriodReview.pendingLabel(host,period);
-                    handler.postDelayed(expiry,expires-now);
+                    deadline=expires;
                 }
                 labels.add(host.getString(R.string.period_title)+"\n"+detail);
                 actions.add(()->PeriodReview.open(host));
             }
             for(DocumentSnapshot doc:snapshot){
                 boolean device="device".equals(doc.getString("category"));
+                Long until=device?null:doc.getLong("expires");
+                if(until!=null){
+                    if(!livePeriod(until,now))continue;
+                    deadline=Math.min(deadline,until);
+                }
+                count++;
                 String message=doc.getString("message");
                 labels.add(host.getString(device?R.string.device87_title:R.string.ap_review)+"\n"+message);
                 actions.add(()->decide(host,company,uid,doc.getId(),message));
             }
+            if(deadline!=Long.MAX_VALUE)handler.postDelayed(expiry,Math.max(1L,deadline-System.currentTimeMillis()));
             host.rows(host.getString(R.string.ap_title)+" · "+count,labels,i->{
                 if(NotificationHelper.active(host,company,uid))actions.get(i).run();
             });

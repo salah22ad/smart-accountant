@@ -981,3 +981,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 174 — 2026-12-31 — Carry purchased lots through stock sync and issue tracked sales by earliest valid expiry
 بعد d0a2fcb ومراجعة 4c8bea7 لم يكن مسارا ترحيل الشراء يكتبان حقلي الإصدار 20. ربطنا InvoiceDao وInvoiceDetailItem وAccountingEngine وStockMovementDao وLotIssue وCloudSyncEngine للحركات الجديدة دون تخمين التاريخ القديم. اختبرنا التجزئة وعزل المخازن والصلاحية عبر LotIssueTest وledger_reports ونجحت اختبارات الترقية والتقارير والأسعار والموظفين. لا تغيير للقيد أو متوسط التكلفة أو بروتوكول المزامنة عدا تمرير حقلي التشغيلة الاختياريين. يلزم تحديث الأجهزة واختبار التزامن والمرتجعات قبل التعميم. نجح بناء Debug واختبارات الوحدات. لم تُختبر الواجهة على هاتف ولم تُرسل رسائل. لا تغيير للقيود أو المزامنة.
+
+### 175 — 2027-01-01 — Expire accounting requests in the approval inbox
+بعد 51b1e56 كان عداد مركز الموافقات يحتفظ بالمراجعات منتهية المهلة. يحسب ApprovalCenter أقرب مهلة للمراجعة أو الإقفال ويعيد العرض عندها دون حذف الإشعارات القديمة التي لا تحمل مهلة. يرتبط بتغيير ledgerReview بعد 4c8bea7 في سجل الخادم. نجح بناء Debug واختبارات الوحدة ولم يُختبر هاتف. يتطلب تحديث التطبيق ونشر الدالة للطلبات الجديدة، دون ترحيل أو تغيير قيود أو مزامنة.
