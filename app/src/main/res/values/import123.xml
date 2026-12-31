@@ -3,14 +3,16 @@
     <string name="imp_desc">Preview prices and check barcodes</string>
     <string name="imp_template">Save the blank template</string>
     <string name="imp_open">Preview XLSX file</string>
-    <string name="imp_help">Keep the template headers. One sheet, up to 1,000 new products. Keep barcodes as text. Enter costs and prices in base currency with up to two decimal places. Blank wholesale defaults to retail. No formulas or opening stock.</string>
+    <string name="imp_help">Keep headers and text barcodes. Up to 1,000 new products, one per barcode. For opening stock enter the exact warehouse name, positive cost and base quantity (up to three decimals). Leave quantity blank for no opening.</string>
     <string name="imp_invalid">Check the file, headers, barcodes and prices</string>
     <string name="imp_duplicate">Barcode already used</string>
     <string name="imp_prices">Cost %1$s · Retail %2$s · Wholesale %3$s</string>
     <string name="imp_preview">Products %1$d · Conflicts %2$d</string>
     <string name="imp_save">Import all (%1$d)</string>
-    <string name="imp_confirm">Add all %1$d products including rows hidden by search? No stock or entries will be created.</string>
+    <string name="imp_confirm">Import all %1$d rows including hidden results? Opening quantities create stock movements and journal entries against capital today.</string>
     <string name="imp_line">Check row %1$s</string>
     <string name="imp_failed">Nothing imported. Check the store and duplicate barcodes.</string>
     <string name="imp_done">Added %1$d products</string>
+    <string name="stock156">%1$s • %2$s %3$s • Opening value %4$s</string>
+    <string name="stock156_missing">Check the inventory and capital accounts before entering opening stock.</string>
 </resources>

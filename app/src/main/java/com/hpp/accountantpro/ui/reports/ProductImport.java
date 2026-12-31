@@ -45,7 +45,9 @@ final class ProductImport {
                 }
                 List<ProductWorkbook.Row> rows;
                 try(var in=host.getContentResolver().openInputStream(uri)){rows=ProductWorkbook.read(in);}
-                var dao=AppDatabase.getDatabase(host).productDao();
+                var previewDb=AppDatabase.getDatabase(host);
+                var dao=previewDb.productDao();
+                var destinations=destinations(previewDb,rows);
                 List<String> labels=new ArrayList<>();
                 int duplicates=0;
                 for(var row:rows){
@@ -53,7 +55,9 @@ final class ProductImport {
                     if(conflict)duplicates++;
                     labels.add((conflict?host.getString(R.string.imp_duplicate)+" · ":"")+row.number+" · "+row.name+
                             "\n"+row.barcode+" · "+row.unit+"\n"+host.getString(R.string.imp_prices,
-                            UIHelper.formatSmartAmount(row.cost),UIHelper.formatSmartAmount(row.retail),UIHelper.formatSmartAmount(row.wholesale)));
+                            UIHelper.formatSmartAmount(row.cost),UIHelper.formatSmartAmount(row.retail),UIHelper.formatSmartAmount(row.wholesale))+(row.opening==0?"":"\n"+host.getString(R.string.stock156,
+                                    row.warehouse,UnitConversionHelper.formatQty(row.opening),row.unit,
+                                    UIHelper.formatSmartAmount(Math.round(row.opening*row.cost*100)/100d))));
                 }
                 int count=duplicates;
                 host.runOnUiThread(()->{
@@ -64,7 +68,7 @@ final class ProductImport {
                     button.setText(host.getString(R.string.imp_save,rows.size()));
                     button.setOnClickListener(v->new ActionSheet(host).title(R.string.imp_title)
                             .setMessage(host.getString(R.string.imp_confirm,rows.size()))
-                            .setNegativeButton(R.string.cancel,null).setPositiveButton(R.string.save_data,(d,w)->save(rows)).show());
+                            .setNegativeButton(R.string.cancel,null).setPositiveButton(R.string.save_data,(d,w)->save(rows,destinations)).show());
                     ((LinearLayout)host.findViewById(R.id.summary).getParent()).addView(button,-1,-2);
                     OperationalDetailActivity.style(button);
                 });
@@ -208,7 +212,24 @@ final class ProductImport {
         host.runOnUiThread(()->{if(host.valid())OperationalDetailActivity.failed(host,message);});
     }
 
-    private void save(List<ProductWorkbook.Row> rows){
+    private static Map<String,String> destinations(AppDatabase db,List<ProductWorkbook.Row> rows){
+        var stores=db.storeDao().getAllStoresSync();
+        Map<String,String> result=new HashMap<>();
+        for(var row:rows){
+            if(row.warehouse.isEmpty())continue;
+            String id=null;
+            for(var store:stores){
+                if(!row.warehouse.equals(Objects.toString(store.name,"").trim()))continue;
+                if(id!=null)throw new IllegalArgumentException(String.valueOf(row.number));
+                id=store.id;
+            }
+            if(id==null)throw new IllegalArgumentException(String.valueOf(row.number));
+            result.put(row.barcode,id);
+        }
+        return result;
+    }
+
+    private void save(List<ProductWorkbook.Row> rows,Map<String,String> destinations){
         if(!host.valid() || saving)return;
         saving=true;
         host.display(new ProgressBar(host));
@@ -218,6 +239,8 @@ final class ProductImport {
                 db.runInTransaction(()->{
                     if(!host.valid())throw new IllegalStateException();
                     var store=Objects.requireNonNull(db.storeDao().getDefaultStoreSync());
+                    if(!destinations.equals(destinations(db,rows)) || LocalSessionReset.pending(host))throw new IllegalStateException();
+                    var engine=new com.hpp.accountantpro.accounting.AccountingEngine(host.getApplicationContext(),db);
                     for(var row:rows){
                         if(db.productDao().importConflict(row.barcode))throw new IllegalStateException();
                         Product product=new Product();
@@ -227,8 +250,12 @@ final class ProductImport {
                         product.costPrice=row.cost;
                         product.sellPriceRetail=row.retail;
                         product.sellPriceWholesale=row.wholesale;
-                        product.defaultStoreId=store.id;
+                        product.defaultStoreId=destinations.getOrDefault(row.barcode,store.id);
                         db.productDao().insertImported(product);
+                        if(row.opening>0){
+                            db.stockDao().insert(new com.hpp.accountantpro.data.entities.StockBalance(product.id,product.defaultStoreId,row.opening));
+                            engine.recordOpeningStockSync(product.id,product.defaultStoreId,row.opening,row.cost,host.getIntent().getStringExtra("actor"));
+                        }
                     }
                     if(!host.valid())throw new IllegalStateException();
                 });

@@ -3,14 +3,16 @@
     <string name="imp_desc">معاينة الأسعار وفحص الباركود</string>
     <string name="imp_template">حفظ القالب الفارغ</string>
     <string name="imp_open">معاينة ملف XLSX</string>
-    <string name="imp_help">استخدم القالب العربي بورقة واحدة حتى 1000 صنف جديد. احتفظ بالباركود كنص. أدخل التكلفة والأسعار بالعملة الأساسية حتى منزلتين عشريتين. عند ترك الجملة فارغة يُستخدم سعر التجزئة. لا تدرج صيغًا أو أرصدة افتتاحية.</string>
+    <string name="imp_help">احتفظ بالعناوين والباركود كنص. حتى 1000 صنف جديد دون تكرار. للرصيد الافتتاحي أدخل اسم المخزن المطابق والتكلفة الموجبة والكمية بالوحدة الأساسية حتى ثلاث منازل عشرية. اترك الكمية فارغة إن لم يوجد رصيد.</string>
     <string name="imp_invalid">تحقق من الملف والعناوين والباركود والأسعار</string>
     <string name="imp_duplicate">باركود مستخدم</string>
     <string name="imp_prices">التكلفة %1$s · التجزئة %2$s · الجملة %3$s</string>
     <string name="imp_preview">الأصناف %1$d · التعارضات %2$d</string>
     <string name="imp_save">استيراد الكل (%1$d)</string>
-    <string name="imp_confirm">إضافة جميع الأصناف وعددها %1$d بما فيها السطور المخفية بالبحث؟ لن تُنشأ أرصدة مخزون أو قيود.</string>
+    <string name="imp_confirm">استيراد جميع الأصناف وعددها %1$d بما فيها ما أخفاه البحث؟ ستُنشأ حركات للكميات الافتتاحية وقيود مقابل رأس المال بتاريخ اليوم.</string>
     <string name="imp_line">راجع السطر %1$s</string>
     <string name="imp_failed">لم يُستورد أي صنف. تحقق من المخزن وتكرار الباركود.</string>
     <string name="imp_done">تمت إضافة %1$d صنف</string>
+    <string name="stock156">%1$s • %2$s %3$s • قيمة الافتتاح %4$s</string>
+    <string name="stock156_missing">تحقق من حسابي المخزون ورأس المال قبل إضافة الرصيد الافتتاحي.</string>
 </resources>

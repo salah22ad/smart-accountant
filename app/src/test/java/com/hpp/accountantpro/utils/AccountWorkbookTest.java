@@ -6,8 +6,11 @@ import java.util.zip.*;
 
 public class AccountWorkbookTest {
     private InputStream file(String language,String... rows)throws Exception{
+        return template("accounts-"+language,rows);
+    }
+    private InputStream template(String name,String... rows)throws Exception{
         var bytes=new ByteArrayOutputStream();
-        try(var in=new ZipInputStream(new FileInputStream("src/main/assets/accounts-"+language+".xlsx"));
+        try(var in=new ZipInputStream(new FileInputStream("src/main/assets/"+name+".xlsx"));
             var out=new ZipOutputStream(bytes)){
             for(ZipEntry entry;(entry=in.getNextEntry())!=null;){
                 if(!entry.getName().equals("xl/worksheets/sheet1.xml"))continue;
@@ -44,5 +47,17 @@ public class AccountWorkbookTest {
     }
     @Test(expected=IllegalArgumentException.class) public void protectedInventory()throws Exception{
         AccountWorkbook.read(file("ar","11;110499;A;5;"));
+    }
+
+    @Test public void productOpenings()throws Exception{
+        for(String name:new String[]{"products","products-en"}){
+            var rows=ProductWorkbook.read(template(name,"0001;Water;Box;2;4;;Main;1.125"));
+            assertEquals("Main",rows.get(0).warehouse);
+            assertEquals(1.125,rows.get(0).opening,0);
+            for(String row:new String[]{"001;A;B;1;2;;;2","001;A;B;0;2;;S;2","001;A;B;1;2;;S;-3"}){
+                try{ProductWorkbook.read(template(name,row));fail();}
+                catch(IllegalArgumentException e){assertEquals("2",e.getMessage());}
+            }
+        }
     }
 }

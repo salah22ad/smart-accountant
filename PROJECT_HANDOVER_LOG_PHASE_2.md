@@ -924,3 +924,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 155 — 2026-12-31 — Import leaf accounts with reviewed opening balances
 أضيف AccountWorkbook وقالبان وربط الإعدادات وOperationalDetailActivity وProductImport بمعاينة للمالك وتحقق متكرر ضمن معاملة Room. تنشأ حسابات جديدة وقيود افتتاحية عبر المحرك ثم تطلب المزامنة المعتادة دون تغيير المخطط. نجح Debug و122 اختبارًا تشمل القالبين واتجاه الرصيد والتكرار والحساب المحمي. لم تختبر المزامنة على جهازين أو بيانات حقيقية. حدّث التطبيق وانشر Hosting للقوالب في 7a50504. السابقة 50825e3.
+
+### 156 — 2026-12-31 — Import opening inventory alongside new products
+كان الاستيراد بلا مخزون. أضيف عمودان اختياريان إلى قوالب المنتجات وProductWorkbook وProductImport. يطابق التطبيق المخزن ويعيد التحقق منه قبل حفظ الصنف وحركته وقيده. يرفض AccountingEngine غياب حساب المخزون أو رأس المال أو تعطيله بدل تخطي القيد. المزامنة المعتادة دون ترقية مخطط. نجح Debug و123 اختبارًا تشمل القالب القديم والجديد ورفض كمية غير صالحة. لم يختبر ترحيل على جهاز حقيقي. حدّث التطبيق قبل نشر Hosting من 84c2c46. السابقة c3bc968.

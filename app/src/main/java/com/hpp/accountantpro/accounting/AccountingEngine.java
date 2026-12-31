@@ -1488,7 +1488,9 @@ public class AccountingEngine {
         if (totalVal >= 0.01) {
             Account invAcc = accountDao.getAccountByCodeSync(AccountConstants.CODE_INVENTORY);
             Account capAcc = accountDao.getAccountByCodeSync(AccountConstants.CODE_CAPITAL);
-            if (invAcc != null && capAcc != null) {
+            if(invAcc==null || capAcc==null || invAcc.isDeleted || capAcc.isDeleted || !invAcc.isActive || !capAcc.isActive)
+                throw new IllegalStateException(appContext.getString(R.string.stock156_missing));
+            {
                 invAcc = resolvePostingAccountSync(invAcc);
                 capAcc = resolvePostingAccountSync(capAcc);
                 Product p = productDao.getProductByIdSync(productId);

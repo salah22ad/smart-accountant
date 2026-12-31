@@ -12,7 +12,8 @@ import org.xml.sax.InputSource;
 public final class ProductWorkbook {
     private ProductWorkbook(){}
     public static final class Row {
-        public final String barcode,name,unit;
+        public final String barcode,name,unit,warehouse;
+        public final double opening;
         public final double cost,retail,wholesale;
         public final int number;
         Row(String[] values,int n){
@@ -21,6 +22,11 @@ public final class ProductWorkbook {
             if(!barcode.matches("[A-Za-z0-9._/-]{1,64}") || name.isEmpty() || name.length()>120 ||
                     unit.isEmpty() || unit.length()>40)throw new IllegalArgumentException();
             cost=price(values[3]); retail=price(values[4]);
+            warehouse=values[6];
+            String qty=NumericInputHelper.toAsciiDigits(values[7]).replace('٫','.');
+            if(!qty.isEmpty() && !qty.matches("[0-9]{1,9}([.][0-9]{1,3})?"))throw new IllegalArgumentException();
+            opening=qty.isEmpty()?0:Double.parseDouble(qty);
+            if(opening>0 && (warehouse.isEmpty() || opening*cost<0.005 || opening*cost>1e11))throw new IllegalArgumentException();
             wholesale=values[5].isEmpty()?retail:price(values[5]);
         }
         private static double price(String value){
@@ -39,7 +45,7 @@ public final class ProductWorkbook {
     }
     public static List<Row> read(InputStream input)throws Exception{
         Set<String> seen=new HashSet<>();
-        return readRows(input,new String[]{"الباركود","الصنف","الوحدة","التكلفة","التجزئة","الجملة"},1000,1,(values,n)->{
+        return readRows(input,new String[]{"الباركود","الصنف","الوحدة","التكلفة","التجزئة","الجملة","المخزن","الكمية الافتتاحية"},1000,1,(values,n)->{
             Row item=new Row(values,n);
             if(!seen.add(item.barcode.toLowerCase(Locale.ROOT)))throw new IllegalArgumentException();
             return item;
@@ -49,7 +55,7 @@ public final class ProductWorkbook {
     static <T> List<T> readRows(InputStream input,String[] header,int limit,int firstNumber,
                                java.util.function.BiFunction<String[],Integer,T> parse)throws Exception{
         String[] english=firstNumber==1 ?
-                new String[]{"Barcode","Product","Unit","Cost","Retail","Wholesale"} :
+                new String[]{"Barcode","Product","Unit","Cost","Retail","Wholesale","Warehouse","Opening quantity"} :
                 new String[]{"Name","Type","Phone","Address","Receivable","Payable"};
         return readRows(input,header,english,limit,firstNumber,parse);
     }
@@ -87,6 +93,7 @@ public final class ProductWorkbook {
         NodeList rows=nodes(sheet,"row");
         List<T> result=new ArrayList<>();
         int last=0;
+        boolean legacy=false;
         for(int i=0;i<rows.getLength();i++){
             Element row=(Element)rows.item(i);
             int number=Integer.parseInt(row.getAttribute("r"));
@@ -102,7 +109,7 @@ public final class ProductWorkbook {
                     String value=cell.getTextContent().trim();
                     if(value.isEmpty())continue;
                     String ref=cell.getAttribute("r"),type=cell.getAttribute("t");
-                    if(!ref.matches("[A-F]"+number))throw new IllegalArgumentException();
+                    if(!ref.matches("[A-H]"+number))throw new IllegalArgumentException();
                     int col=ref.charAt(0)-'A';
                     if(col>=values.length || !values[col].isEmpty())throw new IllegalArgumentException();
                     if("s".equals(type))value=pool.item(Integer.parseInt(value)).getTextContent().trim();
@@ -111,8 +118,12 @@ public final class ProductWorkbook {
                     values[col]=value;
                 }
                 if(i==0){
-                    if(number!=1 || !(Arrays.equals(header,values) || Arrays.equals(english,values)))throw new IllegalArgumentException();
+                    legacy=header.length==8 && values[6].isEmpty() && values[7].isEmpty() &&
+                            (Arrays.equals(Arrays.copyOf(values,6),Arrays.copyOf(header,6)) ||
+                             Arrays.equals(Arrays.copyOf(values,6),Arrays.copyOf(english,6)));
+                    if(number!=1 || !(legacy || Arrays.equals(header,values) || Arrays.equals(english,values)))throw new IllegalArgumentException();
                 }else if(!String.join("",values).isEmpty()){
+                    if(legacy && (!values[6].isEmpty() || !values[7].isEmpty()))throw new IllegalArgumentException();
                     if(result.size()>=limit)throw new IllegalArgumentException();
                     result.add(parse.apply(values,number));
                 }
