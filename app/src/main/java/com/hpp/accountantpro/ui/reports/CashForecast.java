@@ -187,7 +187,7 @@ public final class CashForecast {
         });
     }
 
-    private static final class Snapshot {
+    static final class Snapshot {
         final double cash;
         final List<DebtAging.Movement> moves;
         final List<com.hpp.accountantpro.data.dao.PartnerDao.PartnerDebtRow> partners;

@@ -912,3 +912,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 151 — 2026-12-31 — Import reviewed base unit price lists from Excel
 بعد إدخال الأسعار منفردة أضيفت معاينة دفعة في InvoiceSettingsActivity وPriceWorkbook وPriceImport. يتحقق التطبيق من المطابقة والتكرار ويقارن نسخة كل سعر داخل معاملة Firestore. لا تعديل للمخزون أو القيود أو Room. نجح Debug والتحقق من التوقيع و116 اختبار وحدة وخمسة فحوص Python وقراءة نسختين من القالبين بعد التعبئة. نجح اختبار الدفعة بالمحاكي في 2e660b5. انشر Hosting وقواعد الأسعار قبل التحديث. لم يختبر جهاز فعلي أو إنتاج. السابقة 6f1dd37.
+
+### 152 — 2026-12-31 — Schedule permission scoped installment reminders
+كان التقرير يتطلب فتحه يدويًا. يربط SyncManager مهمة InstallmentWorker بتصفية DebtAging وبيانات CashForecast المحلية لفتح التقرير من تذكير مجمع مرة يوميًا. لا تعديل للقيود أو المخطط أو الرفع. نجح بناء Debug و117 اختبارًا تشمل السداد الجزئي والكامل وعدم المطابقة وحدود الوقت. لم يختبر تشغيل الخلفية والإذن على هاتف. يلزم تحديث التطبيق فقط. السابقة 6cfe0d1.

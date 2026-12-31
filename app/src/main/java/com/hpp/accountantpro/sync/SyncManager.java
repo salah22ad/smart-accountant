@@ -70,6 +70,7 @@ public class SyncManager {
     public static void schedulePeriodicSync(@NonNull Context context) {
         if (!canRunCloudSync(context)) return;
         try {
+            com.hpp.accountantpro.ui.reports.InstallmentWorker.schedule(context);
             Constraints constraints = new Constraints.Builder()
                     .setRequiredNetworkType(NetworkType.CONNECTED)
                     .build();

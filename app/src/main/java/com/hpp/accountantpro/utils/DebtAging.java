@@ -99,6 +99,12 @@ public final class DebtAging {
         return part.days<=30?2:part.days<=60?3:4;
     }
 
+    public int dueInstallments(){
+        int count=0;
+        for(Part part:parts)if(part.installment && part.days>=0 && part.cents>0)count++;
+        return count;
+    }
+
     public double amount(int bucket) {
         long total = 0;
         for (Part p : parts) if (bucket == -1 || p.bucket == bucket) total += p.cents;
