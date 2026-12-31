@@ -12,7 +12,7 @@ import com.google.android.material.card.MaterialCardView;
 import com.google.firebase.functions.*;
 import com.hpp.accountantpro.R;
 import com.hpp.accountantpro.data.AppDatabase;
-import com.hpp.accountantpro.data.dao.AccountDao;
+
 import com.hpp.accountantpro.data.entities.Account;
 import com.hpp.accountantpro.sync.CloudSyncEngine;
 import com.hpp.accountantpro.sync.SyncManager;
@@ -249,8 +249,8 @@ final class AssetReport {
             List<Account> exp=new ArrayList<>(),con=new ArrayList<>();
             if(all!=null)for(Account a:all){
                 if(a==null||a.isDeleted||!a.isActive||!a.isLeaf||a.code==null)continue;
-                if(a.code.startsWith("52")&&"EXPENSE".equals(a.type))exp.add(a);
-                if(a.code.startsWith("12")&&"ASSET".equals(a.type)&&!"1201".equals(a.code))con.add(a);
+                if(a.code.startsWith("52")&&"EXPENSE".equals(a.type)&&"DEBIT".equals(a.nature))exp.add(a);
+                if(a.code.startsWith("12")&&"ASSET".equals(a.type)&&"CREDIT".equals(a.nature)&&!"1201".equals(a.code))con.add(a);
             }
             exp.sort((a,b)->a.code.compareTo(b.code));
             con.sort((a,b)->a.code.compareTo(b.code));
@@ -263,7 +263,7 @@ final class AssetReport {
         loadAccounts((exp,con)->{
             String curExp=String.valueOf(((Map<?,?>)row.get("debit")).get("accountCode"));
             String curCon=String.valueOf(((Map<?,?>)row.get("credit")).get("accountCode"));
-            boolean locked=number(row,"posted")>0;
+            boolean locked=number(row,"posted")>0 || row.get("openingEntryId")!=null;
             LinearLayout body=new LinearLayout(host);
             body.setOrientation(LinearLayout.VERTICAL); body.setPadding(dp(4),dp(4),dp(4),dp(4));
             AutoCompleteTextView ae=dropdown(body,host.getString(R.string.fa_expense),exp,curExp);
@@ -278,14 +278,14 @@ final class AssetReport {
                     .setPositiveButton(R.string.fa_save,null);
             if(locked) sheet.getButton(DialogInterface.BUTTON_POSITIVE).setEnabled(false);
             else sheet.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(v->{
-                String e=codeOf(ae,exp,"520501"),c=codeOf(ac,con,"120102");
+                String e=codeOf(ae,exp,""),c=codeOf(ac,con,"");
                 if(!e.matches("52[0-9]+")||!c.matches("12[0-9]+")||c.equals("1201")){
                     Toast.makeText(host,R.string.fa_invalid,Toast.LENGTH_LONG).show();return;
                 }
                 Map<String,Object> data=new HashMap<>();
                 data.put("id",row.get("id")); data.put("expense",e); data.put("contra",c);
                 sheet.dismiss();
-                call("updateAccounts",data);
+                submitAccounts("updateAccounts",data);
             });
             sheet.show();
         });
@@ -299,19 +299,23 @@ final class AssetReport {
         for(Account a:opts){String lb=a.code+" · "+a.name;labels.add(lb);if(a.code.equals(current))sel=lb;}
         act.setAdapter(new ArrayAdapter<>(host,android.R.layout.simple_dropdown_item_1line,labels));
         act.setText(sel,false);
+        act.setKeyListener(null);
+        act.setOnClickListener(v->act.showDropDown());
         parent.addView(act,new LinearLayout.LayoutParams(-1,-2));
         return act;
     }
     private String codeOf(AutoCompleteTextView act,List<Account> opts,String fallback){
-        String t=act.getText().toString().trim();
-        for(Account a:opts) if((a.code+" · "+a.name).equals(t)) return a.code;
-        return t.matches("[0-9]+")?t:fallback;
+        String t=NumericInputHelper.toAsciiDigits(act.getText().toString()).trim();
+        for(Account a:opts) if(NumericInputHelper.toAsciiDigits(a.code+" · "+a.name).trim().equals(t)) return a.code;
+        return fallback;
     }
 
     private void form(){
         if(!writable())return;
         host.display(new ProgressBar(host));
         AppExecutors.get().io().execute(()->{
+            try{
+            if(!active())return;
             com.hpp.accountantpro.utils.AssetCategorySeeder.seedSync(host,AppDatabase.getDatabase(host));
             List<com.hpp.accountantpro.data.entities.FixedAssetCategory> cats=
                     AppDatabase.getDatabase(host).fixedAssetCategoryDao().allSync();
@@ -319,12 +323,18 @@ final class AssetReport {
             List<Account> exp=new ArrayList<>(),con=new ArrayList<>();
             if(all!=null)for(Account a:all){
                 if(a==null||a.isDeleted||!a.isActive||!a.isLeaf||a.code==null)continue;
-                if(a.code.startsWith("52")&&"EXPENSE".equals(a.type))exp.add(a);
-                if(a.code.startsWith("12")&&"ASSET".equals(a.type)&&!"1201".equals(a.code))con.add(a);
+                if(a.code.startsWith("52")&&"EXPENSE".equals(a.type)&&"DEBIT".equals(a.nature))exp.add(a);
+                if(a.code.startsWith("12")&&"ASSET".equals(a.type)&&"CREDIT".equals(a.nature)&&!"1201".equals(a.code))con.add(a);
             }
             exp.sort((a,b)->a.code.compareTo(b.code));
             con.sort((a,b)->a.code.compareTo(b.code));
+            cats.removeIf(c->all.stream().noneMatch(a->c.assetCode.equals(a.code) && !a.isDeleted && a.isActive && a.isLeaf
+                    && "ASSET".equals(a.type) && "DEBIT".equals(a.nature)));
+            if(cats.isEmpty())throw new IllegalStateException();
             host.runOnUiThread(()->{if(active())buildForm(cats,exp,con);});
+            }catch(RuntimeException invalid){
+                host.runOnUiThread(()->{if(active()){Toast.makeText(host,R.string.fa_accounts,Toast.LENGTH_LONG).show();open();}});
+            }
         });
     }
 
@@ -377,6 +387,8 @@ final class AssetReport {
         List<String> catLabels=new ArrayList<>();
         for(var c:cats) catLabels.add(ar?c.nameAr:c.nameEn);
         actCat.setAdapter(new ArrayAdapter<>(host,android.R.layout.simple_dropdown_item_1line,catLabels));
+        actCat.setKeyListener(null);
+        actCat.setOnClickListener(v->actCat.showDropDown());
         if(!catLabels.isEmpty())actCat.setText(catLabels.get(0),false);
         labeled(cCat,host.getString(R.string.fa_category),actCat);
 
@@ -431,49 +443,41 @@ final class AssetReport {
                     throw new IllegalArgumentException();
                 data.put("id",sId);data.put("name",sName);data.put("start",sMonth);
                 data.put("cost",c);data.put("residual",res);data.put("life",lf);
+                int category=catLabels.indexOf(actCat.getText().toString());
+                if(category<0)throw new IllegalArgumentException();
+                data.put("assetAccount",cats.get(category).assetCode);
                 data.put("expense",expCode);data.put("contra",conCode);
             }catch(IllegalArgumentException e){
                 Toast.makeText(host,R.string.fa_invalid,Toast.LENGTH_LONG).show();return;
             }
             sheet.dismiss();
-            registerWithAccounts(data,expCode,conCode);
+            submitAccounts("register",data);
         });
         sheet.show();
     }
 
-    private boolean ensureLeaf(AppDatabase db,String code,String name,String type,String nature,String parentCode,String rootCode){
-        AccountDao dao=db.accountDao();
-        Account ex=dao.getAccountByCodeSync(code);
-        if(ex!=null&&ex.isLeaf&&!ex.isDeleted&&ex.isActive)return false;
-        Account parent=dao.getAccountByCodeSync(parentCode);
-        if(parent==null){
-            Account root=dao.getAccountByCodeSync(rootCode);
-            if(root==null)return false;
-            parent=new Account(name+" - "+host.getString(R.string.fa_group),parentCode,type,nature,3,false,root.id);
-            dao.insert(parent);
-        }else if(parent.isLeaf){
-            parent.isLeaf=false;parent.updatedAt=System.currentTimeMillis();parent.isSynced=false;
-            dao.update(parent);
-        }
-        Account leaf=new Account(name,code,type,nature,4,true,parent.id);
-        dao.insert(leaf);
-        return true;
-    }
-
-    private void registerWithAccounts(Map<String,Object> data,String expCode,String conCode){
+    private void submitAccounts(String action,Map<String,Object> data){
         host.display(new ProgressBar(host));
         AppExecutors.get().io().execute(()->{
-            AppDatabase db=AppDatabase.getDatabase(host);
-            boolean[] created=new boolean[2];
-            db.runInTransaction(()->{
-                created[0]=ensureLeaf(db,expCode,host.getString(R.string.fa_auto_expense),"EXPENSE","DEBIT",expCode.length()>4?expCode.substring(0,4):"52","52");
-                created[1]=ensureLeaf(db,conCode,host.getString(R.string.fa_auto_contra),"ASSET","CREDIT",conCode.length()>4?conCode.substring(0,4):"12","12");
-            });
-            boolean ok=(!created[0]&&!created[1])||CloudSyncEngine.syncNowSync(host);
+            boolean ok=false;
+            try{
+                if(!active())return;
+                var dao=AppDatabase.getDatabase(host).accountDao();
+                boolean pending=false;
+                for(String key:new String[]{"expense","contra","assetAccount"}){
+                    if(!data.containsKey(key))continue;
+                    var account=dao.getAccountByCodeSync((String)data.get(key));
+                    if(account==null || !account.isLeaf || !account.isActive || account.isDeleted)
+                        throw new IllegalStateException();
+                    pending|=!account.isSynced;
+                }
+                ok=!pending || CloudSyncEngine.syncNowSync(host);
+            }catch(RuntimeException ignored){ok=false;}
+            boolean ready=ok;
             host.runOnUiThread(()->{
                 if(!active())return;
-                if(!ok){Toast.makeText(host,R.string.fa_sync_needed,Toast.LENGTH_LONG).show();open();return;}
-                call("register",data);
+                if(!ready){Toast.makeText(host,R.string.fa_sync_needed,Toast.LENGTH_LONG).show();open();return;}
+                call(action,data);
             });
         });
     }

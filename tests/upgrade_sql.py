@@ -17,8 +17,8 @@ def columns(db):
         for idx in db.execute(f'pragma index_list({table})'):
             result[table,idx[1]]=(idx[2],tuple(row[2] for row in db.execute(f'pragma index_info({idx[1]})')))
     return result
-expected=columns(create(18))
-for v in range(7,18):
+expected=columns(create(19))
+for v in range(7,19):
     db=create(v)
     db.execute("INSERT INTO document_sequences (id,doc_type,fiscal_year,last_number,created_at,updated_at,is_synced,is_deleted) VALUES ('fixture','SALES',2026,999,1,1,0,0)")
     # Preserve every pre-existing field, including unsent edits and fractional costs.
@@ -34,8 +34,8 @@ for v in range(7,18):
         db.execute(f"INSERT INTO {table} ({','.join(values)}) VALUES ({','.join('?' for _ in values)})",tuple(values.values()))
         query=f"SELECT {','.join(fields)} FROM {table}"
         before[query]=db.execute(query).fetchall()
-    for n in range(v,18):
-        block=source.split(f'MIGRATION_{n}_{n+1} = new Migration')[1].split('};')[0]
+    for n in range(v,19):
+        block=source.replace("new androidx.room.migration.Migration","new Migration").split(f'MIGRATION_{n}_{n+1} = new Migration')[1].split('};')[0]
         for raw in re.findall(r'db.execSQL\((.*?)\);',block,re.S):
             db.execute(''.join(re.findall(r'"([^"]*)"',raw)))
     for query,rows in before.items():
@@ -43,7 +43,8 @@ for v in range(7,18):
     assert db.execute("SELECT member_company,member_request,member_error,member_bells FROM users").fetchone()==(None,None,None,None)
     assert db.execute('SELECT wholesale FROM partners').fetchone()==(int(v>=16),)
     assert db.execute('SELECT lot_code,lot_expiry FROM invoice_details').fetchone()==(None,None)
+    assert db.execute("SELECT COUNT(*) FROM fixed_asset_categories").fetchone()==(4,)
     actual=columns(db)
     assert actual==expected,[k for k in set(actual)|set(expected) if actual.get(k)!=expected.get(k)]
     assert db.execute("SELECT last_number FROM document_sequences WHERE id='fixture'").fetchone()==(999,)
-    print(f'PASS {v} -> 18 columns, indexes and sequence retention')
+    print(f'PASS {v} -> 19 columns, indexes and sequence retention')

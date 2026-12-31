@@ -10,16 +10,18 @@ public final class AssetCategorySeeder {
     private static Account ensure(AccountDao dao, String code, String name, String type, String nature,
                                   String parentCode, String rootCode, int level, boolean leaf) {
         Account ex = dao.getAccountByCodeSync(code);
-        if (ex != null && !ex.isDeleted) return ex;
+        // Never overwrite a historical account or reuse an archived unique code.
+        if (ex != null) return ex;
         Account parent = dao.getAccountByCodeSync(parentCode);
-        if (parent == null) parent = dao.getAccountByCodeSync(rootCode);
-        if (parent == null) return null;
-        if (parent.isLeaf && dao.countJournalLinesForAccountSync(parent.id) == 0) {
+        if(parent==null || parent.isDeleted || !parent.isActive || !type.equals(parent.type))return null;
+        if(parent.isLeaf){
+            if(parent.currentBalance!=0 || dao.countJournalLinesForAccountSync(parent.id)>0)return null;
             parent.isLeaf = false; parent.updatedAt = System.currentTimeMillis(); parent.isSynced = false;
             dao.update(parent);
         }
         Account a = new Account(name, code, type, nature, level, leaf, parent.id);
         a.isSystem = true;
+        a.isSynced = false;
         dao.insert(a);
         return a;
     }
@@ -33,17 +35,23 @@ public final class AssetCategorySeeder {
                 {"BUILDINGS","1204","120401","120402","520704","fa_cat_buildings","fa_acc_buildings_contra","fa_acc_buildings_exp"},
             };
             ensure(dao,"5207",ctx.getString(R.string.fa_acc_dep_group),"EXPENSE","DEBIT","52","5",3,false);
+            var ar=new android.content.res.Configuration(ctx.getResources().getConfiguration());
+            var en=new android.content.res.Configuration(ar);
+            ar.setLocale(new java.util.Locale("ar"));
+            en.setLocale(java.util.Locale.ENGLISH);
+            var arabic=ctx.createConfigurationContext(ar);
+            var english=ctx.createConfigurationContext(en);
             int order=1;
             for (String[] c : cats) {
                 String name=ctx.getString(ctx.getResources().getIdentifier(c[5],"string",ctx.getPackageName()));
                 String contra=ctx.getString(ctx.getResources().getIdentifier(c[6],"string",ctx.getPackageName()));
                 String exp=ctx.getString(ctx.getResources().getIdentifier(c[7],"string",ctx.getPackageName()));
-                if (!"1201".equals(c[1])) ensure(dao,c[1],name,"ASSET","DEBIT","12","1",3,false);
+                ensure(dao,c[1],name,"ASSET","DEBIT","12","1",3,false);
                 ensure(dao,c[2],name,"ASSET","DEBIT",c[1],"12",4,true);
                 ensure(dao,c[3],contra,"ASSET","CREDIT",c[1],"12",4,true);
                 ensure(dao,c[4],exp,"EXPENSE","DEBIT","5207","52",4,true);
                 FixedAssetCategory fc=new FixedAssetCategory();
-                fc.id=c[0]; fc.nameAr=name; fc.nameEn=name; fc.assetCode=c[2]; fc.contraCode=c[3]; fc.expenseCode=c[4];
+                fc.id=c[0]; int title=ctx.getResources().getIdentifier(c[5],"string",ctx.getPackageName()); fc.nameAr=arabic.getString(title); fc.nameEn=english.getString(title); fc.assetCode=c[2]; fc.contraCode=c[3]; fc.expenseCode=c[4];
                 fc.sortOrder=order++; fc.isSystem=true;
                 db.fixedAssetCategoryDao().insertIgnore(fc);
             }

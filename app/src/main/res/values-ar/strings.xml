@@ -1562,4 +1562,25 @@
     <string name="fa_acc_buildings_exp">مصروف إهلاك مبانٍ وإنشاءات</string>
     <string name="err_asset_account_protected">هذا الحساب مرتبط بفئة أصول ثابتة ولا يمكن حذفه أو إعادة تسميته.</string>
     <string name="fa_pick_accounts">اختر مصروف إهلاك ومجمع إهلاك صالحين من القوائم (حساب فرعي نشط).</string>
+    <string name="fa_stat_count">عدد الأصول</string>
+    <string name="fa_stat_cost">إجمالي التكلفة</string>
+    <string name="fa_stat_book">القيمة الدفترية</string>
+    <string name="fa_lbl_cost">التكلفة</string>
+    <string name="fa_lbl_acc">مجمع الإهلاك</string>
+    <string name="fa_lbl_book">القيمة الدفترية</string>
+    <string name="fa_lbl_residual">المتبقية المقدّرة</string>
+    <string name="fa_name">اسم الأصل</string>
+    <string name="fa_code">رمز الأصل</string>
+    <string name="fa_start">أول شهر للإهلاك</string>
+    <string name="fa_cost">تكلفة الأصل</string>
+    <string name="fa_residual">القيمة المتبقية</string>
+    <string name="fa_life">العمر بالأشهر</string>
+    <string name="fa_expense">مصروف الإهلاك (52…)</string>
+    <string name="fa_contra">مجمع الإهلاك (12…)</string>
+    <string name="fa_group">مجموعة</string>
+    <string name="fa_auto_note">يحدد التصنيف الحسابات الافتراضية.</string>
+    <string name="fa_auto_expense">مصروف إهلاك الأصول الثابتة</string>
+    <string name="fa_auto_contra">مجمع إهلاك الأصول الثابتة</string>
+    <string name="fa_post_confirm">اعتماد قسط %1$s بمبلغ %2$s؟</string>
+    <string name="fa_sync_needed">تعذّر رفع الحسابات الجديدة. تحقق من الاتصال ثم أعد المحاولة.</string>
 </resources>

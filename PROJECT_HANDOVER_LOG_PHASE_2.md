@@ -930,3 +930,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 157 — 2026-12-31 — Review daily and monthly period locks
 أضيف الإقفال اليومي إلى PeriodReview وApprovalCenter والموارد بجوار الشهري. يستخدم حد القفل القائم دون تغيير القيود. نجح البناء و123 اختبارًا قبل دمج تحديث الأصول. لم يختبر جهاز. انشر managePeriod من Preserve period boundaries across daily and monthly approvals. السابقة 1ba1355.
+
+### 158 — 2026-12-31 — Bind validated category and depreciation accounts
+كان حساب الأصل معروضًا فقط وسمح المحرر باستبدال الاختيار. عُدّل AssetReport وAssetCategorySeeder لربط الحسابات والتحقق من طبيعتها ومزامنتها وعدم تحويل حساب له حركة إلى مجموعة. صححت الموارد وأضيف مخطط 19. اجتاز Debug والوحدة واختبار الترقية من 7–18. نجح اختبار مولد ١ بالمحاكي في e536158. لا قيد شراء عند تسجيل أصل قائم. لم يختبر هاتف. حدّث التطبيق وانشر manageAssets. السابقة 955f069.
