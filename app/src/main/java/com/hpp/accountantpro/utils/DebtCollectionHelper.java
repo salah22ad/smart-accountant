@@ -82,9 +82,9 @@ public final class DebtCollectionHelper {
 
         if (isArabic) {
             StringBuilder sb = new StringBuilder();
-            sb.append("السلام عليكم أخي الكريم ").append(client).append("،\n");
+            sb.append("السلام عليكم ").append(client).append("،\n");
             sb.append("تحية طيبة من ").append(biz).append(".\n");
-            sb.append("نود تذكيركم بلطف بأن الرصيد المستحق على حسابكم حالياً هو: ")
+            sb.append("نذكّركم بأن المبلغ المطلوب سداده هو ")
                     .append(formattedBal).append(sym).append(".\n");
             if (lastActivityDate != null && !lastActivityDate.trim().isEmpty()) {
                 sb.append("تاريخ آخر حركة: ").append(lastActivityDate.trim()).append(".\n");
@@ -95,7 +95,7 @@ public final class DebtCollectionHelper {
             StringBuilder sb = new StringBuilder();
             sb.append("Hello ").append(client).append(",\n");
             sb.append("Warm greetings from ").append(biz).append(".\n");
-            sb.append("This is a friendly reminder that your current outstanding balance is: ")
+            sb.append("This is a friendly reminder that the amount due is ")
                     .append(formattedBal).append(sym).append(".\n");
             if (lastActivityDate != null && !lastActivityDate.trim().isEmpty()) {
                 sb.append("Last activity date: ").append(lastActivityDate.trim()).append(".\n");

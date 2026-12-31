@@ -80,8 +80,7 @@ public interface PartnerDao {
             "COALESCE((SELECT MAX(v.date) FROM vouchers v WHERE v.partner_id = p.id AND v.is_deleted = 0 " +
             "AND NOT EXISTS (SELECT 1 FROM journal_entries je " +
             "WHERE je.reference_id = v.id AND je.status = 'REVERSED' AND je.is_deleted = 0 " +
-            "AND je.reference_type IN ('RECEIPT', 'PAYMENT'))), 0), " +
-            "COALESCE(p.updated_at, p.created_at, 0)" +
+            "AND je.reference_type IN ('RECEIPT', 'PAYMENT'))), 0)" +
             ") AS lastActivityDate " +
             "FROM partners p " +
             "WHERE p.is_deleted = 0 AND ABS(p.current_balance) > 0.005 " +

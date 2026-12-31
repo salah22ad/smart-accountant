@@ -966,3 +966,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 169 — 2026-12-31 — Resolve debt reminder language from app and system locale
 السابقة 6fb2919. استبدل DebtCollectionBottomSheet وDebtCollectionHelper مقارنة ar الحرفية بحل لغة الشاشة عند اختيار النظام واسم المنشأة بحسب اللغة مع بديل. اختبر ReminderTest العربية والإنجليزية والتاريخ والرصيد. نجح بناء Debug واختبارات الوحدات. لم تُختبر الواجهة على هاتف ولم تُرسل رسائل. لا ترحيل أو تغيير للقيود والمزامنة. يكفي تحديث التطبيق.
+
+### 170 — 2026-12-31 — Preview due-only reminders and use transaction dates
+السابقة 6e89144. أضفنا معاينة ونسخ رسالة المستحق حتى اليوم أو الفئة المختارة في DebtCollectionBottomSheet وDebtAging وموارد debt170. استبعد PartnerDao تعديل بيانات الطرف من تاريخ آخر حركة. تحقق DebtAgingTest وledger_reports من السداد الجزئي والمستقبل والأرصدة غير المطابقة وتاريخ الفاتورة. نجح بناء Debug واختبارات الوحدات. لم تُختبر الواجهة على هاتف ولم تُرسل رسائل. لا ترحيل أو تغيير للقيود والمزامنة. يكفي تحديث التطبيق.

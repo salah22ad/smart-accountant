@@ -224,8 +224,30 @@ public class DebtCollectionBottomSheet extends ExpressiveBottomSheetDialogFragme
         String lastDate = row.lastActivityDate > 0
                 ? new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date(row.lastActivityDate))
                 : "";
-        String message = DebtCollectionHelper.buildWhatsAppReminderMessage(
-                shopName, row.name, row.aging.amount(activeBucket), sym, lastDate, isArabic);
+        long due=row.aging.reminderCents(activeBucket);
+        if(showSuppliers || row.currentBalance<=0 || due<=0)return;
+        int range=activeBucket==0?R.string.aging_0_30:activeBucket==1?R.string.aging_31_60:
+                activeBucket==2?R.string.aging_61_plus:R.string.debt170_scope;
+        String message=DebtCollectionHelper.buildWhatsAppReminderMessage(
+                shopName,row.name,due/100d,sym,lastDate,isArabic)
+                +"\n"+getString(R.string.debt170_period,getString(range));
+        new com.hpp.accountantpro.ui.base.ActionSheet(requireContext()).title(R.string.debt170_preview)
+                .setMessage(message)
+                .setPositiveButton(R.string.debt170_share,(dialog,which)->shareReminder(row,message))
+                .setNeutralButton(R.string.debt170_copy,(dialog,which)->{
+                    var clipboard=requireContext().getSystemService(android.content.ClipboardManager.class);
+                    var clip=android.content.ClipData.newPlainText(getString(R.string.debt170_preview),message);
+                    if(android.os.Build.VERSION.SDK_INT>=33){
+                        var extras=new android.os.PersistableBundle();
+                        extras.putBoolean(android.content.ClipDescription.EXTRA_IS_SENSITIVE,true);
+                        clip.getDescription().setExtras(extras);
+                    }
+                    clipboard.setPrimaryClip(clip);
+                    Toast.makeText(requireContext(),R.string.debt170_copied,Toast.LENGTH_SHORT).show();
+                }).setNegativeButton(android.R.string.cancel,null).show();
+    }
+
+    private void shareReminder(PartnerDao.PartnerDebtRow row,String message){
 
         String normalized = DebtCollectionHelper.normalizePhoneForWhatsApp(row.phone);
         if (!normalized.isEmpty()) {
@@ -326,7 +348,7 @@ public class DebtCollectionBottomSheet extends ExpressiveBottomSheetDialogFragme
             h.tvAging.setTextColor(ContextCompat.getColor(requireContext(), badgeColor));
 
             h.btnCollect.setText(showSuppliers ? R.string.btn_quick_pay : R.string.btn_quick_collect);
-            h.btnWhatsApp.setVisibility(showSuppliers || row.currentBalance <= 0 || bucket >= DebtAging.FUTURE ? View.GONE : View.VISIBLE);
+            h.btnWhatsApp.setVisibility(showSuppliers || row.currentBalance <= 0 || row.aging.reminderCents(activeBucket)==0 ? View.GONE : View.VISIBLE);
 
             h.btnWhatsApp.setOnClickListener(v -> sendWhatsAppReminder(row));
             h.btnCollect.setOnClickListener(v -> openQuickCollectVoucher(row));

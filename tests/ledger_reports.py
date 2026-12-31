@@ -675,3 +675,13 @@ db.execute("UPDATE users SET member_request='corrected',member_error=NULL WHERE 
 assert confirm('new')==0 and confirm('corrected')==1 and confirm('corrected')==0
 assert not pending('A') and offline() and db.execute("SELECT employee_code,is_synced FROM users WHERE id='member136'").fetchone()==('ABC',1)
 print('PASS queued members, tenant isolation, conflicts, offline guard and stale/repeated acknowledgments')
+
+# Editing contact details is not a payment or invoice.
+db.row_factory=sqlite3.Row
+insert('partners',id='debt170',name='Test',type='CUSTOMER',current_balance=57000,updated_at=999)
+def reminder_date():
+    return next(row['lastActivityDate'] for row in db.execute(sql('Partner','getPartnersWithDebtSync')) if row['id']=='debt170')
+assert reminder_date()==0
+insert('invoice_headers',id='sale170',invoice_number='sale170',partner_id='debt170',status='POSTED',type='SALES',date=123)
+assert reminder_date()==123
+print('PASS reminder activity excludes contact edits')

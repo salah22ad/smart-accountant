@@ -1,0 +1,8 @@
+<resources>
+    <string name="debt170_preview">مراجعة تذكير السداد</string>
+    <string name="debt170_share">متابعة المشاركة</string>
+    <string name="debt170_copy">نسخ الرسالة</string>
+    <string name="debt170_copied">تم نسخ الرسالة</string>
+    <string name="debt170_period">فئة الاستحقاق  %1$s</string>
+    <string name="debt170_scope">المستحق حتى اليوم</string>
+</resources>

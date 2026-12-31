@@ -105,6 +105,13 @@ public final class DebtAging {
         return count;
     }
 
+    public long reminderCents(int bucket){
+        long sum=0;
+        for(Part p:parts)if(p.due>0 && p.days>=0 && p.cents>0 && (bucket==-1 || p.bucket==bucket))
+            sum=Math.addExact(sum,p.cents);
+        return sum;
+    }
+
     public double amount(int bucket) {
         long total = 0;
         for (Part p : parts) if (bucket == -1 || p.bucket == bucket) total += p.cents;

@@ -1,0 +1,8 @@
+<resources>
+    <string name="debt170_preview">Review payment reminder</string>
+    <string name="debt170_share">Continue to share</string>
+    <string name="debt170_copy">Copy message</string>
+    <string name="debt170_copied">Message copied</string>
+    <string name="debt170_period">Aging range: %1$s</string>
+    <string name="debt170_scope">Due through today</string>
+</resources>

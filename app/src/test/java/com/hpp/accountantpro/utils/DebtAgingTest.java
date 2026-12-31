@@ -14,6 +14,16 @@ public class DebtAgingTest {
         m.source=source; m.target=target; m.amount=amount; m.due=date(days);
         return m;
     }
+    @Test public void reminderExcludesFutureAndUnmatched(){
+        var rows=Arrays.asList(movement("past",61,100,null),movement("today",0,25.5,null),
+                movement("future",-1,200,null),movement(null,0,-15,"past"));
+        var a=new DebtAging(rows,310.5,now);
+        assertEquals(11050,a.reminderCents(-1));
+        assertEquals(8500,a.reminderCents(2));
+        assertEquals(2550,a.reminderCents(0));
+        assertEquals(0,a.reminderCents(DebtAging.FUTURE));
+        assertEquals(0,new DebtAging(rows,400,now).reminderCents(-1));
+    }
     @Test public void linkedThenOldest() {
         DebtAging a = new DebtAging(Arrays.asList(movement("b",30,100,null),movement("a",61,100,null),
                 movement(null,0,-45.25,null),movement(null,0,-30,"b")),124.75,now);
