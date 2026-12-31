@@ -5,6 +5,25 @@ import java.util.*;
 import static org.junit.Assert.*;
 
 public class LotIssueTest {
+    @Test public void linkedReturnsRequireUnambiguousSource() {
+        var first=new com.hpp.accountantpro.data.entities.StockMovement();
+        first.storeId="s"; first.productId="p"; first.movementType="SALE";
+        first.lotCode="A"; first.lotExpiry="2027-01-01";
+        var rows=new ArrayList<com.hpp.accountantpro.data.entities.StockMovement>();
+        rows.add(first);
+        assertEquals("A",LotIssue.source(rows,"p","s","SALE").code);
+        assertNull(LotIssue.source(rows,"p","other","SALE"));
+        assertNull(LotIssue.source(rows,"p","s","PURCHASE"));
+        var second=new com.hpp.accountantpro.data.entities.StockMovement();
+        second.storeId="s"; second.productId="p"; second.movementType="SALE";
+        rows.add(second);
+        assertNull(LotIssue.source(rows,"p","s","SALE"));
+        second.lotCode="B"; second.lotExpiry=first.lotExpiry;
+        assertNull(LotIssue.source(rows,"p","s","SALE"));
+        second.lotCode="A";
+        assertEquals("A",LotIssue.source(rows,"p","s","SALE").code);
+    }
+
     private LotIssue lot(String code,double qty) {
         LotIssue lot=new LotIssue();
         lot.code=code;

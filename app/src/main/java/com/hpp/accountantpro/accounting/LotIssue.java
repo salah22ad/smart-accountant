@@ -8,6 +8,23 @@ public final class LotIssue {
     public String expiry;
     public double available;
 
+    // A linked return can inherit a physical lot only when every source row agrees.
+    static LotIssue source(List<com.hpp.accountantpro.data.entities.StockMovement> movements,
+                           String product, String store, String kind) {
+        LotIssue result = null;
+        for (var row : movements) {
+            if (!product.equals(row.productId) || !kind.equals(row.movementType)) continue;
+            if (!store.equals(row.storeId) || row.lotCode == null || row.lotExpiry == null
+                    || row.lotCode.isEmpty() || row.lotExpiry.isEmpty()) return null;
+            if (result != null && (!result.code.equals(row.lotCode)
+                    || !result.expiry.equals(row.lotExpiry))) return null;
+            result = new LotIssue();
+            result.code = row.lotCode;
+            result.expiry = row.lotExpiry;
+        }
+        return result;
+    }
+
     interface Writer {
         void save(String code, String expiry, double quantity, double balance);
     }

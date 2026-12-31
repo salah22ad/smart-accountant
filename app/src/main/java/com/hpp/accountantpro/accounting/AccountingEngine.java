@@ -953,9 +953,13 @@ public class AccountingEngine {
                     productUnitDao.updateUnitCostsFromBaseSync(item.productId, revised, now);
                 }
                 double newBal = adjustStockBalanceSync(item.productId, storeId, baseQty, now);
+                LotIssue batch = isFreeReturn ? null : LotIssue.source(
+                        stockMovementDao.getMovementsByReferenceSync(header.referenceInvoiceId.trim()),
+                        item.productId, storeId, "SALE");
                 recordStockMovementSync(item.productId, storeId, "SALES_RETURN", baseQty, 0.0, baseUnitCost,
                         newBal, InvoiceType.SALES_RETURN.name(), header.id,
-                        buildStockUnitNote(baseNote, item, factor), header.userId, invDate);
+                        buildStockUnitNote(baseNote, item, factor), header.userId, invDate,
+                        batch == null ? null : batch.code, batch == null ? null : batch.expiry);
                 totalCogs += baseQty * baseUnitCost;
             }
             totalCogs = round2(totalCogs);
@@ -1228,9 +1232,13 @@ public class AccountingEngine {
                 totalInventoryCredit = round2(totalInventoryCredit + invCreditLine);
                 totalPriceVariance = round2(totalPriceVariance + varianceLine);
 
+                LotIssue batch = isFreeReturn ? null : LotIssue.source(
+                        stockMovementDao.getMovementsByReferenceSync(header.referenceInvoiceId.trim()),
+                        item.productId, storeId, "PURCHASE");
                 recordStockMovementSync(item.productId, storeId, "PURCHASE_RETURN", 0.0, baseQty, movementUnitCost,
                         newBal, InvoiceType.PURCHASE_RETURN.name(), header.id,
-                        buildStockUnitNote(baseNote, item, factor), header.userId, invDate);
+                        buildStockUnitNote(baseNote, item, factor), header.userId, invDate,
+                        batch == null ? null : batch.code, batch == null ? null : batch.expiry);
             }
 
             // تسوية فرق تقريب الهللة إن وُجد
