@@ -31,7 +31,7 @@ final class AssetReport {
         uid=NotificationHelper.uid();
         company=NotificationHelper.company(host);
     }
-    private interface Cb{void accept(List<Account> exp,List<Account> con);}
+    private interface Cb{void accept(List<Account> exp,List<Account> con,List<com.hpp.accountantpro.data.entities.FixedAssetCategory> categories);}
 
     private boolean active(){
         return !host.isFinishing() && !host.isDestroyed() && NotificationHelper.active(host,company,uid)
@@ -284,25 +284,48 @@ final class AssetReport {
                 }).show();
     }
 
-    private void loadAccounts(Cb cb){
+    private void loadAccounts(boolean register,Cb cb){
         host.display(new ProgressBar(host));
         AppExecutors.get().io().execute(()->{
-            List<Account> all=AppDatabase.getDatabase(host).accountDao().getAllAccountsFullSync();
-            List<Account> exp=new ArrayList<>(),con=new ArrayList<>();
-            if(all!=null)for(Account a:all){
-                if(a==null||a.isDeleted||!a.isActive||!a.isLeaf||a.code==null)continue;
-                if(a.code.startsWith("52")&&"EXPENSE".equals(a.type)&&"DEBIT".equals(a.nature))exp.add(a);
-                if(a.code.startsWith("12")&&"ASSET".equals(a.type)&&"CREDIT".equals(a.nature)&&!"1201".equals(a.code))con.add(a);
+            if(!writable())return;
+            try{
+                var db=AppDatabase.getDatabase(host);
+                var prepared=AssetCategorySeeder.seedSync(host,db);
+                var all=db.accountDao().getAllAccountsFullSync();
+                List<Account> exp=new ArrayList<>(),con=new ArrayList<>();
+                Set<String> assets=new HashSet<>();
+                for(Account account:all){
+                    if(account==null || account.isDeleted || !account.isActive || !account.isLeaf || account.code==null)continue;
+                    if(account.code.matches("52[0-9]+") && "EXPENSE".equals(account.type) && "DEBIT".equals(account.nature))exp.add(account);
+                    if(account.code.matches("12[0-9]+") && "ASSET".equals(account.type)){
+                        if("CREDIT".equals(account.nature) && !"1201".equals(account.code))con.add(account);
+                        if("DEBIT".equals(account.nature))assets.add(account.code);
+                    }
+                }
+                var cats=new ArrayList<>(db.fixedAssetCategoryDao().allSync());
+                cats.removeIf(c->!assets.contains(c.assetCode));
+                host.runOnUiThread(()->{
+                    if(!writable())return;
+                    if(exp.isEmpty() || con.isEmpty() || (register && cats.isEmpty())){
+                        int reason=con.isEmpty()?R.string.fa168_con:exp.isEmpty()?R.string.fa168_exp:R.string.fa168_asset;
+                        String msg=host.getString(reason);
+                        if(!prepared.conflicts.isEmpty())msg+="\n"+host.getString(R.string.fa167_conflict,android.text.TextUtils.join(", ",prepared.conflicts));
+                        open();
+                        new ActionSheet(host).title(R.string.fa_title).setMessage(msg).setPositiveButton(android.R.string.ok,null).show();
+                        return;
+                    }
+                    cb.accept(exp,con,cats);
+                });
+            }catch(RuntimeException error){
+                android.util.Log.e("AssetReport","Account preparation failed",error);
+                host.runOnUiThread(()->{if(active()){Toast.makeText(host,R.string.fa167_failed,Toast.LENGTH_LONG).show();open();}});
             }
-            exp.sort((a,b)->a.code.compareTo(b.code));
-            con.sort((a,b)->a.code.compareTo(b.code));
-            host.runOnUiThread(()->{if(active())cb.accept(exp,con);});
         });
     }
 
     private void accountsEditor(Map<String,Object> row){
         if(!writable())return;
-        loadAccounts((exp,con)->{
+        loadAccounts(false,(exp,con,categories)->{
             String curExp=String.valueOf(((Map<?,?>)row.get("debit")).get("accountCode"));
             String curCon=String.valueOf(((Map<?,?>)row.get("credit")).get("accountCode"));
             boolean locked=number(row,"posted")>0 || row.get("openingEntryId")!=null;
@@ -315,21 +338,23 @@ final class AssetReport {
             hint.setTextSize(11); hint.setTextColor(secondary()); hint.setPadding(0,dp(8),0,0);
             body.addView(hint);
             if(locked){ae.setEnabled(false);ac.setEnabled(false);}
-            var sheet=new ActionSheet(host).title(R.string.fa_edit_accounts)
+            boolean[] submitted={false};
+        var sheet=new ActionSheet(host).title(R.string.fa_edit_accounts)
                     .setView(body).setNegativeButton(android.R.string.cancel,null)
                     .setPositiveButton(R.string.fa_save,null);
             if(locked) sheet.getButton(DialogInterface.BUTTON_POSITIVE).setEnabled(false);
             else sheet.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(v->{
-                String e=codeOf(ae,exp,""),c=codeOf(ac,con,"");
+                String e=selected(ae),c=selected(ac);
                 if(!e.matches("52[0-9]+")||!c.matches("12[0-9]+")||c.equals("1201")){
-                    Toast.makeText(host,R.string.fa_invalid,Toast.LENGTH_LONG).show();return;
+                    Toast.makeText(host,R.string.fa_pick_accounts,Toast.LENGTH_LONG).show();return;
                 }
                 Map<String,Object> data=new HashMap<>();
                 data.put("id",row.get("id")); data.put("expense",e); data.put("contra",c);
-                sheet.dismiss();
+                submitted[0]=true; sheet.dismiss();
                 submitAccounts("updateAccounts",data);
             });
-            sheet.show();
+            sheet.setOnDismissListener(d->{if(!submitted[0] && active())open();});
+        sheet.show();
         });
     }
 
@@ -337,47 +362,35 @@ final class AssetReport {
         TextView l=new TextView(host); l.setText(label); l.setTextSize(12); l.setTextColor(secondary());
         parent.addView(l);
         AutoCompleteTextView act=new AutoCompleteTextView(host); act.setTextSize(13); act.setThreshold(1);
-        List<String> labels=new ArrayList<>(); String sel=current;
-        for(Account a:opts){String lb=a.code+" · "+a.name;labels.add(lb);if(a.code.equals(current))sel=lb;}
+        List<String> labels=new ArrayList<>();
+        for(Account option:opts)labels.add(option.code+" · "+option.name);
         act.setAdapter(new ArrayAdapter<>(host,android.R.layout.simple_dropdown_item_1line,labels));
-        act.setText(sel,false);
         act.setKeyListener(null);
+        act.setFocusable(false);
         act.setOnClickListener(v->act.showDropDown());
+        act.setOnItemClickListener((p,v,pos,id)->select(act,opts,opts.get(pos).code));
+        select(act,opts,current);
         parent.addView(act,new LinearLayout.LayoutParams(-1,-2));
         return act;
     }
-    private String codeOf(AutoCompleteTextView act,List<Account> opts,String fallback){
-        String t=NumericInputHelper.toAsciiDigits(act.getText().toString()).trim();
-        for(Account a:opts) if(NumericInputHelper.toAsciiDigits(a.code+" · "+a.name).trim().equals(t)) return a.code;
-        return fallback;
+
+    private void select(AutoCompleteTextView field,List<Account> options,String code){
+        for(Account option:options)if(option.code.equals(code)){
+            field.setTag(option.code);
+            field.setText(option.code+" · "+option.name,false);
+            return;
+        }
+        field.setTag(null);
+        field.setText("",false);
+        field.setHint(host.getString(R.string.fa168_choose,Objects.toString(code,"")));
+    }
+
+    private String selected(AutoCompleteTextView field){
+        return Objects.toString(field.getTag(),"");
     }
 
     private void form(){
-        if(!writable())return;
-        host.display(new ProgressBar(host));
-        AppExecutors.get().io().execute(()->{
-            try{
-            if(!active())return;
-            com.hpp.accountantpro.utils.AssetCategorySeeder.seedSync(host,AppDatabase.getDatabase(host));
-            List<com.hpp.accountantpro.data.entities.FixedAssetCategory> cats=
-                    AppDatabase.getDatabase(host).fixedAssetCategoryDao().allSync();
-            List<Account> all=AppDatabase.getDatabase(host).accountDao().getAllAccountsFullSync();
-            List<Account> exp=new ArrayList<>(),con=new ArrayList<>();
-            if(all!=null)for(Account a:all){
-                if(a==null||a.isDeleted||!a.isActive||!a.isLeaf||a.code==null)continue;
-                if(a.code.startsWith("52")&&"EXPENSE".equals(a.type)&&"DEBIT".equals(a.nature))exp.add(a);
-                if(a.code.startsWith("12")&&"ASSET".equals(a.type)&&"CREDIT".equals(a.nature)&&!"1201".equals(a.code))con.add(a);
-            }
-            exp.sort((a,b)->a.code.compareTo(b.code));
-            con.sort((a,b)->a.code.compareTo(b.code));
-            cats.removeIf(c->all.stream().noneMatch(a->c.assetCode.equals(a.code) && !a.isDeleted && a.isActive && a.isLeaf
-                    && "ASSET".equals(a.type) && "DEBIT".equals(a.nature)));
-            if(cats.isEmpty())throw new IllegalStateException();
-            host.runOnUiThread(()->{if(active())buildForm(cats,exp,con);});
-            }catch(RuntimeException invalid){
-                host.runOnUiThread(()->{if(active()){Toast.makeText(host,R.string.fa_accounts,Toast.LENGTH_LONG).show();open();}});
-            }
-        });
+        if(writable())loadAccounts(true,(exp,con,cats)->buildForm(cats,exp,con));
     }
 
     private EditText field(String hint,int inputType){
@@ -452,12 +465,15 @@ final class AssetReport {
             int idx=catLabels.indexOf(actCat.getText().toString());
             if(idx<0||idx>=cats.size())return;
             var c=cats.get(idx);
-            ae.setText(labelFor(exp,c.expenseCode),false); ac.setText(labelFor(con,c.contraCode),false);
+            select(ae,exp,c.expenseCode);
+            select(ac,con,c.contraCode);
+            if((selected(ae).isEmpty() || selected(ac).isEmpty()) && adv.getVisibility()!=View.VISIBLE)advToggle.performClick();
             assetLbl.setText(host.getString(R.string.fa_asset_account)+": "+c.assetCode);
         };
         actCat.setOnItemClickListener((p,v,pos,which)->syncCodes.run());
         syncCodes.run();
 
+        boolean[] submitted={false};
         var sheet=new ActionSheet(host).title(R.string.fa_add)
                 .setView(body).setNegativeButton(android.R.string.cancel,null).setPositiveButton(R.string.register107,null);
         sheet.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(v->{
@@ -467,34 +483,33 @@ final class AssetReport {
             String sCost=NumericInputHelper.toAsciiDigits(cost.getText().toString()).trim().replace('٫','.');
             String sRes=NumericInputHelper.toAsciiDigits(residual.getText().toString()).trim().replace('٫','.');
             String sLife=NumericInputHelper.toAsciiDigits(life.getText().toString()).trim();
-        String expCode=codeOf(ae,exp,"");
-        String conCode=codeOf(ac,con,"");
-        Account expAcc=null,conAcc=null;
-        for(Account a:exp) if(a.code!=null&&a.code.equals(expCode)) expAcc=a;
-        for(Account a:con) if(a.code!=null&&a.code.equals(conCode)) conAcc=a;
-        if(expAcc==null||conAcc==null||"1201".equals(conCode)){
-            Toast.makeText(host,R.string.fa_pick_accounts,Toast.LENGTH_LONG).show();return;
-        }
-            Map<String,Object> data=new HashMap<>();
-            try{
-                long c=PayrollMath.cents(sCost),res=PayrollMath.cents(sRes);
-                int lf=Integer.parseInt(sLife);
-                if(!sId.matches("[a-zA-Z0-9_-]{1,100}")||sName.isEmpty()||sName.length()>100||
-                        !sMonth.matches("20[0-9]{2}-(0[1-9]|1[012])")||lf<1||lf>1200||c-res<lf||
-                        !expCode.matches("52[0-9]+")||!conCode.matches("12[0-9]+")||conCode.equals("1201"))
-                    throw new IllegalArgumentException();
-                data.put("id",sId);data.put("name",sName);data.put("start",sMonth);
-                data.put("cost",c);data.put("residual",res);data.put("life",lf);
-                int category=catLabels.indexOf(actCat.getText().toString());
-                if(category<0)throw new IllegalArgumentException();
-                data.put("assetAccount",cats.get(category).assetCode);
-                data.put("expense",expCode);data.put("contra",conCode);
-            }catch(IllegalArgumentException e){
-                Toast.makeText(host,R.string.fa_invalid,Toast.LENGTH_LONG).show();return;
+            String expCode=selected(ae),conCode=selected(ac);
+            if(expCode.isEmpty() || conCode.isEmpty()){
+                if(adv.getVisibility()!=View.VISIBLE)advToggle.performClick();
+                Toast.makeText(host,R.string.fa_pick_accounts,Toast.LENGTH_LONG).show();return;
             }
-            sheet.dismiss();
+            Map<String,Object> data=new HashMap<>();
+            if(!sId.matches("[a-zA-Z0-9_-]{1,100}")){id.setError(host.getString(R.string.fa168_code));id.requestFocus();return;}
+            if(sName.isEmpty()||sName.length()>100){name.setError(host.getString(R.string.fa168_name));name.requestFocus();return;}
+            if(!sMonth.matches("20[0-9]{2}-(0[1-9]|1[012])")){month.performClick();return;}
+            int category=catLabels.indexOf(actCat.getText().toString());
+            if(category<0){actCat.showDropDown();return;}
+            int lf;
+            try{lf=Integer.parseInt(sLife);}catch(NumberFormatException ignored){lf=0;}
+            if(lf<1||lf>1200){life.setError(host.getString(R.string.fa168_life));life.requestFocus();return;}
+            long c,res;
+            try{c=PayrollMath.cents(sCost);}catch(IllegalArgumentException ignored){c=0;}
+            if(c<=0){cost.setError(host.getString(R.string.fa168_cost));cost.requestFocus();return;}
+            try{res=PayrollMath.cents(sRes);}catch(IllegalArgumentException ignored){res=-1;}
+            if(res<0||c-res<lf){residual.setError(host.getString(R.string.fa168_res));residual.requestFocus();return;}
+            data.put("id",sId);data.put("name",sName);data.put("start",sMonth);
+            data.put("cost",c);data.put("residual",res);data.put("life",lf);
+            data.put("assetAccount",cats.get(category).assetCode);
+            data.put("expense",expCode);data.put("contra",conCode);
+            submitted[0]=true; sheet.dismiss();
             submitAccounts("register",data);
         });
+        sheet.setOnDismissListener(d->{if(!submitted[0] && active())open();});
         sheet.show();
     }
 
@@ -522,9 +537,5 @@ final class AssetReport {
                 call(action,data);
             });
         });
-    }
-    private String labelFor(List<Account> opts,String code){
-        for(Account a:opts) if(a.code!=null&&a.code.equals(code)) return a.code+" · "+a.name;
-        return code;
     }
 }

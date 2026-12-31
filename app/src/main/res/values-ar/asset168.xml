@@ -1,0 +1,11 @@
+<resources>
+    <string name="fa168_con">لا يوجد حساب فرعي دائن نشط لمجمع الإهلاك تحت 12. راجع الدليل والمزامنة.</string>
+    <string name="fa168_exp">لا يوجد حساب مصروف فرعي مدين نشط تحت 52.</string>
+    <string name="fa168_asset">لا توجد فئة مرتبطة بحساب أصل فرعي مدين نشط تحت 12.</string>
+    <string name="fa168_choose">الحساب %1$s غير متاح. اختر حسابًا.</string>
+    <string name="fa168_code">استخدم من 1 إلى 100 حرف إنجليزي أو رقم أو شرطة أو شرطة سفلية.</string>
+    <string name="fa168_name">أدخل اسمًا لا يتجاوز 100 حرف.</string>
+    <string name="fa168_life">أدخل عمرًا بين 1 و1200 شهر.</string>
+    <string name="fa168_cost">أدخل تكلفة موجبة بمنزلتين عشريتين كحد أقصى.</string>
+    <string name="fa168_res">أدخل صفرًا أو أكثر. يجب أن يكفي الفرق بين التكلفة والمتبقي لإهلاك 0.01 على الأقل لكل شهر.</string>
+</resources>

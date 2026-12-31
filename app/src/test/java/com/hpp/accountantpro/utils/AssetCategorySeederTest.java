@@ -14,6 +14,8 @@ public class AssetCategorySeederTest {
             new Class<?>[]{AccountDao.class},(proxy,method,args)->{
         switch(method.getName()){
             case "getAccountByCodeSync": return rows.get(args[0]);
+            case "countPartnersForAccountSync": case "countVouchersForAccountSync":
+            case "countEmployeesForAccountSync": case "countBoxesForAccountSync": return 0;
             case "countJournalLinesForAccountSync": return lines;
             case "insert":
                 Account a=(Account)args[0];
@@ -66,5 +68,28 @@ public class AssetCategorySeederTest {
         rows.get("1201").currentBalance=27;
         assertTrue(seed().conflicts.contains("1201"));
         assertEquals(27,rows.get("1201").currentBalance,0);
+    }
+    @Test public void missingFixedAssetsGroupRestoredUnderAssets(){
+        rows.remove("12");
+        rows.remove("1201");
+        rows.put("1",new Account("Assets","1","ASSET","DEBIT",1,false,null));
+        assertTrue(seed().conflicts.isEmpty());
+        assertEquals(rows.get("1").id,rows.get("12").parentId);
+        assertEquals(4,rows.get("120102").level);
+        assertEquals("CREDIT",rows.get("120102").nature);
+        assertEquals(0,seed().inserted);
+    }
+    @Test public void restoredRootWithLegacyLevel(){
+        rows.get("12").level=3;
+        assertTrue(seed().conflicts.isEmpty());
+        assertEquals(3,rows.get("12").level);
+        assertEquals("CREDIT",rows.get("120402").nature);
+    }
+    @Test public void usedRootNeverConverted(){
+        rows.get("12").isLeaf=true;
+        lines=1;
+        assertTrue(seed().conflicts.contains("12"));
+        assertTrue(rows.get("12").isLeaf);
+        assertFalse(rows.containsKey("120102"));
     }
 }

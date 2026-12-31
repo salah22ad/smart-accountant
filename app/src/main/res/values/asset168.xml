@@ -1,0 +1,11 @@
+<resources>
+    <string name="fa168_con">No active credit posting account for accumulated depreciation under 12. Check the chart and sync.</string>
+    <string name="fa168_exp">No active debit expense account under 52.</string>
+    <string name="fa168_asset">No category has an active debit asset account under 12.</string>
+    <string name="fa168_choose">%1$s unavailable. Select an account.</string>
+    <string name="fa168_code">Use 1 to 100 Latin letters, digits, underscores or hyphens.</string>
+    <string name="fa168_name">Enter a name up to 100 characters.</string>
+    <string name="fa168_life">Enter 1 to 1200 months.</string>
+    <string name="fa168_cost">Enter a positive cost with up to two decimal places.</string>
+    <string name="fa168_res">Enter zero or more. Cost minus residual must cover at least 0.01 per month.</string>
+</resources>

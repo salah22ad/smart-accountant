@@ -44,7 +44,7 @@ public final class AssetCategorySeeder {
         Account old=dao.getAccountByCodeSync(code);
         if(old!=null){
             if(old.isDeleted || !old.isActive || !type.equals(old.type) || !nature.equals(old.nature)
-                    || !parent.id.equals(old.parentId) || old.level!=parent.level+1 || (leaf && !old.isLeaf)){
+                    || !parent.id.equals(old.parentId) || old.level!=code.length()/2+1 || (leaf && !old.isLeaf)){
                 result.conflicts.add(code);
                 return null;
             }
@@ -62,7 +62,7 @@ public final class AssetCategorySeeder {
             }
             return old;
         }
-        Account a=new Account(name,code,type,nature,parent.level+1,leaf,parent.id);
+        Account a=new Account(name,code,type,nature,code.length()/2+1,leaf,parent.id);
         // Independent devices restoring the same chart must create the same remote document.
         a.id=UUID.nameUUIDFromBytes(("asset-account:"+parent.id+":"+code).getBytes(StandardCharsets.UTF_8)).toString();
         a.isSystem=true;
@@ -72,18 +72,35 @@ public final class AssetCategorySeeder {
         return a;
     }
 
-    private static Account root(AccountDao dao,Result result,String code,String type){
+    private static Account root(AccountDao dao,Result result,String code,String type,String name){
         Account a=dao.getAccountByCodeSync(code);
-        if(a!=null && a.isActive && !a.isDeleted && !a.isLeaf && type.equals(a.type)
-                && "DEBIT".equals(a.nature) && a.level==2)return a;
+        if(a==null){
+            Account top=dao.getAccountByCodeSync(code.substring(0,1));
+            if(top!=null && top.isActive && !top.isDeleted && !top.isLeaf && top.level==1
+                    && type.equals(top.type) && "DEBIT".equals(top.nature))
+                return ensure(dao,result,code,name,type,"DEBIT",top,false);
+        }
+        // Restored charts may have a default level of 3. Do not rewrite existing references.
+        if(a!=null && a.isActive && !a.isDeleted && type.equals(a.type) && "DEBIT".equals(a.nature)){
+            if(!a.isLeaf)return a;
+            if(a.isSystem && a.currentBalance==0 && dao.countJournalLinesForAccountSync(a.id)==0
+                    && dao.countBoxesForAccountSync(a.id)==0 && dao.countPartnersForAccountSync(a.id)==0
+                    && dao.countEmployeesForAccountSync(a.id)==0 && dao.countVouchersForAccountSync(a.id)==0){
+                a.isLeaf=false;
+                a.isSynced=false;
+                a.updatedAt=System.currentTimeMillis();
+                dao.update(a);
+                return a;
+            }
+        }
         result.conflicts.add(code);
         return null;
     }
 
     static Result accounts(AccountDao dao,IntFunction<String> text){
         Result result=new Result();
-        Account assets=root(dao,result,"12","ASSET");
-        Account expenses=root(dao,result,"52","EXPENSE");
+        Account assets=root(dao,result,"12","ASSET",text.apply(R.string.seed_acc_fixed_assets));
+        Account expenses=root(dao,result,"52","EXPENSE",text.apply(R.string.seed_acc_admin_expenses));
         Account dep=ensure(dao,result,"5207",text.apply(R.string.fa_acc_dep_group),"EXPENSE","DEBIT",expenses,false);
         for(int i=0;i<IDS.length;i++){
             String code="120"+(i+1);
