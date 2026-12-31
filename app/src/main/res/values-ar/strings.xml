@@ -1538,4 +1538,26 @@
     <string name="return_price_label">سعر الإرجاع</string>
     <string name="free_return_partner_optional_hint">العميل / المورد (اختياري — افتراضياً نقدي)</string>
 
+    <string name="fa_edit_accounts">تعديل الحسابات المرتبطة</string>
+    <string name="fa_accounts_locked">لا يمكن تعديل الحسابات بعد ترحيل أقساط إهلاك.</string>
+    <string name="fa_edit_accounts_hint">اختر مصروف الإهلاك (52…) ومجمع الإهلاك (12…).</string>
+    <string name="fa_accounts_saved">تم تحديث الحسابات المرتبطة.</string>
+    <string name="fa_save">حفظ</string>
+    <string name="fa_category">الفئة</string>
+    <string name="fa_advanced">إعدادات محاسبية متقدمة</string>
+    <string name="fa_advanced_hide">إخفاء الإعدادات المتقدمة</string>
+    <string name="fa_asset_account">حساب الأصل</string>
+    <string name="fa_cat_equipment">أجهزة ومعدات</string>
+    <string name="fa_cat_furniture">أثاث ومفروشات</string>
+    <string name="fa_cat_vehicles">سيارات ووسائل نقل</string>
+    <string name="fa_cat_buildings">مبانٍ وإنشاءات</string>
+    <string name="fa_acc_dep_group">مصروف الإهلاك</string>
+    <string name="fa_acc_equipment_contra">مجمع إهلاك أجهزة ومعدات</string>
+    <string name="fa_acc_furniture_contra">مجمع إهلاك أثاث ومفروشات</string>
+    <string name="fa_acc_vehicles_contra">مجمع إهلاك سيارات ووسائل نقل</string>
+    <string name="fa_acc_buildings_contra">مجمع إهلاك مبانٍ وإنشاءات</string>
+    <string name="fa_acc_equipment_exp">مصروف إهلاك أجهزة ومعدات</string>
+    <string name="fa_acc_furniture_exp">مصروف إهلاك أثاث ومفروشات</string>
+    <string name="fa_acc_vehicles_exp">مصروف إهلاك سيارات ووسائل نقل</string>
+    <string name="fa_acc_buildings_exp">مصروف إهلاك مبانٍ وإنشاءات</string>
 </resources>

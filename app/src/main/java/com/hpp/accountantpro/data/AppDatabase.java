@@ -41,8 +41,9 @@ import java.util.concurrent.Executors;
         DocumentSequence.class,
         ProductUnit.class,
         Employee.class,
-        CashShift.class
-}, version = 18, exportSchema = true)
+        CashShift.class,
+        com.hpp.accountantpro.data.entities.FixedAssetCategory.class
+}, version = 19, exportSchema = true)
 public abstract class AppDatabase extends RoomDatabase {
 
     public abstract UserDao userDao();
@@ -418,7 +419,7 @@ public abstract class AppDatabase extends RoomDatabase {
                 if (INSTANCE == null) {
                     INSTANCE = Room.databaseBuilder(context.getApplicationContext(),
                                     AppDatabase.class, "accountant_pro_db")
-                            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18)
+                            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19)
                             .build();
                 }
             }
@@ -765,4 +766,15 @@ public abstract class AppDatabase extends RoomDatabase {
     }
 
 
+
+    public static final androidx.room.migration.Migration MIGRATION_18_19 = new androidx.room.migration.Migration(18,19){
+        @Override public void migrate(@NonNull androidx.sqlite.db.SupportSQLiteDatabase db){
+            db.execSQL("CREATE TABLE IF NOT EXISTS `fixed_asset_categories` (`id` TEXT NOT NULL, `name_ar` TEXT, `name_en` TEXT, `asset_code` TEXT, `contra_code` TEXT, `expense_code` TEXT, `sort_order` INTEGER NOT NULL, `is_system` INTEGER NOT NULL, PRIMARY KEY(`id`))");
+            db.execSQL("INSERT OR IGNORE INTO fixed_asset_categories (id,name_ar,name_en,asset_code,contra_code,expense_code,sort_order,is_system) VALUES ('EQUIPMENT','أجهزة ومعدات','Equipment','120101','120102','520701',1,1)");
+            db.execSQL("INSERT OR IGNORE INTO fixed_asset_categories (id,name_ar,name_en,asset_code,contra_code,expense_code,sort_order,is_system) VALUES ('FURNITURE','أثاث ومفروشات','Furniture & fixtures','120201','120202','520702',2,1)");
+            db.execSQL("INSERT OR IGNORE INTO fixed_asset_categories (id,name_ar,name_en,asset_code,contra_code,expense_code,sort_order,is_system) VALUES ('VEHICLES','سيارات ووسائل نقل','Vehicles','120301','120302','520703',3,1)");
+            db.execSQL("INSERT OR IGNORE INTO fixed_asset_categories (id,name_ar,name_en,asset_code,contra_code,expense_code,sort_order,is_system) VALUES ('BUILDINGS','مبانٍ وإنشاءات','Buildings','120401','120402','520704',4,1)");
+        }
+    };
+    public abstract com.hpp.accountantpro.data.dao.FixedAssetCategoryDao fixedAssetCategoryDao();
 }

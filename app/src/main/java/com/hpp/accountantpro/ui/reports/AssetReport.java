@@ -310,45 +310,68 @@ final class AssetReport {
 
     private void form(){
         if(!writable())return;
-        loadAccounts(this::buildForm);
+        host.display(new ProgressBar(host));
+        AppExecutors.get().io().execute(()->{
+            com.hpp.accountantpro.utils.AssetCategorySeeder.seedSync(host,AppDatabase.getDatabase(host));
+            List<com.hpp.accountantpro.data.entities.FixedAssetCategory> cats=
+                    AppDatabase.getDatabase(host).fixedAssetCategoryDao().allSync();
+            List<Account> all=AppDatabase.getDatabase(host).accountDao().getAllAccountsFullSync();
+            List<Account> exp=new ArrayList<>(),con=new ArrayList<>();
+            if(all!=null)for(Account a:all){
+                if(a==null||a.isDeleted||!a.isActive||!a.isLeaf||a.code==null)continue;
+                if(a.code.startsWith("52")&&"EXPENSE".equals(a.type))exp.add(a);
+                if(a.code.startsWith("12")&&"ASSET".equals(a.type)&&!"1201".equals(a.code))con.add(a);
+            }
+            exp.sort((a,b)->a.code.compareTo(b.code));
+            con.sort((a,b)->a.code.compareTo(b.code));
+            host.runOnUiThread(()->{if(active())buildForm(cats,exp,con);});
+        });
     }
 
     private EditText field(String hint,int inputType){
-        EditText e=new EditText(host);
-        e.setId(View.generateViewId()); e.setHint(hint);
-        if(inputType!=0)e.setInputType(inputType);
-        e.setTextSize(14);
-        return e;
+        EditText e=new EditText(host); e.setId(View.generateViewId()); e.setHint(hint);
+        if(inputType!=0)e.setInputType(inputType); e.setTextSize(14); return e;
     }
-    private void labeled(LinearLayout parent,String label,View field){
+    private void labeled(LinearLayout parent,String label,View f){
         TextView l=new TextView(host); l.setText(label); l.setTextSize(12); l.setTextColor(secondary());
-        l.setLabelFor(field.getId());
-        parent.addView(l); parent.addView(field,new LinearLayout.LayoutParams(-1,-2));
+        l.setLabelFor(f.getId()); parent.addView(l); parent.addView(f,new LinearLayout.LayoutParams(-1,-2));
     }
     private LinearLayout halfRow(LinearLayout parent){
-        LinearLayout row=new LinearLayout(host); row.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout r=new LinearLayout(host); r.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2); lp.topMargin=dp(6);
-        parent.addView(row,lp);
-        return row;
+        parent.addView(r,lp); return r;
     }
     private LinearLayout half(LinearLayout row){
         LinearLayout c=new LinearLayout(host); c.setOrientation(LinearLayout.VERTICAL);
-        row.addView(c,new LinearLayout.LayoutParams(0,-2,1));
-        return c;
+        row.addView(c,new LinearLayout.LayoutParams(0,-2,1)); return c;
+    }
+    private AutoCompleteTextView dropdown(LinearLayout parent,String label,List<Account> opts,String current){
+        TextView l=new TextView(host); l.setText(label); l.setTextSize(12); l.setTextColor(secondary());
+        parent.addView(l);
+        AutoCompleteTextView act=new AutoCompleteTextView(host); act.setTextSize(13); act.setThreshold(1);
+        List<String> labels=new ArrayList<>(); String sel=current;
+        for(Account a:opts){String lb=a.code+" · "+a.name; labels.add(lb); if(a.code.equals(current))sel=lb;}
+        act.setAdapter(new ArrayAdapter<>(host,android.R.layout.simple_dropdown_item_1line,labels));
+        act.setText(sel,false); parent.addView(act,new LinearLayout.LayoutParams(-1,-2)); return act;
+    }
+    private String codeOf(AutoCompleteTextView act,List<Account> opts,String fallback){
+        String t=act.getText().toString().trim();
+        for(Account a:opts) if((a.code+" · "+a.name).equals(t)) return a.code;
+        return t.matches("[0-9]+")?t:fallback;
     }
 
-    private void buildForm(List<Account> exp,List<Account> con){
-        LinearLayout body=new LinearLayout(host);
-        body.setOrientation(LinearLayout.VERTICAL); body.setPadding(dp(4),dp(4),dp(4),dp(4));
+    private void buildForm(List<com.hpp.accountantpro.data.entities.FixedAssetCategory> cats,
+                           List<Account> exp,List<Account> con){
+        boolean ar=!"en".equals(com.hpp.accountantpro.ui.base.BasicActivity.getSavedLanguage(host));
+        LinearLayout body=new LinearLayout(host); body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(dp(4),dp(4),dp(4),dp(4));
         EditText name=field(host.getString(R.string.fa_name),0);
         labeled(body,host.getString(R.string.fa_name),name);
         LinearLayout r1=halfRow(body);
         LinearLayout cId=half(r1),cMonth=half(r1);
         ((LinearLayout.LayoutParams)cMonth.getLayoutParams()).setMarginStart(dp(8));
-        EditText id=field(host.getString(R.string.fa_code),0);
-        labeled(cId,host.getString(R.string.fa_code),id);
-        EditText month=field(host.getString(R.string.fa_start),0);
-        month.setFocusable(false);
+        EditText id=field(host.getString(R.string.fa_code),0); labeled(cId,host.getString(R.string.fa_code),id);
+        EditText month=field(host.getString(R.string.fa_start),0); month.setFocusable(false);
         month.setCompoundDrawablesRelativeWithIntrinsicBounds(android.R.drawable.ic_menu_my_calendar,0,0,0);
         month.setOnClickListener(v->MonthPicker.show(host,month,R.string.first_month134));
         labeled(cMonth,host.getString(R.string.fa_start),month);
@@ -360,17 +383,41 @@ final class AssetReport {
         EditText residual=field(host.getString(R.string.fa_residual),InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL);
         labeled(cRes,host.getString(R.string.fa_residual),residual);
         LinearLayout r3=halfRow(body);
-        LinearLayout cLife=half(r3),cSpace=half(r3);
+        LinearLayout cLife=half(r3),cCat=half(r3);
+        ((LinearLayout.LayoutParams)cCat.getLayoutParams()).setMarginStart(dp(8));
         EditText life=field(host.getString(R.string.fa_life),InputType.TYPE_CLASS_NUMBER);
         labeled(cLife,host.getString(R.string.fa_life),life);
-        LinearLayout r4=halfRow(body);
-        LinearLayout cExp=half(r4),cCon=half(r4);
-        ((LinearLayout.LayoutParams)cCon.getLayoutParams()).setMarginStart(dp(8));
-        AutoCompleteTextView ae=dropdown(cExp,host.getString(R.string.fa_expense),exp,exp.isEmpty()?"520501":exp.get(0).code);
-        AutoCompleteTextView ac=dropdown(cCon,host.getString(R.string.fa_contra),con,con.isEmpty()?"120102":con.get(0).code);
-        TextView note=new TextView(host); note.setText(R.string.fa_auto_note);
-        note.setTextSize(11); note.setTextColor(secondary()); note.setPadding(0,dp(8),0,0);
-        body.addView(note);
+        AutoCompleteTextView actCat=new AutoCompleteTextView(host); actCat.setTextSize(13); actCat.setThreshold(1);
+        List<String> catLabels=new ArrayList<>();
+        for(var c:cats) catLabels.add(ar?c.nameAr:c.nameEn);
+        actCat.setAdapter(new ArrayAdapter<>(host,android.R.layout.simple_dropdown_item_1line,catLabels));
+        if(!catLabels.isEmpty())actCat.setText(catLabels.get(0),false);
+        labeled(cCat,host.getString(R.string.fa_category),actCat);
+
+        TextView advToggle=new TextView(host); advToggle.setText(R.string.fa_advanced);
+        advToggle.setTextSize(13); advToggle.setTextColor(primary()); advToggle.setPadding(0,dp(10),0,dp(4));
+        body.addView(advToggle);
+        LinearLayout adv=new LinearLayout(host); adv.setOrientation(LinearLayout.VERTICAL);
+        adv.setVisibility(View.GONE); body.addView(adv);
+        AutoCompleteTextView ae=dropdown(adv,host.getString(R.string.fa_expense),exp,"520701");
+        AutoCompleteTextView ac=dropdown(adv,host.getString(R.string.fa_contra),con,"120102");
+        TextView assetLbl=new TextView(host); assetLbl.setTextSize(12); assetLbl.setTextColor(secondary());
+        adv.addView(assetLbl);
+        advToggle.setOnClickListener(v->{
+            boolean show=adv.getVisibility()!=View.VISIBLE;
+            adv.setVisibility(show?View.VISIBLE:View.GONE);
+            advToggle.setText(show?R.string.fa_advanced_hide:R.string.fa_advanced);
+        });
+        Runnable syncCodes=()->{
+            int idx=catLabels.indexOf(actCat.getText().toString());
+            if(idx<0||idx>=cats.size())return;
+            var c=cats.get(idx);
+            ae.setText(c.expenseCode,false); ac.setText(c.contraCode,false);
+            assetLbl.setText(host.getString(R.string.fa_asset_account)+": "+c.assetCode);
+        };
+        actCat.setOnItemClickListener((p,v,pos,id)->syncCodes.run());
+        syncCodes.run();
+
         var sheet=new ActionSheet(host).title(R.string.fa_add)
                 .setView(body).setNegativeButton(android.R.string.cancel,null).setPositiveButton(R.string.register107,null);
         sheet.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(v->{
@@ -380,7 +427,12 @@ final class AssetReport {
             String sCost=NumericInputHelper.toAsciiDigits(cost.getText().toString()).trim().replace('٫','.');
             String sRes=NumericInputHelper.toAsciiDigits(residual.getText().toString()).trim().replace('٫','.');
             String sLife=NumericInputHelper.toAsciiDigits(life.getText().toString()).trim();
-            String expCode=codeOf(ae,exp,"520501"),conCode=codeOf(ac,con,"120102");
+            int idx=catLabels.indexOf(actCat.getText().toString());
+            String expCode=ae.getText().toString().trim(), conCode=ac.getText().toString().trim();
+            if(idx>=0&&idx<cats.size()){
+                if(!expCode.matches("52[0-9]+"))expCode=cats.get(idx).expenseCode;
+                if(!conCode.matches("12[0-9]+"))conCode=cats.get(idx).contraCode;
+            }
             Map<String,Object> data=new HashMap<>();
             try{
                 long c=PayrollMath.cents(sCost),res=PayrollMath.cents(sRes);

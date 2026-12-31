@@ -1567,4 +1567,21 @@ Invoice</string>
     <string name="fa_edit_accounts_hint">اختر مصروف الإهلاك (52…) ومجمع الإهلاك (12…).</string>
     <string name="fa_accounts_saved">تم تحديث الحسابات المرتبطة.</string>
     <string name="fa_save">حفظ</string>
+    <string name="fa_category">Category</string>
+    <string name="fa_advanced">Advanced accounting settings</string>
+    <string name="fa_advanced_hide">Hide advanced settings</string>
+    <string name="fa_asset_account">Asset account</string>
+    <string name="fa_cat_equipment">Equipment</string>
+    <string name="fa_cat_furniture">Furniture &amp; fixtures</string>
+    <string name="fa_cat_vehicles">Vehicles</string>
+    <string name="fa_cat_buildings">Buildings</string>
+    <string name="fa_acc_dep_group">Depreciation expense</string>
+    <string name="fa_acc_equipment_contra">Accumulated depreciation – equipment</string>
+    <string name="fa_acc_furniture_contra">Accumulated depreciation – furniture</string>
+    <string name="fa_acc_vehicles_contra">Accumulated depreciation – vehicles</string>
+    <string name="fa_acc_buildings_contra">Accumulated depreciation – buildings</string>
+    <string name="fa_acc_equipment_exp">Depreciation expense – equipment</string>
+    <string name="fa_acc_furniture_exp">Depreciation expense – furniture</string>
+    <string name="fa_acc_vehicles_exp">Depreciation expense – vehicles</string>
+    <string name="fa_acc_buildings_exp">Depreciation expense – buildings</string>
 </resources>
