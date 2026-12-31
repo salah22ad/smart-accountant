@@ -356,30 +356,82 @@ public class QuickExpenseBottomSheet extends ExpressiveBottomSheetDialogFragment
     private void savePlans(){
         prefs.saveString(scheduleKey,gson.toJson(plans));
     }
+    private boolean fetchingSchedules;
+
+    private com.google.android.gms.tasks.Task<com.google.firebase.functions.HttpsCallableResult>
+            scheduleCall(android.content.Context context,String action,ExpenseSchedule p) {
+        var args=new java.util.HashMap<String,Object>();
+        args.put("companyId",company154);
+        args.put("action",action);
+        String device=com.hpp.accountantpro.utils.DeviceInfoHelper.getOrCreateDeviceId(context);
+        args.put("client",java.util.UUID.nameUUIDFromBytes(device.getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString());
+        if(p!=null)args.put("plan",gson.fromJson(gson.toJson(p),java.util.HashMap.class));
+        return com.google.firebase.functions.FirebaseFunctions.getInstance()
+                .getHttpsCallable("expenseSchedule").call(args);
+    }
+
+    private void cloudPlans(String action,ExpenseSchedule p){
+        if(fetchingSchedules || !authorized154())return;
+        fetchingSchedules=true;
+        var button=(MaterialButton)requireView().findViewById(R.id.recurring154);
+        button.setEnabled(false);
+        button.setText(R.string.schedule_wait);
+        scheduleCall(requireContext(),action,p).addOnCompleteListener(task->{
+            fetchingSchedules=false;
+            if(!authorized154() || getView()==null)return;
+            button.setEnabled(true);
+            button.setText(R.string.rec154_title);
+            if(!task.isSuccessful()){
+                Toast.makeText(requireContext(),R.string.schedule_failed,Toast.LENGTH_LONG).show();
+                return;
+            }
+            if(!action.equals("list")){
+                cloudPlans("list",null);
+                return;
+            }
+            var data=(java.util.Map<?,?>)task.getResult().getData();
+            var rows=gson.fromJson(gson.toJson(data.get("rows")),ExpenseSchedule[].class);
+            java.util.Arrays.sort(rows,java.util.Comparator.comparing(ExpenseSchedule::due));
+            showPlans(java.util.Arrays.asList(rows),true);
+        });
+    }
+
     private void schedules(){
+        if(!authorized154() || fetchingSchedules)return;
+        new ActionSheet(requireActivity()).title(R.string.rec154_title)
+            .setItems(new String[]{getString(R.string.schedule_cloud),getString(R.string.schedule_local)},
+                (dialog,index)->{
+                    if(index==0)cloudPlans("list",null);
+                    else showPlans(new ArrayList<>(plans),false);
+                }).show();
+    }
+
+    private void showPlans(List<ExpenseSchedule> visible,boolean cloud){
         if(!authorized154() || !btnSaveExpense.isEnabled())return;
         var labels=new ArrayList<String>();
         labels.add(getString(R.string.rec154_add));
-        for(var p:plans)labels.add(p.due()+" • "+getCategoryLabel(p.category)+" • "+UIHelper.formatSmartAmount(p.amount)+"\n"+p.note);
-        new ActionSheet(requireActivity()).title(R.string.rec154_title).setMessage(getString(R.string.rec154_help))
+        for(var p:visible)labels.add((p.waiting?getString(R.string.schedule_pending)+" • ":"")+p.due()+" • "+getCategoryLabel(p.category)+" • "+UIHelper.formatSmartAmount(p.amount)+"\n"+p.note);
+        new ActionSheet(requireActivity()).title(R.string.rec154_title).setMessage(getString(cloud?R.string.schedule_info:R.string.rec154_help))
             .setItems(labels.toArray(new String[0]),(d,i)->{
                 if(!authorized154())return;
-                if(i==0){newPlan();return;}
-                var p=plans.get(i-1);
+                if(i==0){newPlan(cloud);return;}
+                var p=visible.get(i-1);
+                if(p.waiting){Toast.makeText(requireContext(),R.string.schedule_pending,Toast.LENGTH_LONG).show();return;}
                 var review=new ActionSheet(requireActivity()).title(getCategoryLabel(p.category))
                     .setMessage(p.due()+" • "+getResources().getStringArray(R.array.rec154_intervals)[p.interval]+"\n"+p.note)
                     .setNegativeButton(R.string.cancel,null)
                     .setNeutralButton(R.string.req_remove,(a,b)->{
                         if(!authorized154())return;
+                        if(p.cloud){cloudPlans("remove",p);return;}
                         plans.remove(p);
                         savePlans();
                     });
-                if(!p.due().isAfter(java.time.LocalDate.now()))review.setPositiveButton(R.string.price150_review,(a,b)->applyPlan(p));
+                if(p.cloud?p.ready:!p.due().isAfter(java.time.LocalDate.now()))review.setPositiveButton(R.string.price150_review,(a,b)->applyPlan(p));
                 review.show();
             }).show();
     }
 
-    private void newPlan(){
+    private void newPlan(boolean cloud){
         double amount=parseDoubleSafe(String.valueOf(etExpenseAmount.getText()));
         Box box=boxesCache.stream().filter(b->b.id.equals(selectedBoxId)).findFirst().orElse(null);
         if(!Double.isFinite(amount) || amount<=0 || box==null || (CODE_OTHER.equals(selectedCategoryCode) && selectedCustomAccountId==null)){
@@ -400,9 +452,10 @@ public class QuickExpenseBottomSheet extends ExpressiveBottomSheetDialogFragment
                     plan.first=java.time.Instant.ofEpochMilli(ms).atZone(java.time.ZoneOffset.UTC).toLocalDate().toString();
                     new ActionSheet(requireActivity()).title(R.string.rec154_add)
                         .setMessage(plan.first+" • "+getResources().getStringArray(R.array.rec154_intervals)[index]+
-                            "\n"+box.name+" • "+UIHelper.formatSmartAmount(amount)+"\n"+getString(R.string.rec154_help))
+                            "\n"+box.name+" • "+UIHelper.formatSmartAmount(amount)+"\n"+getString(cloud?R.string.schedule_info:R.string.rec154_help))
                         .setNegativeButton(R.string.cancel,null).setPositiveButton(R.string.save,(a,b)->{
                             if(!authorized154())return;
+                            if(cloud){cloudPlans("create",plan);return;}
                             plans.add(plan);savePlans();dismissAllowingStateLoss();
                         }).show();
                 });
@@ -426,6 +479,7 @@ public class QuickExpenseBottomSheet extends ExpressiveBottomSheetDialogFragment
         etExpenseAmount.setText(java.math.BigDecimal.valueOf(p.amount).toPlainString());
         etExpenseNote.setText(p.note);
         reviewing=p;
+        if(p.cloud)etExpenseAmount.setEnabled(false);
         actExpenseBox.setEnabled(false);
         requireView().findViewById(R.id.recurring154).setEnabled(false);
         btnSaveExpense.setText(getString(R.string.expense_btn_save)+" • "+p.due());
@@ -478,7 +532,7 @@ public class QuickExpenseBottomSheet extends ExpressiveBottomSheetDialogFragment
         final String occurrence=plan==null?null:plan.occurrence();
         final Box displayed=boxesCache.stream().filter(b->b.id.equals(chosenBox)).findFirst().orElse(null);
         if(displayed==null || (plan!=null && (!Objects.equals(chosenBox,plan.box)
-                || !Objects.equals(displayed.currencyId,plan.currency) || plan.due().isAfter(java.time.LocalDate.now())))){
+                || !Objects.equals(displayed.currencyId,plan.currency) || (plan.cloud ? !plan.ready || Double.compare(plan.amount,amount)!=0 || !Objects.equals(chosenCategory,plan.category) || (CODE_OTHER.equals(chosenCategory) && !Objects.equals(chosenAccount,plan.account)) : plan.due().isAfter(java.time.LocalDate.now()))))){
             Toast.makeText(requireContext(),R.string.rec154_invalid,Toast.LENGTH_LONG).show();return;
         }
         final String expectedCurrency=displayed.currencyId;
@@ -486,6 +540,14 @@ public class QuickExpenseBottomSheet extends ExpressiveBottomSheetDialogFragment
 
         getExecutor().execute(() -> {
             try {
+                if(plan!=null && plan.cloud){
+                    try {
+                        com.google.android.gms.tasks.Tasks.await(scheduleCall(appCtx,"claim",plan),
+                                30,java.util.concurrent.TimeUnit.SECONDS);
+                    }catch(Exception e){
+                        throw new IllegalStateException(appCtx.getString(R.string.schedule_failed),e);
+                    }
+                }
                 final String[] resolvedCategoryTitle = {categoryLabel};
                 db.runInTransaction(() -> {
                     var live=SessionManager.getInstance(appCtx).getCurrentUser();
@@ -556,7 +618,8 @@ public class QuickExpenseBottomSheet extends ExpressiveBottomSheetDialogFragment
                 host.runOnUiThread(() -> {
                     if (!isAdded() || getContext() == null) return;
                     if(plan!=null && authorized154() && occurrence.equals(plan.occurrence())){
-                        plan.index++;savePlans();
+                        if(plan.cloud) com.hpp.accountantpro.sync.SyncManager.triggerSyncNow(appCtx);
+                        else {plan.index++;savePlans();}
                     }
                     Toast.makeText(getContext(),
                             getString(R.string.msg_expense_posted_fmt, resolvedCategoryTitle[0]),

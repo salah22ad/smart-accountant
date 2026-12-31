@@ -5,4 +5,10 @@
     <string name="rec154_invalid">تحقق من المبلغ والحساب وعملة الصندوق.</string>
     <string name="rec154_start">أول استحقاق</string>
     <string-array name="rec154_intervals"><item>أسبوعي</item><item>شهري</item><item>سنوي</item></string-array>
+    <string name="schedule_cloud">الجداول السحابية</string>
+    <string name="schedule_local">جداول هذا الجهاز</string>
+    <string name="schedule_wait">جارٍ تحميل الجداول…</string>
+    <string name="schedule_info">راجع كل استحقاق قبل الصرف. يظهر الموعد التالي بعد مزامنة السند. تُحسب المواعيد بتوقيت اليمن.</string>
+    <string name="schedule_pending">بانتظار مزامنة السند من الجهاز الآخر</string>
+    <string name="schedule_failed">تعذّر إكمال الطلب. تحقق من الاتصال وأعد فتح الجدول. إذا حُجز الاستحقاق فأعد المحاولة من الجهاز الأول.</string>
 </resources>

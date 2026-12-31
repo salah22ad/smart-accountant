@@ -5,4 +5,10 @@
     <string name="rec154_invalid">Check amount, account and drawer currency.</string>
     <string name="rec154_start">First due date</string>
     <string-array name="rec154_intervals"><item>Weekly</item><item>Monthly</item><item>Yearly</item></string-array>
+    <string name="schedule_cloud">Cloud schedules</string>
+    <string name="schedule_local">On this device</string>
+    <string name="schedule_wait">Loading schedules…</string>
+    <string name="schedule_info">Review each occurrence before paying. The next date appears once the payment syncs. Dates use Yemen time.</string>
+    <string name="schedule_pending">Waiting for payment sync from another device</string>
+    <string name="schedule_failed">Could not complete this request. Check your connection and reopen the schedule. If reserved, retry on the original device.</string>
 </resources>

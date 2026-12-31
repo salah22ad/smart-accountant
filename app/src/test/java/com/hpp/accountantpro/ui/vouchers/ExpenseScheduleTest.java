@@ -4,6 +4,13 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class ExpenseScheduleTest {
+    @Test public void cloudOccurrenceUsesAssignedVoucherId(){
+        ExpenseSchedule s=new ExpenseSchedule();
+        s.cloud=true; s.occurrenceId="voucher-a";
+        assertEquals("voucher-a",s.occurrence());
+        s.occurrenceId="voucher-b";
+        assertEquals("voucher-b",s.occurrence());
+    }
     @Test public void keepsAnchorAndIdentity(){
         ExpenseSchedule s=new ExpenseSchedule();
         s.id="rent";s.first="2028-01-31";s.interval=1;
