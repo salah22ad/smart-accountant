@@ -245,6 +245,14 @@ final class AssetReport {
             fut.setTextSize(11); fut.setTextColor(secondary()); fut.setPadding(0,dp(4),0,0);
             box.addView(fut);
         }
+        if(writable() && row.get("disposed")==null){
+            TextView dv=new TextView(host);
+            dv.setText(R.string.fa_disp_action);
+            dv.setTextSize(12); dv.setTextColor(secondary());
+            dv.setPadding(0,dp(8),0,0);
+            dv.setOnClickListener(v->disposeConfirm(row));
+            box.addView(dv);
+        }
         card.addView(box,new FrameLayout.LayoutParams(-1,-2));
         return card;
     }
@@ -271,6 +279,114 @@ final class AssetReport {
         t.setGravity(Gravity.CENTER); t.setPadding(dp(12),dp(14),dp(12),dp(14));
         t.setOnClickListener(v->{if(active())action.run();});
         return t;
+    }
+
+    private void disposeConfirm(Map<String,Object> row){
+        if(!writable())return;
+        if(row.get("disposed")!=null){Toast.makeText(host,R.string.fa_disp_done,Toast.LENGTH_LONG).show();return;}
+        long book=number(row,"cost")-number(row,"accumulated");
+        List<String> boxNames=new ArrayList<>(),boxIds=new ArrayList<>();
+        List<String> pNames=new ArrayList<>(),pIds=new ArrayList<>();
+        final String[] acc={"",""};
+        LinearLayout body=new LinearLayout(host);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(dp(4),dp(4),dp(4),dp(4));
+        TextView info=new TextView(host);
+        info.setText(host.getString(R.string.fa_disp_book)+": "+money(book));
+        info.setTextSize(13);info.setTextColor(primary());body.addView(info);
+        final String[] methods={host.getString(R.string.fa_disp_cash),host.getString(R.string.fa_disp_bank),
+                host.getString(R.string.fa_disp_credit),host.getString(R.string.fa_disp_writeoff)};
+        final String[] codes={"CASH","BANK","CREDIT","WRITEOFF"};
+        TextView ml=new TextView(host);ml.setText(R.string.fa_disp_method);ml.setTextSize(12);ml.setTextColor(secondary());
+        AutoCompleteTextView act=new AutoCompleteTextView(host);act.setTextSize(13);
+        act.setAdapter(new ArrayAdapter<>(host,android.R.layout.simple_dropdown_item_1line,methods));
+        act.setText(methods[0],false);
+        body.addView(ml);body.addView(act,new LinearLayout.LayoutParams(-1,-2));
+        TextView al=new TextView(host);al.setText(R.string.fa_disp_proceeds);al.setTextSize(12);al.setTextColor(secondary());
+        EditText amt=new EditText(host);amt.setTextSize(14);amt.setText("0");
+        amt.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        body.addView(al);body.addView(amt,new LinearLayout.LayoutParams(-1,-2));
+        TextView bl=new TextView(host);bl.setText(R.string.fa_disp_box);bl.setTextSize(12);bl.setTextColor(secondary());
+        AutoCompleteTextView bx=new AutoCompleteTextView(host);bx.setTextSize(13);
+        ArrayAdapter<String> ba=new ArrayAdapter<>(host,android.R.layout.simple_dropdown_item_1line,boxNames);
+        bx.setAdapter(ba);
+        body.addView(bl);body.addView(bx,new LinearLayout.LayoutParams(-1,-2));
+        TextView pl=new TextView(host);pl.setText(R.string.fa_disp_partner);pl.setTextSize(12);pl.setTextColor(secondary());
+        AutoCompleteTextView pt=new AutoCompleteTextView(host);pt.setTextSize(13);
+        ArrayAdapter<String> pa=new ArrayAdapter<>(host,android.R.layout.simple_dropdown_item_1line,pNames);
+        pt.setAdapter(pa);
+        body.addView(pl);body.addView(pt,new LinearLayout.LayoutParams(-1,-2));
+        Runnable vis=()->{
+            int i=java.util.Arrays.asList(methods).indexOf(act.getText().toString());
+            String m=i<0?"CASH":codes[i];
+            boolean cash=m.equals("CASH")||m.equals("BANK");
+            bl.setVisibility(cash?View.VISIBLE:View.GONE);bx.setVisibility(cash?View.VISIBLE:View.GONE);
+            pl.setVisibility(m.equals("CREDIT")?View.VISIBLE:View.GONE);pt.setVisibility(m.equals("CREDIT")?View.VISIBLE:View.GONE);
+            amt.setEnabled(!m.equals("WRITEOFF"));
+            if(m.equals("WRITEOFF"))amt.setText("0");
+        };
+        act.setOnItemClickListener((p,v,pos,which)->vis.run());
+        vis.run();
+        var sheet=new ActionSheet(host).title(R.string.fa_disp_title).setView(body)
+                .setNegativeButton(android.R.string.cancel,null).setPositiveButton(R.string.fa_disp_confirm_btn,null);
+        sheet.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(v->{
+            int i=java.util.Arrays.asList(methods).indexOf(act.getText().toString());
+            String m=i<0?"CASH":codes[i];
+            if(acc[0].isEmpty()||acc[1].isEmpty()){Toast.makeText(host,R.string.fa_disp_need_accounts,Toast.LENGTH_LONG).show();return;}
+            Map<String,Object> data=new HashMap<>();
+            try{
+                String raw=NumericInputHelper.toAsciiDigits(amt.getText().toString()).trim().replace('٫','.');
+                long cents=raw.isEmpty()?0:PayrollMath.cents(raw);
+                if(cents<0)throw new IllegalArgumentException();
+                data.put("id",row.get("id"));data.put("method",m);
+                data.put("date",System.currentTimeMillis());data.put("proceeds",cents);
+                data.put("lossAccount",acc[0]);data.put("gainAccount",acc[1]);
+                if(m.equals("CASH")||m.equals("BANK")){
+                    int bi=boxNames.indexOf(bx.getText().toString());
+                    if(bi<0)throw new IllegalArgumentException();
+                    data.put("boxId",boxIds.get(bi));
+                }else if(m.equals("CREDIT")){
+                    int pi=pNames.indexOf(pt.getText().toString());
+                    if(pi<0)throw new IllegalArgumentException();
+                    data.put("partnerId",pIds.get(pi));
+                }
+            }catch(IllegalArgumentException e){
+                Toast.makeText(host,R.string.fa_invalid,Toast.LENGTH_LONG).show();return;
+            }
+            sheet.dismiss();
+            call("dispose",data);
+        });
+        sheet.show();
+        AppExecutors.get().io().execute(()->{
+            var db=AppDatabase.getDatabase(host);
+            List<String> bn=new ArrayList<>(),bi=new ArrayList<>(),pn=new ArrayList<>(),pi=new ArrayList<>();
+            for(var b:db.boxDao().getAllActiveBoxesSync()){
+                if(b==null||b.isDeleted||b.currencyId==null)continue;
+                var c=db.currencyDao().getCurrencyByIdSync(b.currencyId);
+                if(c==null||c.isDeleted||!c.isBaseCurrency)continue;
+                bn.add(b.name==null?b.id:b.name);bi.add(b.id);
+            }
+            for(var p:db.partnerDao().getAllPartnersSync()){
+                if(p==null||p.isDeleted)continue;
+                if(!"CUSTOMER".equals(p.type)&&!"BOTH".equals(p.type))continue;
+                pn.add(p.name==null?p.id:p.name);pi.add(p.id);
+            }
+            String loss="",gain="";
+            for(var a:db.accountDao().getAllAccountsFullSync()){
+                if(a==null||a.isDeleted||!a.isActive||!a.isLeaf||a.code==null)continue;
+                if(loss.isEmpty()&&a.code.matches("52[0-9]+")&&"EXPENSE".equals(a.type)&&"DEBIT".equals(a.nature))loss=a.code;
+                if(gain.isEmpty()&&a.code.matches("42[0-9]+")&&"REVENUE".equals(a.type)&&"CREDIT".equals(a.nature))gain=a.code;
+            }
+            final String fl=loss,fg=gain;
+            host.runOnUiThread(()->{
+                if(!active())return;
+                acc[0]=fl;acc[1]=fg;
+                boxNames.addAll(bn);boxIds.addAll(bi);pNames.addAll(pn);pIds.addAll(pi);
+                ba.notifyDataSetChanged();pa.notifyDataSetChanged();
+                if(!boxNames.isEmpty())bx.setText(boxNames.get(0),false);
+                if(!pNames.isEmpty())pt.setText(pNames.get(0),false);
+            });
+        });
     }
 
     private void postConfirm(Map<String,Object> row){

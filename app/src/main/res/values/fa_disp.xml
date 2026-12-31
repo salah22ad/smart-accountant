@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fa_disp_action">Dispose / sell asset</string>
+    <string name="fa_disp_title">Dispose asset</string>
+    <string name="fa_disp_method">Disposal method</string>
+    <string name="fa_disp_cash">Cash to a box</string>
+    <string name="fa_disp_bank">Transfer to bank</string>
+    <string name="fa_disp_credit">On a customer account</string>
+    <string name="fa_disp_writeoff">Write off (no proceeds)</string>
+    <string name="fa_disp_proceeds">Proceeds</string>
+    <string name="fa_disp_box">Box / bank</string>
+    <string name="fa_disp_partner">Customer</string>
+    <string name="fa_disp_book">Book value</string>
+    <string name="fa_disp_done">This asset is already disposed</string>
+    <string name="fa_disp_need_accounts">No valid disposal loss/gain account</string>
+    <string name="fa_disp_confirm_btn">Dispose</string>
+</resources>

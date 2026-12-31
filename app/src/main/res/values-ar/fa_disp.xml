@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fa_disp_action">استبعاد / بيع الأصل</string>
+    <string name="fa_disp_title">استبعاد الأصل</string>
+    <string name="fa_disp_method">طريقة الاستبعاد</string>
+    <string name="fa_disp_cash">نقدًا إلى صندوق</string>
+    <string name="fa_disp_bank">تحويل إلى بنك</string>
+    <string name="fa_disp_credit">على ذمة عميل</string>
+    <string name="fa_disp_writeoff">إعدام بدون مقابل</string>
+    <string name="fa_disp_proceeds">المبلغ المتحصل</string>
+    <string name="fa_disp_box">الصندوق / البنك</string>
+    <string name="fa_disp_partner">العميل</string>
+    <string name="fa_disp_book">القيمة الدفترية</string>
+    <string name="fa_disp_done">هذا الأصل مستبعد بالفعل</string>
+    <string name="fa_disp_need_accounts">لا يوجد حساب خسارة أو ربح استبعاد صالح</string>
+    <string name="fa_disp_confirm_btn">استبعاد</string>
+</resources>
