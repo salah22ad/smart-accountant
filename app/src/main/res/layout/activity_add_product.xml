@@ -267,11 +267,12 @@
                                 android:textAlignment="viewStart" />
                         </com.google.android.material.textfield.TextInputLayout>
 
-                        <com.google.android.material.button.MaterialButton
+                        <android.widget.LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+<com.google.android.material.button.MaterialButton
                             android:id="@+id/btnAddCustomStore"
                             style="@style/Widget.Material3.Button.TextButton"
-                            android:layout_width="wrap_content"
-                            android:layout_height="36dp"
+                            android:layout_width="0dp" android:layout_weight="1"
+                            android:layout_height="wrap_content"
                             android:layout_gravity="start"
                             android:layout_marginTop="2dp"
                             android:insetTop="0dp"
@@ -282,6 +283,22 @@
                             android:textColor="@color/primary_color"
                             android:textSize="12sp"
                             android:textStyle="bold" />
+<com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnEditStore"
+                            style="@style/Widget.Material3.Button.TextButton"
+                            android:visibility="gone" android:layout_width="0dp" android:layout_weight="1"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="start"
+                            android:layout_marginTop="2dp"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:paddingHorizontal="6dp"
+                            android:paddingVertical="0dp"
+                            android:text="@string/store_edit"
+                            android:textColor="@color/primary_color"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                        </android.widget.LinearLayout>
 
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>

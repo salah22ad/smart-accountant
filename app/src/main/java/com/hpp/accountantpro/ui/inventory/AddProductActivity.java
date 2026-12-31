@@ -70,6 +70,7 @@ public class AddProductActivity extends BasicActivity {
     private boolean isEditMode = false;
     private boolean existingUnitsLoaded = false;
     private Product currentProduct;
+    private boolean storeSheetOpen;
     private String selectedStoreId = null;
     private String selectedSupplierId = null;
     private Uri photoURI;
@@ -302,7 +303,7 @@ public class AddProductActivity extends BasicActivity {
         binding.btnAddCustomUnit.setOnClickListener(v -> showAddCustomCatalogDialog(true));
         binding.btnAddCustomCategory.setOnClickListener(v -> showAddCustomCatalogDialog(false));
 
-        binding.btnAddCustomStore.setOnClickListener(v -> showAddCustomStoreDialog());
+        binding.btnAddCustomStore.setOnClickListener(v -> showStoreSheet(null));
         binding.actUnit.setOnItemClickListener((p, v, pos, id) -> refreshAllUnitRowsUI());
 
         binding.etSellPrice.addTextChangedListener(new TextWatcher() {
@@ -387,60 +388,64 @@ public class AddProductActivity extends BasicActivity {
                 .show();
     }
 
-    private void showAddCustomStoreDialog() {
-        int pad = (int) (20 * getResources().getDisplayMetrics().density);
-        android.widget.LinearLayout container = new android.widget.LinearLayout(this);
-        container.setOrientation(android.widget.LinearLayout.VERTICAL);
-        container.setPadding(pad, pad / 2, pad, 0);
+    private TextInputEditText storeField(android.widget.LinearLayout form,int label,String value,int limit,int type) {
+        TextInputLayout field=new TextInputLayout(this);
+        field.setHint(label);
+        field.setBoxBackgroundMode(TextInputLayout.BOX_BACKGROUND_OUTLINE);
+        float r=14*getResources().getDisplayMetrics().density;
+        field.setBoxCornerRadii(r,r,r,r);
+        TextInputEditText input=new TextInputEditText(field.getContext());
+        input.setInputType(type);
+        input.setMaxLines(label==R.string.store_notes?4:1);
+        input.setText(value);
+        input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(
+                Math.max(limit,input.length()))});
+        if(type==android.text.InputType.TYPE_CLASS_PHONE)input.setTextDirection(View.TEXT_DIRECTION_LTR);
+        field.addView(input,new android.widget.LinearLayout.LayoutParams(-1,-2));
+        var params=new android.widget.LinearLayout.LayoutParams(-1,-2);
+        params.topMargin=(int)r;
+        form.addView(field,params);
+        return input;
+    }
 
-        TextInputLayout tilName = new TextInputLayout(this);
-        tilName.setHint(getString(R.string.hint_store_name));
-        TextInputEditText etName = new TextInputEditText(tilName.getContext());
-        etName.setSingleLine(true);
-        tilName.addView(etName);
-        container.addView(tilName);
-
-        TextInputLayout tilLocation = new TextInputLayout(this);
-        android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(
-                android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
-                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
-        lp.topMargin = pad / 2;
-        tilLocation.setLayoutParams(lp);
-        tilLocation.setHint(getString(R.string.hint_store_location));
-        TextInputEditText etLocation = new TextInputEditText(tilLocation.getContext());
-        etLocation.setSingleLine(true);
-        tilLocation.addView(etLocation);
-        container.addView(tilLocation);
-
-        var dialog = new com.hpp.accountantpro.ui.base.ActionSheet(this).title(R.string.title_add_store)
-                .setView(container)
-                .setPositiveButton(R.string.action_add, null)
-                .setNegativeButton(R.string.cancel, null)
-                ;
+    private void showStoreSheet(Store original) {
+        if(storeSheetOpen)return;
+        var form=new android.widget.LinearLayout(this);
+        form.setOrientation(android.widget.LinearLayout.VERTICAL);
+        int text=android.text.InputType.TYPE_CLASS_TEXT;
+        var name=storeField(form,R.string.hint_store_name,original==null?null:original.name,100,text);
+        var location=storeField(form,R.string.hint_store_location,original==null?null:original.location,220,text);
+        var keeper=storeField(form,R.string.store_keeper_hint,original==null?null:original.keeper,100,text);
+        var phone=storeField(form,R.string.store_phone,original==null?null:original.contactPhone,32,android.text.InputType.TYPE_CLASS_PHONE);
+        var notes=storeField(form,R.string.store_notes,original==null?null:original.notes,500,text|android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        var dialog=new com.hpp.accountantpro.ui.base.ActionSheet(this)
+                .title(original==null?R.string.title_add_store:R.string.store_edit)
+                .setMessage(getString(R.string.store_explain)).setView(form)
+                .setPositiveButton(R.string.save,null).setNegativeButton(R.string.cancel,null);
+        dialog.setOnDismissListener(ignored->storeSheetOpen=false);
+        storeSheetOpen=true;
         dialog.show();
-
-        android.widget.Button positiveBtn = dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE);
-        positiveBtn.setOnClickListener(v -> {
-            String storeName = etName.getText() != null ? etName.getText().toString().trim() : "";
-            String storeLocation = etLocation.getText() != null ? etLocation.getText().toString().trim() : "";
-            if (storeName.isEmpty()) {
-                tilName.setError(getString(R.string.err_required));
+        var positiveBtn=dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE);
+        positiveBtn.setOnClickListener(v->{
+            if(name.getText().toString().trim().isEmpty()){
+                name.setError(getString(R.string.err_required));
                 return;
             }
-            tilName.setError(null);
             positiveBtn.setEnabled(false);
-            viewModel.createStore(storeName, storeLocation,
+            viewModel.saveStore(original,name.getText().toString(),location.getText().toString(),
+                    keeper.getText().toString().trim(),phone.getText().toString().trim(),notes.getText().toString().trim(),
                     createdStore -> {
                         if (isFinishing() || isDestroyed()) return;
+                        com.hpp.accountantpro.sync.SyncManager.triggerSyncNow(this);
                         selectedStoreId = createdStore.id;
                         binding.actStore.setText(createdStore.name, false);
-                        Toast.makeText(this, getString(R.string.msg_store_added, createdStore.name), Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, original==null?getString(R.string.msg_store_added, createdStore.name):getString(R.string.store_saved), Toast.LENGTH_SHORT).show();
                         dialog.dismiss();
                     },
                     errMsg -> {
                         if (isFinishing() || isDestroyed()) return;
                         positiveBtn.setEnabled(true);
-                        tilName.setError(errMsg);
+                        name.setError(errMsg);
                     });
         });
     }
@@ -860,6 +865,15 @@ public class AddProductActivity extends BasicActivity {
             for (Store s : storeSnapshot) names.add(s.name);
             ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line, names);
             binding.actStore.setAdapter(adapter);
+            User actor=SessionManager.getInstance(this).getCurrentUser();
+            binding.btnEditStore.setVisibility(!storeSnapshot.isEmpty() && actor!=null &&
+                    (actor.isSuperAdmin || actor.canEditStock)?View.VISIBLE:View.GONE);
+            binding.btnEditStore.setOnClickListener(v->{
+                for(Store store:storeSnapshot)if(store.id.equals(selectedStoreId)){
+                    showStoreSheet(store);
+                    return;
+                }
+            });
             if (!storeSnapshot.isEmpty()) {
                 if (selectedStoreId == null) {
                     selectedStoreId = storeSnapshot.get(0).id;

@@ -1,0 +1,9 @@
+<resources>
+    <string name="store_edit">Edit warehouse</string>
+    <string name="store_keeper_hint">Warehouse keeper (optional)</string>
+    <string name="store_phone">Contact number (optional)</string>
+    <string name="store_notes">Notes (optional)</string>
+    <string name="store_explain">Only the name is required. Entering a keeper does not grant access.</string>
+    <string name="store_saved">Warehouse updated</string>
+    <string name="store_changed">Warehouse changed. Reopen its details.</string>
+</resources>

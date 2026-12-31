@@ -1,0 +1,9 @@
+<resources>
+    <string name="store_edit">تعديل المخزن</string>
+    <string name="store_keeper_hint">اسم أمين المخزن (اختياري)</string>
+    <string name="store_phone">رقم التواصل (اختياري)</string>
+    <string name="store_notes">ملاحظات (اختياري)</string>
+    <string name="store_explain">يكفي إدخال اسم المخزن. تسجيل اسم الأمين لا يمنحه صلاحيات الدخول.</string>
+    <string name="store_saved">تم تحديث بيانات المخزن</string>
+    <string name="store_changed">تغيّرت بيانات المخزن. أعد فتح بياناته.</string>
+</resources>

@@ -59,7 +59,7 @@ public class ProductViewModel extends AndroidViewModel {
     public LiveData<List<ProductWithStock>> searchProducts(String query) { return productDao.searchProductsWithStock(query); }
     public LiveData<List<Store>> getAllStores() { return repository.getAllStores(); }
 
-    public void createStore(String name, String location, Consumer<Store> onSuccess, Consumer<String> onError) {
+    public void saveStore(Store original, String name, String location, String keeper, String phone, String notes, Consumer<Store> onSuccess, Consumer<String> onError) {
         executor.execute(() -> {
             android.os.Handler mainHandler = new android.os.Handler(android.os.Looper.getMainLooper());
             String cleanName = name != null ? name.trim() : "";
@@ -70,23 +70,27 @@ public class ProductViewModel extends AndroidViewModel {
                 return;
             }
             try {
-                List<Store> existing = storeDao.getAllStoresSync();
-                if (existing != null) {
-                    for (Store s : existing) {
-                        if (s != null && s.name != null && s.name.trim().equalsIgnoreCase(cleanName)) {
-                            String err = getApplication().getString(R.string.err_store_name_exists);
-                            mainHandler.post(() -> { if (onError != null) onError.accept(err); });
-                            return;
-                        }
+                Store saved = db.runInTransaction(() -> {
+                    Store store=original==null?new Store():storeDao.getStoreByIdSync(original.id);
+                    if (store==null || store.isDeleted || (original!=null &&
+                            !java.util.Objects.equals(store.updatedAt,original.updatedAt)))
+                        throw new IllegalStateException(getApplication().getString(R.string.store_changed));
+                    for(Store other:storeDao.getAllStoresSync()){
+                        if(!store.id.equals(other.id) && other.name!=null && other.name.trim().equalsIgnoreCase(cleanName))
+                            throw new IllegalStateException(getApplication().getString(R.string.err_store_name_exists));
                     }
-                }
-                Store newStore = new Store();
-                newStore.name = cleanName;
-                newStore.location = cleanLocation;
-                newStore.updatedAt = System.currentTimeMillis();
-                newStore.isSynced = false;
-                storeDao.insert(newStore);
-                mainHandler.post(() -> { if (onSuccess != null) onSuccess.accept(newStore); });
+                    store.name=cleanName;
+                    store.location=cleanLocation;
+                    store.keeper=keeper;
+                    store.contactPhone=phone;
+                    store.notes=notes;
+                    store.updatedAt=System.currentTimeMillis();
+                    store.isSynced=false;
+                    if(original==null)storeDao.insert(store);
+                    else storeDao.update(store);
+                    return store;
+                });
+                mainHandler.post(() -> { if (onSuccess != null) onSuccess.accept(saved); });
             } catch (Exception e) {
                 String err = e.getMessage() != null ? e.getMessage() : getApplication().getString(R.string.err_required);
                 mainHandler.post(() -> { if (onError != null) onError.accept(err); });

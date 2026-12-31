@@ -990,3 +990,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 177 — 2027-01-01 — Reject stale local stock counts before settlement
 بعد a9101ce كانت تسوية الفرق تستخدم رصيد بدء العد حتى بعد تغيّره. يفحص AccountingEngine وStockAuditHelper الرصيد والتكلفة والمخزن والتكرار قبل أي حركة داخل معاملة Room. يمنع StockAuditBottomSheet خلط نتائج تحميل المخازن ويقصر أمين المخزن على مخزنه، ويشرح الرفض باللغتين. نجح Debug واختبار StockCountGuardTest وفحوص SQL والترقية والتقارير والأسماء والأسعار. لا تغيير لحسابات التسوية أو ترحيل للبيانات أو تغيير للمزامنة. يلزم تحديث التطبيق. لم يُختبر التزامن بين هاتفين. نُشرت دالة مراجعة الخادم 6c0d24f بنجاح.
+
+### 178 — 2027-01-01 — Edit warehouse contact details in a localized sheet
+بعد e75ba64 طوّرنا شيت إضافة المخزن داخل AddProductActivity وأضفنا تعديل المحدد. أضاف Store وAppDatabase والمخطط 21 ثلاثة حقول نصية اختيارية مع إبقاء الموقع والأرصدة دون تغيير. يحفظ ProductViewModel في معاملة ويمرر CloudSyncEngine الحقول مع المخزن دون استبدال الحقول الغائبة بقيم من هاتف قديم. لا تغيير قيود أو صلاحيات للأمين. نجح Debug واختبارات الوحدة وupgrade_sql للمسارات 7–20 إلى 21 وفحوص التقارير والأسعار والموظفين. يلزم تحديث التطبيق ومراجعة الشيت على هاتف، ولا يلزم نشر خادم لتلك الحقول مع 795900d.

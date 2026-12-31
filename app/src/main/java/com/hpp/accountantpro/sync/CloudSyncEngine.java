@@ -276,6 +276,9 @@ public final class CloudSyncEngine {
                     m.put("branchId", branchId);
                     m.put("name", safeStr(s.name));
                     m.put("location", safeStr(s.location));
+                    if(s.keeper!=null)m.put("keeper",s.keeper);
+                    if(s.contactPhone!=null)m.put("contactPhone",s.contactPhone);
+                    if(s.notes!=null)m.put("notes",s.notes);
                     writes.add(new PendingWrite(compRef.collection("warehouses").document(s.id), m, true));
                 }
                 if (commitBatchedWritesSafe(fs, writes, "warehouses")) {
@@ -989,6 +992,9 @@ public final class CloudSyncEngine {
                     if (existing != null) {
                         existing.name = name;
                         existing.location = safeStr(doc.getString("location"));
+                        if(doc.contains("keeper"))existing.keeper=doc.getString("keeper");
+                        if(doc.contains("contactPhone"))existing.contactPhone=doc.getString("contactPhone");
+                        if(doc.contains("notes"))existing.notes=doc.getString("notes");
                         existing.isDeleted = Boolean.TRUE.equals(doc.getBoolean("isDeleted"));
                         existing.isSynced = true;
                         existing.updatedAt = readLong(doc, "clientUpdatedAt", System.currentTimeMillis());
@@ -1012,6 +1018,9 @@ public final class CloudSyncEngine {
                         created.id = remoteId;
                         created.name = name;
                         created.location = safeStr(doc.getString("location"));
+                        if(doc.contains("keeper"))created.keeper=doc.getString("keeper");
+                        if(doc.contains("contactPhone"))created.contactPhone=doc.getString("contactPhone");
+                        if(doc.contains("notes"))created.notes=doc.getString("notes");
                         created.isDeleted = Boolean.TRUE.equals(doc.getBoolean("isDeleted"));
                         created.isSynced = true;
                         created.updatedAt = readLong(doc, "clientUpdatedAt", System.currentTimeMillis());
