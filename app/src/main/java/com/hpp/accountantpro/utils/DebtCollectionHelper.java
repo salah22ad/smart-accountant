@@ -56,6 +56,19 @@ public final class DebtCollectionHelper {
         return clean;
     }
 
+    public static boolean arabicReminder(String preference,Locale display){
+        String lang=preference==null?"":preference.trim().replace('_','-');
+        if(lang.isEmpty() || "system".equalsIgnoreCase(lang))return "ar".equals(display.getLanguage());
+        return "ar".equals(Locale.forLanguageTag(lang).getLanguage());
+    }
+
+    public static String businessName(String arabic,String english,boolean isArabic){
+        String first=isArabic?arabic:english;
+        String second=isArabic?english:arabic;
+        if(first!=null && !first.trim().isEmpty())return first.trim();
+        return second==null?"":second.trim();
+    }
+
     public static String buildWhatsAppReminderMessage(String shopName,
                                                       String partnerName,
                                                       double balance,

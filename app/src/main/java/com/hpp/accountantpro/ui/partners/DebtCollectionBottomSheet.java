@@ -215,12 +215,15 @@ public class DebtCollectionBottomSheet extends ExpressiveBottomSheetDialogFragme
     }
 
     private void sendWhatsAppReminder(PartnerDao.PartnerDebtRow row) {
-        String shopName = prefs.getString(PrefsManager.KEY_SHOP_NAME_AR, getString(R.string.app_name));
+        boolean isArabic=DebtCollectionHelper.arabicReminder(
+                com.hpp.accountantpro.ui.base.BasicActivity.getSavedLanguage(requireContext()),
+                getResources().getConfiguration().getLocales().get(0));
+        String shopName=DebtCollectionHelper.businessName(prefs.getString(PrefsManager.KEY_SHOP_NAME_AR,""),
+                prefs.getString(PrefsManager.KEY_SHOP_NAME_EN,""),isArabic);
         String sym = prefs.getString(PrefsManager.KEY_CURRENCY_SYMBOL, getString(R.string.local_currency_symbol));
         String lastDate = row.lastActivityDate > 0
                 ? new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date(row.lastActivityDate))
                 : "";
-        boolean isArabic = "ar".equals(com.hpp.accountantpro.ui.base.BasicActivity.getSavedLanguage(requireContext())); // P1-7
         String message = DebtCollectionHelper.buildWhatsAppReminderMessage(
                 shopName, row.name, row.aging.amount(activeBucket), sym, lastDate, isArabic);
 

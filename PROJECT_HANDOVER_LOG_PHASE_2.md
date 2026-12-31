@@ -963,3 +963,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 168 — 2026-12-31 — Prepare depreciation choices before editing and validate individual fields
 السابقة 47d14f7. كان تعديل الأصل لا يجهز الحسابات الناقصة ويعرض خطأ التكلفة عند تعذر تحديد الحساب. وحّدنا تجهيز القوائم في AssetReport وربطنا الاختيار بالرمز وأضفنا موارد asset168 للحقول والتعارضات باللغتين. يدعم AssetCategorySeeder استعادة المجموعات المفقودة تحت الجذور السليمة والمستوى القديم ويرفض تحويل مجموعة مستخدمة. لا ترحيل لمخطط القاعدة أو إنشاء قيد أو تعديل أرصدة. الحسابات المضافة تتبع المزامنة القائمة. نجح بناء Debug والتوقيع واختبارات الوحدات ومنها AssetCategorySeederTest وفحوص ledger_reports وupgrade_sql وreport_surfaces واختبار fixedAssets في محاكي Firestore. لم تتوفر بيانات المنشأة أو تجربة لمس على هاتف. يكفي تحديث التطبيق لهذه الدفعة.
+
+### 169 — 2026-12-31 — Resolve debt reminder language from app and system locale
+السابقة 6fb2919. استبدل DebtCollectionBottomSheet وDebtCollectionHelper مقارنة ar الحرفية بحل لغة الشاشة عند اختيار النظام واسم المنشأة بحسب اللغة مع بديل. اختبر ReminderTest العربية والإنجليزية والتاريخ والرصيد. نجح بناء Debug واختبارات الوحدات. لم تُختبر الواجهة على هاتف ولم تُرسل رسائل. لا ترحيل أو تغيير للقيود والمزامنة. يكفي تحديث التطبيق.
