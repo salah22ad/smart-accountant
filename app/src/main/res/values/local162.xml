@@ -5,4 +5,8 @@
 <string name="cc162_split">Split equally</string>
 <string name="cc162_total">Allocated %1$s%% of 100%%</string>
 <string name="cc162_remove">Remove center</string>
+<string name="cc163_create">＋ Create a center from an unallocated transaction</string>
+<string name="cc163_pick">Choose a transaction, then enter or select a center name</string>
+<string name="cc163_unknown">Unverified allocation</string>
+<string name="cc163_retry">Could not refresh allocations • Retry</string>
 </resources>

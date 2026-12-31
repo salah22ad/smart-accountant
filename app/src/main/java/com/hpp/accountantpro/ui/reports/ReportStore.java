@@ -29,6 +29,20 @@ final class ReportStore implements AutoCloseable {
         db.execSQL("INSERT OR REPLACE INTO snapshot VALUES(?,?,?,?)",
                 new Object[]{scope,key,JSON.toJson(payload),System.currentTimeMillis()});
     }
+    List<String> names(){
+        Set<String> names=new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        try(var c=db.rawQuery("SELECT DISTINCT payload FROM snapshot WHERE scope=? AND k LIKE 'cc:%'",new String[]{scope})){
+            while(c.moveToNext()){
+                var parts=JSON.fromJson(c.getString(0),Map.class).get("parts");
+                if(parts instanceof List)for(Object part:(List<?>)parts)
+                    names.add((String)((Map<?,?>)part).get("name"));
+            }
+        }
+        return new ArrayList<>(names);
+    }
+    void purge(){
+        db.execSQL("DELETE FROM snapshot WHERE scope=?",new Object[]{scope});
+    }
     void clearAssets(){
         db.execSQL("DELETE FROM snapshot WHERE scope=? AND k LIKE 'asset:%'",new Object[]{scope});
     }

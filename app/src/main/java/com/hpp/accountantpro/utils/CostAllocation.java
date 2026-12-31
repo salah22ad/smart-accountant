@@ -6,6 +6,11 @@ import java.util.*;
 
 public final class CostAllocation {
     private CostAllocation(){}
+    public static int equalWeight(int count,int index){
+        if(count<1 || count>10 || index<0 || index>=count) throw new IllegalArgumentException();
+        return 10000/count+(index<10000%count?1:0);
+    }
+
     public static String key(String id,String type,String reference){
         if(reference!=null && !reference.isEmpty() && Arrays.asList("SALES","COGS","SALES_RETURN",
                 "COGS_RETURN","PURCHASE","PURCHASE_RETURN").contains(type)) return "inv_"+reference;

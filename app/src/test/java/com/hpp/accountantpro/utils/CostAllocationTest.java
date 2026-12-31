@@ -4,6 +4,15 @@ import java.util.*;
 import static org.junit.Assert.*;
 
 public class CostAllocationTest {
+    @Test public void equalSharesConserveCents(){
+        for(int n=1;n<=10;n++){
+            Map<String,Integer> shares=new LinkedHashMap<>();
+            for(int i=0;i<n;i++)shares.put("C"+i,CostAllocation.equalWeight(n,i));
+            assertEquals(10000,shares.values().stream().mapToInt(Integer::intValue).sum());
+            for(long amount:new long[]{1,-1,100000,-1234567})
+                assertEquals(amount,CostAllocation.split(amount,shares).values().stream().mapToLong(Long::longValue).sum());
+        }
+    }
     @Test public void reconcileAndReverse(){
         Map<String,Integer> shares=new LinkedHashMap<>();
         shares.put("A",3333);shares.put("B",3333);shares.put("C",3334);

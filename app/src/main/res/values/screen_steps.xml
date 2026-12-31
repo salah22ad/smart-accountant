@@ -43,7 +43,7 @@
     <string name="steps_COUNT_SHEET">1. Select warehouse and group\n\n2. Check units and balances then share PDF</string>
     <string name="steps_STAFF_HISTORY">1. Find employee\n\n2. Check time, action and changes</string>
     <string name="steps_ASSETS">1. Register an existing asset\n\n2. Check cost, useful life and depreciation accounts</string>
-    <string name="steps_CENTERS">1. Choose entry\n\n2. Allocate shares totaling 100 percent before saving</string>
+    <string name="steps_CENTERS">1. A cost center groups income and expenses by project or department. No ledger account is needed.\n\n2. Choose a period, open Unallocated and select a transaction. Enter a name such as Workshop or choose a previous name. Save to assign the full amount.\n\n3. For shared rent of 1,000 add a second center and split equally to allocate 500 each to Workshop and Showroom. Or adjust the percentages to total 100%.\n\n4. Review the amounts and save online. An invoice includes its cost of goods. The ledger stays unchanged. Closed periods cannot be edited.\n\n5. Open a center and a transaction to change or clear its allocation or view history. Refresh to see changes from other devices.</string>
     <string name="steps_INSTALLMENTS">1. Find customer\n\n2. Check due dates and outstanding amounts</string>
     <string name="steps_FORECAST">1. Select horizon\n\n2. Compare expected receipts and payments with available cash</string>
     <string name="steps_REORDER">1. Check stock and sales rate\n\n2. Verify quantities before ordering\n\n3. Add items, review the request and share before leaving. Balances are unaffected.</string>

@@ -69,9 +69,10 @@ final class AssetReport {
                         store.put(key,result);
                         time=System.currentTimeMillis();
                     }catch(Exception e){
-                        if(cached==null || e.getCause() instanceof FirebaseFunctionsException &&
+                        if(e.getCause() instanceof FirebaseFunctionsException &&
                             (((FirebaseFunctionsException)e.getCause()).getCode()==FirebaseFunctionsException.Code.PERMISSION_DENIED ||
-                             ((FirebaseFunctionsException)e.getCause()).getCode()==FirebaseFunctionsException.Code.UNAUTHENTICATED))throw e;
+                             ((FirebaseFunctionsException)e.getCause()).getCode()==FirebaseFunctionsException.Code.UNAUTHENTICATED)){store.purge();throw e;}
+                        if(cached==null)throw e;
                         failed=true;
                     }
                 }

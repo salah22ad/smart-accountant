@@ -5,4 +5,8 @@
 <string name="cc162_split">تقسيم بالتساوي</string>
 <string name="cc162_total">الموزع %1$s%% من 100%%</string>
 <string name="cc162_remove">حذف المركز</string>
+<string name="cc163_create">＋ إنشاء مركز من عملية غير موزّعة</string>
+<string name="cc163_pick">اختر العملية ثم اكتب اسم المركز أو اختره من القائمة</string>
+<string name="cc163_unknown">توزيع غير متحقق منه</string>
+<string name="cc163_retry">تعذّر تحديث التوزيعات • إعادة المحاولة</string>
 </resources>

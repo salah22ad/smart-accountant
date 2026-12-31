@@ -23,6 +23,11 @@ final class CenterReport {
     private final Map<String,List<Share>> centers=new TreeMap<>();
     private long start,end;
     private boolean saving;
+    private List<String> suggestions=Collections.emptyList();
+    private TextView preview;
+    private Button equal,more;
+    private long revenueBase,expenseBase;
+    private boolean adjusting;
 
     private static final class Allocation {
         long version;
@@ -80,7 +85,8 @@ final class CenterReport {
     }
 
     private long stamp;
-    private boolean loading;
+    private static final String UNKNOWN="\u0000pending";
+    private boolean loading,partial;
     private void load(){load(false);}
     private void load(boolean refresh){
         if(loading)return;
@@ -97,6 +103,7 @@ final class CenterReport {
                 allocations.clear();
                 centers.clear();
                 try(var store=new ReportStore(host,company,uid)){
+                    partial=false;
                     var pending=new ArrayList<String>();
                     Map<String,Map<?,?>> records=new HashMap<>();
                     for(String k:all){
@@ -112,8 +119,23 @@ final class CenterReport {
                         data.put("companyId",company);
                         data.put("action","read");
                         data.put("keys",batch);
-                        var response=Tasks.await(FirebaseFunctions.getInstance().getHttpsCallable("costCenters")
+                        HttpsCallableResult response;
+                        try{
+                            response=Tasks.await(FirebaseFunctions.getInstance().getHttpsCallable("costCenters")
                                 .call(data),35,TimeUnit.SECONDS);
+                        }catch(java.util.concurrent.ExecutionException | java.util.concurrent.TimeoutException ex){
+                            if(ex.getCause() instanceof FirebaseFunctionsException){
+                                var code=((FirebaseFunctionsException)ex.getCause()).getCode();
+                                if(code==FirebaseFunctionsException.Code.PERMISSION_DENIED ||
+                                   code==FirebaseFunctionsException.Code.UNAUTHENTICATED){
+                                    store.purge();
+                                    throw ex;
+                                }
+                            }
+                            partial=true;
+                            stamp=store.oldest;
+                            break;
+                        }
                         for(String k:batch)records.put(k,Collections.emptyMap());
                         for(Object record:(List<?>)((Map<?,?>)response.getData()).get("rows")){
                             var doc=(Map<?,?>)record;
@@ -121,9 +143,15 @@ final class CenterReport {
                         }
                         for(String k:batch)store.put("cc:"+k,records.get(k));
                     }
+                    suggestions=store.names();
+                    for(String k:all)if(!records.containsKey(k)){
+                        Allocation unknown=new Allocation();
+                        unknown.weights.put(UNKNOWN,10000);
+                        allocations.put(k,unknown);
+                    }
                     for(String k:all){
                         var doc=records.get(k);
-                        if(doc.isEmpty())continue;
+                        if(doc==null || doc.isEmpty())continue;
                         Allocation allocation=new Allocation();
                         allocation.version=((Number)doc.get("version")).longValue();
                         for(Object raw:(List<?>)doc.get("parts")){
@@ -144,14 +172,13 @@ final class CenterReport {
             }catch(Exception e){
                 if(e instanceof InterruptedException) Thread.currentThread().interrupt();
                 host.runOnUiThread(()->{loading=false;if(!active())return;
-                    if(refresh){Toast.makeText(host,R.string.local162_failed,Toast.LENGTH_LONG).show();load();}
-                    else OperationalDetailActivity.failed(host,R.string.cc103_error);});
+                    OperationalDetailActivity.failed(host,R.string.cc103_error);});
             }
         });
     }
 
     private String money(long cents){return UIHelper.formatSmartAmount(cents/100.0);}
-    private String name(String value){return value.isEmpty()?host.getString(R.string.cc103_none):value;}
+    private String name(String value){return UNKNOWN.equals(value)?host.getString(R.string.cc163_unknown):value.isEmpty()?host.getString(R.string.cc103_none):value;}
     private String values(long revenue,long expense){
         return host.getString(R.string.cc103_values,money(revenue),money(expense))+"\n"+
                 host.getString(R.string.cc103_net,money(revenue-expense));
@@ -177,11 +204,18 @@ final class CenterReport {
         var comparison=new ReportChart(R.string.center107,false)
                 .add(R.string.income107,totalRevenue/100d).add(R.string.expense107,totalExpense/100d);
         Button update=new Button(host);
-        update.setText(host.getString(R.string.local162_refresh,java.text.DateFormat.getDateTimeInstance(3,3).format(new Date(stamp))));
+        update.setText(partial?host.getString(R.string.cc163_retry):host.getString(R.string.local162_refresh,java.text.DateFormat.getDateTimeInstance(3,3).format(new Date(stamp))));
         update.setOnClickListener(v->load(true));
+        Button create=new Button(host);
+        create.setText(R.string.cc163_create);
+        create.setTextColor(host.getColor(R.color.exec_rep_primary));
+        var user=SessionManager.getInstance(host).getCurrentUser();
+        if(!centers.containsKey("") || !(user.isSuperAdmin || "ADMIN".equals(user.roleCode) || user.canManageJournals))
+            create.setVisibility(android.view.View.GONE);
+        create.setOnClickListener(v->details(""));
         host.render(dates,labels,i->details(names.get(i)),false,comparison,null,
                 ReportPanel.indicators(host,R.string.income107,money(totalRevenue),R.string.expense107,money(totalExpense),
-                        R.string.exec_rep_kpi_net_profit,money(net)),update);
+                        R.string.exec_rep_kpi_net_profit,money(net)),create,update);
     }
 
     private void details(String center){
@@ -195,9 +229,10 @@ final class CenterReport {
             labels.add(row.number+" • "+format.format(new Date(row.posted))+"\n"+
                     Objects.toString(row.label,"")+"\n"+values(share.revenue,share.expense));
         }
-        host.rows(name(center),labels,i->{
+        host.rows(center.isEmpty()?host.getString(R.string.cc163_pick):name(center),labels,i->{
             if(!active()) return;
             if(i==0){summary();return;}
+            if(UNKNOWN.equals(center)){load(true);return;}
             var actor=SessionManager.getInstance(host).getCurrentUser();
             if(!actor.isSuperAdmin && !"ADMIN".equals(actor.roleCode) && !actor.canManageJournals){
                 Toast.makeText(host,R.string.err_no_journal_permission,Toast.LENGTH_SHORT).show();
@@ -214,8 +249,8 @@ final class CenterReport {
         center.setHint(R.string.cc103_name);
         center.setText(name);
         center.setThreshold(1);
-        var names=new ArrayList<>(centers.keySet());
-        names.remove("");
+        var names=new ArrayList<>(suggestions);
+        center.setOnClickListener(v->center.showDropDown());
         center.setAdapter(new ArrayAdapter<>(host,android.R.layout.simple_dropdown_item_1line,names));
         EditText percent=new EditText(host);
         percent.setHint(R.string.cc103_weight);
@@ -223,10 +258,66 @@ final class CenterReport {
         if(weight>0) percent.setText(BigDecimal.valueOf(weight,2).stripTrailingZeros().toPlainString());
         line.addView(center,new LinearLayout.LayoutParams(0,-2,2));
         line.addView(percent,new LinearLayout.LayoutParams(0,-2,1));
+        Button remove=new Button(host);
+        remove.setText("×");
+        remove.setContentDescription(host.getString(R.string.cc162_remove));
+        remove.setOnClickListener(v->{form.removeView(line);balance(form);});
+        line.addView(remove,new LinearLayout.LayoutParams(Math.round(48*host.getResources().getDisplayMetrics().density),-2));
         form.addView(line);
         ActionSheet.styleFields(line);
         OperationalDetailActivity.style(line);
-        OperationalDetailActivity.style(line);
+        android.text.TextWatcher watcher=new android.text.TextWatcher(){
+            public void beforeTextChanged(CharSequence s,int a,int b,int c){}
+            public void onTextChanged(CharSequence s,int a,int b,int c){}
+            public void afterTextChanged(android.text.Editable e){if(!adjusting)preview(form);}
+        };
+        percent.addTextChangedListener(watcher);
+        center.addTextChangedListener(watcher);
+    }
+
+    private void balance(LinearLayout form){
+        adjusting=true;
+        for(int i=0;i<form.getChildCount();i++){
+            var field=(EditText)((LinearLayout)form.getChildAt(i)).getChildAt(1);
+            field.setText(BigDecimal.valueOf(CostAllocation.equalWeight(form.getChildCount(),i),2)
+                    .stripTrailingZeros().toPlainString());
+        }
+        adjusting=false;
+        preview(form);
+    }
+
+    private void preview(LinearLayout form){
+        int n=form.getChildCount();
+        equal.setVisibility(n>1?0:8);
+        more.setVisibility(n<10?0:8);
+        var weights=new LinkedHashMap<String,Integer>();
+        long total=0;
+        boolean valid=true;
+        for(int i=0;i<n;i++){
+            var line=(LinearLayout)form.getChildAt(i);
+            line.getChildAt(1).setVisibility(n>1?0:8);
+            line.getChildAt(2).setVisibility(n>1?0:8);
+            try{
+                long w=PayrollMath.cents(((EditText)line.getChildAt(1)).getText().toString().replace('٫','.'));
+                total+=w;
+                if(w<=0 || w>10000)valid=false;
+                weights.put(Integer.toString(i),(int)w);
+            }catch(IllegalArgumentException bad){valid=false;}
+        }
+        StringBuilder text=new StringBuilder(n==1?host.getString(R.string.cc162_single):
+                host.getString(R.string.cc162_total,money(total)));
+        if(valid && total==10000){
+            var revenues=CostAllocation.split(revenueBase,weights);
+            var expenses=CostAllocation.split(expenseBase,weights);
+            for(String k:weights.keySet()){
+                var line=(LinearLayout)form.getChildAt(Integer.parseInt(k));
+                String label=((EditText)line.getChildAt(0)).getText().toString().trim();
+                text.append("\n").append(label.isEmpty()?"#"+(Integer.parseInt(k)+1):label)
+                    .append("  ·  ").append(host.getString(R.string.cc103_values,money(revenues.get(k)),money(expenses.get(k))));
+            }
+        }else text.append("\n").append(host.getString(R.string.cc103_invalid));
+        preview.setTextColor(host.getColor(valid && total==10000?R.color.exec_rep_primary:R.color.exec_rep_text_primary));
+        preview.setText(text);
     }
 
     private String formatParts(Object raw){
@@ -296,12 +387,28 @@ final class CenterReport {
         LinearLayout body=new LinearLayout(host), form=new LinearLayout(host);
         body.setOrientation(LinearLayout.VERTICAL);
         form.setOrientation(LinearLayout.VERTICAL);
+        revenueBase=expenseBase=0;
+        for(var shares:centers.values())for(var share:shares)if(key(share.row).equals(key(row))){
+            revenueBase+=share.revenue;
+            expenseBase+=share.expense;
+        }
+        preview=new TextView(host);
+        preview.setBackgroundResource(R.drawable.bg_exec_search);
+        int gap=Math.round(12*host.getResources().getDisplayMetrics().density);
+        preview.setPadding(gap,gap,gap,gap);
+        preview.setTextSize(14);
+        body.addView(preview);
         body.addView(form);
         if(current.weights.isEmpty()) add(form,"",10000);
         else current.weights.forEach((name,weight)->add(form,name,weight));
-        Button more=new Button(host);
+        more=new Button(host);
         more.setText(R.string.cc103_add);
-        more.setOnClickListener(v->add(form,"",0));
+        more.setOnClickListener(v->{add(form,"",0);balance(form);});
+        equal=new Button(host);
+        equal.setText(R.string.cc162_split);
+        equal.setOnClickListener(v->balance(form));
+        body.addView(equal);
+        preview(form);
         body.addView(more);
         EditText reason=new EditText(host);
         reason.setHint(R.string.cc104_reason);
@@ -328,7 +435,7 @@ final class CenterReport {
                     var line=(LinearLayout)form.getChildAt(i);
                     String name=((EditText)line.getChildAt(0)).getText().toString().trim().replaceAll("\\s+"," ");
                     String raw=((EditText)line.getChildAt(1)).getText().toString().trim();
-                    if(name.isEmpty() && raw.isEmpty()) continue;
+                    name=java.text.Normalizer.normalize(name,java.text.Normalizer.Form.NFC);
                     long weight=PayrollMath.cents(raw.replace('٫','.'));
                     if(name.isEmpty() || name.length()>48 || !names.add(name.toLowerCase(Locale.ROOT))
                             || weight<1 || weight>10000) throw new IllegalArgumentException();
