@@ -682,6 +682,10 @@ public final class CloudSyncEngine {
                 m.put("quantityOut", sm.quantityOut);
                 m.put("unitCost", sm.unitCost);
                 m.put("balanceAfter", sm.balanceAfter);
+                if (sm.lotCode != null && sm.lotExpiry != null) {
+                    m.put("lotCode", sm.lotCode);
+                    m.put("lotExpiry", sm.lotExpiry);
+                }
                 m.put("referenceType", sm.referenceType);
                 m.put("referenceId", sm.referenceId);
                 m.put("notes", sm.notes);
@@ -1353,6 +1357,10 @@ public final class CloudSyncEngine {
                     if (roomDb.stockMovementDao().getMovementByIdSync(remoteId) != null) continue;
                     StockMovement sm = new StockMovement();
                     sm.id = remoteId;
+                    if (doc.get("lotCode") instanceof String && doc.get("lotExpiry") instanceof String) {
+                        sm.lotCode = doc.getString("lotCode");
+                        sm.lotExpiry = doc.getString("lotExpiry");
+                    }
                     sm.movementDate = readLong(doc, "movementDate", System.currentTimeMillis());
                     sm.productId = prodId;
                     sm.storeId = storeId;

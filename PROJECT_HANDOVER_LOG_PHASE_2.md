@@ -978,3 +978,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 173 — 2026-12-31 — Exclude disposed assets from active page totals and refresh disposal postings
 بعد 6b70086 وفي مقابل 4c8bea7 للخادم، صحح AssetReport وملفا strings احتساب الأصل المستبعد ضمن مؤشرات الصفحة ومنعا تعديل حساباته وميّزا حالته، مع طلب تحديث فوري عبر المزامنة القائمة بعد الاستبعاد. حدّثنا SAFI_PRO_PLAN. نجح اختبار الإعدام على المحاكي. يلزم تحديث التطبيق والتحقق من الدالة قبل البيع الفعلي. لا ترحيل أو تعديل بيانات قديمة. نجح بناء Debug واختبارات الوحدات. لم تُختبر الواجهة على هاتف ولم تُرسل رسائل. لا تغيير للقيود أو المزامنة.
+
+### 174 — 2026-12-31 — Carry purchased lots through stock sync and issue tracked sales by earliest valid expiry
+بعد d0a2fcb ومراجعة 4c8bea7 لم يكن مسارا ترحيل الشراء يكتبان حقلي الإصدار 20. ربطنا InvoiceDao وInvoiceDetailItem وAccountingEngine وStockMovementDao وLotIssue وCloudSyncEngine للحركات الجديدة دون تخمين التاريخ القديم. اختبرنا التجزئة وعزل المخازن والصلاحية عبر LotIssueTest وledger_reports ونجحت اختبارات الترقية والتقارير والأسعار والموظفين. لا تغيير للقيد أو متوسط التكلفة أو بروتوكول المزامنة عدا تمرير حقلي التشغيلة الاختياريين. يلزم تحديث الأجهزة واختبار التزامن والمرتجعات قبل التعميم. نجح بناء Debug واختبارات الوحدات. لم تُختبر الواجهة على هاتف ولم تُرسل رسائل. لا تغيير للقيود أو المزامنة.

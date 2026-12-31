@@ -14,6 +14,12 @@ public interface StockMovementDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     void insert(StockMovement movement);
 
+    @Query("SELECT lot_code AS code, lot_expiry AS expiry, MIN(SUM(quantity_in-quantity_out), SUM(CASE WHEN movement_date<=:at THEN quantity_in ELSE 0 END - quantity_out)) AS available " +
+           "FROM stock_movements WHERE product_id=:product AND store_id=:store AND is_deleted=0 " +
+           "AND lot_code<>'' AND lot_expiry>=:day " +
+           "GROUP BY lot_code,lot_expiry HAVING available>0 ORDER BY lot_expiry,lot_code")
+    List<com.hpp.accountantpro.accounting.LotIssue> availableLots(String product,String store,long at,String day);
+
     @Query("SELECT * FROM stock_movements WHERE product_id = :productId AND is_deleted = 0 ORDER BY movement_date DESC, created_at DESC")
     LiveData<List<StockMovement>> getMovementsByProduct(String productId);
 

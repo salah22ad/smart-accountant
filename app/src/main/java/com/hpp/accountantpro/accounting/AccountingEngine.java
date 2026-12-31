@@ -723,7 +723,7 @@ public class AccountingEngine {
             double newBalance = adjustStockBalanceSync(item.productId, storeId, baseQty, now);
             recordStockMovementSync(item.productId, storeId, "PURCHASE", baseQty, 0.0, baseUnitPurchaseCost,
                     newBalance, InvoiceType.PURCHASE.name(), header.id,
-                    buildStockUnitNote(stockNote, item, factor), header.userId, invDate);
+                    buildStockUnitNote(stockNote, item, factor), header.userId, invDate, item.lotCode, item.lotExpiry);
         }
 
         // 2. القيد المزدوج لفاتورة المشتريات
@@ -1913,7 +1913,26 @@ public class AccountingEngine {
                                          double qtyIn, double qtyOut, double unitCost,
                                          double balanceAfter, String refType, String refId,
                                          String notes, String userId, long date) {
+        if ("SALE".equals(type) && qtyOut > 0) {
+            LotIssue.issue(stockMovementDao.availableLots(productId,storeId,date,
+                    java.time.Instant.ofEpochMilli(date).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toString()), qtyOut, balanceAfter,
+                    (code,expiry,qty,balance) -> recordStockMovementSync(productId,storeId,type,
+                            0,qty,unitCost,balance,refType,refId,notes,userId,date,code,expiry));
+            return;
+        }
+        recordStockMovementSync(productId,storeId,type,qtyIn,qtyOut,unitCost,balanceAfter,
+                refType,refId,notes,userId,date,null,null);
+    }
+
+    private void recordStockMovementSync(String productId, String storeId, String type,
+                                         double qtyIn, double qtyOut, double unitCost,
+                                         double balanceAfter, String refType, String refId,
+                                         String notes, String userId, long date, String code, String expiry) {
         StockMovement m = new StockMovement();
+        if (code != null && expiry != null) {
+            m.lotCode = code;
+            m.lotExpiry = expiry;
+        }
         m.movementDate = date;
         m.productId = productId;
         m.storeId = storeId;
@@ -2999,7 +3018,7 @@ public class AccountingEngine {
             double newBalance = adjustStockBalanceSync(item.productId, storeId, baseQty, now);
             recordStockMovementSync(item.productId, storeId, "PURCHASE", baseQty, 0.0, baseUnitPurchaseCost,
                     newBalance, InvoiceType.PURCHASE.name(), header.id,
-                    buildStockUnitNote(stockNote, item, factor), header.userId, invDate);
+                    buildStockUnitNote(stockNote, item, factor), header.userId, invDate, item.lotCode, item.lotExpiry);
         }
 
         // 2. القيد المزدوج لفاتورة المشتريات
