@@ -77,6 +77,8 @@ public class StockAuditBottomSheet extends ExpressiveBottomSheetDialogFragment {
     private MaterialButton btnPostStockAudit;
 
     private List<Store> storesCache = new ArrayList<>();
+    private int loadVersion;
+    private boolean posting;
     private String selectedStoreId = null;
     private List<ProductWithStock> allGoods = new ArrayList<>();
     private final Map<String, Double> actualQtyMap = new HashMap<>();
@@ -151,13 +153,25 @@ public class StockAuditBottomSheet extends ExpressiveBottomSheetDialogFragment {
     }
 
     private void loadStoresAndProducts() {
+        btnPostStockAudit.setEnabled(false);
         AppExecutors.get().io().execute(() -> {
             List<Store> stores = db.storeDao().getAllStoresFullSync();
             if (!isAdded()) return;
             requireActivity().runOnUiThread(() -> {
                 if (!isAdded()) return;
                 storesCache = stores != null ? stores : new ArrayList<>();
+                if (com.hpp.accountantpro.utils.StaffReports.category(currentUser)==3) {
+                    storesCache = new ArrayList<>(storesCache);
+                    storesCache.removeIf(store -> !store.id.equals(currentUser.defaultStoreId));
+                }
+                if (storesCache.isEmpty()) {
+                    Toast.makeText(requireContext(),R.string.err_no_stock_edit_permission,Toast.LENGTH_LONG).show();
+                    dismiss();
+                    return;
+                }
                 if (storesCache.size() > 1) {
+                    actAuditStore.setKeyListener(null);
+                    actAuditStore.setOnClickListener(v -> actAuditStore.showDropDown());
                     tilAuditStore.setVisibility(View.VISIBLE);
                     List<String> names = new ArrayList<>();
                     for (Store s : storesCache) names.add(s.name);
@@ -180,6 +194,8 @@ public class StockAuditBottomSheet extends ExpressiveBottomSheetDialogFragment {
     }
 
     private void loadGoodsForStore(@Nullable String storeId) {
+        int version = ++loadVersion;
+        btnPostStockAudit.setEnabled(false);
         AppExecutors.get().io().execute(() -> {
             List<ProductWithStock> items = (storeId != null && !storeId.isEmpty())
                     ? db.productDao().getGoodsWithStockInStoreSync(storeId)
@@ -198,8 +214,9 @@ public class StockAuditBottomSheet extends ExpressiveBottomSheetDialogFragment {
             }
             if (!isAdded()) return;
             requireActivity().runOnUiThread(() -> {
+                if (!isAdded() || getView()==null || version!=loadVersion) return;
                 unitsBreakdownMap = uMap;
-                if (!isAdded()) return;
+                btnPostStockAudit.setEnabled(!posting && storeId!=null && !storeId.isEmpty());
                 allGoods = items != null ? items : new ArrayList<>();
                 actualQtyMap.clear();
                 for (ProductWithStock item : allGoods) {
@@ -292,7 +309,7 @@ public class StockAuditBottomSheet extends ExpressiveBottomSheetDialogFragment {
     }
 
     private void confirmAndPostAudit() {
-        if (currentUser != null && !currentUser.canEditStock && !currentUser.isSuperAdmin) {
+        if (currentUser == null || (!currentUser.canEditStock && !currentUser.isSuperAdmin)) {
             Toast.makeText(requireContext(), R.string.err_no_stock_edit_permission, Toast.LENGTH_SHORT).show();
             return;
         }
@@ -325,7 +342,10 @@ public class StockAuditBottomSheet extends ExpressiveBottomSheetDialogFragment {
                 R.drawable.ic_inventory,
                 netVal < 0
         );
-        confirm.setOnConfirmListener(() -> executePostAudit(lines));
+        int version = loadVersion;
+        confirm.setOnConfirmListener(() -> {
+            if (!posting && version==loadVersion && getView()!=null) executePostAudit(lines);
+        });
         confirm.show(getChildFragmentManager(), "confirm_stock_audit");
     }
 
@@ -336,6 +356,7 @@ public class StockAuditBottomSheet extends ExpressiveBottomSheetDialogFragment {
                 ? (currentUser.fullName != null && !currentUser.fullName.isEmpty() ? currentUser.fullName : currentUser.username)
                 : "Admin";
 
+        posting = true;
         btnPostStockAudit.setEnabled(false);
         AppExecutors.get().io().execute(() -> {
             try {
@@ -355,6 +376,7 @@ public class StockAuditBottomSheet extends ExpressiveBottomSheetDialogFragment {
                 if (!isAdded()) return;
                 requireActivity().runOnUiThread(() -> {
                     if (!isAdded()) return;
+                    posting = false;
                     btnPostStockAudit.setEnabled(true);
                     Toast.makeText(requireContext(), e.getMessage(), Toast.LENGTH_LONG).show();
                 });

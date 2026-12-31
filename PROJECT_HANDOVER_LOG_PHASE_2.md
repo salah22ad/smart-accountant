@@ -987,3 +987,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 176 — 2027-01-01 — Preserve unambiguous linked return lots
 بعد c9fce83 كانت حركات مرتجعات البيع والشراء تفقد التشغيلة حتى عند معرفة المصدر. ربط AccountingEngine وLotIssue الحركة بالمصدر المتطابق دون اختلاق بيانات للمرتجع الحر أو المختلط. تنتقل الحقول مع مزامنة 174، ولا تغيير في التكلفة أو القيود أو المخطط أو بيانات الماضي. نجح Debug و144 اختبارًا بينها LotIssueTest وفحص ledger_reports. يلزم تحديث التطبيق واختبار هاتفين، لا تغيير للخادم 6c0d24f.
+
+### 177 — 2027-01-01 — Reject stale local stock counts before settlement
+بعد a9101ce كانت تسوية الفرق تستخدم رصيد بدء العد حتى بعد تغيّره. يفحص AccountingEngine وStockAuditHelper الرصيد والتكلفة والمخزن والتكرار قبل أي حركة داخل معاملة Room. يمنع StockAuditBottomSheet خلط نتائج تحميل المخازن ويقصر أمين المخزن على مخزنه، ويشرح الرفض باللغتين. نجح Debug واختبار StockCountGuardTest وفحوص SQL والترقية والتقارير والأسماء والأسعار. لا تغيير لحسابات التسوية أو ترحيل للبيانات أو تغيير للمزامنة. يلزم تحديث التطبيق. لم يُختبر التزامن بين هاتفين. نُشرت دالة مراجعة الخادم 6c0d24f بنجاح.

@@ -1590,4 +1590,5 @@ Invoice</string>
     <string name="fa167_conflict">Asset setup blocked at codes %1$s. Review existing accounts and transactions.</string>
     <string name="fa167_failed">Could not prepare asset accounts. Reopen the chart to retry.</string>
     <string name="help_manual">Full Safi Pro guide</string>
+    <string name="audit_changed">Stock or cost changed, or the count is invalid. Reopen the count and check the affected items.</string>
 </resources>

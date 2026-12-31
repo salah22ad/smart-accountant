@@ -15,6 +15,14 @@ public final class StockAuditHelper {
 
     private StockAuditHelper() {}
 
+    public static boolean matchesCount(double book, double actual, double cost,
+                                       double current, double currentCost) {
+        return Double.isFinite(book) && Double.isFinite(actual) && actual >= 0
+                && Double.isFinite(cost) && cost >= 0
+                && Math.abs(current - book) < 0.000001
+                && Math.abs(currentCost - cost) < 0.000001;
+    }
+
     public static double calculateVarianceQty(double bookQty, double actualQty) {
         return Math.round((actualQty - bookQty) * 100.0) / 100.0;
     }

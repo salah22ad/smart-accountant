@@ -1746,9 +1746,27 @@ public class AccountingEngine {
         }
 
         long now = System.currentTimeMillis();
+        com.hpp.accountantpro.sync.PeriodLock.check(appContext, now);
+        Store auditStore = auditLines.get(0)==null || auditLines.get(0).storeId==null
+                ? null : storeDao.getStoreByIdSync(auditLines.get(0).storeId);
+        if (auditStore==null || auditStore.isDeleted)
+            throw new IllegalStateException(appContext.getString(R.string.audit_changed));
+        java.util.Set<String> counted = new java.util.HashSet<>();
+        for (StockAuditLine line : auditLines) {
+            if (line == null || line.productId == null || !auditStore.id.equals(line.storeId)
+                    || !counted.add(line.storeId + "\n" + line.productId))
+                throw new IllegalStateException(appContext.getString(R.string.audit_changed));
+            Product current = productDao.getProductByIdSync(line.productId);
+            StockBalance balance = stockDao.getStockBalanceSync(line.productId,line.storeId);
+            if (current == null || current.isDeleted || "SERVICE".equals(current.type)
+                    || !com.hpp.accountantpro.utils.StockAuditHelper.matchesCount(
+                            line.bookQty,line.actualQty,line.unitCost,
+                            balance == null ? 0 : balance.quantity,current.costPrice))
+                throw new IllegalStateException(appContext.getString(R.string.audit_changed));
+        }
         String auditNumber = nextDocumentNumberSync("STOCK_AUDIT", now, userId);
         String validUserId = resolveValidUserIdSync(userId);
-        String defaultStoreId = resolveDefaultStoreIdSync();
+
 
         int adjustedCount = 0;
         double netValue = 0.0;
@@ -1765,8 +1783,7 @@ public class AccountingEngine {
             Product product = productDao.getProductByIdSync(line.productId);
             if (product != null && "SERVICE".equals(product.type)) continue;
 
-            String storeId = resolveItemStoreId(line.storeId,
-                    product != null ? product.defaultStoreId : null, defaultStoreId);
+            String storeId = auditStore.id;
             double cost = line.unitCost > 0.0 ? line.unitCost
                     : (product != null ? Math.max(0.0, product.costPrice) : 0.0);
 
