@@ -97,6 +97,11 @@ public class AccountsActivity extends BasicActivity {
             Toast.makeText(this, R.string.err_system_account_protected, Toast.LENGTH_LONG).show();
             return;
         }
+        if (com.hpp.accountantpro.utils.SapAccountGuard.isAssetLinkedAccount(
+                com.hpp.accountantpro.data.AppDatabase.getDatabase(this), account.code)) {
+            Toast.makeText(this, R.string.err_asset_account_protected, Toast.LENGTH_LONG).show();
+            return;
+        }
 
         List<String> labels = new ArrayList<>();
         List<Integer> actions = new ArrayList<>();

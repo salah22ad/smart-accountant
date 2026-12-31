@@ -1584,4 +1584,5 @@ Invoice</string>
     <string name="fa_acc_furniture_exp">Depreciation expense – furniture</string>
     <string name="fa_acc_vehicles_exp">Depreciation expense – vehicles</string>
     <string name="fa_acc_buildings_exp">Depreciation expense – buildings</string>
+    <string name="err_asset_account_protected">This account is linked to a fixed-asset category and cannot be deleted or renamed.</string>
 </resources>

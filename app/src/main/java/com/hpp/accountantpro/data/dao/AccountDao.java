@@ -88,10 +88,10 @@ public interface AccountDao {
     @Query("UPDATE accounts SET is_system = 1 WHERE code IN (:codes)")
     void markSystemAccountsByCodesSync(List<String> codes);
 
-    @Query("UPDATE accounts SET name = :newName, is_synced = 0, updated_at = :updatedAt WHERE id = :accountId AND is_system = 0")
+    @Query("UPDATE accounts SET name = :newName, is_synced = 0, updated_at = :updatedAt WHERE id = :accountId AND is_system = 0 AND code NOT IN (SELECT asset_code FROM fixed_asset_categories UNION SELECT contra_code FROM fixed_asset_categories UNION SELECT expense_code FROM fixed_asset_categories)")
     void renameCustomAccountSync(String accountId, String newName, long updatedAt);
 
-    @Query("UPDATE accounts SET is_deleted = 1, is_active = 0, is_synced = 0, updated_at = :updatedAt WHERE id = :accountId AND is_system = 0")
+    @Query("UPDATE accounts SET is_deleted = 1, is_active = 0, is_synced = 0, updated_at = :updatedAt WHERE id = :accountId AND is_system = 0 AND code NOT IN (SELECT asset_code FROM fixed_asset_categories UNION SELECT contra_code FROM fixed_asset_categories UNION SELECT expense_code FROM fixed_asset_categories)")
     void softDeleteCustomAccountSync(String accountId, long updatedAt);
 
     @Query("SELECT COUNT(*) FROM accounts WHERE parent_id = :accountId AND is_deleted = 0")
@@ -120,4 +120,10 @@ default void reassignJournalAccountSync(String oldAccountId, String newAccountId
     if (oldAccountId == null || newAccountId == null || oldAccountId.equals(newAccountId)) return;
     reassignJournalEntryLinesAccountSync(oldAccountId, newAccountId, System.currentTimeMillis());
 }
+    @Query("SELECT COUNT(*) FROM fixed_asset_categories WHERE asset_code = :code OR contra_code = :code OR expense_code = :code")
+    int countCategoriesUsingCodeSync(String code);
+
+    @Query("SELECT id FROM fixed_asset_categories WHERE asset_code = :code OR contra_code = :code OR expense_code = :code LIMIT 1")
+    String firstCategoryUsingCodeSync(String code);
+
 }

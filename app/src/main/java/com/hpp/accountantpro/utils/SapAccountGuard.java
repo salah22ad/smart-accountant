@@ -129,4 +129,25 @@ public final class SapAccountGuard {
         }
         return false;
     }
+
+    /** حساب مرتبط بفئة أصول (أصل/مجمع/مصروف) — يمنع حذفه أو إعادة تسميته. */
+    public static boolean isAssetLinkedAccount(@Nullable com.hpp.accountantpro.data.AppDatabase db,
+                                               @Nullable String code) {
+        if (db == null || code == null || code.trim().isEmpty()) return false;
+        try { return db.accountDao().countCategoriesUsingCodeSync(code.trim()) > 0; }
+        catch (Throwable ignored) { return false; }
+    }
+
+    @Nullable
+    public static String assetLinkedCategoryName(@Nullable com.hpp.accountantpro.data.AppDatabase db,
+                                                 @Nullable String code) {
+        if (db == null || code == null || code.trim().isEmpty()) return null;
+        try {
+            String id = db.accountDao().firstCategoryUsingCodeSync(code.trim());
+            if (id == null) return null;
+            com.hpp.accountantpro.data.entities.FixedAssetCategory c =
+                    db.fixedAssetCategoryDao().byIdSync(id);
+            return c != null ? (c.nameAr != null ? c.nameAr : c.nameEn) : id;
+        } catch (Throwable ignored) { return null; }
+    }
 }
