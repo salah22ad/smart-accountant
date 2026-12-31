@@ -248,12 +248,13 @@ public final class OperationalDetailActivity extends BasicActivity {
     }
 
     void render(String heading,List<String> data,java.util.function.IntConsumer click,boolean highlight,
-                ReportChart chart,List<String> dates,Map<String,String> kpis){
+                ReportChart chart,List<String> dates,Map<String,String> kpis, View... controls){
         ReportPanel panel=new ReportPanel(this,heading);
         if(kpis!=null && !kpis.isEmpty())panel.kpis(kpis);
         String type=getIntent().getStringExtra("type");
         boolean counts=kpis==null && data.size()>1 && type!=null && !type.endsWith("IMPORT") &&
                 !"ASSISTANT".equals(type) && !"BANK".equals(type);
+        for(View control:controls)panel.filters.addView(control);
         ExpiryFilter expiry=dates==null?null:new ExpiryFilter(this,panel.filters,dates);
         if(chart!=null)chart.mount(panel.filters);
         if(chart!=null || counts || kpis!=null)panel.section(R.string.report161_detail);

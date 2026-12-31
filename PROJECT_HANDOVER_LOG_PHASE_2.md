@@ -942,3 +942,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 161 — 2026-12-31 — D3 display scoped report indicators and sections
 السابقة b7db6ce. كانت الملخصات نصوصاً متتابعة. أضفنا في ReportPanel وOperationalDetailActivity وReportChart شريط مؤشرات وفواصل مع موارد report161 باللغتين. تعرض CashForecast وCenterReport وProfitComparison مؤشرات التقرير، ويحدث StockCountReport وStaffHistory والقوائم العامة عدادات النتائج عند البحث. لا يغير البحث إجماليات الفترة المالية. نجح بناء Debug والتحقق من التوقيع و125 اختباراً وفحوص ledger_reports وupgrade_sql وprice_history وreport_surfaces وstaff_history. لم تتوفر تجربة مرئية على هاتف. لا تعديل للبيانات أو القيود أو المزامنة ولا نشر سحابي لهذه الدفعة.
+
+### 162 — 2026-12-31 — Cache asset pages and cost allocations by company and user
+السابقة f41ec55. كان AssetReport وCenterReport يطلبان السجل والتوزيع عند كل فتح. يقرأ ReportStore نسخة SQLite محلية معزولة عن النسخ الاحتياطي، ويجلب الصفحات والمفاتيح المفقودة ويحفظ التوزيع المؤكد حتى عند إلغائه. أضفنا وقت النسخة والتحديث اليدوي في OperationalDetailActivity وموارد local162. لا تغيير لقاعدة Room أو القيود أو دوال الخادم. يلزم اتصال لأول قراءة وللحفظ وتحديث تغييرات الأجهزة الأخرى. نجح بناء Debug واختبار الوحدات وledger_reports. لم يختبر على هاتف. يكفي تحديث التطبيق.

@@ -1,0 +1,8 @@
+<resources>
+<string name="local162_refresh">Refresh • Local copy %1$s</string>
+<string name="local162_failed">Refresh failed. Showing the saved copy.</string>
+<string name="cc162_single">Enter a project or department, e.g. Workshop. It receives the full amount.</string>
+<string name="cc162_split">Split equally</string>
+<string name="cc162_total">Allocated %1$s%% of 100%%</string>
+<string name="cc162_remove">Remove center</string>
+</resources>

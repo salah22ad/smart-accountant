@@ -1,0 +1,8 @@
+<resources>
+<string name="local162_refresh">تحديث • النسخة المحلية %1$s</string>
+<string name="local162_failed">تعذر التحديث. تظهر النسخة المحفوظة.</string>
+<string name="cc162_single">اكتب اسم المشروع أو القسم مثل الورشة. سيُسند إليه كامل المبلغ.</string>
+<string name="cc162_split">تقسيم بالتساوي</string>
+<string name="cc162_total">الموزع %1$s%% من 100%%</string>
+<string name="cc162_remove">حذف المركز</string>
+</resources>

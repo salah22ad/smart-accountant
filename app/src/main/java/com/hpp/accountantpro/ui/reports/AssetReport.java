@@ -42,16 +42,59 @@ final class AssetReport {
         return active() && (u.isSuperAdmin || "ADMIN".equals(u.roleCode) || u.canManageJournals);
     }
 
-    void open(){
-        Map<String,Object> request=new HashMap<>();
-        if(!cursors.isEmpty()) request.put("id",cursors.get(cursors.size()-1));
-        call("list",request);
+    private long stamp;
+    void open(){page(false);}
+    @SuppressWarnings("unchecked")
+    private void page(boolean refresh){
+        if(busy || !active())return;
+        busy=true;
+        host.display(new ProgressBar(host));
+        String cursor=cursors.isEmpty()?"":cursors.get(cursors.size()-1);
+        AppExecutors.get().io().execute(()->{
+            try(var store=new ReportStore(host,company,uid)){
+                String key="asset:"+cursor;
+                var cached=store.get(key);
+                var result=cached;
+                long time=store.oldest;
+                boolean failed=false;
+                if(refresh || cached==null){
+                    Map<String,Object> request=new HashMap<>();
+                    request.put("companyId",company);
+                    request.put("action","list");
+                    if(!cursor.isEmpty())request.put("id",cursor);
+                    try{
+                        var task=FirebaseFunctions.getInstance().getHttpsCallable("manageAssets").call(request);
+                        result=(Map<String,Object>)com.google.android.gms.tasks.Tasks.await(task,35,java.util.concurrent.TimeUnit.SECONDS).getData();
+                        if(refresh)store.clearAssets();
+                        store.put(key,result);
+                        time=System.currentTimeMillis();
+                    }catch(Exception e){
+                        if(cached==null || e.getCause() instanceof FirebaseFunctionsException &&
+                            (((FirebaseFunctionsException)e.getCause()).getCode()==FirebaseFunctionsException.Code.PERMISSION_DENIED ||
+                             ((FirebaseFunctionsException)e.getCause()).getCode()==FirebaseFunctionsException.Code.UNAUTHENTICATED))throw e;
+                        failed=true;
+                    }
+                }
+                var data=result;
+                long updated=time;
+                boolean offline=failed;
+                host.runOnUiThread(()->{
+                    busy=false;
+                    if(!active())return;
+                    stamp=updated;
+                    if(offline)Toast.makeText(host,R.string.local162_failed,Toast.LENGTH_LONG).show();
+                    render((List<Map<String,Object>>)data.get("rows"),Boolean.TRUE.equals(data.get("more")));
+                });
+            }catch(Exception e){
+                host.runOnUiThread(()->{busy=false;if(active())OperationalDetailActivity.failed(host,R.string.fa_failed);});
+            }
+        });
     }
 
     @SuppressWarnings("unchecked")
     private void call(String action,Map<String,Object> request){
-        boolean listing=action.equals("list");
-        if(busy || !active() || (!listing && !writable()))return;
+
+        if(busy || !active() || !writable())return;
         busy=true;
         host.display(new ProgressBar(host));
         request.put("action",action);
@@ -66,15 +109,11 @@ final class AssetReport {
                         message.contains("Account")?R.string.fa_accounts:
                         message.contains("Duplicate")?R.string.fa_duplicate:
                         message.contains("Future")?R.string.fa_future:R.string.fa_failed;
-                if(listing) OperationalDetailActivity.failed(host,error);
-                else {Toast.makeText(host,error,Toast.LENGTH_LONG).show();open();}
-            }else if(listing){
-                var result=(Map<String,Object>)t.getResult().getData();
-                render((List<Map<String,Object>>)result.get("rows"),Boolean.TRUE.equals(result.get("more")));
+                Toast.makeText(host,error,Toast.LENGTH_LONG).show();open();
             }else{
                 if(action.equals("post"))SyncManager.triggerSyncNow(host);
                 Toast.makeText(host,action.equals("updateAccounts")?R.string.fa_accounts_saved:R.string.fa_saved,Toast.LENGTH_SHORT).show();
-                open();
+                cursors.clear();page(true);
             }
         });
     }
@@ -101,6 +140,8 @@ final class AssetReport {
         stats.addView(statCard(host.getString(R.string.fa_stat_book),money(totalCost-totalAcc)),new LinearLayout.LayoutParams(0,-2,1));
         root.addView(stats,new LinearLayout.LayoutParams(-1,-2));
 
+        root.addView(linkText(host.getString(R.string.local162_refresh,
+                java.text.DateFormat.getDateTimeInstance(3,3).format(new Date(stamp))),primary(),()->{cursors.clear();page(true);}));
         ScrollView scroll=new ScrollView(host);
         scroll.setFillViewport(true);
         LinearLayout cards=new LinearLayout(host);

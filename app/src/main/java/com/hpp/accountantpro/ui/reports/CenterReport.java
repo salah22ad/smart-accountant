@@ -79,7 +79,12 @@ final class CenterReport {
         return CostAllocation.key(row.sourceId,row.kind,row.ref);
     }
 
-    private void load(){
+    private long stamp;
+    private boolean loading;
+    private void load(){load(false);}
+    private void load(boolean refresh){
+        if(loading)return;
+        loading=true;
         if(!active()) return;
         host.display(new ProgressBar(host));
         AppExecutors.get().io().execute(()->{
@@ -91,23 +96,41 @@ final class CenterReport {
                 var all=new ArrayList<>(keys);
                 allocations.clear();
                 centers.clear();
-                for(int i=0;i<all.size();i+=100){
-                    if(!active())return;
-                    Map<String,Object> data=new HashMap<>();
-                    data.put("companyId",company);
-                    data.put("action","read");
-                    data.put("keys",new ArrayList<>(all.subList(i,Math.min(all.size(),i+100))));
-                    var response=Tasks.await(FirebaseFunctions.getInstance().getHttpsCallable("costCenters")
-                            .call(data),35,TimeUnit.SECONDS);
-                    for(Object record:(List<?>)((Map<?,?>)response.getData()).get("rows")){
-                        var doc=(Map<?,?>)record;
+                try(var store=new ReportStore(host,company,uid)){
+                    var pending=new ArrayList<String>();
+                    Map<String,Map<?,?>> records=new HashMap<>();
+                    for(String k:all){
+                        var cached=store.get("cc:"+k);
+                        if(cached!=null)records.put(k,cached);
+                        if(refresh || cached==null)pending.add(k);
+                    }
+                    stamp=refresh?System.currentTimeMillis():Math.min(store.oldest,System.currentTimeMillis());
+                    for(int i=0;i<pending.size();i+=100){
+                        if(!active())return;
+                        var batch=new ArrayList<>(pending.subList(i,Math.min(pending.size(),i+100)));
+                        Map<String,Object> data=new HashMap<>();
+                        data.put("companyId",company);
+                        data.put("action","read");
+                        data.put("keys",batch);
+                        var response=Tasks.await(FirebaseFunctions.getInstance().getHttpsCallable("costCenters")
+                                .call(data),35,TimeUnit.SECONDS);
+                        for(String k:batch)records.put(k,Collections.emptyMap());
+                        for(Object record:(List<?>)((Map<?,?>)response.getData()).get("rows")){
+                            var doc=(Map<?,?>)record;
+                            records.put((String)doc.get("key"),doc);
+                        }
+                        for(String k:batch)store.put("cc:"+k,records.get(k));
+                    }
+                    for(String k:all){
+                        var doc=records.get(k);
+                        if(doc.isEmpty())continue;
                         Allocation allocation=new Allocation();
                         allocation.version=((Number)doc.get("version")).longValue();
                         for(Object raw:(List<?>)doc.get("parts")){
                             var part=(Map<?,?>)raw;
                             allocation.weights.put((String)part.get("name"),((Number)part.get("weight")).intValue());
                         }
-                        allocations.put((String)doc.get("key"),allocation);
+                        allocations.put(k,allocation);
                     }
                 }
                 for(var row:rows){
@@ -117,10 +140,12 @@ final class CenterReport {
                     for(String name:revenue.keySet())
                         centers.computeIfAbsent(name,k->new ArrayList<>()).add(new Share(row,revenue.get(name),cost.get(name)));
                 }
-                host.runOnUiThread(()->{if(active()) summary();});
+                host.runOnUiThread(()->{loading=false;if(active()) summary();});
             }catch(Exception e){
                 if(e instanceof InterruptedException) Thread.currentThread().interrupt();
-                host.runOnUiThread(()->{if(active()) OperationalDetailActivity.failed(host,R.string.cc103_error);});
+                host.runOnUiThread(()->{loading=false;if(!active())return;
+                    if(refresh){Toast.makeText(host,R.string.local162_failed,Toast.LENGTH_LONG).show();load();}
+                    else OperationalDetailActivity.failed(host,R.string.cc103_error);});
             }
         });
     }
@@ -151,9 +176,12 @@ final class CenterReport {
         String dates=format.format(new Date(start))+" – "+format.format(new Date(end));
         var comparison=new ReportChart(R.string.center107,false)
                 .add(R.string.income107,totalRevenue/100d).add(R.string.expense107,totalExpense/100d);
+        Button update=new Button(host);
+        update.setText(host.getString(R.string.local162_refresh,java.text.DateFormat.getDateTimeInstance(3,3).format(new Date(stamp))));
+        update.setOnClickListener(v->load(true));
         host.render(dates,labels,i->details(names.get(i)),false,comparison,null,
                 ReportPanel.indicators(host,R.string.income107,money(totalRevenue),R.string.expense107,money(totalExpense),
-                        R.string.exec_rep_kpi_net_profit,money(net)));
+                        R.string.exec_rep_kpi_net_profit,money(net)),update);
     }
 
     private void details(String center){
@@ -341,8 +369,24 @@ final class CenterReport {
                 boolean stale=e instanceof FirebaseFunctionsException &&
                         ((FirebaseFunctionsException)e).getCode()==FirebaseFunctionsException.Code.ABORTED;
                 Toast.makeText(host,stale?R.string.cc103_stale:R.string.cc103_denied,Toast.LENGTH_LONG).show();
+                load(stale);
+                return;
             }
-            load();
+            var result=(Map<?,?>)t.getResult().getData();
+            data.put("version",result.get("version"));
+            AppExecutors.get().io().execute(()->{
+                boolean ok=false;
+                try(var store=new ReportStore(host,company,uid)){
+                    Map<String,Object> saved=new HashMap<>();
+                    saved.put("version",data.get("version"));
+                    saved.put("parts",parts);
+                    store.put("cc:"+key(row),saved);
+                    ok=true;
+                }catch(RuntimeException ignored){ /* Reload authoritative data below. */ }finally{
+                    boolean retry=!ok;
+                    host.runOnUiThread(()->{if(active())load(retry);});
+                }
+            });
         });
     }
 }
