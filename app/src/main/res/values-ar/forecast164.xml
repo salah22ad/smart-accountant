@@ -15,4 +15,10 @@
     <string name="fc165_error">أدخل مبلغًا موجبًا ويومًا بين ١ و٣١</string>
     <string name="fc165_estimate">تقديري فقط</string>
     <string name="fc165_total">منها التزامات تقديرية</string>
+    <string name="fc166_rate">سيناريو التحصيل • %1$d%%</string>
+    <string name="fc166_note">اختر النسبة التي تتوقع تحصيلها من المستحقات. تظل الدفعات محسوبة بالكامل ولا تتغير الأرصدة الفعلية.</string>
+    <string name="fc166_base">رصيد النهاية عند التحصيل الكامل</string>
+    <string name="fc166_due">المستحق الأصلي</string>
+    <string name="fc166_gap">المبلغ اللازم لتغطية أقصى عجز</string>
+    <string name="fc166_reset">تصفير التقديرات واستعادة التحصيل الكامل</string>
 </resources>

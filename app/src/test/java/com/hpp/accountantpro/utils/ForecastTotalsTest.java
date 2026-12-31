@@ -36,6 +36,25 @@ public class ForecastTotalsTest {
         assertEquals(1,f.monthly(TODAY,5,1200).size());
         assertEquals(-1200,f.projected());
     }
+    @Test public void scenariosPreserveDuesAndReconcile(){
+        var f=new ForecastTotals(100,7);
+        f.include(due(0,0.01,0.01),false);
+        f.include(due(1,0.01,0.01),false);
+        f.include(due(2,1,1),true);
+        f.monthly(TODAY,31,50);
+        assertEquals(-49,f.scenario(50).projected());
+        assertEquals(-50,f.scenario(0).projected());
+        assertEquals(-48,f.projected());
+        for(int rate=0;rate<=100;rate++){
+            var s=f.scenario(rate);
+            assertEquals(s.projected(),s.closingBalances()[7]);
+            assertEquals(150,s.payments);
+            assertEquals(50,s.planned);
+        }
+    }
+    @Test(expected=IllegalArgumentException.class) public void rejectsExcessRate(){
+        new ForecastTotals(0,7).scenario(101);
+    }
     @Test public void separatesPastAndUnknown(){
         var f=new ForecastTotals(50000,7);
         assertTrue(f.include(due(0,200,200),false));

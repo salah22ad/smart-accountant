@@ -15,4 +15,10 @@
     <string name="fc165_error">Enter a positive amount and a day from 1 to 31</string>
     <string name="fc165_estimate">Planned only</string>
     <string name="fc165_total">Included monthly estimates</string>
+    <string name="fc166_rate">Collection scenario • %1$d%%</string>
+    <string name="fc166_note">Choose how much of the receivables due you expect to collect. Payments remain due in full. The original balances are unchanged.</string>
+    <string name="fc166_base">Closing balance with full collection</string>
+    <string name="fc166_due">Original amount due</string>
+    <string name="fc166_gap">Required to cover the lowest balance</string>
+    <string name="fc166_reset">Reset estimates and collection rate</string>
 </resources>

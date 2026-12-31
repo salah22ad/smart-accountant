@@ -267,3 +267,6 @@
 |130|[smart-accountant · Add local accounting questions with source reports](https://github.com/salah22ad/smart-accountant/blob/290b8199bb2b667f43bc6cd883813a2c3c31b25d/PROJECT_HANDOVER_LOG_PHASE_2.md#L847)|
 |131|[smart-accountant · Link bilingual help and practice topics](https://github.com/salah22ad/smart-accountant/blob/290b8199bb2b667f43bc6cd883813a2c3c31b25d/PROJECT_HANDOVER_LOG_PHASE_2.md#L850) · [safi-firebase · Add English walkthroughs and bilingual practice for thirteen topics](https://github.com/salah22ad/safi-firebase/blob/af9dd4890d4aaa63c97cb5a553f01ddad6abd762/HANDOVER.md#L142)|
 |132|[smart-accountant · Measure period inventory turnover from ledger balances](https://github.com/salah22ad/smart-accountant/blob/290b8199bb2b667f43bc6cd883813a2c3c31b25d/PROJECT_HANDOVER_LOG_PHASE_2.md#L853)|
+
+## متابعة البند 31 بعد المراحل 164–166
+يحدّث هذا الملحق حالة البند في القائمة التاريخية. نُفذ الكشف اليومي والعجز المؤقت، وتقدير الالتزامات الشهرية يدويًا، ومقارنة سيناريوهات التحصيل. راجع CashForecast وForecastTotals واختبارات ForecastTotalsTest. لا يقرأ التقرير عقود الإيجار تلقائيًا ولا يرحّل رواتب، وتحتاج الواجهة إلى اختبار مرئي على هاتف. لا يغيّر هذا الملحق تقييم بقية البنود.

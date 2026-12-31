@@ -34,6 +34,24 @@ public final class ForecastTotals {
         return true;
     }
 
+    // Round cumulative receipts so changing the number of days cannot lose cents.
+    public ForecastTotals scenario(int percent){
+        if(percent<0 || percent>100)throw new IllegalArgumentException();
+        var result=new ForecastTotals(cash,horizon);
+        result.payments=payments;
+        result.planned=planned;
+        long cumulative=0;
+        for(int i=0;i<=horizon;i++){
+            result.outgoing[i]=outgoing[i];
+            cumulative=Math.addExact(cumulative,incoming[i]);
+            long rounded=java.math.BigDecimal.valueOf(cumulative).multiply(java.math.BigDecimal.valueOf(percent,2))
+                    .setScale(0,java.math.RoundingMode.HALF_UP).longValueExact();
+            result.incoming[i]=Math.subtractExact(rounded,result.receipts);
+            result.receipts=rounded;
+        }
+        return result;
+    }
+
     public long planned;
     public java.util.List<java.time.LocalDate> monthly(java.time.LocalDate today,int day,long cents){
         if(day<1 || day>31 || cents<=0)throw new IllegalArgumentException();

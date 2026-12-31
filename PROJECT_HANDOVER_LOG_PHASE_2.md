@@ -954,3 +954,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 165 — 2026-12-31 — Include optional monthly obligations in cash projections
 السابقة f0b6bba. لم تدخل الالتزامات الشهرية غير المسجلة في التقرير. أضفنا في CashForecast وForecastTotals وموارد forecast164 تقديرات مؤقتة للرواتب والإيجار والمبالغ الأخرى بالعملة الأساسية. يراعي الاحتساب قصر الشهر دون تغيير موعد الشهر التالي. اختبر ForecastTotalsTest فبراير الكبيس وحدود الفترة. نجح بناء Debug واختبارات الوحدات. لم تُختبر الواجهة على هاتف. لا ترحيل لقاعدة البيانات أو تغيير للقيود والمزامنة. يكفي تحديث التطبيق.
+
+### 166 — 2026-12-31 — Compare partial collection scenarios and funding needs
+السابقة d47e9fa. كان التوقع يفترض التحصيل الكامل. أضفنا في CashForecast وForecastTotals والموارد باللغتين سيناريوهات التحصيل وتغطية العجز وإعادة الضبط وحدثنا الخطة والتدقيق. اختُبر توازن التقريب وثبات الدفعات وفحوص ledger_reports وreport_store وreport_surfaces وupgrade_sql. نجح بناء Debug واختبارات الوحدات. لم تُختبر الواجهة على هاتف. لا ترحيل لقاعدة البيانات أو تغيير للقيود والمزامنة. يكفي تحديث التطبيق.

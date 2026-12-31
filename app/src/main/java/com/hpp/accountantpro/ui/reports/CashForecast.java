@@ -54,7 +54,23 @@ public final class CashForecast {
     private final int[] kinds={R.string.fc165_payroll,R.string.fc165_rent,R.string.fc165_other};
     private long[] amounts=new long[kinds.length];
     private int[] dueDays=new int[kinds.length];
-    private int horizon;
+    private int horizon,rate=100;
+    private boolean dailyView;
+
+    private void scenario(){
+        if(!active())return;
+        int[] rates={100,90,75,50,25,0};
+        String[] options=new String[rates.length];
+        for(int i=0;i<rates.length;i++)options[i]=host.getString(R.string.fc166_rate,rates[i]);
+        new ActionSheet(host).title(R.string.cash95_title).setMessage(host.getString(R.string.fc166_note))
+                .setItems(options,(dialog,i)->{rate=rates[i];load(horizon);})
+                .setNeutralButton(R.string.fc166_reset,(dialog,w)->{
+                    Arrays.fill(amounts,0);
+                    Arrays.fill(dueDays,0);
+                    rate=100;
+                    load(horizon);
+                }).setNegativeButton(android.R.string.cancel,null).show();
+    }
     private void plan(){
         if(!active())return;
         LinearLayout body=new LinearLayout(host);
@@ -111,7 +127,7 @@ public final class CashForecast {
             try {
                 var db=AppDatabase.getDatabase(host.getApplicationContext());
                 var snapshot=db.runInTransaction((java.util.concurrent.Callable<Snapshot>)()->new Snapshot(db));
-                ForecastTotals sums=new ForecastTotals(Math.round(snapshot.cash*100),days);
+                ForecastTotals full=new ForecastTotals(Math.round(snapshot.cash*100),days);
                 Map<String,List<DebtAging.Movement>> byPartner=new HashMap<>();
                 for(var m:snapshot.moves) byPartner.computeIfAbsent(m.partnerId,k->new ArrayList<>()).add(m);
                 List<String> lines=new ArrayList<>();
@@ -121,8 +137,8 @@ public final class CashForecast {
                     var aging=new DebtAging(byPartner.getOrDefault(row.id,Collections.emptyList()),row.currentBalance,now);
                     for(var part:aging.parts){
                         if(part.days < -days && part.due>0) continue;
-                        boolean included=sums.include(part,supplier);
-                        int kind=supplier?R.string.cash95_out:R.string.cash95_in;
+                        boolean included=full.include(part,supplier);
+                        int kind=supplier?R.string.cash95_out:R.string.fc166_due;
                         String status=included?"":host.getString(part.due>0?R.string.cash95_late:R.string.cash95_unknown)+"\n";
                         lines.add(status+row.name+"  "+Objects.toString(part.label,"")+"\n"
                             +(part.due>0?date.format(new Date(part.due))+"  •  ":"")+amount(kind,part.cents));
@@ -131,10 +147,11 @@ public final class CashForecast {
                 LocalDate today=Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()).toLocalDate();
                 var format=DateTimeFormatter.ofPattern("dd/MM/yyyy",Locale.getDefault());
                 for(int i=0;i<kinds.length;i++)if(amounts[i]>0){
-                    for(LocalDate due:sums.monthly(today,dueDays[i],amounts[i]))
+                    for(LocalDate due:full.monthly(today,dueDays[i],amounts[i]))
                         lines.add(host.getString(kinds[i])+" • "+host.getString(R.string.fc165_estimate)+"\n"+
                                 due.format(format)+" • "+amount(R.string.cash95_out,amounts[i]));
                 }
+                ForecastTotals sums=full.scenario(rate);
                 lines.add(0,amount(R.string.cash95_cash,sums.cash)+"\n"+amount(R.string.cash95_in,sums.receipts)
                     +"\n"+amount(R.string.cash95_out,sums.payments)+"\n"+amount(R.string.cash95_net,sums.projected())+(sums.planned>0?"\n"+amount(R.string.fc165_total,sums.planned):""));
                 Calendar until=Calendar.getInstance();
@@ -155,7 +172,9 @@ public final class CashForecast {
                 }
                 String heading=title+"\n"+amount(R.string.fc164_low,balances[low])+" • "+today.plusDays(low).format(format)
                         +"\n"+(first<0?host.getString(R.string.fc164_ok):host.getString(R.string.fc164_first,today.plusDays(first).format(format)));
-                host.runOnUiThread(()->{if(active())display(heading,lines,daily,sums,chart,false);});
+                String comparison=heading+(rate==100?"":"\n"+amount(R.string.fc166_base,full.projected()))
+                        +(balances[low]<0?"\n"+amount(R.string.fc166_gap,Math.negateExact(balances[low])):"");
+                host.runOnUiThread(()->{if(active())display(comparison,lines,daily,sums,chart,dailyView);});
             }catch(RuntimeException e){
                 host.runOnUiThread(()->{if(active()) OperationalDetailActivity.failed(host,R.string.cash95_error);});
             }
@@ -164,6 +183,10 @@ public final class CashForecast {
 
     private void display(String heading,List<String> lines,List<String> daily,ForecastTotals sums,ReportChart chart,boolean calendar){
         if(!active())return;
+        dailyView=calendar;
+        Button option=new Button(host);
+        option.setText(host.getString(R.string.fc166_rate,rate));
+        option.setOnClickListener(v->scenario());
         Button commitments=new Button(host);
         commitments.setText(R.string.fc165_title);
         commitments.setOnClickListener(v->plan());
@@ -173,7 +196,7 @@ public final class CashForecast {
         ((OperationalDetailActivity)host).render(heading,calendar?daily:lines,null,false,chart,null,
                 ReportPanel.indicators(host,R.string.cash95_in,UIHelper.formatSmartAmount(sums.receipts/100d),
                         R.string.cash95_out,UIHelper.formatSmartAmount(sums.payments/100d),
-                        R.string.cash95_net,UIHelper.formatSmartAmount(sums.projected()/100d)),toggle,commitments);
+                        R.string.cash95_net,UIHelper.formatSmartAmount(sums.projected()/100d)),toggle,commitments,option);
     }
 
     static void aging(OperationalDetailActivity host){
