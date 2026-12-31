@@ -87,6 +87,38 @@ public interface DashboardDao {
             "GROUP BY a.id,a.code,a.name HAVING balance<>0 ORDER BY a.code")
     List<LiquidAccount> liquidity(long end);
 
+    class CustomerContribution {
+        public String id,number,customer,name;
+        public double sales;
+        public Double profit;
+    }
+
+    @Query("WITH costs AS (SELECT reference_id id,reference_type kind,CASE WHEN COUNT(*)=1 AND MIN(total_debit)=MIN(total_credit) " +
+            "AND MIN(total_debit)>0 THEN MIN(total_debit) END cost FROM journal_entries " +
+            "WHERE status='POSTED' AND is_deleted=0 AND reference_type IN ('COGS','COGS_RETURN') GROUP BY reference_id,reference_type), " +
+            "sales AS (SELECT h.id,h.invoice_number number,COALESCE(NULLIF(o.partner_id,''),NULLIF(h.partner_id,''),'') customer, " +
+            "CASE WHEN h.type='SALES' THEN 1 ELSE -1 END sign,h.net_amount-COALESCE(h.tax_amount,0) value,c.cost " +
+            "FROM invoice_headers h LEFT JOIN invoice_headers o ON o.id=h.reference_invoice_id AND h.type='SALES_RETURN' AND o.type='SALES' " +
+            "LEFT JOIN costs c ON c.id=h.id AND c.kind=CASE WHEN h.type='SALES' THEN 'COGS' ELSE 'COGS_RETURN' END " +
+            "WHERE h.is_deleted=0 AND h.status='POSTED' AND h.type IN ('SALES','SALES_RETURN') AND h.date BETWEEN :start AND :end) " +
+            "SELECT s.id,s.number,s.customer,p.name,s.sign*s.value sales,s.sign*(s.value-s.cost) profit FROM sales s " +
+            "LEFT JOIN partners p ON p.id=s.customer ORDER BY p.name,s.customer,s.number")
+    List<CustomerContribution> customerContributions(long start,long end);
+
+    class CollectionTime {
+        public String id,number,receipt;
+        public long issued,paid;
+        public double amount;
+    }
+
+    @Query("SELECT h.id,h.invoice_number number,v.voucher_number receipt,h.date issued,v.date paid,v.amount " +
+            "FROM vouchers v JOIN invoice_headers h ON h.id=v.invoice_id " +
+            "WHERE v.type='RECEIPT' AND v.is_deleted=0 AND v.amount>0 AND v.date BETWEEN :start AND :end AND v.date>=h.date " +
+            "AND h.type='SALES' AND h.status='POSTED' AND h.is_deleted=0 AND COALESCE(h.partner_id,'')<>'' " +
+            "AND NOT EXISTS (SELECT 1 FROM journal_entries j WHERE j.reference_type='RECEIPT' AND j.reference_id=v.id AND j.status='REVERSED' AND j.is_deleted=0) " +
+            "ORDER BY v.date DESC,v.id")
+    List<CollectionTime> collectionTimes(long start,long end);
+
     class SalesDocument {
         public String id;
         public String number,kind;

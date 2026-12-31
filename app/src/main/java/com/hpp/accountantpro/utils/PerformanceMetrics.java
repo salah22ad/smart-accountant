@@ -53,6 +53,21 @@ public final class PerformanceMetrics {
         return base>=0.005?100*value/base:null;
     }
 
+    private double received,weightedDays;
+    public void collection(long days,double amount){
+        if(days<0 || !(amount>0))return;
+        received+=amount;
+        weightedDays+=days*amount;
+    }
+    public Double collectionDays(){return received>0?weightedDays/received:null;}
+
+    public Double breakEven(double fixed,double otherVariable){
+        double contribution=sales-cost-otherVariable;
+        if(fixed<0 || otherVariable<0 || sales<=0 || contribution<=0 || cost<0)return null;
+        double result=fixed*sales/contribution;
+        return Double.isFinite(result)?result:null;
+    }
+
     public Double grossMargin(){return ratio(sales-cost,sales);}
     public Double netMargin(){return ratio(profit,sales);}
     public Double growth(){return ratio(sales-prior,prior);}

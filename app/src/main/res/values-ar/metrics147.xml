@@ -1,0 +1,11 @@
+<resources>
+    <string name="k147_period">متوسط أيام التحصيل المرجّح بمبالغ السندات المرتبطة</string>
+    <string name="k147_days">%1$d يوم</string>
+    <string name="k147_customers">مجمل الربح حسب العميل</string>
+    <string name="k147_sales">صافي المبيعات %1$s</string>
+    <string name="k147_even">مبيعات نقطة التعادل</string>
+    <string name="k147_fixed">التكاليف الثابتة للفترة</string>
+    <string name="k147_variable">تكاليف متغيرة أخرى (اختياري)</string>
+    <string name="k147_hint">يستخدم صافي المبيعات وتكلفة البضاعة للفترة المحددة. أدخل التكاليف الإضافية فقط.</string>
+    <string name="k147_invalid">راجع التكاليف وتأكد من أن هامش المساهمة موجب.</string>
+</resources>

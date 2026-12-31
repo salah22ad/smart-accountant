@@ -897,3 +897,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 146 — 2026-12-31 — Compare Excel statements and confirm unambiguous bank matches
 دعم BankComparison وProductWorkbook وBankReport وOperationalDetailActivity قراءة XLSX بجانب CSV مع رفض المعادلات والتقويم غير المدعوم. يظهر اعتماد منفصل عند تطابق الحركات دون التباس بتوقيت عدن. نجح بناء Debug والوحدة وBankWorkbookTest ومحاكي الدالة. لا تغيير للترحيل أو المخطط أو المزامنة. تنشر confirmBankStatement من safi-firebase عند ceb031e قبل التحديث. لم تختبر أجهزة فعلية أو ترحيل فروق. السابقة 61ead38.
+
+### 147 — 2026-12-31 — Trace customer profitability and collection time from financial metrics
+أضيفت استعلامات DashboardDao ومؤشرات PerformanceMetrics وشاشات ProfitComparison وموارد metrics147 لمتوسط التحصيل المرجّح وربحية العميل وفتح الفواتير وحساب التعادل بالتكاليف الإضافية المدخلة. حُدّث مرجع الخطة والتدقيق. نجح بناء Debug والوحدة وledger_reports.py بما فيه المرتجعات وفقد التكلفة وعكس السند. لم تختبر الواجهة على هاتف. قراءة فقط دون مخطط أو مزامنة جديدة. يكفي تحديث التطبيق. السابقة 458770b.

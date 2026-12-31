@@ -4,6 +4,15 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class PerformanceMetricsTest {
+    @Test public void linkedReceiptsAndBreakEven(){
+        var m=new PerformanceMetrics();
+        assertNull(m.collectionDays());
+        m.collection(10,100);m.collection(30,300);
+        assertEquals(25,m.collectionDays(),0.001);
+        m.ledger("410101",0,1000);m.ledger("510101",0,-600);
+        assertEquals(1000,m.breakEven(300,100),0.001);
+        assertNull(m.breakEven(300,400));
+    }
     @Test public void liquidity(){
         PerformanceMetrics m=new PerformanceMetrics();
         m.balance("110101",500.15);

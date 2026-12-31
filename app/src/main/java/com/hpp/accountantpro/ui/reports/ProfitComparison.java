@@ -75,7 +75,25 @@ final class ProfitComparison {
                         },true,chart));
                         return;
                     }
+                    if(intent.getBooleanExtra("customers",false)){
+                        customers(host,dao.customerContributions(split,end),current+" – "+until.minusDays(1));
+                        return;
+                    }
+                    List<String> receipts=new ArrayList<>();
+                    boolean showReceipts=intent.getBooleanExtra("collections",false);
                     db.runInTransaction(()->{
+                        if(!showDocs)for(var receipt:dao.collectionTimes(split,end)){
+                            LocalDate issued=Instant.ofEpochMilli(receipt.issued).atZone(zone).toLocalDate();
+                            LocalDate paid=Instant.ofEpochMilli(receipt.paid).atZone(zone).toLocalDate();
+                            long delay=paid.toEpochDay()-issued.toEpochDay();
+                            totals.collection(delay,receipt.amount);
+                            if(showReceipts){
+                                receipts.add(receipt.number+" • "+receipt.receipt+"\n"+issued+" – "+paid+
+                                        " • "+host.getString(R.string.k147_days,delay)+"\n"+metric(receipt.amount,false));
+                                sources.add(source(receipt.id,receipt.number));
+                            }
+                        }
+                        if(showReceipts)return;
                         if(capital && !showDocs){
                             for(var row:dao.liquidity(split-1)) totals.openingBalance(row.code,row.balance);
                             for(var row:dao.liquidity(end)) totals.balance(row.code,row.balance);
@@ -91,6 +109,11 @@ final class ProfitComparison {
                         }
                     });
                     String heading=current+" – "+until.minusDays(1);
+                    if(showReceipts){
+                        host.runOnUiThread(()->host.metrics(heading+" • "+host.getString(R.string.k147_period),receipts,
+                                i->new LedgerReview(host).preview(sources.get(i),false,()->open(host))));
+                        return;
+                    }
                     if(showDocs){
                         host.runOnUiThread(()->host.metrics(heading,documents,i->new LedgerReview(host).preview(sources.get(i),false,()->open(host))));
                         return;
@@ -107,12 +130,19 @@ final class ProfitComparison {
                                 metric(totals.closingInventory(),false),metric(totals.netCost(),false))
                                 +"\n"+metric(totals.turnover(),false));
                     }
+                    int extra=labels.size();
+                    labels.add(host.getString(R.string.k147_period)+"\n"+metric(totals.collectionDays(),false));
+                    labels.add(host.getString(R.string.k147_customers)+"\n‹");
+                    labels.add(host.getString(R.string.k147_even)+"\n‹");
                     ReportChart ratios=new ReportChart(R.string.ratios107,true)
                             .add(R.string.kpi97_gross,totals.grossMargin()).add(R.string.kpi97_net,totals.netMargin())
                             .add(R.string.kpi97_growth,totals.growth()).add(R.string.kpi97_returns,totals.returnRate());
                     host.runOnUiThread(()->host.render(heading,labels,i->{
                         Intent detail=new Intent(intent);
-                        if(i<3) detail.putExtra("type","PROFIT_CHANGE");
+                        if(i==extra+2){breakEven(host,totals);return;}
+                        if(i==extra+1)detail.putExtra("customers",true);
+                        else if(i==extra)detail.putExtra("collections",true);
+                        else if(i<3) detail.putExtra("type","PROFIT_CHANGE");
                         else if(i<5)detail.putExtra("documents",true);
                         else detail.putExtra("liquidity",true);
                         host.startActivity(detail);
@@ -142,6 +172,73 @@ final class ProfitComparison {
             }
         });
     }
+    private static void customers(OperationalDetailActivity host,
+            List<com.hpp.accountantpro.data.dao.DashboardDao.CustomerContribution> rows,String period){
+        Map<String,List<com.hpp.accountantpro.data.dao.DashboardDao.CustomerContribution>> groups=new LinkedHashMap<>();
+        for(var row:rows)groups.computeIfAbsent(row.customer,k->new ArrayList<>()).add(row);
+        List<String> labels=new ArrayList<>();
+        List<Runnable> actions=new ArrayList<>();
+        for(var group:groups.values()){
+            var first=group.get(0);
+            String name=first.customer.isEmpty()?host.getString(R.string.cash_customer):
+                    first.name==null || first.name.equals(first.customer)?host.getString(R.string.staff139_unknown):first.name;
+            double sales=0,profit=0;
+            boolean complete=true;
+            for(var item:group){
+                sales+=item.sales;
+                if(item.profit==null)complete=false;
+                else profit+=item.profit;
+            }
+            labels.add(name+"\n"+host.getString(R.string.k147_sales,metric(sales,false))+"\n"+
+                    (complete?metric(profit,false):host.getString(R.string.pc_missing)));
+            actions.add(()->{
+                android.content.Intent intent=new Intent(host.getIntent()).putExtra("customerKey",first.customer);
+                host.startActivity(intent);
+            });
+        }
+        String key=host.getIntent().getStringExtra("customerKey");
+        if(key!=null){
+            var group=groups.get(key);
+            if(group==null){host.runOnUiThread(host::finish);return;}
+            List<String> docs=new ArrayList<>();
+            for(var item:group)docs.add(item.number+"\n"+host.getString(R.string.k147_sales,metric(item.sales,false))
+                    +"\n"+metric(item.profit,false));
+            host.runOnUiThread(()->host.metrics(period+" • "+host.getString(R.string.k147_customers),docs,i->{
+                var item=group.get(i);
+                new LedgerReview(host).preview(source(item.id,item.number),false,()->open(host));
+            }));
+            return;
+        }
+        host.runOnUiThread(()->host.metrics(period+" • "+host.getString(R.string.k147_customers),labels,i->actions.get(i).run()));
+    }
+
+    private static void breakEven(OperationalDetailActivity host,PerformanceMetrics totals){
+        var form=new android.widget.LinearLayout(host);
+        form.setOrientation(android.widget.LinearLayout.VERTICAL);
+        var fixed=new android.widget.EditText(host);
+        var variable=new android.widget.EditText(host);
+        fixed.setHint(R.string.k147_fixed);
+        variable.setHint(R.string.k147_variable);
+        for(var field:Arrays.asList(fixed,variable)){
+            field.setInputType(android.text.InputType.TYPE_CLASS_NUMBER|android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
+            form.addView(field);
+        }
+        var result=new android.widget.TextView(host);
+        result.setTextSize(18);
+        form.addView(result);
+        var sheet=new ActionSheet(host).title(R.string.k147_even).setMessage(host.getString(R.string.k147_hint))
+                .setView(form).setPositiveButton(R.string.c145_calc,null).setNegativeButton(R.string.close,null);
+        sheet.getButton(android.content.DialogInterface.BUTTON_POSITIVE).setOnClickListener(v->{
+            try{
+                if(fixed.getText().toString().trim().isEmpty())throw new IllegalArgumentException();
+                Double value=totals.breakEven(PayrollMath.cents(fixed.getText().toString())/100d,
+                        PayrollMath.cents(variable.getText().toString())/100d);
+                result.setText(value==null?host.getString(R.string.k147_invalid):host.getString(R.string.k147_sales,metric(value,false)));
+            }catch(IllegalArgumentException invalid){result.setText(R.string.k147_invalid);}
+        });
+        sheet.show();
+    }
+
     private static com.hpp.accountantpro.data.dao.ReportsDao.Finding source(String id,String number){
         var result=new com.hpp.accountantpro.data.dao.ReportsDao.Finding();
         result.target=id;

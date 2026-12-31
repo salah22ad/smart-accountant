@@ -464,6 +464,15 @@ insert('invoice_details',id='p146',invoice_id='84sale',product_id='other145',tot
 insert('invoice_details',id='p147',invoice_id='84return',product_id='first145',total=50)
 assert db.execute(sql('Reports','productBase'),dict(**args145,product='first145')).fetchone()[0]==100
 assert db.execute(sql('Reports','productBase'),dict(**args145,product='other145')).fetchone()[0]==50
+db.execute("UPDATE invoice_headers SET partner_id='client147' WHERE id IN ('84sale','84prior')")
+receipts147=db.execute(sql('Dashboard','collectionTimes'),dict(start=1000,end=1999)).fetchall()
+assert [(r[0],r[5]) for r in receipts147]==[('84sale',110)]
+contribution147={row[0]:row for row in db.execute(sql('Dashboard','customerContributions'),dict(start=1000,end=1999))}
+assert contribution147['84sale'][4:]==(200,80)
+assert contribution147['84return'][2]=='client147'
+assert contribution147['84return'][4:]==(-50,-20)
+assert contribution147['84free'][5] is None
+print('PASS contribution per customer with linked returns and weighted receipt sources')
 db.execute('ROLLBACK TO commission145')
 db.execute('RELEASE commission145')
 print('PASS collections, returns, reversed receipts and product commissions')

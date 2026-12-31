@@ -1,0 +1,11 @@
+<resources>
+    <string name="k147_period">Average collection days • weighted by linked receipts</string>
+    <string name="k147_days">%1$d days</string>
+    <string name="k147_customers">Gross profit by customer</string>
+    <string name="k147_sales">Net sales %1$s</string>
+    <string name="k147_even">Break-even sales</string>
+    <string name="k147_fixed">Fixed costs for this period</string>
+    <string name="k147_variable">Other variable costs (optional)</string>
+    <string name="k147_hint">Uses net sales and cost of sales for the selected period. Enter additional costs only.</string>
+    <string name="k147_invalid">Check costs and ensure the contribution margin is positive.</string>
+</resources>
