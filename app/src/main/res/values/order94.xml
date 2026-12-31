@@ -2,7 +2,7 @@
     <string name="order94_title">Purchase suggestions</string>
     <string name="order94_desc">Items likely to run out before delivery</string>
     <string name="order94_lead">Delivery time in days from 1 to 365</string>
-    <string name="order94_note">Net sales over 30 days across stores. Suggestions cover delivery time plus 7 days and exclude pending orders.</string>
+    <string name="order94_note">Net sales over 30 days across stores. Suggestions cover delivery time plus 7 days less quantities in open drafts created here.</string>
     <string name="order94_show">Show suggestions</string>
     <string name="order94_stock">Available %1$s • Daily average %2$s</string>
     <string name="order94_buy">Cover %1$s days • Order %2$s %3$s</string>

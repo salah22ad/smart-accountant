@@ -1,0 +1,9 @@
+<resources>
+    <string name="request153">Create purchase draft</string>
+    <string name="req153_supplier">Select supplier</string>
+    <string name="req153_store">Select receiving warehouse</string>
+    <string name="req153_help">Quantities use base units at current cost. No posting occurs. Check prices, payment and expiry dates on receipt.</string>
+    <string name="req153_error">Select an active supplier and warehouse. Check items and permissions.</string>
+    <string name="req153_done">Draft saved. Open purchase invoices to review it.</string>
+    <string name="req153_pending">Open purchase requests: %1$s</string>
+</resources>

@@ -1,0 +1,9 @@
+<resources>
+    <string name="request153">إنشاء مسودة مشتريات</string>
+    <string name="req153_supplier">اختر المورد</string>
+    <string name="req153_store">اختر مخزن الاستلام</string>
+    <string name="req153_help">تُحفظ الكميات بالوحدة الأساسية والتكلفة الحالية دون ترحيل. راجع الأسعار وطريقة الدفع والصلاحية عند استلام البضاعة.</string>
+    <string name="req153_error">اختر موردًا ومخزنًا نشطين وتحقق من صلاحية الأصناف والأذونات.</string>
+    <string name="req153_done">حُفظت المسودة. افتح فواتير المشتريات لمراجعتها.</string>
+    <string name="req153_pending">الكميات في الطلبات المفتوحة %1$s</string>
+</resources>

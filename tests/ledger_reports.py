@@ -526,7 +526,15 @@ for i,(kind,status,qty,factor,date) in enumerate([
 def needs94(lead):
     return list(db.execute(sql('Reports','purchaseNeeds'),dict(start=94000,end=94002,lead=lead)))
 assert not needs94(2)
-assert len(needs94(3))==1 and needs94(5)[0][3:]==(60,600)
+assert len(needs94(3))==1 and needs94(5)[0][3:]==(60,600,'water94',0)
+insert('invoice_headers',id='order153',type='PURCHASE',status='DRAFT',invoice_number='TMP-PUR-R-test')
+insert('invoice_details',id='line153',invoice_id='order153',product_id='water94',quantity=2,conversion_factor=12)
+assert needs94(5)[0][3:]==(60,600,'water94',24)
+for state in ('POSTED','CANCELED'):
+    db.execute("UPDATE invoice_headers SET status=? WHERE id='order153'",(state,))
+    assert needs94(5)[0][-1]==0
+db.execute("UPDATE invoice_headers SET status='DRAFT',is_deleted=1 WHERE id='order153'")
+assert needs94(5)[0][-1]==0
 print('PASS reorder base units, stock, returns, exact lead threshold, drafts and time boundaries')
 
 cash95=sql('Dashboard','forecastCash')

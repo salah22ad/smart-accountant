@@ -88,8 +88,9 @@ public interface ReportsDao {
     List<CommissionBase> commissionBases(long start,long end);
 
     class Demand {
+        public String productId;
         public String name,barcode,unit;
-        public double stock,sold;
+        public double stock,sold,pending;
     }
 
     @Query("WITH balances AS (SELECT b.product_id pid,SUM(b.quantity) qty FROM stock_balances b " +
@@ -99,7 +100,12 @@ public interface ReportsDao {
             "FROM invoice_headers h JOIN invoice_details d ON d.invoice_id=h.id AND d.is_deleted=0 " +
             "WHERE h.type IN ('SALES','SALES_RETURN') AND h.status='POSTED' AND h.is_deleted=0 " +
             "AND h.date>:start AND h.date<=:end GROUP BY d.product_id) " +
-            "SELECT p.name,p.barcode,p.unit_name unit,COALESCE(b.qty,0) stock,s.sold FROM sales s " +
+            ", requested AS (SELECT d.product_id pid,SUM(d.quantity*CASE WHEN d.conversion_factor>0 THEN d.conversion_factor ELSE 1 END) qty " +
+            "FROM invoice_headers h JOIN invoice_details d ON d.invoice_id=h.id AND d.is_deleted=0 " +
+            "WHERE h.type='PURCHASE' AND h.status='DRAFT' AND h.invoice_number LIKE 'TMP-PUR-R-%' AND h.is_deleted=0 " +
+            "AND d.quantity>0 GROUP BY d.product_id) " +
+            "SELECT p.name,p.barcode,p.unit_name unit,COALESCE(b.qty,0) stock,s.sold,p.id productId,COALESCE(r.qty,0) pending " +
+            "FROM sales s LEFT JOIN requested r ON r.pid=s.pid " +
             "JOIN products p ON p.id=s.pid LEFT JOIN balances b ON b.pid=p.id WHERE p.is_deleted=0 " +
             "AND COALESCE(p.type,'')<>'SERVICE' AND s.sold>0 AND COALESCE(b.qty,0)*30<=s.sold*:lead " +
             "ORDER BY COALESCE(b.qty,0)*1.0/s.sold,p.name,p.id")

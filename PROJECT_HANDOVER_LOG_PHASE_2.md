@@ -915,3 +915,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 152 — 2026-12-31 — Schedule permission scoped installment reminders
 كان التقرير يتطلب فتحه يدويًا. يربط SyncManager مهمة InstallmentWorker بتصفية DebtAging وبيانات CashForecast المحلية لفتح التقرير من تذكير مجمع مرة يوميًا. لا تعديل للقيود أو المخطط أو الرفع. نجح بناء Debug و117 اختبارًا تشمل السداد الجزئي والكامل وعدم المطابقة وحدود الوقت. لم يختبر تشغيل الخلفية والإذن على هاتف. يلزم تحديث التطبيق فقط. السابقة 6cfe0d1.
+
+### 153 — 2026-12-31 — Convert reorder baskets into supplier purchase drafts
+كانت السلة للمشاركة فقط. يربط PurchaseRequest وReorderReport الأصناف بمعرفاتها ومورد ومخزن في معاملة Room واحدة. يفصل ReportsDao المسودات المفتوحة عن الرصيد الفعلي. لا تغيير للمخطط أو المزامنة، ولا قيد قبل الترحيل المعتاد. نجح بناء Debug والوحدة وledger_reports.py بما فيه تحويل الوحدة والحذف والإلغاء والترحيل. لم يختبر الاستلام على جهاز. التحديث للتطبيق فقط. السابقة 64206d5.

@@ -18,6 +18,8 @@ public final class ReorderReport {
         List<String> labels;
         int lead;
         boolean reviewing;
+        final String requestId=UUID.randomUUID().toString();
+        final java.util.concurrent.atomic.AtomicBoolean saving=new java.util.concurrent.atomic.AtomicBoolean();
     }
     private final Basket basket;
     private final Activity host;
@@ -89,8 +91,9 @@ public final class ReorderReport {
                     double daily=row.sold/30;
                     lines.add(row.name+"  "+Objects.toString(row.barcode,"")+"\n"
                         +host.getString(R.string.order94_stock,qty(row.stock),qty(daily))+"\n"
+                        +(row.pending>0?host.getString(R.string.req153_pending,qty(row.pending))+"\n":"")
                         +host.getString(R.string.order94_buy,qty(Math.max(0,row.stock)/daily),
-                        qty(ReorderMath.quantity(row.sold,row.stock,lead)),Objects.toString(row.unit,"")));
+                        qty(ReorderMath.quantity(row.sold,row.stock+row.pending,lead)),Objects.toString(row.unit,"")));
                 }
                 host.runOnUiThread(()->{
                     if(!active())return;
@@ -148,6 +151,13 @@ public final class ReorderReport {
         });
         panel.addView(action,-1,-2);
         OperationalDetailActivity.style(action);
+        if(basket.reviewing){
+            var create=new com.google.android.material.button.MaterialButton(host);
+            create.setText(R.string.request153);
+            create.setOnClickListener(v->{if(active())new PurchaseRequest(host,basket,company,uid).open();});
+            panel.addView(create,-1,-2);
+            OperationalDetailActivity.style(create);
+        }
     }
 
     private void draft(Demand row,int lead){
@@ -155,7 +165,7 @@ public final class ReorderReport {
         String name=row.name+"  "+Objects.toString(row.barcode,"");
         EditText input=new EditText(host);
         input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER|android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        input.setText(basket.selected.getOrDefault(row,String.valueOf(ReorderMath.quantity(row.sold,row.stock,lead))));
+        input.setText(basket.selected.getOrDefault(row,String.valueOf(ReorderMath.quantity(row.sold,row.stock+row.pending,lead))));
         input.setSelectAllOnFocus(true);
         var sheet=new ActionSheet(host).title(R.string.order94_draft)
                 .setMessage(name+"\n"+host.getString(R.string.order94_qty)+" • "+Objects.toString(row.unit,""))

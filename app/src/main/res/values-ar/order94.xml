@@ -2,7 +2,7 @@
     <string name="order94_title">اقتراح المشتريات</string>
     <string name="order94_desc">الأصناف المتوقع نفادها قبل وصول التوريد</string>
     <string name="order94_lead">مدة التوريد بالأيام من 1 إلى 365</string>
-    <string name="order94_note">صافي بيع آخر 30 يومًا لكل المخازن. الكمية المقترحة تغطي مدة التوريد و7 أيام إضافية، دون احتساب الطلبات المعلقة.</string>
+    <string name="order94_note">صافي بيع آخر 30 يومًا لكل المخازن. الكمية المقترحة تغطي مدة التوريد و7 أيام إضافية، بعد خصم كميات مسودات الطلبات المنشأة هنا.</string>
     <string name="order94_show">عرض الاقتراحات</string>
     <string name="order94_stock">المتاح %1$s • المتوسط اليومي %2$s</string>
     <string name="order94_buy">التغطية %1$s يوم • اطلب %2$s %3$s</string>
