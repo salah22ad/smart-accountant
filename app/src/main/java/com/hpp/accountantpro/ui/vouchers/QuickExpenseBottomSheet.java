@@ -34,6 +34,7 @@ import com.hpp.accountantpro.utils.PrefsManager;
 import com.hpp.accountantpro.utils.SessionManager;
 import com.hpp.accountantpro.utils.UIHelper;
 
+import com.hpp.accountantpro.ui.base.ActionSheet;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -107,6 +108,11 @@ public class QuickExpenseBottomSheet extends ExpressiveBottomSheetDialogFragment
 
     @Override
     protected void onSheetViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        if(savedInstanceState!=null && savedInstanceState.getBoolean("review154")){
+            // Never restore editable amounts as an unrelated one-off payment after recreation.
+            dismissAllowingStateLoss();
+            return;
+        }
         db = AppDatabase.getDatabase(requireContext());
         prefs = PrefsManager.getInstance(requireContext());
         currentUser = SessionManager.getInstance(requireContext()).getCurrentUser();
@@ -125,6 +131,14 @@ public class QuickExpenseBottomSheet extends ExpressiveBottomSheetDialogFragment
         etExpenseNote = view.findViewById(R.id.etExpenseNote);
         tvExpenseBoxWarning = view.findViewById(R.id.tvExpenseBoxWarning);
         btnSaveExpense = view.findViewById(R.id.btnSaveExpense);
+        company154=prefs.getString(PrefsManager.KEY_ACTIVE_COMPANY_ID);
+        scheduleKey="schedule154."+company154+"."+(currentUser==null?"":currentUser.id);
+        plans.clear();
+        plans.addAll(java.util.Arrays.asList(gson.fromJson(prefs.getString(scheduleKey,"[]"),ExpenseSchedule[].class)));
+        var recurring=(MaterialButton)view.findViewById(R.id.recurring154);
+        recurring.setOnClickListener(v->schedules());
+        long count=plans.stream().filter(p->!p.due().isAfter(java.time.LocalDate.now())).count();
+        if(count>0)recurring.setText(getString(R.string.rec154_title)+" • "+count);
         ImageButton btnClose = view.findViewById(R.id.btnCloseExpenseSheet);
 
         btnClose.setOnClickListener(v -> dismiss());
@@ -322,15 +336,109 @@ public class QuickExpenseBottomSheet extends ExpressiveBottomSheetDialogFragment
         }
     }
 
+    @Override public void onSaveInstanceState(@NonNull Bundle out){
+        super.onSaveInstanceState(out);
+        out.putBoolean("review154",reviewing!=null);
+    }
+    private String scheduleKey,company154;
+    private ExpenseSchedule reviewing;
+    private final List<ExpenseSchedule> plans=new ArrayList<>();
+    private final com.google.gson.Gson gson=new com.google.gson.Gson();
+
+    private boolean authorized154(){
+        if(!isAdded() || currentUser==null)return false;
+        User live=SessionManager.getInstance(requireContext()).getCurrentUser();
+        return live!=null && Objects.equals(currentUser.id,live.id) &&
+                (live.isSuperAdmin || live.canAddExpense || live.canCreatePayment)
+                && company154!=null && !company154.isEmpty() && company154.equals(prefs.getString(PrefsManager.KEY_ACTIVE_COMPANY_ID));
+    }
+
+    private void savePlans(){
+        prefs.saveString(scheduleKey,gson.toJson(plans));
+    }
+    private void schedules(){
+        if(!authorized154() || !btnSaveExpense.isEnabled())return;
+        var labels=new ArrayList<String>();
+        labels.add(getString(R.string.rec154_add));
+        for(var p:plans)labels.add(p.due()+" • "+getCategoryLabel(p.category)+" • "+UIHelper.formatSmartAmount(p.amount)+"\n"+p.note);
+        new ActionSheet(requireActivity()).title(R.string.rec154_title).setMessage(getString(R.string.rec154_help))
+            .setItems(labels.toArray(new String[0]),(d,i)->{
+                if(!authorized154())return;
+                if(i==0){newPlan();return;}
+                var p=plans.get(i-1);
+                var review=new ActionSheet(requireActivity()).title(getCategoryLabel(p.category))
+                    .setMessage(p.due()+" • "+getResources().getStringArray(R.array.rec154_intervals)[p.interval]+"\n"+p.note)
+                    .setNegativeButton(R.string.cancel,null)
+                    .setNeutralButton(R.string.req_remove,(a,b)->{
+                        if(!authorized154())return;
+                        plans.remove(p);
+                        savePlans();
+                    });
+                if(!p.due().isAfter(java.time.LocalDate.now()))review.setPositiveButton(R.string.price150_review,(a,b)->applyPlan(p));
+                review.show();
+            }).show();
+    }
+
+    private void newPlan(){
+        double amount=parseDoubleSafe(String.valueOf(etExpenseAmount.getText()));
+        Box box=boxesCache.stream().filter(b->b.id.equals(selectedBoxId)).findFirst().orElse(null);
+        if(!Double.isFinite(amount) || amount<=0 || box==null || (CODE_OTHER.equals(selectedCategoryCode) && selectedCustomAccountId==null)){
+            Toast.makeText(requireContext(),R.string.rec154_invalid,Toast.LENGTH_LONG).show();return;
+        }
+        var plan=new ExpenseSchedule();
+        plan.id=java.util.UUID.randomUUID().toString();
+        plan.box=box.id;plan.currency=box.currencyId;plan.amount=amount;
+        plan.category=selectedCategoryCode;plan.account=selectedCustomAccountId;
+        plan.note=String.valueOf(etExpenseNote.getText()).trim();
+        new ActionSheet(requireActivity()).title(R.string.rec154_add)
+            .setItems(getResources().getStringArray(R.array.rec154_intervals),(dialog,index)->{
+                plan.interval=index;
+                var picker=com.google.android.material.datepicker.MaterialDatePicker.Builder.datePicker()
+                    .setTitleText(R.string.rec154_start).build();
+                picker.addOnPositiveButtonClickListener(ms->{
+                    if(!authorized154())return;
+                    plan.first=java.time.Instant.ofEpochMilli(ms).atZone(java.time.ZoneOffset.UTC).toLocalDate().toString();
+                    new ActionSheet(requireActivity()).title(R.string.rec154_add)
+                        .setMessage(plan.first+" • "+getResources().getStringArray(R.array.rec154_intervals)[index]+
+                            "\n"+box.name+" • "+UIHelper.formatSmartAmount(amount)+"\n"+getString(R.string.rec154_help))
+                        .setNegativeButton(R.string.cancel,null).setPositiveButton(R.string.save,(a,b)->{
+                            if(!authorized154())return;
+                            plans.add(plan);savePlans();dismissAllowingStateLoss();
+                        }).show();
+                });
+                picker.show(getChildFragmentManager(),"start154");
+            }).show();
+    }
+
+    private void applyPlan(ExpenseSchedule p){
+        if(!authorized154())return;
+        var box=boxesCache.stream().filter(b->b.id.equals(p.box) && Objects.equals(p.currency,b.currencyId)).findFirst();
+        var account=expenseAccountsCache.stream().filter(a->a.id.equals(p.account)).findFirst();
+        if(!box.isPresent() || (CODE_OTHER.equals(p.category) && !account.isPresent())){
+            Toast.makeText(requireContext(),R.string.rec154_invalid,Toast.LENGTH_LONG).show();return;
+        }
+        selectedBoxId=p.box;refreshExpenseBoxesDropdown();
+        selectCategory(p.category);
+        if(CODE_OTHER.equals(p.category)){
+            actCustomExpenseAccount.setText(account.get().name,false);
+            selectedCustomAccountId=p.account;
+        }
+        etExpenseAmount.setText(java.math.BigDecimal.valueOf(p.amount).toPlainString());
+        etExpenseNote.setText(p.note);
+        reviewing=p;
+        actExpenseBox.setEnabled(false);
+        requireView().findViewById(R.id.recurring154).setEnabled(false);
+        btnSaveExpense.setText(getString(R.string.expense_btn_save)+" • "+p.due());
+    }
+
     private void submitExpense() {
-        if (currentUser != null && !currentUser.isSuperAdmin
-                && !currentUser.canAddExpense && !currentUser.canCreatePayment) {
+        if (!authorized154()) {
             Toast.makeText(requireContext(), R.string.err_no_expense_permission, Toast.LENGTH_SHORT).show();
             return;
         }
 
         double amount = parseDoubleSafe(etExpenseAmount.getText() != null ? etExpenseAmount.getText().toString() : "");
-        if (amount <= 0) {
+        if (!Double.isFinite(amount) || amount <= 0) {
             tilExpenseAmount.setError(getString(R.string.err_invalid_amount));
             return;
         }
@@ -365,15 +473,29 @@ public class QuickExpenseBottomSheet extends ExpressiveBottomSheetDialogFragment
 
         final android.content.Context appCtx = requireContext().getApplicationContext();
         final android.app.Activity host = getActivity();
+        final String chosenCategory=selectedCategoryCode,chosenBox=selectedBoxId,chosenAccount=selectedCustomAccountId;
+        final ExpenseSchedule plan=reviewing;
+        final String occurrence=plan==null?null:plan.occurrence();
+        final Box displayed=boxesCache.stream().filter(b->b.id.equals(chosenBox)).findFirst().orElse(null);
+        if(displayed==null || (plan!=null && (!Objects.equals(chosenBox,plan.box)
+                || !Objects.equals(displayed.currencyId,plan.currency) || plan.due().isAfter(java.time.LocalDate.now())))){
+            Toast.makeText(requireContext(),R.string.rec154_invalid,Toast.LENGTH_LONG).show();return;
+        }
+        final String expectedCurrency=displayed.currencyId;
         btnSaveExpense.setEnabled(false);
 
         getExecutor().execute(() -> {
             try {
                 final String[] resolvedCategoryTitle = {categoryLabel};
                 db.runInTransaction(() -> {
+                    var live=SessionManager.getInstance(appCtx).getCurrentUser();
+                    if(live==null || !Objects.equals(userId,live.id) || !company154.equals(prefs.getString(PrefsManager.KEY_ACTIVE_COMPANY_ID))
+                            || !(live.isSuperAdmin || live.canAddExpense || live.canCreatePayment))
+                        throw new IllegalStateException(appCtx.getString(R.string.err_no_expense_permission));
+                    if(occurrence!=null && db.voucherDao().getVoucherByIdSync(occurrence)!=null)return;
                     String expenseAccountId;
-                    if (CODE_OTHER.equals(selectedCategoryCode)) {
-                        Account acc = db.accountDao().getAccountByIdSync(selectedCustomAccountId);
+                    if (CODE_OTHER.equals(chosenCategory)) {
+                        Account acc = db.accountDao().getAccountByIdSync(chosenAccount);
                         java.util.List<Account> allNow = db.accountDao().getAllAccountsFullSync();
                         java.util.Map<String, Account> byIdNow = new java.util.HashMap<>();
                         if (allNow != null) {
@@ -389,17 +511,22 @@ public class QuickExpenseBottomSheet extends ExpressiveBottomSheetDialogFragment
                         expenseAccountId = acc.id;
                         if (acc.name != null) resolvedCategoryTitle[0] = acc.name;
                     } else {
-                        expenseAccountId = ensureExpenseAccountSync(selectedCategoryCode, categoryLabel);
+                        expenseAccountId = ensureExpenseAccountSync(chosenCategory, categoryLabel);
                     }
 
                     String baseSym = prefs.getString(PrefsManager.KEY_CURRENCY_SYMBOL, "");
                     String boxSym = baseSym;
                     double exRate = 1.0;
-                    Box selectedBox = (selectedBoxId != null)
-                            ? db.boxDao().getBoxByIdSync(selectedBoxId) : null;
-                    if (selectedBox != null && selectedBox.currencyId != null && !selectedBox.currencyId.isEmpty()) {
+                    Box selectedBox = (chosenBox != null)
+                            ? db.boxDao().getBoxByIdSync(chosenBox) : null;
+                    if(selectedBox==null || selectedBox.isDeleted || !Objects.equals(expectedCurrency,selectedBox.currencyId)
+                            || com.hpp.accountantpro.utils.DrawerPolicy.visible(live,java.util.Collections.singletonList(selectedBox)).isEmpty())
+                        throw new IllegalStateException(appCtx.getString(R.string.rec154_invalid));
+                    if (selectedBox.currencyId != null && !selectedBox.currencyId.isEmpty()) {
                         com.hpp.accountantpro.data.entities.Currency cur = db.currencyDao().getCurrencyByIdSync(selectedBox.currencyId);
-                        if (cur != null) {
+                        if(cur==null || cur.isDeleted || (!cur.isBaseCurrency && (!Double.isFinite(cur.exchangeRate) || cur.exchangeRate<=0)))
+                            throw new IllegalStateException(appCtx.getString(R.string.rec154_invalid));
+                        {
                             if (cur.symbol != null && !cur.symbol.isEmpty()) boxSym = cur.symbol;
                             else if (cur.code != null && !cur.code.isEmpty()) boxSym = cur.code;
                             if (!cur.isBaseCurrency && cur.exchangeRate > 0.0)
@@ -408,12 +535,13 @@ public class QuickExpenseBottomSheet extends ExpressiveBottomSheetDialogFragment
                     }
 
                     Voucher voucher = new Voucher();
+                    if(occurrence!=null)voucher.id=occurrence;
                     voucher.type = "PAYMENT";
                     voucher.currencyAmount = amount;
                     voucher.exchangeRate = exRate;
                     voucher.amount = Math.round(amount * exRate * 100.0) / 100.0;
                     voucher.currencySymbol = boxSym;
-                    voucher.boxId = selectedBoxId;
+                    voucher.boxId = chosenBox;
                     voucher.accountId = expenseAccountId;
                     voucher.partnerId = null;
                     voucher.userId = userId;
@@ -427,23 +555,23 @@ public class QuickExpenseBottomSheet extends ExpressiveBottomSheetDialogFragment
                 if (host == null || host.isFinishing() || host.isDestroyed()) return;
                 host.runOnUiThread(() -> {
                     if (!isAdded() || getContext() == null) return;
+                    if(plan!=null && authorized154() && occurrence.equals(plan.occurrence())){
+                        plan.index++;savePlans();
+                    }
                     Toast.makeText(getContext(),
                             getString(R.string.msg_expense_posted_fmt, resolvedCategoryTitle[0]),
                             Toast.LENGTH_SHORT).show();
                     if (postedListener != null) postedListener.onExpensePosted();
                     dismissAllowingStateLoss();
                 });
-            } catch (IllegalStateException e) {
-                if (e.getCause() instanceof com.hpp.accountantpro.utils.UsageLimitExceededException) {
-                    showUsageLimitError(e);
-                    return;
-                }
-                throw e;
             } catch (Exception e) {
                 if (host == null || host.isFinishing() || host.isDestroyed()) return;
                 host.runOnUiThread(() -> {
                     if (!isAdded() || getContext() == null) return;
                     btnSaveExpense.setEnabled(true);
+                    if(e.getCause() instanceof com.hpp.accountantpro.utils.UsageLimitExceededException){
+                        showUsageLimitError(e);return;
+                    }
                     Toast.makeText(getContext(),
                             getString(R.string.err_generic, e.getMessage() != null ? e.getMessage() : "Error"),
                             Toast.LENGTH_LONG).show();

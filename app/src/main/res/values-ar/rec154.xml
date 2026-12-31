@@ -1,0 +1,8 @@
+<resources>
+    <string name="rec154_title">المصروفات المتكررة</string>
+    <string name="rec154_add">جدولة المصروف الحالي</string>
+    <string name="rec154_help">الجدول خاص بهذا الحساب على هذا الجهاز. حفظ الجدول لا يصرف أي مبلغ. راجع الاستحقاقات هنا ثم رحّل بتاريخ اليوم.</string>
+    <string name="rec154_invalid">تحقق من المبلغ والحساب وعملة الصندوق.</string>
+    <string name="rec154_start">أول استحقاق</string>
+    <string-array name="rec154_intervals"><item>أسبوعي</item><item>شهري</item><item>سنوي</item></string-array>
+</resources>

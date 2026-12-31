@@ -1,0 +1,8 @@
+<resources>
+    <string name="rec154_title">Recurring expenses</string>
+    <string name="rec154_add">Save form as schedule</string>
+    <string name="rec154_help">Schedules are local to this account and device. Saving a schedule does not post a payment. Review due items here and post on the current date.</string>
+    <string name="rec154_invalid">Check amount, account and drawer currency.</string>
+    <string name="rec154_start">First due date</string>
+    <string-array name="rec154_intervals"><item>Weekly</item><item>Monthly</item><item>Yearly</item></string-array>
+</resources>
