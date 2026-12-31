@@ -5,7 +5,7 @@ import java.time.ZoneId;
 import java.util.*;
 
 public final class DebtAging {
-    public static final int FUTURE = 3, UNKNOWN = 4;
+    public static final int FUTURE = 3, UNKNOWN = 4, TODAY = 5, LATE_1_30 = 6;
     public static class Movement {
         public String partnerId, source, target, label;
         public long due,principal;
@@ -105,16 +105,22 @@ public final class DebtAging {
         return count;
     }
 
+    public static boolean matches(Part part,int filter){
+        if(filter==TODAY)return segment(part)==1;
+        if(filter==LATE_1_30)return segment(part)==2;
+        return filter==-1 || part.bucket==filter;
+    }
+
     public long reminderCents(int bucket){
         long sum=0;
-        for(Part p:parts)if(p.due>0 && p.days>=0 && p.cents>0 && (bucket==-1 || p.bucket==bucket))
+        for(Part p:parts)if(p.due>0 && p.days>=0 && p.cents>0 && matches(p,bucket))
             sum=Math.addExact(sum,p.cents);
         return sum;
     }
 
     public double amount(int bucket) {
         long total = 0;
-        for (Part p : parts) if (bucket == -1 || p.bucket == bucket) total += p.cents;
+        for (Part p : parts) if (matches(p,bucket)) total = Math.addExact(total,p.cents);
         return total / 100.0;
     }
 }

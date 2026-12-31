@@ -210,6 +210,8 @@ public final class CashForecast {
                 int[] bands={R.string.i102_future,R.string.i102_today,R.string.age_first,R.string.age_second,
                         R.string.age_old,R.string.c100_unknown};
                 long[] totals=new long[bands.length];
+                List<Integer> groupsByRow=new ArrayList<>();
+                List<Long> amountsByRow=new ArrayList<>();
                 var ordered=new TreeMap<Long,List<Integer>>();
                 List<String> text=new ArrayList<>(),names=new ArrayList<>(),accounts=new ArrayList<>();
                 DateFormat date=DateFormat.getDateInstance();
@@ -218,6 +220,8 @@ public final class CashForecast {
                     DebtAging debt=new DebtAging(groups.getOrDefault(row.id,Collections.emptyList()),row.currentBalance,report.now);
                     for(var part:debt.parts){
                         int band=DebtAging.segment(part);
+                        groupsByRow.add(band);
+                        amountsByRow.add(part.cents);
                         totals[band]=Math.addExact(totals[band],part.cents);
                         ordered.computeIfAbsent(part.due>0?part.due:Long.MAX_VALUE,k->new ArrayList<>()).add(text.size());
                         names.add(row.name);
@@ -231,13 +235,19 @@ public final class CashForecast {
                 List<Integer> indices=new ArrayList<>();
                 for(var group:ordered.values())indices.addAll(group);
                 List<String> labels=new ArrayList<>();
-                for(int i:indices)labels.add(text.get(i));
+                List<Integer> segments=new ArrayList<>();
+                List<Long> cents=new ArrayList<>();
+                for(int i:indices){
+                    labels.add(text.get(i));
+                    segments.add(groupsByRow.get(i));
+                    cents.add(amountsByRow.get(i));
+                }
                 var chart=new ReportChart(R.string.age_title,false);
                 for(int i=0;i<bands.length;i++)chart.add(bands[i],totals[i]/100d);
                 long overdue=Math.addExact(Math.addExact(totals[2],totals[3]),totals[4]);
                 host.runOnUiThread(()->{
                     if(!report.active())return;
-                    host.render(null,labels,index->{
+                    host.renderFiltered(null,labels,index->{
                         if(!report.active())return;
                         int i=indices.get(index);
                         if(android.text.TextUtils.isEmpty(accounts.get(i))){
@@ -249,7 +259,7 @@ public final class CashForecast {
                     },true,labels.isEmpty()?null:chart,null,
                             ReportPanel.indicators(host,R.string.i102_late,UIHelper.formatSmartAmount(overdue/100d),
                                 R.string.i102_today,UIHelper.formatSmartAmount(totals[1]/100d),
-                                R.string.c100_unknown,UIHelper.formatSmartAmount(totals[5]/100d)));
+                                R.string.c100_unknown,UIHelper.formatSmartAmount(totals[5]/100d)),bands,segments,cents);
                 });
             }catch(RuntimeException failure){
                 host.runOnUiThread(()->{if(report.active())OperationalDetailActivity.failed(host,R.string.cash95_error);});

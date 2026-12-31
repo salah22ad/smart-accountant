@@ -58,7 +58,7 @@ public class DebtCollectionBottomSheet extends ExpressiveBottomSheetDialogFragme
 
     private TextView tabDebtCustomers, tabDebtSuppliers;
     private TextView tvDebtTotalLabel, tvDebtTotalAmount, tvDebtEmpty;
-    private TextView pillAgingAll, pillAging0_30, pillAging31_60, pillAging61Plus, future, unknown;
+    private TextView pillAgingAll, pillAging0_30, pillAging31_60, pillAging61Plus, future, unknown, today;
     private TextInputEditText etDebtSearch;
     private RecyclerView rvDebts;
 
@@ -92,6 +92,8 @@ public class DebtCollectionBottomSheet extends ExpressiveBottomSheetDialogFragme
         tvDebtTotalLabel = view.findViewById(R.id.tvDebtTotalLabel);
         tvDebtTotalAmount = view.findViewById(R.id.tvDebtTotalAmount);
         tvDebtEmpty = view.findViewById(R.id.tvDebtEmpty);
+        today=view.findViewById(R.id.pillAgingToday);
+        today.setOnClickListener(v->selectAgingBucket(DebtAging.TODAY));
         future = view.findViewById(R.id.pillAgingFuture);
         unknown = view.findViewById(R.id.pillAgingUnknown);
         future.setOnClickListener(v -> selectAgingBucket(DebtAging.FUTURE));
@@ -113,7 +115,7 @@ public class DebtCollectionBottomSheet extends ExpressiveBottomSheetDialogFragme
         tabDebtSuppliers.setOnClickListener(v -> selectPartnerGroup(true));
 
         pillAgingAll.setOnClickListener(v -> selectAgingBucket(DebtCollectionHelper.BUCKET_ALL));
-        pillAging0_30.setOnClickListener(v -> selectAgingBucket(DebtCollectionHelper.BUCKET_0_30));
+        pillAging0_30.setOnClickListener(v -> selectAgingBucket(DebtAging.LATE_1_30));
         pillAging31_60.setOnClickListener(v -> selectAgingBucket(DebtCollectionHelper.BUCKET_31_60));
         pillAging61Plus.setOnClickListener(v -> selectAgingBucket(DebtCollectionHelper.BUCKET_61_PLUS));
 
@@ -166,12 +168,12 @@ public class DebtCollectionBottomSheet extends ExpressiveBottomSheetDialogFragme
 
     private void selectAgingBucket(int bucket) {
         activeBucket = bucket;
-        TextView[] pills = {pillAgingAll, pillAging0_30, pillAging31_60, pillAging61Plus, future, unknown};
+        TextView[] pills = {pillAgingAll, pillAging0_30, pillAging31_60, pillAging61Plus, future, unknown, today};
         int[] values = {
                 DebtCollectionHelper.BUCKET_ALL,
-                DebtCollectionHelper.BUCKET_0_30,
+                DebtAging.LATE_1_30,
                 DebtCollectionHelper.BUCKET_31_60,
-                DebtCollectionHelper.BUCKET_61_PLUS, DebtAging.FUTURE, DebtAging.UNKNOWN
+                DebtCollectionHelper.BUCKET_61_PLUS, DebtAging.FUTURE, DebtAging.UNKNOWN, DebtAging.TODAY
         };
         int activeColor = ContextCompat.getColor(requireContext(), android.R.color.white);
         int mutedColor = ContextCompat.getColor(requireContext(), R.color.secondary_text_color);
@@ -226,7 +228,7 @@ public class DebtCollectionBottomSheet extends ExpressiveBottomSheetDialogFragme
                 : "";
         long due=row.aging.reminderCents(activeBucket);
         if(showSuppliers || row.currentBalance<=0 || due<=0)return;
-        int range=activeBucket==0?R.string.aging_0_30:activeBucket==1?R.string.aging_31_60:
+        int range=activeBucket==DebtAging.TODAY?R.string.i102_today:activeBucket==DebtAging.LATE_1_30?R.string.age_first:activeBucket==1?R.string.aging_31_60:
                 activeBucket==2?R.string.aging_61_plus:R.string.debt170_scope;
         String message=DebtCollectionHelper.buildWhatsAppReminderMessage(
                 shopName,row.name,due/100d,sym,lastDate,isArabic)
@@ -319,7 +321,7 @@ public class DebtCollectionBottomSheet extends ExpressiveBottomSheetDialogFragme
             PartnerDao.PartnerDebtRow row = items.get(position);
             DebtAging.Part first = row.aging.parts.get(0);
             for (DebtAging.Part part : row.aging.parts)
-                if (part.bucket == activeBucket) { first = part; break; }
+                if (DebtAging.matches(part,activeBucket)) { first = part; break; }
             int bucket = first.bucket;
             int days = first.days;
             h.tvName.setText(row.name != null ? row.name : "-");
@@ -331,12 +333,12 @@ public class DebtCollectionBottomSheet extends ExpressiveBottomSheetDialogFragme
                     showSuppliers ? R.color.error_color : R.color.primary_color));
 
             h.tvAging.setText(bucket == DebtAging.UNKNOWN ? getString(R.string.unknown_debt)
-                    : bucket == DebtAging.FUTURE ? getString(R.string.future_debt) : getString(R.string.oldest_due, days));
+                    : bucket == DebtAging.FUTURE ? getString(R.string.future_debt) : days==0?getString(R.string.i102_today):getString(R.string.oldest_due, days));
             h.tvAging.setOnClickListener(v -> {
                 StringBuilder details = new StringBuilder();
                 SimpleDateFormat date = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
                 for (DebtAging.Part part : row.aging.parts) {
-                    if (activeBucket != -1 && part.bucket != activeBucket) continue;
+                    if (!DebtAging.matches(part,activeBucket)) continue;
                     details.append(part.due <= 0 ? getString(R.string.unknown_debt) : part.label + " · " + date.format(new Date(part.due)))
                             .append("\n").append(UIHelper.formatCurrency(part.cents / 100.0, prefs)).append("\n\n");
                 }

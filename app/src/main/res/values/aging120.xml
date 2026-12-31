@@ -4,5 +4,5 @@
     <string name="age_first">1–30 days late</string>
     <string name="age_second">31–60 days late</string>
     <string name="age_old">Over 60 days late</string>
-    <string name="steps_AGING">Search by customer or document. Tap a row to open the statement. Missing due dates use the invoice or journal date. Unreconciled balances are excluded from overdue totals.</string>
+    <string name="steps_AGING">Select an aging band and search by customer or document. The footer totals the results. The cards and chart cover the full report. Tap a row to open the statement. Missing due dates use the invoice or journal date. Unreconciled balances are excluded from overdue totals.</string>
 </resources>

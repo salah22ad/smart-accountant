@@ -969,3 +969,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 170 — 2026-12-31 — Preview due-only reminders and use transaction dates
 السابقة 6e89144. أضفنا معاينة ونسخ رسالة المستحق حتى اليوم أو الفئة المختارة في DebtCollectionBottomSheet وDebtAging وموارد debt170. استبعد PartnerDao تعديل بيانات الطرف من تاريخ آخر حركة. تحقق DebtAgingTest وledger_reports من السداد الجزئي والمستقبل والأرصدة غير المطابقة وتاريخ الفاتورة. نجح بناء Debug واختبارات الوحدات. لم تُختبر الواجهة على هاتف ولم تُرسل رسائل. لا ترحيل أو تغيير للقيود والمزامنة. يكفي تحديث التطبيق.
+
+### 171 — 2026-12-31 — Separate today from overdue and verify Room 20 upgrades
+السابقة c992b85 ثم a1fdf06. فصلنا مستحقات اليوم في DebtCollectionBottomSheet وDebtAging وربطنا تصفية أعمار الذمم بالبحث والمجموع في CashForecast وOperationalDetailActivity. أرفقنا مخطط Room 20 وحدثنا اختبارات الإصدار. نجح upgrade_sql من 7 حتى 19 إلى 20 مع بقاء حقول التشغيلات القديمة فارغة دون تخمين. يكفي تحديث التطبيق. نجح بناء Debug واختبارات الوحدات. لم تُختبر الواجهة على هاتف ولم تُرسل رسائل. لا تغيير للقيود أو المزامنة.

@@ -24,6 +24,14 @@ public class DebtAgingTest {
         assertEquals(0,a.reminderCents(DebtAging.FUTURE));
         assertEquals(0,new DebtAging(rows,400,now).reminderCents(-1));
     }
+    @Test public void separateTodayFromLateFilters(){
+        var a=new DebtAging(Arrays.asList(movement("today",0,12,null),movement("d1",1,30,null),
+                movement("d30",30,65,null),movement("d31",31,10,null)),117,now);
+        assertEquals(1200,a.reminderCents(DebtAging.TODAY));
+        assertEquals(9500,a.reminderCents(DebtAging.LATE_1_30));
+        assertEquals(95,a.amount(DebtAging.LATE_1_30),0);
+        assertEquals(107,a.amount(0),0);
+    }
     @Test public void linkedThenOldest() {
         DebtAging a = new DebtAging(Arrays.asList(movement("b",30,100,null),movement("a",61,100,null),
                 movement(null,0,-45.25,null),movement(null,0,-30,"b")),124.75,now);

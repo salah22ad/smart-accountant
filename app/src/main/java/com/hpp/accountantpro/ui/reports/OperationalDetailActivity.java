@@ -249,6 +249,12 @@ public final class OperationalDetailActivity extends BasicActivity {
 
     void render(String heading,List<String> data,java.util.function.IntConsumer click,boolean highlight,
                 ReportChart chart,List<String> dates,Map<String,String> kpis, View... controls){
+        renderFiltered(heading,data,click,highlight,chart,dates,kpis,null,null,null,controls);
+    }
+
+    void renderFiltered(String heading,List<String> data,java.util.function.IntConsumer click,boolean highlight,
+                ReportChart chart,List<String> dates,Map<String,String> kpis,int[] bands,List<Integer> segments,
+                List<Long> cents,View... controls){
         ReportPanel panel=new ReportPanel(this,heading);
         if(kpis!=null && !kpis.isEmpty())panel.kpis(kpis);
         String type=getIntent().getStringExtra("type");
@@ -257,9 +263,17 @@ public final class OperationalDetailActivity extends BasicActivity {
         for(View control:controls)panel.filters.addView(control);
         ExpiryFilter expiry=dates==null?null:new ExpiryFilter(this,panel.filters,dates);
         if(chart!=null)chart.mount(panel.filters);
+        Spinner picker=bands==null?null:new Spinner(this);
+        if(bands!=null){
+            List<String> choices=new ArrayList<>();
+            choices.add(getString(R.string.audit_filter_all));
+            for(int label:bands)choices.add(getString(label));
+            picker.setAdapter(choices(this,choices));
+            panel.filters.addView(picker,-1,-2);
+        }
         if(chart!=null || counts || kpis!=null)panel.section(R.string.report161_detail);
         EditText search=panel.views.query;
-        if(highlight && data.size()<=5)search.setVisibility(View.GONE);
+        if(bands==null && highlight && data.size()<=5)search.setVisibility(View.GONE);
         TextView count=panel.views.summary;
         ListView list=panel.views.records;
         List<Integer> indices=new ArrayList<>();
@@ -279,14 +293,27 @@ public final class OperationalDetailActivity extends BasicActivity {
         Runnable filter=()->{
             String term=ReportPanel.key(search.getText().toString()).trim();
             indices.clear();
-            for(int i=0;i<data.size();i++) if((expiry==null || expiry.matches(dates.get(i))) && ReportPanel.key(data.get(i)).contains(term)) indices.add(i);
+            int band=bands==null?-1:picker.getSelectedItemPosition()-1;
+            long subtotal=0;
+            for(int i=0;i<data.size();i++){
+                if(band>=0 && segments.get(i)!=band)continue;
+                if(expiry!=null && !expiry.matches(dates.get(i)))continue;
+                if(!ReportPanel.key(data.get(i)).contains(term))continue;
+                indices.add(i);
+                if(cents!=null)subtotal=Math.addExact(subtotal,cents.get(i));
+            }
             if(counts)panel.kpis(ReportPanel.indicators(this,R.string.records,String.valueOf(data.size()),
                     R.string.report161_matches,String.valueOf(indices.size()),
                     R.string.report161_share,ReportChart.number(indices.size()*100d/data.size(),true)));
             count.setText(indices.isEmpty()?getString(R.string.report106_empty):
                     getString(R.string.count80_rows)+"  "+indices.size()+" / "+data.size());
+            if(cents!=null && !indices.isEmpty())count.append("  •  "+getString(R.string.total)+"  "+UIHelper.formatSmartAmount(subtotal/100d));
             adapter.notifyDataSetChanged();
         };
+        if(bands!=null)picker.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){
+            public void onItemSelected(AdapterView<?> p,View v,int i,long id){filter.run();}
+            public void onNothingSelected(AdapterView<?> p){filter.run();}
+        });
         search.addTextChangedListener(new TextWatcher(){
             public void beforeTextChanged(CharSequence s,int start,int count,int after){}
             public void onTextChanged(CharSequence s,int start,int before,int count){}
