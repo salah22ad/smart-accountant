@@ -903,3 +903,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 148 — 2026-12-31 — Include linked payment history in credit sale reviews
 أضيف إلى PartnerDao وCreditReview وInvoiceFragment تاريخ أول بيع ومتوسط التحصيل المرجّح وتأخر الفواتير خلال 365 يومًا. تُستبعد السندات المعكوسة ويحسب تكرار التأخر لكل فاتورة مرة واحدة دون الأقساط المتعددة أو غياب الاستحقاق. أضيف تنبيه إرشادي عند تأخر فاتورتين دون تغيير منع البيع أو القيود أو البيانات أو المزامنة. نجح بناء Debug واختبار الوحدة وledger_reports.py. لم تختبر شاشة حقيقية. يلزم تحديث التطبيق فقط. السابقة 8058de5.
+
+### 149 — 2026-12-31 — Explain profit changes with price and quantity effects
+يحلل DashboardDao وProfitDrivers وProfitComparison سعر الوحدة الأساسية والكميات وتغير التشكيلة وأثر الخصومات والمرتجع والتكلفة والمصروفات ويطابق الباقي مع إجمالي تغير الربح. حُدّث التدقيق والمرجع. لا تعديل للبيانات أو المزامنة أو القيود. نجح بناء Debug والوحدة وفحوص Python الخمسة واختبارات الدوال في المحاكي. لم تختبر بيانات منشأة حقيقية أو شاشتان فعليتان. يكفي تحديث التطبيق للتحليل. السابقة e23bade.

@@ -1,0 +1,12 @@
+<resources>
+    <string name="p149_title">الأثر على الربح</string>
+    <string name="p149_qty">الكمية بأسعار الفترة السابقة</string>
+    <string name="p149_price">تغيّر سعر الوحدة</string>
+    <string name="p149_mix">أصناف ظهرت أو توقفت</string>
+    <string name="p149_discount">خصومات المبيعات</string>
+    <string name="p149_returns">المرتجعات</string>
+    <string name="p149_cost">تكلفة المبيعات</string>
+    <string name="p149_expenses">باقي المصروفات</string>
+    <string name="p149_other">إيرادات أخرى وفروق</string>
+    <string name="p149_note">السعر متوسط البيع بالوحدة الأساسية. تشمل التكلفة أثر تغيّر الكميات. يشمل المتبقي إيرادات أخرى وفروق المطابقة والتقريب. اضغط الحساب لمراجعة القيود.</string>
+</resources>

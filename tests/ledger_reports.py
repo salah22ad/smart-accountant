@@ -479,6 +479,11 @@ assert contribution147['84return'][2]=='client147'
 assert contribution147['84return'][4:]==(-50,-20)
 assert contribution147['84free'][5] is None
 print('PASS contribution per customer with linked returns and weighted receipt sources')
+db.execute("UPDATE invoice_details SET quantity=3,conversion_factor=2 WHERE id='p145'")
+insert('invoice_details',id='prior149',invoice_id='84prior',product_id='first145',total=100,quantity=4,conversion_factor=1)
+volumes=db.execute(sql('Dashboard','priceVolume'),dict(start=999,split=1000,end=1999)).fetchall()
+assert (4,6,100,150) in volumes
+print('PASS period quantities normalised by unit and returns excluded')
 db.execute('ROLLBACK TO commission145')
 db.execute('RELEASE commission145')
 print('PASS collections, returns, reversed receipts and product commissions')

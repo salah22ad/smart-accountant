@@ -158,6 +158,18 @@ public interface DashboardDao {
     @Query(PROFIT_CHANGE + LEDGER + " GROUP BY a.id ORDER BY ABS(recent-prior) DESC,a.code")
     List<ProfitChange> profitChange(long start,long split,long end);
 
+    class PriceVolume {
+        public double beforeQty,afterQty,beforeAmount,afterAmount;
+    }
+    @Query("SELECT SUM(CASE WHEN h.date<:split THEN d.quantity*d.conversion_factor ELSE 0 END) beforeQty," +
+            "SUM(CASE WHEN h.date>=:split THEN d.quantity*d.conversion_factor ELSE 0 END) afterQty," +
+            "SUM(CASE WHEN h.date<:split THEN d.total ELSE 0 END) beforeAmount," +
+            "SUM(CASE WHEN h.date>=:split THEN d.total ELSE 0 END) afterAmount " +
+            "FROM invoice_headers h JOIN invoice_details d ON d.invoice_id=h.id WHERE h.date BETWEEN :start AND :end " +
+            "AND h.type='SALES' AND h.status='POSTED' AND h.is_deleted=0 AND d.is_deleted=0 AND d.quantity>0 " +
+            "AND d.conversion_factor>0 AND COALESCE(d.product_id,'')<>'' GROUP BY d.product_id")
+    List<PriceVolume> priceVolume(long start,long split,long end);
+
     class ProfitSource {
         public String id;
         public String number,label;

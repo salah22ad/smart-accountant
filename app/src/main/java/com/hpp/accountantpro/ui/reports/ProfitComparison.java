@@ -149,9 +149,15 @@ final class ProfitComparison {
                     },true,ratios));
                     return;
                 }
-                var rows=dao.profitChange(start,split,end);
+                ProfitDrivers drivers=new ProfitDrivers();
+                var rows=AppDatabase.getDatabase(host.getApplicationContext()).runInTransaction(()->{
+                    for(var item:dao.priceVolume(start,split,end))
+                        drivers.product(item.beforeQty,item.afterQty,item.beforeAmount,item.afterAmount);
+                    return dao.profitChange(start,split,end);
+                });
                 double prior=0,recent=0;
                 for(var row:rows){
+                    drivers.ledger(row.code,row.prior,row.recent);
                     prior+=row.prior;
                     recent+=row.recent;
                     labels.add(row.code+" • "+row.label+"\n"+host.getString(R.string.change90_prior)+" "+amount(row.prior)
@@ -161,9 +167,13 @@ final class ProfitComparison {
                 String summary=previous+" – "+current.minusDays(1)+"   "+amount(prior)+"\n"
                         +current+" – "+until.minusDays(1)+"   "+amount(recent)+"\n"
                         +host.getString(R.string.change90_effect)+"  "+amount(recent-prior);
-                ReportChart comparison=new ReportChart(R.string.profit107,false)
-                        .add(R.string.change90_prior,prior).add(R.string.change90_recent,recent);
-                host.runOnUiThread(()->host.render(summary,labels,i->{
+                int[] reasons={R.string.p149_qty,R.string.p149_price,R.string.p149_mix,R.string.p149_discount,
+                        R.string.p149_returns,R.string.p149_cost,R.string.p149_expenses,R.string.p149_other};
+                ReportChart comparison=new ReportChart(R.string.p149_title,false);
+                double[] effects=drivers.values();
+                for(int k=0;k<reasons.length;k++)comparison.add(reasons[k],effects[k]);
+                String explanation=summary+"\n"+host.getString(R.string.p149_note);
+                host.runOnUiThread(()->host.render(explanation,labels,i->{
                     var row=rows.get(i);
                     host.startActivity(new Intent(intent).putExtra("account",row.accountId).putExtra("label",row.code+" • "+row.label));
                 },false,comparison));

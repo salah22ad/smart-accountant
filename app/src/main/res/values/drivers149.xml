@@ -1,0 +1,12 @@
+<resources>
+    <string name="p149_title">Impact on profit</string>
+    <string name="p149_qty">Quantity at prior prices</string>
+    <string name="p149_price">Unit price change</string>
+    <string name="p149_mix">New or discontinued sales</string>
+    <string name="p149_discount">Sales discounts</string>
+    <string name="p149_returns">Sales returns</string>
+    <string name="p149_cost">Cost of sales</string>
+    <string name="p149_expenses">Other expenses</string>
+    <string name="p149_other">Other income and differences</string>
+    <string name="p149_note">Prices use average billed amounts per base unit. Cost includes volume changes. The remainder includes other income, unmatched sales and rounding. Tap an account to view its entries.</string>
+</resources>
