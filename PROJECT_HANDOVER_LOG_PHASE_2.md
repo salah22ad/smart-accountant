@@ -900,3 +900,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 147 — 2026-12-31 — Trace customer profitability and collection time from financial metrics
 أضيفت استعلامات DashboardDao ومؤشرات PerformanceMetrics وشاشات ProfitComparison وموارد metrics147 لمتوسط التحصيل المرجّح وربحية العميل وفتح الفواتير وحساب التعادل بالتكاليف الإضافية المدخلة. حُدّث مرجع الخطة والتدقيق. نجح بناء Debug والوحدة وledger_reports.py بما فيه المرتجعات وفقد التكلفة وعكس السند. لم تختبر الواجهة على هاتف. قراءة فقط دون مخطط أو مزامنة جديدة. يكفي تحديث التطبيق. السابقة 458770b.
+
+### 148 — 2026-12-31 — Include linked payment history in credit sale reviews
+أضيف إلى PartnerDao وCreditReview وInvoiceFragment تاريخ أول بيع ومتوسط التحصيل المرجّح وتأخر الفواتير خلال 365 يومًا. تُستبعد السندات المعكوسة ويحسب تكرار التأخر لكل فاتورة مرة واحدة دون الأقساط المتعددة أو غياب الاستحقاق. أضيف تنبيه إرشادي عند تأخر فاتورتين دون تغيير منع البيع أو القيود أو البيانات أو المزامنة. نجح بناء Debug واختبار الوحدة وledger_reports.py. لم تختبر شاشة حقيقية. يلزم تحديث التطبيق فقط. السابقة 8058de5.

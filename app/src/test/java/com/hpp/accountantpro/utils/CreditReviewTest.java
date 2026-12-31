@@ -4,6 +4,19 @@ import java.util.*;
 import static org.junit.Assert.*;
 
 public class CreditReviewTest {
+    @Test public void splitPaymentCountsOnceAndUnknownDueIsNotLate(){
+        var history=new CreditReview.History();
+        long day=86400000L;
+        history.receipt("a",day,5*day,2*day,25);
+        history.receipt("a",day,9*day,2*day,75);
+        assertEquals(7,history.days(),.001);
+        history.receipt("instalment",day,8*day,0,20);
+        assertEquals(1,history.late());
+        assertEquals(1,history.dated());
+        assertFalse(history.repeatDelay());
+        history.receipt("b",day,4*day,day,20);
+        assertEquals(1,new CreditReview(Collections.emptyList(),0,100,day*10,history).level(20));
+    }
     @Test public void oldBalanceSurvivesNewSale(){
         long now=System.currentTimeMillis();
         var old=new DebtAging.Movement();

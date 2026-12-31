@@ -465,6 +465,12 @@ insert('invoice_details',id='p147',invoice_id='84return',product_id='first145',t
 assert db.execute(sql('Reports','productBase'),dict(**args145,product='first145')).fetchone()[0]==100
 assert db.execute(sql('Reports','productBase'),dict(**args145,product='other145')).fetchone()[0]==50
 db.execute("UPDATE invoice_headers SET partner_id='client147' WHERE id IN ('84sale','84prior')")
+db.execute("UPDATE invoice_headers SET due_date=1040 WHERE id='84sale'")
+assert db.execute(sql('Partner','firstCustomerSale'),dict(partner='client147',now=1999)).fetchone()[0]==999
+assert db.execute(sql('Partner','paymentHistory'),dict(partner='client147',start=1000,end=1999)).fetchall()==[('84sale',1000,1050,1040,110)]
+db.execute("UPDATE invoice_headers SET installment_count=3 WHERE id='84sale'")
+assert db.execute(sql('Partner','paymentHistory'),dict(partner='client147',start=1000,end=1999)).fetchone()[3]==0
+print('PASS credit history isolates partner, excludes reversal and does not treat instalments as late')
 receipts147=db.execute(sql('Dashboard','collectionTimes'),dict(start=1000,end=1999)).fetchall()
 assert [(r[0],r[5]) for r in receipts147]==[('84sale',110)]
 contribution147={row[0]:row for row in db.execute(sql('Dashboard','customerContributions'),dict(start=1000,end=1999))}

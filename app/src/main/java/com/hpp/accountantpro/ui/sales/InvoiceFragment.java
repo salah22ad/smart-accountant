@@ -366,8 +366,16 @@ public class InvoiceFragment extends Fragment {
         var context=requireContext().getApplicationContext();
         AppExecutors.get().io().execute(()->{
             try{
-                var moves=com.hpp.accountantpro.data.AppDatabase.getDatabase(context).partnerDao().customerMovements(partner);
-                CreditReview result=new CreditReview(moves,balance,limit,System.currentTimeMillis());
+                var db=com.hpp.accountantpro.data.AppDatabase.getDatabase(context);
+                CreditReview result=db.runInTransaction(()->{
+                    var dao=db.partnerDao();
+                    long now=System.currentTimeMillis();
+                    var history=new CreditReview.History();
+                    history.first=dao.firstCustomerSale(partner,now);
+                    for(var item:dao.paymentHistory(partner,now-365L*86400000L,now))
+                        history.receipt(item.invoice,item.issued,item.paid,item.due,item.amount);
+                    return new CreditReview(dao.customerMovements(partner),balance,limit,now,history);
+                });
                 new android.os.Handler(android.os.Looper.getMainLooper()).post(()->{
                     if(binding==null || version!=reviewVersion || !partner.equals(observedPartnerId)) return;
                     review=result;
@@ -391,6 +399,12 @@ public class InvoiceFragment extends Fragment {
         if(review.limit>0) reason+="\n"+getString(R.string.c100_limit,UIHelper.formatSmartAmount(review.limit));
         if(review.unknown) reason+="\n"+getString(R.string.c100_unknown);
         if(review.overdue>0) reason+="\n"+getString(R.string.c100_late,UIHelper.formatSmartAmount(review.overdue/100.0),review.oldest);
+        var history=review.history;
+        if(history.first!=null)reason+="\n"+getString(R.string.c148_since,
+                java.text.DateFormat.getDateInstance().format(new java.util.Date(history.first)));
+        if(history.days()!=null)reason+="\n"+getString(R.string.c148_avg,UIHelper.formatSmartAmount(Math.round(history.days()*100)/100d));
+        if(history.dated()>0)reason+="\n"+getString(R.string.c148_late,history.late(),history.dated());
+        if(history.repeatDelay())reason+="\n"+getString(R.string.c148_watch);
         String message=reason+"\n"+getString(R.string.c100_note);
         label.setVisibility(View.VISIBLE);
         label.setText(getString(title)+"  •  "+getString(R.string.c100_detail));

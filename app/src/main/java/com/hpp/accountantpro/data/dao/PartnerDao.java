@@ -10,6 +10,24 @@ import java.util.List;
 
 @Dao
 public interface PartnerDao {
+    class PaymentRecord {
+        public String invoice;
+        public long issued,paid,due;
+        public double amount;
+    }
+
+    @Query("SELECT h.id invoice,h.date issued,v.date paid,CASE WHEN h.installment_count<=1 AND h.due_date>=h.date THEN h.due_date ELSE 0 END due,v.amount " +
+            "FROM invoice_headers h JOIN vouchers v ON v.invoice_id=h.id " +
+            "WHERE h.partner_id=:partner AND h.type='SALES' AND h.status='POSTED' AND h.is_deleted=0 " +
+            "AND v.type='RECEIPT' AND v.is_deleted=0 AND v.amount>0 AND v.date>=h.date AND v.date BETWEEN :start AND :end " +
+            "AND NOT EXISTS (SELECT 1 FROM journal_entries j WHERE j.reference_type='RECEIPT' AND j.reference_id=v.id " +
+            "AND j.is_deleted=0 AND (j.status='REVERSED' OR EXISTS (SELECT 1 FROM journal_entries rev " +
+            "WHERE rev.reference_type='REVERSAL' AND rev.reference_id=j.id AND rev.status='POSTED' AND rev.is_deleted=0)))")
+    List<PaymentRecord> paymentHistory(String partner,long start,long end);
+
+    @Query("SELECT MIN(date) FROM invoice_headers WHERE partner_id=:partner AND type='SALES' AND status='POSTED' AND is_deleted=0 AND date>0 AND date<=:now")
+    Long firstCustomerSale(String partner,long now);
+
     @Query("SELECT * FROM partners")
     List<Partner> includingArchivedForImport();
 

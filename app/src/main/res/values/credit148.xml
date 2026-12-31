@@ -1,0 +1,6 @@
+<resources>
+    <string name="c148_since">First posted sale • %1$s</string>
+    <string name="c148_avg">Weighted days to collection over 365 days • %1$s</string>
+    <string name="c148_late">Invoices with late payments • %1$d of %2$d with a known due date, excluding instalments</string>
+    <string name="c148_watch">Follow up because two or more invoices were paid late during the last 365 days.</string>
+</resources>
