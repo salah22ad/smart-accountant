@@ -34,5 +34,22 @@ public final class ForecastTotals {
         return true;
     }
 
+    public long planned;
+    public java.util.List<java.time.LocalDate> monthly(java.time.LocalDate today,int day,long cents){
+        if(day<1 || day>31 || cents<=0)throw new IllegalArgumentException();
+        var dates=new java.util.ArrayList<java.time.LocalDate>();
+        var end=today.plusDays(horizon);
+        for(var month=java.time.YearMonth.from(today);!month.atDay(1).isAfter(end);month=month.plusMonths(1)){
+            var due=month.atDay(Math.min(day,month.lengthOfMonth()));
+            if(due.isBefore(today) || due.isAfter(end))continue;
+            int index=(int)(due.toEpochDay()-today.toEpochDay());
+            outgoing[index]=Math.addExact(outgoing[index],cents);
+            payments=Math.addExact(payments,cents);
+            planned=Math.addExact(planned,cents);
+            dates.add(due);
+        }
+        return dates;
+    }
+
     public long projected(){return Math.subtractExact(Math.addExact(cash,receipts),payments);}
 }

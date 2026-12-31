@@ -5,4 +5,14 @@
     <string name="fc164_ok">No negative daily close projected</string>
     <string name="fc164_daily">Daily balances</string>
     <string name="fc164_details">Due items and exclusions</string>
+    <string name="fc165_title">Monthly commitments</string>
+    <string name="fc165_note">Enter only unrecorded amounts in base currency for this simulation. A day beyond month end falls on the last day. Clear an amount to exclude it. Closing the report clears your estimates.</string>
+    <string name="fc165_payroll">Payroll</string>
+    <string name="fc165_rent">Rent</string>
+    <string name="fc165_other">Other monthly costs</string>
+    <string name="fc165_day">Day (1–31)</string>
+    <string name="fc165_apply">Calculate forecast</string>
+    <string name="fc165_error">Enter a positive amount and a day from 1 to 31</string>
+    <string name="fc165_estimate">Planned only</string>
+    <string name="fc165_total">Included monthly estimates</string>
 </resources>

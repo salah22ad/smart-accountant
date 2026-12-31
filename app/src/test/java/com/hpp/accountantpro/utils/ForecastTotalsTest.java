@@ -22,6 +22,20 @@ public class ForecastTotalsTest {
         assertArrayEquals(new long[]{10000,-4000,-4000,16000},f.closingBalances());
         assertEquals(f.projected(),f.closingBalances()[3]);
     }
+    @Test public void monthEndsDoNotDrift(){
+        var f=new ForecastTotals(50000,60);
+        var dates=f.monthly(LocalDate.of(2028,1,31),31,10001);
+        assertEquals(java.util.Arrays.asList(LocalDate.of(2028,1,31),LocalDate.of(2028,2,29),LocalDate.of(2028,3,31)),dates);
+        assertEquals(30003,f.planned);
+        assertEquals(19997,f.closingBalances()[60]);
+        assertEquals(f.projected(),f.closingBalances()[60]);
+    }
+    @Test public void excludesPastAndFutureCommitments(){
+        var f=new ForecastTotals(0,7);
+        assertTrue(f.monthly(TODAY,28,1000).isEmpty());
+        assertEquals(1,f.monthly(TODAY,5,1200).size());
+        assertEquals(-1200,f.projected());
+    }
     @Test public void separatesPastAndUnknown(){
         var f=new ForecastTotals(50000,7);
         assertTrue(f.include(due(0,200,200),false));

@@ -951,3 +951,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 164 — 2026-12-31 — Show daily cash balances and the first projected shortfall
 السابقة 5e8c0ec. أضفنا في CashForecast وForecastTotals وموارد forecast164 كشفًا يوميًا مع أدنى رصيد وأول عجز لتوضيح ما يخفيه إجمالي نهاية الفترة. تحقق ForecastTotalsTest من عجز مؤقت يسبق تحصيلًا. نجح بناء Debug واختبارات الوحدات. لم تُختبر الواجهة على هاتف. لا ترحيل لقاعدة البيانات أو تغيير للقيود والمزامنة. يكفي تحديث التطبيق.
+
+### 165 — 2026-12-31 — Include optional monthly obligations in cash projections
+السابقة f0b6bba. لم تدخل الالتزامات الشهرية غير المسجلة في التقرير. أضفنا في CashForecast وForecastTotals وموارد forecast164 تقديرات مؤقتة للرواتب والإيجار والمبالغ الأخرى بالعملة الأساسية. يراعي الاحتساب قصر الشهر دون تغيير موعد الشهر التالي. اختبر ForecastTotalsTest فبراير الكبيس وحدود الفترة. نجح بناء Debug واختبارات الوحدات. لم تُختبر الواجهة على هاتف. لا ترحيل لقاعدة البيانات أو تغيير للقيود والمزامنة. يكفي تحديث التطبيق.

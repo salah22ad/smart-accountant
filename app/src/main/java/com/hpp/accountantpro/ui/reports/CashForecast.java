@@ -51,7 +51,62 @@ public final class CashForecast {
         return host.getString(label)+"  "+UIHelper.formatSmartAmount(cents/100.0);
     }
 
+    private final int[] kinds={R.string.fc165_payroll,R.string.fc165_rent,R.string.fc165_other};
+    private long[] amounts=new long[kinds.length];
+    private int[] dueDays=new int[kinds.length];
+    private int horizon;
+    private void plan(){
+        if(!active())return;
+        LinearLayout body=new LinearLayout(host);
+        body.setOrientation(LinearLayout.VERTICAL);
+        EditText[] costs=new EditText[kinds.length],dates=new EditText[kinds.length];
+        for(int i=0;i<kinds.length;i++){
+            LinearLayout row=new LinearLayout(host);
+            EditText cost=costs[i]=new EditText(host),day=dates[i]=new EditText(host);
+            cost.setHint(kinds[i]);
+            day.setHint(R.string.fc165_day);
+            cost.setInputType(android.text.InputType.TYPE_CLASS_NUMBER|android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
+            day.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+            if(amounts[i]>0){
+                cost.setText(java.math.BigDecimal.valueOf(amounts[i],2).toPlainString());
+                day.setText(String.valueOf(dueDays[i]));
+            }
+            TextView label=new TextView(host);
+            label.setText(kinds[i]);
+            body.addView(label);
+            row.addView(cost,new LinearLayout.LayoutParams(0,-2,3));
+            row.addView(day,new LinearLayout.LayoutParams(0,-2,2));
+            body.addView(row);
+        }
+        var sheet=new ActionSheet(host).title(R.string.fc165_title).setMessage(host.getString(R.string.fc165_note))
+                .setView(body).setNegativeButton(android.R.string.cancel,null).setPositiveButton(R.string.fc165_apply,null);
+        sheet.getButton(android.content.DialogInterface.BUTTON_POSITIVE).setOnClickListener(v->{
+            long[] values=new long[kinds.length];
+            int[] days=new int[kinds.length];
+            for(int i=0;i<kinds.length;i++){
+                String raw=costs[i].getText().toString().trim();
+                if(raw.isEmpty())continue;
+                try{
+                    values[i]=PayrollMath.cents(raw.replace('٫','.'));
+                    days[i]=Integer.parseInt(NumericInputHelper.toAsciiDigits(dates[i].getText().toString()).trim());
+                    if(values[i]<=0 || days[i]<1 || days[i]>31)throw new IllegalArgumentException();
+                }catch(IllegalArgumentException bad){
+                    Toast.makeText(host,R.string.fc165_error,Toast.LENGTH_LONG).show();
+                    return;
+                }
+            }
+            amounts=values;
+            dueDays=days;
+            sheet.dismiss();
+            load(horizon);
+        });
+        sheet.show();
+    }
+
     private void load(int days){
+        if(!active())return;
+        horizon=days;
+        ((OperationalDetailActivity)host).display(new ProgressBar(host));
         AppExecutors.get().io().execute(()->{
             try {
                 var db=AppDatabase.getDatabase(host.getApplicationContext());
@@ -73,8 +128,15 @@ public final class CashForecast {
                             +(part.due>0?date.format(new Date(part.due))+"  •  ":"")+amount(kind,part.cents));
                     }
                 }
+                LocalDate today=Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()).toLocalDate();
+                var format=DateTimeFormatter.ofPattern("dd/MM/yyyy",Locale.getDefault());
+                for(int i=0;i<kinds.length;i++)if(amounts[i]>0){
+                    for(LocalDate due:sums.monthly(today,dueDays[i],amounts[i]))
+                        lines.add(host.getString(kinds[i])+" • "+host.getString(R.string.fc165_estimate)+"\n"+
+                                due.format(format)+" • "+amount(R.string.cash95_out,amounts[i]));
+                }
                 lines.add(0,amount(R.string.cash95_cash,sums.cash)+"\n"+amount(R.string.cash95_in,sums.receipts)
-                    +"\n"+amount(R.string.cash95_out,sums.payments)+"\n"+amount(R.string.cash95_net,sums.projected()));
+                    +"\n"+amount(R.string.cash95_out,sums.payments)+"\n"+amount(R.string.cash95_net,sums.projected())+(sums.planned>0?"\n"+amount(R.string.fc165_total,sums.planned):""));
                 Calendar until=Calendar.getInstance();
                 until.setTimeInMillis(now);
                 until.add(Calendar.DATE,days);
@@ -83,8 +145,6 @@ public final class CashForecast {
                         .add(R.string.cash95_in,sums.receipts/100d).add(R.string.cash95_out,sums.payments/100d);
                 long[] balances=sums.closingBalances();
                 List<String> daily=new ArrayList<>();
-                LocalDate today=Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()).toLocalDate();
-                var format=DateTimeFormatter.ofPattern("dd/MM/yyyy",Locale.getDefault());
                 int low=0,first=-1;
                 for(int i=0;i<=days;i++){
                     if(balances[i]<balances[low])low=i;
@@ -104,13 +164,16 @@ public final class CashForecast {
 
     private void display(String heading,List<String> lines,List<String> daily,ForecastTotals sums,ReportChart chart,boolean calendar){
         if(!active())return;
+        Button commitments=new Button(host);
+        commitments.setText(R.string.fc165_title);
+        commitments.setOnClickListener(v->plan());
         Button toggle=new Button(host);
         toggle.setText(calendar?R.string.fc164_details:R.string.fc164_daily);
         toggle.setOnClickListener(v->display(heading,lines,daily,sums,chart,!calendar));
         ((OperationalDetailActivity)host).render(heading,calendar?daily:lines,null,false,chart,null,
                 ReportPanel.indicators(host,R.string.cash95_in,UIHelper.formatSmartAmount(sums.receipts/100d),
                         R.string.cash95_out,UIHelper.formatSmartAmount(sums.payments/100d),
-                        R.string.cash95_net,UIHelper.formatSmartAmount(sums.projected()/100d)),toggle);
+                        R.string.cash95_net,UIHelper.formatSmartAmount(sums.projected()/100d)),toggle,commitments);
     }
 
     static void aging(OperationalDetailActivity host){

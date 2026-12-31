@@ -5,4 +5,14 @@
     <string name="fc164_ok">لا يُتوقع عجز في نهاية أي يوم</string>
     <string name="fc164_daily">كشف السيولة اليومي</string>
     <string name="fc164_details">الاستحقاقات والمبالغ المستبعدة</string>
+    <string name="fc165_title">الالتزامات الشهرية</string>
+    <string name="fc165_note">أدخل فقط المبالغ غير المسجلة بالعملة الأساسية لهذه المحاكاة. إذا تجاوز اليوم نهاية الشهر يُعتمد آخر يوم. امسح المبلغ لاستبعاده. تُمسح التقديرات عند إغلاق التقرير.</string>
+    <string name="fc165_payroll">الرواتب</string>
+    <string name="fc165_rent">الإيجار</string>
+    <string name="fc165_other">التزامات شهرية أخرى</string>
+    <string name="fc165_day">اليوم (١–٣١)</string>
+    <string name="fc165_apply">حساب التوقع</string>
+    <string name="fc165_error">أدخل مبلغًا موجبًا ويومًا بين ١ و٣١</string>
+    <string name="fc165_estimate">تقديري فقط</string>
+    <string name="fc165_total">منها التزامات تقديرية</string>
 </resources>
