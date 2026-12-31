@@ -891,3 +891,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 144ب — 2026-12-31 — Remove the standalone owner settings link
 استُبعدت لوحة المالك حسب الطلب فأزيل رابط SettingsActivity وactivity_settings وموارد portal144. سيُبحث تطبيق لابتوب HTML حسب الموظف وصلاحياته لاحقًا. تأكد غياب الرابط ويعاد البناء في المرحلة التالية. لا تغيير محاسبي أو ترحيل أو مزامنة. يقابله Retire the standalone owner portal before deployment في safi-firebase. المرحلة السابقة 2f90042.
+
+### 145 — 2026-12-31 — Connect saved seller commissions to payroll review
+أضيف في ReportsDao وCommissionPlan وCommissionReview أساس التحصيل والصنف وحفظ قاعدة للموظف. يعبئ PayrollSheet اقتراحًا قابلًا للمراجعة مع إبقاء الترحيل والاعتماد كما هما. لا تعديل للمسيرات المرحّلة أو مخطط Room. نجح بناء Debug والوحدة وledger_reports.py على التحصيل الجزئي والعكس والمرتجع وتوزيع الصنف. لم يختبر هاتف فعلي. تنشر قواعد Restrict commission plans to payroll managers من safi-firebase قبل التحديث. السابقة 13753af.

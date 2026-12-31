@@ -448,6 +448,25 @@ post('dup115','customer','cash',120,ref='84sale',kind='COGS')
 assert seller_profit() is None
 db.execute("UPDATE journal_entries SET status='REVERSED' WHERE id='dup115'")
 assert seller_profit()==60
+db.execute("SAVEPOINT commission145")
+insert('vouchers',id='cash145',type='RECEIPT',amount=110,invoice_id='84sale',date=1050)
+insert('vouchers',id='cashPrior',type='RECEIPT',amount=110,invoice_id='84prior',date=999)
+args145=dict(start=1000,end=2000,seller='A')
+def cash145():
+    return db.execute(sql('Reports','collectedBase'),args145).fetchone()[0]
+assert cash145()==50  # 100 collected net of tax minus a 50 return against an earlier collection
+insert('vouchers',id='later145',type='RECEIPT',amount=110,invoice_id='84sale',date=1100)
+assert cash145()==150
+post('rev145','cash','customer',110,state='REVERSED',ref='later145',kind='RECEIPT')
+assert cash145()==50
+insert('invoice_details',id='p145',invoice_id='84sale',product_id='first145',total=150)
+insert('invoice_details',id='p146',invoice_id='84sale',product_id='other145',total=50)
+insert('invoice_details',id='p147',invoice_id='84return',product_id='first145',total=50)
+assert db.execute(sql('Reports','productBase'),dict(**args145,product='first145')).fetchone()[0]==100
+assert db.execute(sql('Reports','productBase'),dict(**args145,product='other145')).fetchone()[0]==50
+db.execute('ROLLBACK TO commission145')
+db.execute('RELEASE commission145')
+print('PASS collections, returns, reversed receipts and product commissions')
 print('PASS posted gross profit, missing, duplicate and reversed cost entries')
 print('PASS seller attribution, cross-month and free returns, tax and month boundaries')
 for i in range(16):

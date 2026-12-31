@@ -1,0 +1,12 @@
+<resources>
+    <string name="c145_cash">Linked collections after returns</string>
+    <string name="c145_product">Net sales of a product</string>
+    <string name="c145_code">Product barcode</string>
+    <string name="c145_save">Save for payroll</string>
+    <string name="c145_done">Saved for payroll review</string>
+    <string name="c145_link">Link the seller to an employee first</string>
+    <string name="c145_proposal">Commission proposal • %1$s • %2$s%%</string>
+    <string name="c145_note">Apply from the selected month. Replaces the previous rule. Review before posting.</string>
+    <string name="c145_missing">Commission unavailable. Check the link and synced costs.</string>
+    <string name="c145_calc">Calculate</string>
+</resources>

@@ -101,21 +101,24 @@ final class PayrollSheet {
     private void prepare(String name,String id,long salary,String account){
         var history=FirebaseFirestore.getInstance().collection("companies").document(company)
                 .collection("payroll").whereEqualTo("employeeId",id);
-        history.get(Source.SERVER).addOnCompleteListener(host,t->{
+        var rule=CommissionPlan.ref(company,id).get(Source.SERVER);
+        var previous=history.get(Source.SERVER);
+        Tasks.whenAllComplete(rule,previous).addOnCompleteListener(host,t->{
             if(!active()) return;
-            if(!t.isSuccessful()){message(R.string.pay85_error);return;}
+            if(!previous.isSuccessful()){message(R.string.pay85_error);return;}
             AppExecutors.get().io().execute(()->{
                 try{
                     long until=Math.min(System.currentTimeMillis(),month.plusMonths(1).atDay(1).atStartOfDay(ZONE).toInstant().toEpochMilli()-1);
                     var rows=AppDatabase.getDatabase(host.getApplicationContext()).journalDao().payrollSources(account,until);
-                    var picker=new PayrollSelection(host,rows,t.getResult());
-                    host.runOnUiThread(()->{if(active()) edit(name,id,salary,picker);});
+                    var picker=new PayrollSelection(host,rows,previous.getResult());
+                    var proposal=rule.isSuccessful()?CommissionPlan.propose(host,month,id,rule.getResult()):CommissionPlan.unavailable(host);
+                    host.runOnUiThread(()->{if(active()) edit(name,id,salary,picker,proposal);});
                 }catch(RuntimeException e){host.runOnUiThread(()->message(R.string.pay85_error));}
             });
         });
     }
 
-    private void edit(String name,String id,long salary,PayrollSelection picker){
+    private void edit(String name,String id,long salary,PayrollSelection picker,CommissionPlan.Proposal proposal){
         LinearLayout form=new LinearLayout(host);
         form.setOrientation(LinearLayout.VERTICAL);
         EditText[] inputs=new EditText[7];
@@ -127,6 +130,12 @@ final class PayrollSheet {
             inputs[i].setHint("0.00");
             inputs[i].setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL);
             form.addView(inputs[i]);
+            if(i==3 && proposal!=null){
+                TextView note=new TextView(host);
+                note.setText(proposal.description);
+                form.addView(note);
+                if(proposal.amount!=null)inputs[i].setText(proposal.amount);
+            }
         }
         picker.add(form,"advance",LABELS[5]);
         picker.add(form,"shortage",LABELS[6]);

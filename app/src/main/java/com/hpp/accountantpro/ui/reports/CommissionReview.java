@@ -48,6 +48,7 @@ final class CommissionReview {
     }
     private void load(YearMonth month){
         if(!active()) return;
+        ((OperationalDetailActivity)host).display(new ProgressBar(host));
         long start=month.atDay(1).atStartOfDay(ZONE).toInstant().toEpochMilli();
         long end=month.plusMonths(1).atDay(1).atStartOfDay(ZONE).toInstant().toEpochMilli();
         AppExecutors.get().io().execute(()->{
@@ -80,43 +81,7 @@ final class CommissionReview {
                 Toast.makeText(host,R.string.com84_unknown,Toast.LENGTH_LONG).show();
                 return;
             }
-            var box=new LinearLayout(host);
-            box.setOrientation(LinearLayout.VERTICAL);
-            RadioGroup basis=new RadioGroup(host);
-            RadioButton sales=new RadioButton(host),net=new RadioButton(host),profit=new RadioButton(host);
-            sales.setText(host.getString(R.string.com84_gross)+" "+formatSmartAmount(row.sales));
-            profit.setText(row.grossProfit==null?host.getString(R.string.pc_missing):
-                    host.getString(R.string.pc_profit)+" "+formatSmartAmount(row.grossProfit));
-            profit.setEnabled(row.grossProfit!=null);
-            basis.addView(sales);
-            basis.addView(net);
-            basis.addView(profit);
-            net.setChecked(true);
-            net.setText(host.getString(R.string.com84_net)+" "+formatSmartAmount(row.sales-row.refunds));
-            box.addView(basis);
-            EditText rate=new EditText(host);
-            rate.setHint(R.string.com84_rate);
-            rate.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL);
-            box.addView(rate);
-            TextView result=new TextView(host);
-            result.setTextSize(18);
-            box.addView(result);
-            Runnable calculate=()->{
-                BigDecimal amount=CommissionMath.estimate(profit.isChecked()?row.grossProfit:row.sales,row.refunds,net.isChecked(),rate.getText().toString());
-                if(amount==null){
-                    result.setText(R.string.com84_invalid);
-                    return;
-                }
-                result.setText(host.getString(R.string.com84_estimate)+"  "+amount.toPlainString());
-            };
-            basis.setOnCheckedChangeListener((v,checked)->calculate.run());
-            rate.addTextChangedListener(new TextWatcher(){
-                public void beforeTextChanged(CharSequence s,int i,int n,int m){}
-                public void onTextChanged(CharSequence s,int i,int n,int m){}
-                public void afterTextChanged(Editable e){ calculate.run(); }
-            });
-            new ActionSheet(host).title(month+" • "+labels[i]).setMessage(host.getString(R.string.com84_note))
-                    .setView(box).setNegativeButton(R.string.close,null).show();
+            CommissionPlan.open(host,company,month,row,this::active);
         });
     }
 }

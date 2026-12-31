@@ -1,0 +1,12 @@
+<resources>
+    <string name="c145_cash">التحصيل المرتبط بعد المرتجعات</string>
+    <string name="c145_product">صافي مبيعات صنف</string>
+    <string name="c145_code">باركود الصنف</string>
+    <string name="c145_save">حفظ للمسير</string>
+    <string name="c145_done">تم الحفظ للمراجعة في المسير</string>
+    <string name="c145_link">اربط المستخدم بملف الموظف أولًا</string>
+    <string name="c145_proposal">العمولة المقترحة • %1$s • %2$s%%</string>
+    <string name="c145_note">تسري من الشهر المختار وتستبدل القاعدة السابقة. راجع المبلغ قبل الترحيل.</string>
+    <string name="c145_missing">تعذر تقدير العمولة. راجع الربط ومزامنة التكلفة.</string>
+    <string name="c145_calc">احتساب</string>
+</resources>

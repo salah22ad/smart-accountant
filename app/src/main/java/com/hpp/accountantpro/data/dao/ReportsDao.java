@@ -67,6 +67,7 @@ public interface ReportsDao {
         public String seller, name;
         public double sales, refunds;
         public Double grossProfit;
+        public String employee;
     }
 
     @Query("WITH costs AS (SELECT reference_id, reference_type, CASE WHEN COUNT(*)=1 AND MIN(total_debit)>0 " +
@@ -77,10 +78,12 @@ public interface ReportsDao {
             "LEFT JOIN costs c ON c.reference_id=h.id AND c.reference_type=CASE WHEN h.type='SALES' THEN 'COGS' ELSE 'COGS_RETURN' END " +
             "LEFT JOIN invoice_headers original ON original.id=h.reference_invoice_id AND original.type='SALES' " +
             "AND original.status='POSTED' AND original.is_deleted=0 " +
-            "WHERE h.status='POSTED' AND h.is_deleted=0 AND h.type IN ('SALES','SALES_RETURN') AND h.date>=:start AND h.date<:end) " +
+            "WHERE h.status='POSTED' AND h.is_deleted=0 AND h.type IN ('SALES','SALES_RETURN') AND h.date>=:start AND h.date<:end " +
+            "UNION ALL SELECT 0,h.user_id,'CASH',0 FROM vouchers v JOIN invoice_headers h ON h.id=v.invoice_id " +
+            "WHERE v.type='RECEIPT' AND v.date>=:start AND v.date<:end AND v.is_deleted=0 AND h.type='SALES' AND h.status='POSTED' AND h.is_deleted=0) " +
             "SELECT a.seller,u.full_name name,ROUND(SUM(CASE WHEN kind='SALES' THEN amount ELSE 0 END),2) sales," +
             "ROUND(SUM(CASE WHEN kind='SALES_RETURN' THEN amount ELSE 0 END),2) refunds, " +
-            "CASE WHEN COUNT(cost)=COUNT(*) THEN ROUND(SUM(CASE WHEN kind='SALES' THEN amount-cost ELSE cost-amount END),2) END grossProfit " +
+            "CASE WHEN COUNT(cost)=COUNT(*) THEN ROUND(SUM(CASE WHEN kind='SALES' THEN amount-cost ELSE cost-amount END),2) END grossProfit,u.employee_id employee " +
             "FROM activity a LEFT JOIN users u ON u.id=a.seller GROUP BY a.seller ORDER BY sales DESC")
     List<CommissionBase> commissionBases(long start,long end);
 
@@ -101,6 +104,25 @@ public interface ReportsDao {
             "AND COALESCE(p.type,'')<>'SERVICE' AND s.sold>0 AND COALESCE(b.qty,0)*30<=s.sold*:lead " +
             "ORDER BY COALESCE(b.qty,0)*1.0/s.sold,p.name,p.id")
     List<Demand> purchaseNeeds(long start,long end,int lead);
+
+    // Recognise the change in receipts capped by the sale left after returns, excluding tax.
+    @Query("WITH cash AS (SELECT v.invoice_id id,SUM(v.amount) paid,SUM(CASE WHEN v.date<:start THEN v.amount ELSE 0 END) prior " +
+            "FROM vouchers v WHERE v.type='RECEIPT' AND v.is_deleted=0 AND v.date<:end " +
+            "AND NOT EXISTS (SELECT 1 FROM journal_entries j WHERE j.reference_id=v.id AND j.reference_type='RECEIPT' AND j.status='REVERSED' AND j.is_deleted=0) GROUP BY v.invoice_id), " +
+            "refund AS (SELECT reference_invoice_id id,SUM(net_amount) total,SUM(CASE WHEN date<:start THEN net_amount ELSE 0 END) old " +
+            "FROM invoice_headers WHERE type='SALES_RETURN' AND status='POSTED' AND is_deleted=0 AND date<:end GROUP BY reference_invoice_id) " +
+            "SELECT ROUND(COALESCE(SUM((MIN(c.paid,MAX(0,h.net_amount-COALESCE(r.total,0)))-MIN(c.prior,MAX(0,h.net_amount-COALESCE(r.old,0)))) " +
+            "*(h.net_amount-COALESCE(h.tax_amount,0))/h.net_amount),0),2) FROM invoice_headers h JOIN cash c ON c.id=h.id LEFT JOIN refund r ON r.id=h.id " +
+            "WHERE h.type='SALES' AND h.status='POSTED' AND h.is_deleted=0 AND h.user_id=:seller AND h.net_amount>0 AND h.date<:end")
+    double collectedBase(String seller,long start,long end);
+
+    @Query("WITH share AS (SELECT invoice_id,SUM(CASE WHEN product_id=:product THEN total ELSE 0 END) part,SUM(total) whole " +
+            "FROM invoice_details WHERE is_deleted=0 GROUP BY invoice_id) " +
+            "SELECT ROUND(COALESCE(SUM((h.net_amount-COALESCE(h.tax_amount,0))*s.part/s.whole*CASE WHEN h.type='SALES' THEN 1 ELSE -1 END),0),2) " +
+            "FROM invoice_headers h JOIN share s ON s.invoice_id=h.id AND s.whole>0 LEFT JOIN invoice_headers o ON o.id=h.reference_invoice_id " +
+            "WHERE h.is_deleted=0 AND h.status='POSTED' AND h.date>=:start AND h.date<:end AND ((h.type='SALES' AND h.user_id=:seller) OR " +
+            "(h.type='SALES_RETURN' AND o.type='SALES' AND o.user_id=:seller AND o.is_deleted=0 AND o.status='POSTED'))")
+    double productBase(String seller,String product,long start,long end);
 
     class IdleStock {
         public String name, unit, barcode;
