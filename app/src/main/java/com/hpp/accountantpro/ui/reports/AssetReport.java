@@ -345,20 +345,6 @@ final class AssetReport {
         LinearLayout c=new LinearLayout(host); c.setOrientation(LinearLayout.VERTICAL);
         row.addView(c,new LinearLayout.LayoutParams(0,-2,1)); return c;
     }
-    private AutoCompleteTextView dropdown(LinearLayout parent,String label,List<Account> opts,String current){
-        TextView l=new TextView(host); l.setText(label); l.setTextSize(12); l.setTextColor(secondary());
-        parent.addView(l);
-        AutoCompleteTextView act=new AutoCompleteTextView(host); act.setTextSize(13); act.setThreshold(1);
-        List<String> labels=new ArrayList<>(); String sel=current;
-        for(Account a:opts){String lb=a.code+" · "+a.name; labels.add(lb); if(a.code.equals(current))sel=lb;}
-        act.setAdapter(new ArrayAdapter<>(host,android.R.layout.simple_dropdown_item_1line,labels));
-        act.setText(sel,false); parent.addView(act,new LinearLayout.LayoutParams(-1,-2)); return act;
-    }
-    private String codeOf(AutoCompleteTextView act,List<Account> opts,String fallback){
-        String t=act.getText().toString().trim();
-        for(Account a:opts) if((a.code+" · "+a.name).equals(t)) return a.code;
-        return t.matches("[0-9]+")?t:fallback;
-    }
 
     private void buildForm(List<com.hpp.accountantpro.data.entities.FixedAssetCategory> cats,
                            List<Account> exp,List<Account> con){
@@ -415,7 +401,7 @@ final class AssetReport {
             ae.setText(c.expenseCode,false); ac.setText(c.contraCode,false);
             assetLbl.setText(host.getString(R.string.fa_asset_account)+": "+c.assetCode);
         };
-        actCat.setOnItemClickListener((p,v,pos,id)->syncCodes.run());
+        actCat.setOnItemClickListener((p,v,pos,which)->syncCodes.run());
         syncCodes.run();
 
         var sheet=new ActionSheet(host).title(R.string.fa_add)
