@@ -48,9 +48,10 @@ public class InvoiceSettingsActivity extends BasicActivity {
         setupSwitch(binding.swLastCustomer.getRoot(), PrefsManager.LAST_CUSTOMER_PRICE,
                 getString(R.string.last_customer), getString(R.string.last_customer_desc),
                 R.drawable.ic_account_balance_wallet, R.color.icon_sales, false);
-        setupSwitch(binding.swListFirst.getRoot(), PrefsManager.LIST_FIRST,
-                getString(R.string.list_first117), getString(R.string.list_desc117),
-                R.drawable.ic_account_balance_wallet, R.color.icon_sales, false);
+        if(com.hpp.accountantpro.ui.sales.PriceSettings.manager(this)){
+            binding.priceBook.setVisibility(View.VISIBLE);
+            binding.priceBook.setOnClickListener(v->com.hpp.accountantpro.ui.sales.PriceSettings.open(this));
+        }
         setupSwitch(binding.swExpiry.getRoot(), PrefsManager.PURCHASE_EXPIRY,
                 getString(R.string.expiry134),getString(R.string.expiry_desc134),
                 android.R.drawable.ic_menu_my_calendar,R.color.icon_purchases,true);

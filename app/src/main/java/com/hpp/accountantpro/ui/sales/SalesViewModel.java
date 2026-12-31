@@ -42,6 +42,11 @@ public class SalesViewModel extends AndroidViewModel {
     public final User currentUser;
     private final PrefsManager prefs;
     private final BoxDao boxDao;
+    private final PriceBook prices;
+    @Override protected void onCleared(){
+        prices.close();
+        super.onCleared();
+    }
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final AtomicBoolean creatingSalesDraft = new AtomicBoolean(false);
     private final AtomicBoolean creatingPurchaseDraft = new AtomicBoolean(false);
@@ -62,6 +67,7 @@ public class SalesViewModel extends AndroidViewModel {
         currentUser = SessionManager.getInstance(application).getCurrentUser();
         prefs = PrefsManager.getInstance(application);
         boxDao = db.boxDao();
+        prices=new PriceBook(application);
 
         openInvoicesList = repository.getDraftInvoicesByType(InvoiceType.SALES.name());
         openPurchaseInvoicesList = repository.getDraftInvoicesByType(InvoiceType.PURCHASE.name());
@@ -266,7 +272,9 @@ public class SalesViewModel extends AndroidViewModel {
         if(customer!=null && !customer.isDeleted && customer.wholesale && !"SUPPLIER".equals(customer.type)){
             wholesale=unit==null?product.sellPriceWholesale:unit.sellPriceWholesale;
         }
-        return SellingPrice.choose(fallback,wholesale,prefs.getBoolean(PrefsManager.LIST_FIRST,false),
+        double[] special=customer==null || customer.isDeleted || "SUPPLIER".equals(customer.type)?new double[2]:
+                prices.lookup(h.partnerId,PriceBook.item(product.id,unitId,factor,h.currencyId));
+        return SellingPrice.choose(fallback,wholesale,special,PriceSettings.priority(prefs),
                 ()->hasCustomer && prefs.getBoolean(PrefsManager.LAST_CUSTOMER_PRICE,false)
                         ?db.invoiceDao().lastSalePrice(product.id,unitId,h.currencyId,h.id,h.partnerId,factor):null,
                 ()->prefs.getBoolean(PrefsManager.LAST_PRODUCT_PRICE,false)

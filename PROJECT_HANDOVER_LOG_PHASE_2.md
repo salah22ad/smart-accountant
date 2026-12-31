@@ -906,3 +906,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 149 — 2026-12-31 — Explain profit changes with price and quantity effects
 يحلل DashboardDao وProfitDrivers وProfitComparison سعر الوحدة الأساسية والكميات وتغير التشكيلة وأثر الخصومات والمرتجع والتكلفة والمصروفات ويطابق الباقي مع إجمالي تغير الربح. حُدّث التدقيق والمرجع. لا تعديل للبيانات أو المزامنة أو القيود. نجح بناء Debug والوحدة وفحوص Python الخمسة واختبارات الدوال في المحاكي. لم تختبر بيانات منشأة حقيقية أو شاشتان فعليتان. يكفي تحديث التطبيق للتحليل. السابقة e23bade.
+
+### 150 — 2026-12-31 — Apply customer contracts and configurable selling price lists
+اقتصر التسعير على الجملة والتاريخ والتجزئة. أضيف PriceBook وPriceSettings وربطهما بإعدادات الفاتورة وSalesViewModel وSellingPrice لعقد وقائمة بالعملة الأساسية والوحدة، مع ترتيب محلي وتنبيه عند تعذر التحقق. لا تعديل لقاعدة Room أو الفواتير القديمة أو القيود. الأسعار عبر Firestore وتتطلب نشر قواعد 7bd3989. نجح بناء Debug و113 اختبار وحدة وخمسة فحوص Python. لم تختبر أجهزة فعلية أو بيانات إنتاج. السابقة b641288.

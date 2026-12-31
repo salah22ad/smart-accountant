@@ -1,0 +1,15 @@
+<resources>
+    <string name="price150_title">Price lists and contracts</string>
+    <string name="price150_contract">Contract price</string>
+    <string name="price150_list">Price list</string>
+    <string name="price150_assign">Assign customer list</string>
+    <string name="price150_order">Price priority</string>
+    <string name="price150_help">Tap to move a source up. Priority applies on this device. The base price ends the search.</string>
+    <string name="price150_customer">Select a customer</string>
+    <string name="price150_edit">Select a matching customer when prompted. Use the same list name to share prices across customers.</string>
+    <string name="price150_review">Review</string>
+    <string name="price150_delete">Clear the field and save to remove this assignment or price. Applies to new selections only.</string>
+    <string name="price150_done">Saved</string>
+    <string name="price150_error">Check the inputs, connection and permissions. Reopen if someone changed the price.</string>
+    <string name="price150_offline">Latest price lists could not be verified. Check the suggested price before posting.</string>
+</resources>

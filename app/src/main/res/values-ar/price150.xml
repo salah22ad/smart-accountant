@@ -1,0 +1,15 @@
+<resources>
+    <string name="price150_title">قوائم الأسعار والعقود</string>
+    <string name="price150_contract">السعر التعاقدي</string>
+    <string name="price150_list">قائمة الأسعار</string>
+    <string name="price150_assign">ربط العميل بقائمة</string>
+    <string name="price150_order">أولوية الأسعار</string>
+    <string name="price150_help">اضغط المصدر لرفعه خطوة على هذا الجهاز. يتوقف البحث عند السعر الأساسي.</string>
+    <string name="price150_customer">اختر العميل من النتائج</string>
+    <string name="price150_edit">اختر العميل من النتائج عند طلبه. استخدم اسم القائمة نفسه لمشاركة أسعارها بين العملاء.</string>
+    <string name="price150_review">مراجعة</string>
+    <string name="price150_delete">امسح الحقل واحفظ لإلغاء الربط أو السعر. يطبّق على الاختيارات الجديدة فقط.</string>
+    <string name="price150_done">تم الحفظ</string>
+    <string name="price150_error">راجع البيانات والاتصال والصلاحية. أعد الفتح إذا تغيّر السعر.</string>
+    <string name="price150_offline">تعذّر التحقق من أحدث الأسعار. راجع السعر المقترح قبل الترحيل.</string>
+</resources>
