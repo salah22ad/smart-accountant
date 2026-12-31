@@ -312,6 +312,7 @@
     <string name="menu_finance">Finance</string>
     <string name="menu_receipt_payment_voucher">Receipt / Payment Voucher</string>
     <string name="menu_users">Users</string>
+    <string name="menu_manual">Help guide</string>
     <string name="menu_logout">Logout</string>
     <string name="day_sat">Sat</string>
     <string name="day_sun">Sun</string>
@@ -1588,4 +1589,5 @@ Invoice</string>
     <string name="fa_pick_accounts">Select a valid depreciation expense and accumulated depreciation account from the lists (active leaf).</string>
     <string name="fa167_conflict">Asset setup blocked at codes %1$s. Review existing accounts and transactions.</string>
     <string name="fa167_failed">Could not prepare asset accounts. Reopen the chart to retry.</string>
+    <string name="help_manual">Full Safi Pro guide</string>
 </resources>

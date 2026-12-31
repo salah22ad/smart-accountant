@@ -836,7 +836,18 @@
       .grid-modules, .grid-guides { grid-template-columns: 1fr; }
       .dock-item { min-width: 56px; padding: 6px 7px; font-size: 10.5px; }
     }
-  </style>
+  #rolesTable{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,315px),1fr));gap:16px}
+.role-card{min-width:0;overflow-wrap:anywhere;padding:18px;border:1px solid var(--border);border-radius:20px;background:var(--surface);color:var(--text)}
+.role-card header{position:static;display:flex;align-items:center;gap:12px;margin:0;padding:0;background:none;box-shadow:none;border:0}
+.role-card header span{background:var(--surface-variant);color:var(--primary);display:grid;place-items:center;width:38px;height:38px;border-radius:12px;flex:none}
+.role-card h3{margin:0;font-size:1.07rem}
+.role-card dl{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0}
+.role-card dl div{border-radius:12px;padding:10px;background:var(--surface-soft);text-align:center}
+.role-card dt,.role-card p{color:var(--text-muted);font-size:.89rem;line-height:1.85;margin:0}
+.role-card dd{margin:0;font-weight:800;color:var(--primary)}
+.role-card h4{font-size:.9rem;margin:0 0 5px}
+@media(max-width:480px){.card-top{flex-wrap:wrap}.card-top>div{min-width:0}.card,.accordion-item,.section-head{overflow-wrap:anywhere;min-width:0}}
+</style>
 </head>
 <body>
 
@@ -875,7 +886,6 @@
           <span class="frosted" data-i18n="badgeDoubleEntry">Double-Entry Accounting</span>
           <span class="frosted" data-i18n="badgeM3">M3 Expressive • OLED Dark</span>
         </div>
-        <span class="frosted mono" translate="no">com.hpp.safi.accounting</span>
       </div>
       <h1 data-i18n="heroHeadline">Safi Pro: POS, Stock &amp; Accounting</h1>
       <p data-i18n="heroDesc">
@@ -889,9 +899,9 @@
       <div class="hero-stats">
         <div class="stat-tile"><div class="stat-num" id="statGuidesCount">7</div><div class="stat-lbl" data-i18n="statGuides">Interactive Web Guides</div></div>
         <div class="stat-tile"><div class="stat-num" id="statScreensCount">55</div><div class="stat-lbl" data-i18n="statScreens">Offline Screen Guides</div></div>
-        <div class="stat-tile"><div class="stat-num">22</div><div class="stat-lbl" data-i18n="statTables">Offline Room Tables (v17)</div></div>
+        <div class="stat-tile"><div class="stat-num">2</div><div class="stat-lbl" data-i18n="statTables">Guide languages</div></div>
         <div class="stat-tile"><div class="stat-num" id="statRolesCount">7</div><div class="stat-lbl" data-i18n="statRoles">RBAC Staff Role Templates</div></div>
-        <div class="stat-tile"><div class="stat-num">100%</div><div class="stat-lbl" data-i18n="statActive">Development Plan Completed</div></div>
+        <div class="stat-tile"><div class="stat-num">10</div><div class="stat-lbl" data-i18n="statActive">Feature groups</div></div>
       </div>
     </section>
 
@@ -911,7 +921,7 @@
     <!-- Search -->
     <div class="search-bar">
       <span aria-hidden="true">🔍</span>
-      <input type="search" id="searchInput" data-i18n-placeholder="searchPlaceholder" placeholder="Search features, screens, codes (e.g., Year Closing, Multi-UoM, Z-Report, Payroll, CSV)..." />
+      <input type="search" id="searchInput" data-i18n-placeholder="searchPlaceholder" placeholder="Search features and screens (e.g., Year Closing, Multi-UoM, Z-Report, Payroll, CSV)..." />
       <span class="search-count" id="searchCount"></span>
     </div>
 
@@ -920,7 +930,6 @@
       <a class="nav-pill" href="#guides" data-i18n="navGuides">Interactive Guides (7)</a>
       <a class="nav-pill" href="#modules" data-i18n="navModules">Active Modules</a>
       <a class="nav-pill" href="#tools" data-i18n="navTools">Interactive Calculators</a>
-      <a class="nav-pill" href="#workflows" data-i18n="navWorkflows">End-to-End Workflows</a>
       <a class="nav-pill" href="#roles" data-i18n="navRoles">Roles &amp; RBAC (7)</a>
       <a class="nav-pill" href="#plans" data-i18n="navPlans">Plans &amp; Pro</a>
       <a class="nav-pill" href="#screens" data-i18n="navScreens">Screen Reference</a>
@@ -944,7 +953,7 @@
       <div class="section-head">
         <div>
           <h2 data-i18n="secModulesTitle">⚡ Complete Active Modules</h2>
-          <p data-i18n="secModulesSub">Every feature from the completed development roadmap is active and ready—including Fiscal Year Closing, Pro Subscriptions, Cloud Sync, Payroll, Fixed Assets, Cost Centers, Multi-UoM, and Thermal Raster Printing.</p>
+          <p data-i18n="secModulesSub">Browse daily tasks and accounting tools by topic.</p>
         </div>
       </div>
       <div class="grid-modules" id="modulesGrid"></div>
@@ -1023,29 +1032,15 @@
       </div>
     </section>
 
-    <!-- 4. End-to-End Acceptance Workflows -->
-    <section class="block" id="workflows">
-      <div class="section-head">
-        <div>
-          <h2 data-i18n="secWorkTitle">🧭 Verified End-to-End Accounting Walkthrough</h2>
-          <p data-i18n="secWorkSub">Exact balanced numbers verified across all three roles (Owner → Cashier → Accountant) using real double-entry ledger calculations.</p>
-        </div>
-      </div>
-      <div class="stepper-tabs" id="workflowTabs"></div>
-      <div class="card" id="workflowContent"></div>
-    </section>
-
     <!-- 5. Roles & Permissions Matrix -->
     <section class="block" id="roles">
       <div class="section-head">
         <div>
-          <h2 data-i18n="secRolesTitle">🛡️ Staff Roles &amp; Permissions Matrix (7 Templates)</h2>
-          <p data-i18n="secRolesSub">Fine-grained RBAC controls with 26+ permissions, discount caps, assigned drawers/warehouses, optional cash-in-transit (110199), and employee ledger link (2103).</p>
+          <h2 data-i18n="secRolesTitle">Staff roles and permissions</h2>
+          <p data-i18n="secRolesSub">Compare the default roles. Review each employee’s actual permissions before assigning tasks.</p>
         </div>
       </div>
-      <div class="table-wrap">
-        <table id="rolesTable"></table>
-      </div>
+<div id="rolesTable"></div>
     </section>
 
     <!-- 6. Plans & Subscription -->
@@ -1075,7 +1070,7 @@
       <div class="section-head">
         <div>
           <h2 data-i18n="secLinksTitle">🔗 Official Links &amp; Resources</h2>
-          <p data-i18n="secLinksSub">Direct links to the hosted walkthrough portal, Google Play listing, official repositories, backend documentation, and support.</p>
+          <p data-i18n="secLinksSub">Open the website, download the app or contact support.</p>
         </div>
       </div>
       <div class="links-grid" id="externalLinksGrid"></div>
@@ -1156,19 +1151,18 @@
           ctaScreens: 'Offline Screen Reference',
           statGuides: 'Interactive Web Guides',
           statScreens: 'Offline Screen Guides',
-          statTables: 'Offline Room Tables (v17)',
+          statTables: 'Guide languages',
           statRoles: 'RBAC Staff Role Templates',
-          statActive: 'Development Plan Completed',
+          statActive: 'Feature groups',
           translateTitle: 'Auto-Language & Translation Ready:',
           translateDesc: 'Defaults to English (or Arabic automatically if your phone is Arabic). When online on another language (French, Spanish, Turkish, Urdu, etc.), your browser can offer native one-tap page translation.',
           modeAll: 'All',
           modeSimple: 'Simple Mode',
           modeAdvanced: 'Advanced Mode',
-          searchPlaceholder: 'Search features, screens, codes (e.g., Year Closing, Multi-UoM, Z-Report, Payroll, CSV)...',
+          searchPlaceholder: 'Search features and screens (e.g., Year Closing, Multi-UoM, Z-Report, Payroll, CSV)...',
           navGuides: 'Interactive Guides (7)',
           navModules: 'Active Modules',
           navTools: 'Interactive Calculators',
-          navWorkflows: 'End-to-End Workflows',
           navRoles: 'Roles & RBAC (7)',
           navPlans: 'Plans & Pro',
           navScreens: 'Screen Reference',
@@ -1177,7 +1171,7 @@
           secGuidesTitle: '🎬 Interactive Walkthrough Guides (7 Live)',
           secGuidesSub: 'Hosted step-by-step animated guides built from real Safi Pro screens. Click "View Offline Steps" anytime without internet, or open the interactive web walkthrough (Arabic hosted UI) when online.',
           secModulesTitle: '⚡ Complete Active Modules',
-          secModulesSub: 'Every feature from the completed development roadmap is active and ready—including Fiscal Year Closing, Pro Subscriptions, Cloud Sync, Payroll, Fixed Assets, Cost Centers, Multi-UoM, and Thermal Raster Printing.',
+          secModulesSub: 'Browse daily tasks and accounting tools by topic.',
           secToolsTitle: '🧮 Interactive Quick Simulators (Offline)',
           secToolsSub: "Test Safi Pro's official document numbering format and Multi-UoM smart stock breakdown right inside this guide.",
           toolDocTitle: 'Document Numbering Format Preview',
@@ -1193,16 +1187,14 @@
           lblCartonFactor: '1 Carton = ? Base',
           lblPackFactor: '1 Pack = ? Base',
           lblSmartDisplay: 'Smart Stock Display',
-          secWorkTitle: '🧭 Verified End-to-End Accounting Walkthrough',
-          secWorkSub: 'Exact balanced numbers verified across all three roles (Owner → Cashier → Accountant) using real double-entry ledger calculations.',
-          secRolesTitle: '🛡️ Staff Roles & Permissions Matrix (7 Templates)',
-          secRolesSub: 'Fine-grained RBAC controls with 26+ permissions, discount caps, assigned drawers/warehouses, optional cash-in-transit (110199), and employee ledger link (2103).',
+          secRolesTitle: 'Staff roles and permissions',
+          secRolesSub: 'Compare the default roles. Review each employee’s actual permissions before assigning tasks.',
           secPlansTitle: '💎 Plans, Quotas & Pro Features (Active)',
           secPlansSub: 'Start offline as a guest, verify your account to sync to the cloud, or upgrade to Safi Pro for unlimited operations and team scale.',
           secScreensTitle: '📚 Complete Offline Screen-by-Screen Guide',
           secScreensSub: 'Instant local instructions for every screen and report inside Safi Pro—mirrors the in-app (?) help sheets.',
           secLinksTitle: '🔗 Official Links & Resources',
-          secLinksSub: 'Direct links to the hosted walkthrough portal, Google Play listing, official repositories, backend documentation, and support.',
+          secLinksSub: 'Open the website, download the app or contact support.',
           secPrivacyTitle: '🔒 Architecture, Security & Privacy',
           secPrivacySub: 'Built for financial integrity, strict multi-tenant isolation, and reliable offline operation.',
           footerCopy: 'Safi Pro (com.hpp.safi.accounting) • Complete Offline & Web User Guide • Haddad Inc.',
@@ -1226,10 +1218,9 @@
           advancedTag: 'Advanced',
           bothTag: 'Simple + Advanced',
           roleColRole: 'Role Template',
-          roleColCode: 'Code',
           roleColDiscount: 'Max Discount',
-          roleColShift: 'Shift Required',
-          roleColAccess: 'Core Included Permissions',
+          roleColShift: 'Shift required',
+          roleColAccess: 'Key permissions',
           yes: 'Yes',
           no: 'No',
           optional: 'Optional',
@@ -1253,19 +1244,18 @@
           ctaScreens: 'مرجع الشاشات أوفلاين',
           statGuides: 'أدلة ويب تفاعلية مصورة',
           statScreens: 'دليل شاشة أوفلاين',
-          statTables: 'جدول Room أوفلاين (v17)',
+          statTables: 'لغات الدليل',
           statRoles: 'قوالب صلاحيات موظفين',
-          statActive: 'اكتمال خطة التطوير',
+          statActive: 'أقسام الميزات',
           translateTitle: 'كشف اللغة والترجمة التلقائية:',
           translateDesc: 'تُعرض الصفحة افتراضياً بالإنجليزية أو بالعربية تلقائياً إذا كانت لغة هاتفك عربية. وعند فتحها عبر الإنترنت بلغة أخرى (فرنسية، إسبانية، تركية، أردية…) يعرض لك المتصفح إشعار الترجمة التلقائية للصفحة.',
           modeAll: 'الكل',
           modeSimple: 'الوضع السهل',
           modeAdvanced: 'الوضع المتقدم',
-          searchPlaceholder: 'ابحث عن ميزة أو شاشة أو رمز (مثال: إقفال السنة، الوحدات، Z-Report، الرواتب، CSV)...',
+          searchPlaceholder: 'ابحث عن ميزة أو شاشة (مثال: إقفال السنة، الوحدات، Z-Report، الرواتب، CSV)...',
           navGuides: 'الأدلة التفاعلية (7)',
           navModules: 'الوحدات المفعّلة',
           navTools: 'حاسبات تفاعلية',
-          navWorkflows: 'مسارات العمل الموثقة',
           navRoles: 'الأدوار والصلاحيات (7)',
           navPlans: 'الباقات والاشتراك',
           navScreens: 'دليل الشاشات',
@@ -1274,7 +1264,7 @@
           secGuidesTitle: '🎬 الأدلة التفاعلية المصوّرة (7 أدلة مباشرة)',
           secGuidesSub: 'شروحات تفاعلية مستضافة مبنية من شاشات صافي برو الفعلية. اضغط «الخطوات أوفلاين» في أي وقت بدون إنترنت، أو افتح الدليل التفاعلي عبر المتصفح عند الاتصال.',
           secModulesTitle: '⚡ كافة الوحدات والمزايا المفعّلة',
-          secModulesSub: 'تم تفعيل وتوثيق جميع عناصر خطة التطوير المكتملة بالكامل — بما يشمل إقفال السنة المالية، خطط الاشتراك الاحترافية، المزامنة السحابية، مسير الرواتب، الأصول والإهلاك، مراكز التكلفة، الوحدات المتعددة، والطباعة الحرارية العربية.',
+          secModulesSub: 'تعرّف على المهام اليومية وأدوات المحاسبة حسب الموضوع.',
           secToolsTitle: '🧮 محاكيات سريعة تفاعلية (أوفلاين)',
           secToolsSub: 'جرّب آلية الترقيم الرسمي للمستندات وحاسبة التفكيك الذكي لوحدات التعبئة مباشرة داخل الدليل.',
           toolDocTitle: 'معاينة صيغة ترقيم المستندات الرسمية',
@@ -1290,16 +1280,14 @@
           lblCartonFactor: '1 كرتون = كم وحدة أساسية؟',
           lblPackFactor: '1 شدة/باكت = كم وحدة أساسية؟',
           lblSmartDisplay: 'العرض الذكي للرصيد',
-          secWorkTitle: '🧭 سيناريو محاسبي موثق من البداية للنهاية',
-          secWorkSub: 'أرقام متوازنة ومطابقة تماماً عبر الأدوار الثلاثة (المدير ← الكاشير ← المحاسب) على قاعدة الأستاذ العام الفعلية.',
-          secRolesTitle: '🛡️ مصفوفة الأدوار والصلاحيات (7 قوالب RBAC)',
-          secRolesSub: 'ضوابط صلاحيات دقيقة (أكثر من 26 صلاحية)، سقف الخصم، تخصيص الصندوق والمخزن، الحساب الوسيط الاختياري (110199)، وربط ذمة الموظف (2103).',
+          secRolesTitle: 'الأدوار والصلاحيات',
+          secRolesSub: 'قارن القوالب الافتراضية وراجع صلاحيات الموظف الفعلية قبل إسناد المهام إليه.',
           secPlansTitle: '💎 الباقات والحصص والنسخة الاحترافية (مفعّلة)',
           secPlansSub: 'ابدأ محلياً كضيف أو وثّق حسابك للمزامنة السحابية أو رقِّ إلى النسخة الاحترافية لعمليات وموظفين بلا حدود.',
           secScreensTitle: '📚 مرجع كل شاشة داخل التطبيق (أوفلاين)',
           secScreensSub: 'خطوات سريعة محلية لكل شاشة وتقرير في صافي برو — مطابقة لنوافذ المساعدة (?) داخل التطبيق.',
           secLinksTitle: '🔗 الروابط الرسمية والمصادر الخارجية',
-          secLinksSub: 'روابط مباشرة لبوابة الأدلة التفاعلية، صفحة التطبيق على Google Play، المستودعات الرسمية، توثيق الخادم، والدعم الفني.',
+          secLinksSub: 'تصفّح الموقع أو حمّل التطبيق أو تواصل مع الدعم.',
           secPrivacyTitle: '🔒 المعمارية والأمان والخصوصية',
           secPrivacySub: 'مصمم للنزاهة المحاسبية والعزل الصارم بين المنشآت والعمل المستقر دون إنترنت.',
           footerCopy: 'صافي برو (com.hpp.safi.accounting) • دليل الاستخدام الشامل أوفلاين وعلى الويب • Haddad Inc.',
@@ -1323,10 +1311,9 @@
           advancedTag: 'متقدم',
           bothTag: 'سهل + متقدم',
           roleColRole: 'القالب الوظيفي',
-          roleColCode: 'الرمز',
           roleColDiscount: 'سقف الخصم',
-          roleColShift: 'فتح وردية إلزامي',
-          roleColAccess: 'أبرز الصلاحيات المضمنة',
+          roleColShift: 'الوردية مطلوبة',
+          roleColAccess: 'أبرز الصلاحيات',
           yes: 'نعم',
           no: 'لا',
           optional: 'اختياري',
@@ -1420,7 +1407,7 @@
         {
           mode: 'both', icon: '🧾', bg: 'bg-emerald',
           title: { en: 'Multi-Tab POS, Sales & Quotations', ar: 'نقطة البيع متعددة التبويبات وعروض الأسعار' },
-          sub: { en: 'SalesActivity • ProductPicker • QuoteSheet', ar: 'المبيعات • الشبكة السريعة • عروض الأسعار' },
+          sub: { en: 'Sales • Item selection • Quotes', ar: 'المبيعات • الشبكة السريعة • عروض الأسعار' },
           items: {
             en: [
               'Closeable multi-tab invoices (× red guard for populated drafts)',
@@ -1443,7 +1430,7 @@
         {
           mode: 'both', icon: '💳', bg: 'bg-indigo',
           title: { en: 'Multi-Currency Payments, Change & Returns', ar: 'الدفع متعدد الصناديق والعملات والفكة والمرتجعات' },
-          sub: { en: 'MultiPayment • InvoiceReturnBottomSheet', ar: 'الدفع المتعدد • المرتجعات المرتبطة والحرة' },
+          sub: { en: 'Split payments • Returns', ar: 'الدفع المتعدد • المرتجعات المرتبطة والحرة' },
           items: {
             en: [
               'Split payments across multiple boxes & currencies with live local equivalent & box-native balance hints',
@@ -1464,12 +1451,12 @@
         {
           mode: 'both', icon: '📦', bg: 'bg-teal',
           title: { en: 'Inventory, Multi-UoM, Lots & Excel Import', ar: 'المخزون والوحدات المتعددة والتشغيلات واستيراد Excel' },
-          sub: { en: 'AddProduct • StockAudit • ProductImport • BarcodeStudio', ar: 'الأصناف • الجرد • استيراد XLSX • الباركود' },
+          sub: { en: 'Products • Stock counts • Import • Barcodes', ar: 'الأصناف • الجرد • استيراد XLSX • الباركود' },
           items: {
             en: [
               '1..N chained packaging units (piece → pack → carton), strict factor validation & unique unit barcodes',
               'Smart stock breakdown (e.g., 9 cartons + 21 pcs), Weighted Average Cost (WAC) & multi-warehouse support',
-              'Purchase batch/lot codes & expiry dates (ReceiptLots) with 30-day dashboard expiry alert banner',
+              'Purchase batch/lot codes & expiry dates with 30-day dashboard expiry alert banner',
               'Stock Audit & Adjustment (1104 ↔ 5102) + printable A4/A5 warehouse count sheets',
               'Slow-moving inventory (30/90/365 days) & Purchase Replenishment Suggestions (lead time + 7 days buffer) with multi-item drafts',
               'Barcode Label Studio (EAN-13 / Code 128 / QR, thermal 50×30/40×25/58/80mm & A4 PDF grids) + Excel XLSX import (up to 1,000 items)'
@@ -1487,7 +1474,7 @@
         {
           mode: 'advanced', icon: '🏛️', bg: 'bg-emerald',
           title: { en: 'Double-Entry Core & SAP Rank-4 Governance', ar: 'محرك القيد المزدوج وحوكمة دليل الحسابات (الرتبة 4)' },
-          sub: { en: 'AccountingEngine • SapAccountGuard • JournalEntries', ar: 'الأستاذ العام • دليل الحسابات • القيود العكسية' },
+          sub: { en: 'Ledger • Accounts • Reversals', ar: 'الأستاذ العام • دليل الحسابات • القيود العكسية' },
           items: {
             en: [
               'Strict Rank-4 posting leaves (is_leaf=true) with protected system & reconciliation control accounts (1101, 1102, 1103, 1104, 2101, 2103)',
@@ -1508,7 +1495,7 @@
         {
           mode: 'advanced', icon: '📅', bg: 'bg-indigo',
           title: { en: 'Fiscal Year Closing & Monthly Period Locks', ar: 'إقفال السنة المالية والإقفال الشهري' },
-          sub: { en: 'YearClosingEngine • PeriodLock • BalanceSnapshots', ar: 'YearClosingEngine • لقطات الأرصدة • قفل الأشهر' },
+          sub: { en: 'Year end • Monthly locks • Balances', ar: 'إقفال السنة • لقطات الأرصدة • قفل الأشهر' },
           items: {
             en: [
               'Full Fiscal Year Closing engine: atomic pre-flight checks, PRE_CLOSING & YEAR_END balance snapshots, and CLOSED year status',
@@ -1527,7 +1514,7 @@
         {
           mode: 'both', icon: '🏦', bg: 'bg-rose',
           title: { en: 'Cash Boxes, Shifts, Transit & Handovers', ar: 'الصناديق والبنوك والورديات والتسليمات' },
-          sub: { en: 'BoxesBanks • ShiftClosing • HandoverSheet', ar: 'الصناديق • الورديات X/Z • الحساب الوسيط 110199' },
+          sub: { en: 'Cash drawers • Shifts • Handovers', ar: 'الصناديق • الورديات X/Z • الحساب الوسيط 110199' },
           items: {
             en: [
               'Cash boxes (1101xx) & banks (1102xx) with locked one-time opening balances (disabled once any movement occurs)',
@@ -1548,20 +1535,20 @@
         {
           mode: 'advanced', icon: '👥', bg: 'bg-amber',
           title: { en: 'HR, Payroll, Commissions & RBAC Oversight', ar: 'شؤون الموظفين والرواتب والعمولات والرقابة' },
-          sub: { en: 'Employees • PayrollSheet • CommissionReview • StaffHistory', ar: 'الموظفون • المسير • العمولات • سجل الرقابة' },
+          sub: { en: 'Staff • Payroll • Commissions • History', ar: 'الموظفون • المسير • العمولات • سجل الرقابة' },
           items: {
             en: [
               'Employee records linked to GL sub-accounts (2103xx) & separate login identities with unique 3-letter employee codes',
               '7 role templates & 26+ permissions matrix including discount caps, cost visibility, bell alerts & backup access',
               'Sales Commission Calculator based on net sales or posted gross profit after linked returns',
-              'Monthly Payroll (accrual + separate payout in base currency) matching posted advances & approved shortages via PayrollSourceGuard',
+              'Monthly Payroll (accrual + separate payout in base currency) matching posted advances & approved shortages',
               'Staff Oversight audit feed: logins, device replacements & permission edits (before → after)'
             ],
             ar: [
               'ملفات موظفين مربوطة بحسابات ذمم مستقلة (2103xx) وهوية دخول موثقة برمز موظف فريد من 3 أحرف',
               '7 قوالب أدوار وأكثر من 26 صلاحية تشمل سقف الخصم، رؤية التكلفة، إشعارات الجرس، والنسخ الاحتياطي',
               'حاسبة عمولات شهرية على صافي المبيعات أو مجمل الربح المرحّل بعد المرتجعات المرتبطة',
-              'مسير رواتب شهري (استحقاق وصرف مستقل بالعملة الأساسية) يطابق السلف والعجز المعتمد عبر PayrollSourceGuard',
+              'مسير رواتب شهري (استحقاق وصرف مستقل بالعملة الأساسية) يطابق السلف والعجز المعتمد',
               'سجل رقابة الموظفين: عمليات الدخول واستبدال الأجهزة وتعديلات الصلاحيات (قبل ← بعد)'
             ]
           }
@@ -1569,18 +1556,18 @@
         {
           mode: 'both', icon: '📈', bg: 'bg-indigo',
           title: { en: 'Executive Reports, Assets, Cost Centers & Bank CSV', ar: 'التقارير التنفيذية والأصول ومراكز التكلفة وكشف البنك' },
-          sub: { en: 'ExecutiveReports • Assets • CostCenters • BankComparison', ar: 'التقارير • الإهلاك • مراكز التكلفة • CSV' },
+          sub: { en: 'Reports • Assets • Cost centers • Bank matching', ar: 'التقارير • الإهلاك • مراكز التكلفة • CSV' },
           items: {
             en: [
               'Simple Merchant Reports ("What did I earn?") & full Accountant Suite (Income, Balance Sheet, Trial Balance, Cash Flow, VAT)',
-              'Fixed Assets & Monthly Depreciation (AssetReport) posting balanced installments & guarding locked periods',
+              'Fixed Assets & Monthly Depreciation posting balanced installments & guarding locked periods',
               'Cost Centers (1–10 centers, 100% split, inherits COGS & reversals) with full change history & reasons',
               'Financial Indicators (margins, growth, avg invoice, returns %, current ratio, working capital) & Profit Change breakdown',
               'Cash Forecast (7/30/90 days), Receivables Aging, Stock Card & Bank CSV reconciliation (UTF-8, up to 20,000 rows)'
             ],
             ar: [
               'تقارير التاجر المبسطة («كم ربحت؟») والحزمة المحاسبية الكاملة (الدخل، الميزانية، ميزان المراجعة، التدفقات، الضريبة)',
-              'الأصول الثابتة والإهلاك الشهري (AssetReport) بترحيل متوازن ومراعاة إقفال الفترات',
+              'الأصول الثابتة والإهلاك الشهري بترحيل متوازن ومراعاة إقفال الفترات',
               'مراكز التكلفة (1–10 مراكز، توزيع 100% يشمل التكلفة والعكس) مع سجل التعديلات والأسباب',
               'مؤشرات الأداء المالي (الهوامش، النمو، متوسط الفاتورة، المرتجعات، نسبة التداول، رأس المال العامل) وتفسير تغيّر الربح',
               'توقع السيولة (7/30/90 يوماً)، أعمار الديون، كارت الصنف، ومطابقة كشف البنك CSV (حتى 20,000 سطر)'
@@ -1590,7 +1577,7 @@
         {
           mode: 'both', icon: '🖨️', bg: 'bg-slate',
           title: { en: 'PDF Design Engine & Thermal Raster Printing', ar: 'تصدير PDF الاحترافي والطباعة الحرارية العربية' },
-          sub: { en: 'PdfReportManager • ThermalPrinterManager • Tafqeet', ar: 'A4/A5 PDF • ESC/POS • التفقيط' },
+          sub: { en: 'PDF • Thermal printing • Amounts in words', ar: 'A4/A5 PDF • ESC/POS • التفقيط' },
           items: {
             en: [
               'A4 & A5 designed PDFs for invoices, quotations, vouchers, statements & financial reports with custom brand identity color',
@@ -1611,10 +1598,10 @@
         {
           mode: 'both', icon: '☁️', bg: 'bg-emerald',
           title: { en: 'Cloud Sync, Pro Billing, Approvals & Notifications', ar: 'المزامنة السحابية والاشتراكات والموافقات والإشعارات' },
-          sub: { en: 'CloudSyncEngine • SyncCenter • ApprovalCenter • Pro Plan', ar: 'المزامنة • مركز الموافقات • الباقات • التنبيهات' },
+          sub: { en: 'Sync • Approvals • Plans', ar: 'المزامنة • مركز الموافقات • الباقات • التنبيهات' },
           items: {
             en: [
-              'Offline-First Room v17 (22 tables) synced incrementally to Cloud Firestore via sync_beacons & scoped workers',
+              'Local data is available offline and syncs when connected',
               'Sync Center tracking pending uploads vs last successful sync & employee device pairing management',
               'Approval Center for accounting document reviews, employee device removal requests & monthly period locks',
               'Company Announcements (up to 3/day), low-stock/credit/shift/login notification bell & global catalog search',
@@ -1622,7 +1609,7 @@
               'WhatsApp Debt Collection reminders (0–30 / 31–60 / +60 aging buckets) & 10-business onboarding wizard'
             ],
             ar: [
-              'قاعدة Room v17 (22 جدولاً) تعمل أوفلاين أولاً مع مزامنة تزايدية ذكية إلى Cloud Firestore عبر منارات المزامنة',
+              'تعمل البيانات المحفوظة محليًا دون اتصال وتتم مزامنتها عند توفر الشبكة',
               'مركز المزامنة لمتابعة السجلات بانتظار الرفع وآخر مزامنة ناجحة وإدارة أجهزة الموظفين المقترنة',
               'مركز الموافقات لمراجعات المستندات المحاسبية وطلبات إزالة الأجهزة وقرارات الإقفال الشهري',
               'تعاميم الشركة (حتى 3 يومياً)، جرس تنبيهات المخزون والائتمان والورديات، والبحث الشامل المحلي',
@@ -1633,73 +1620,14 @@
         }
       ];
 
-      /* Exact Verified Acceptance Walkthrough Numbers (from docs/acceptance/01..03) */
-      var WORKFLOWS = [
-        {
-          id: 'owner',
-          label: { en: '1. Owner Setup & Credit Sale', ar: '1. مدير النظام والتهيئة' },
-          summary: {
-            en: 'Initialize main box with 100,000 YER, add a Bank with 20,000 opening balance, buy 100 pcs @ 400 (paid 40,000), sell 10 pcs @ 700 on credit.',
-            ar: 'تهيئة الصندوق الرئيسي بمبلغ 100,000، إضافة بنك برصيد افتتاحي 20,000، شراء 100 حبة × 400 (مدفوع 40,000)، وبيع 10 حبات × 700 بالآجل.'
-          },
-          rows: [
-            [{ en: 'Main Cash Box', ar: 'الصندوق الرئيسي' }, '60,000'],
-            [{ en: 'Bank Account', ar: 'البنك' }, '20,000'],
-            [{ en: 'Inventory (90 pcs × 400)', ar: 'المخزون (90 حبة × 400)' }, '36,000'],
-            [{ en: 'Customer Receivable', ar: 'ذمة العميل' }, '7,000'],
-            [{ en: 'Total Assets', ar: 'إجمالي الأصول' }, '123,000'],
-            [{ en: 'Capital (Opening Entries)', ar: 'رأس المال (القيدان الافتتاحيان)' }, '120,000'],
-            [{ en: 'Sales / COGS / Net Profit', ar: 'المبيعات / التكلفة / صافي الربح' }, '7,000 / 4,000 / 3,000'],
-            [{ en: 'Equity + Profit (Balanced = 0 diff)', ar: 'حقوق الملكية + الربح (الفرق = 0)' }, '123,000']
-          ]
-        },
-        {
-          id: 'cashier',
-          label: { en: '2. Cashier Shift, Return & Shortage', ar: '2. الكاشير والوردية والعجز' },
-          summary: {
-            en: 'Open shift with 5,000 float from main box, cash sale 20 pcs @ 700 (14,000), return 2 pcs (1,400 refund), close counting 17,000 (-600 shortage charged to employee 2103).',
-            ar: 'فتح وردية بعهدة 5,000 من الرئيسي، بيع نقدي 20 حبة × 700 (14,000)، إرجاع حبتين (1,400)، إغلاق بمعدود 17,000 (عجز −600 على ذمة الموظف 2103).'
-          },
-          rows: [
-            [{ en: 'Opening Float (SHIFT_FLOAT)', ar: 'عهدة الافتتاح (SHIFT_FLOAT)' }, '5,000'],
-            [{ en: 'Gross Cash Sales (20 pcs)', ar: 'إجمالي المبيعات النقدية' }, '14,000'],
-            [{ en: 'Sales Return (2 pcs)', ar: 'مرتجع المبيعات (حبتان)' }, '−1,400'],
-            [{ en: 'Net Shift Sales', ar: 'صافي مبيعات الوردية' }, '12,600'],
-            [{ en: 'Expected Book Cash', ar: 'المتوقع قبل العد' }, '17,600'],
-            [{ en: 'Actual Counted & Handed Over', ar: 'المعدود والمسلّم' }, '17,000'],
-            [{ en: 'Variance (Employee Receivable 2103)', ar: 'الفرق (ذمة الموظف 2103)' }, '−600'],
-            [{ en: 'Main Safe / Cumulative Profit', ar: 'الخزنة الرئيسية / الربح التراكمي' }, '72,000 / 8,400']
-          ]
-        },
-        {
-          id: 'accountant',
-          label: { en: '3. Accountant Collection & Settlement', ar: '3. المحاسب والتسوية النهائية' },
-          summary: {
-            en: 'Collect 7,000 from credit customer, pay 2,800 rent, reallocate 600 shortage from employee 2103 to cash shortage expense 520601, verify balanced statements.',
-            ar: 'تحصيل 7,000 من العميل الآجل، سداد إيجار 2,800، تحويل عجز 600 من ذمة الموظف 2103 إلى مصروف عجز الصندوق 520601، ومطابقة الميزانية.'
-          },
-          rows: [
-            [{ en: 'Main Safe Cash', ar: 'الصندوق الرئيسي' }, '76,200'],
-            [{ en: 'Bank Account', ar: 'البنك' }, '20,000'],
-            [{ en: 'Inventory (72 pcs × 400)', ar: 'المخزون (72 حبة)' }, '28,800'],
-            [{ en: 'Customers / Staff / Transit', ar: 'العملاء / الموظفون / الوسيط' }, '0'],
-            [{ en: 'Total Assets', ar: 'إجمالي الأصول' }, '125,000'],
-            [{ en: 'Net Sales (21,000 − 1,400)', ar: 'صافي المبيعات (21,000 − 1,400)' }, '19,600'],
-            [{ en: 'Net Profit (8,400 − 2,800 − 600)', ar: 'صافي الربح (8,400 − 2,800 − 600)' }, '5,000'],
-            [{ en: 'Liabilities + Equity (120,000 + 5,000)', ar: 'الالتزامات + حقوق الملكية (الفرق = 0)' }, '125,000']
-          ]
-        }
-      ];
-
-      /* Exact Role Templates verified from RoleManager.java */
       var ROLES = [
-        { role: { en: 'System Admin / Owner', ar: 'مدير النظام / المالك' }, code: 'ADMIN', discount: '100%', shift: 'no', access: { en: 'Full access: POS, Purchases, Inventory, Chart of Accounts, Journals, Reports, Export, Users, Settings, Backup, Period & Year Closing', ar: 'صلاحية كاملة: المبيعات، المشتريات، المخزون، دليل الحسابات، القيود، التقارير، التصدير، الموظفين، الإعدادات، النسخ الاحتياطي، والإقفال' } },
-        { role: { en: 'Accountant', ar: 'محاسب' }, code: 'ACCOUNTANT', discount: '25%', shift: 'no', access: { en: 'POS, View all sales, Returns, Purchases, Cost price, Inventory view, Capital, Reports, Export, Expenses, Receipts/Payments, Transfers, Shift close & approval, Chart & Journals', ar: 'المبيعات ومبيعات الغير، المرتجعات، المشتريات، التكلفة، المخزون، رأس المال، التقارير والتصدير، المصروفات، السندات، التحويل، اعتماد الورديات، الدليل والقيود' } },
-        { role: { en: 'Cashier', ar: 'كاشير' }, code: 'CASHIER', discount: '5%', shift: 'yes', access: { en: 'Open POS, Apply discount (≤5%), View own sales, Receipts, Close shift (dedicated drawer + optional 110199 transit)', ar: 'فتح نقطة البيع، الخصم (حتى 5%)، عرض مبيعاته، سندات القبض، إغلاق الوردية (صندوق مخصص + وسيط 110199 اختياري)' } },
-        { role: { en: 'Sales Representative', ar: 'مندوب مبيعات' }, code: 'SALES_REP', discount: '10%', shift: 'optional', access: { en: 'Open POS, Apply discount (≤10%), View own sales, Receipts, Sales returns (optional custody/shift)', ar: 'فتح نقطة البيع، الخصم (حتى 10%)، مبيعاته، سندات القبض، مرتجع المبيعات (عهدة ووردية اختيارية)' } },
-        { role: { en: 'Purchasing Representative', ar: 'مندوب المشتريات' }, code: 'PURCHASE_REP', discount: '0%', shift: 'optional', access: { en: 'Purchases access, Add purchase invoices, Purchase returns, Payments, Shift close (optional custody)', ar: 'الوصول للمشتريات، إضافة فواتير شراء، مرتجع المشتريات، سندات الصرف، إغلاق الوردية (عهدة اختيارية)' } },
-        { role: { en: 'Store Keeper', ar: 'أمين مخزن' }, code: 'STORE_KEEPER', discount: '0%', shift: 'no', access: { en: 'Inventory access, Edit/audit stock, Purchases access, Add purchase invoices, Purchase returns', ar: 'الوصول للمخزون، تعديل وجرد المخزون، المشتريات، إضافة فواتير الشراء، مرتجع المشتريات' } },
-        { role: { en: 'Auditor (Read-Only)', ar: 'مراجع (عرض فقط)' }, code: 'AUDITOR', discount: '0%', shift: 'no', access: { en: 'View all sales, Cost price, Capital, Reports & Export (no posting/editing)', ar: 'عرض مبيعات الجميع، التكلفة، رأس المال، التقارير والتصدير (قراءة فقط بدون ترحيل)' } }
+        { role: { en: 'System Admin / Owner', ar: 'مدير النظام / المالك' }, discount: '100%', shift: 'no', access: { en: 'Full access: POS, Purchases, Inventory, Chart of Accounts, Journals, Reports, Export, Users, Settings, Backup, Period & Year Closing', ar: 'صلاحية كاملة: المبيعات، المشتريات، المخزون، دليل الحسابات، القيود، التقارير، التصدير، الموظفين، الإعدادات، النسخ الاحتياطي، والإقفال' } },
+        { role: { en: 'Accountant', ar: 'محاسب' }, discount: '25%', shift: 'no', access: { en: 'POS, View all sales, Returns, Purchases, Cost price, Inventory view, Capital, Reports, Export, Expenses, Receipts/Payments, Transfers, Shift close & approval, Chart & Journals', ar: 'المبيعات ومبيعات الغير، المرتجعات، المشتريات، التكلفة، المخزون، رأس المال، التقارير والتصدير، المصروفات، السندات، التحويل، اعتماد الورديات، الدليل والقيود' } },
+        { role: { en: 'Cashier', ar: 'كاشير' }, discount: '5%', shift: 'yes', access: { en: 'Open POS, Apply discount (≤5%), View own sales, Receipts, Close shift (dedicated drawer + optional 110199 transit)', ar: 'فتح نقطة البيع، الخصم (حتى 5%)، عرض مبيعاته، سندات القبض، إغلاق الوردية (صندوق مخصص + وسيط 110199 اختياري)' } },
+        { role: { en: 'Sales Representative', ar: 'مندوب مبيعات' }, discount: '10%', shift: 'optional', access: { en: 'Open POS, Apply discount (≤10%), View own sales, Receipts, Sales returns (optional custody/shift)', ar: 'فتح نقطة البيع، الخصم (حتى 10%)، مبيعاته، سندات القبض، مرتجع المبيعات (عهدة ووردية اختيارية)' } },
+        { role: { en: 'Purchasing Representative', ar: 'مندوب المشتريات' }, discount: '0%', shift: 'optional', access: { en: 'Purchases access, Add purchase invoices, Purchase returns, Payments, Shift close (optional custody)', ar: 'الوصول للمشتريات، إضافة فواتير شراء، مرتجع المشتريات، سندات الصرف، إغلاق الوردية (عهدة اختيارية)' } },
+        { role: { en: 'Store Keeper', ar: 'أمين مخزن' }, discount: '0%', shift: 'no', access: { en: 'Inventory access, Edit/audit stock, Purchases access, Add purchase invoices, Purchase returns', ar: 'الوصول للمخزون، تعديل وجرد المخزون، المشتريات، إضافة فواتير الشراء، مرتجع المشتريات' } },
+        { role: { en: 'Auditor (Read-Only)', ar: 'مراجع (عرض فقط)' }, discount: '0%', shift: 'no', access: { en: 'View all sales, Cost price, Capital, Reports & Export (no posting/editing)', ar: 'عرض مبيعات الجميع، التكلفة، رأس المال، التقارير والتصدير (قراءة فقط بدون ترحيل)' } }
       ];
 
       /* Plans verified from UsageLimitGuard.java & activity_subscription.xml */
@@ -1710,8 +1638,8 @@
           price: { en: 'Free', ar: 'مجاني' },
           period: { en: 'Offline • 1 Device', ar: 'أوفلاين • جهاز واحد' },
           items: {
-            en: ['Up to 1,000 local operations (Room DB)', 'Full POS, stock, receipts & PDF/thermal printing', '100% offline with zero sign-up required', 'Upgrade seamlessly to a verified account & migrate data'],
-            ar: ['حتى 1,000 عملية محلية (قاعدة Room)', 'نقطة بيع ومخزون وسندات وطباعة PDF وحراري كاملة', 'يعمل أوفلاين 100% دون الحاجة لتسجيل حساب', 'ترقية سلسة لحساب موثق مع خيار ترحيل البيانات']
+            en: ['Up to 1,000 local operations', 'Full POS, stock, receipts & PDF/thermal printing', '100% offline with zero sign-up required', 'Upgrade seamlessly to a verified account & migrate data'],
+            ar: ['حتى 1,000 عملية محلية', 'نقطة بيع ومخزون وسندات وطباعة PDF وحراري كاملة', 'يعمل أوفلاين 100% دون الحاجة لتسجيل حساب', 'ترقية سلسة لحساب موثق مع خيار ترحيل البيانات']
           }
         },
         {
@@ -1767,7 +1695,7 @@
         { k: 'ActivationActivity', t: { en: 'Subscription Plans & Pro', ar: 'خطط الاشتراك والتفعيل' }, s: { en: 'Review active plan status (Guest, Free, or Pro $29.99/mo), usage counters, and unlock unlimited operations, multi-device sync, and full suite features.', ar: 'راجع حالة الباقة الحالية وحدود الاستخدام وفعّل الخطة الاحترافية لفتح العمليات والأجهزة والمزايا غير المحدودة.' } },
         { k: 'LoginActivity', t: { en: 'Sign In & Guest Upgrade', ar: 'تسجيل الدخول وترقية الضيف' }, s: { en: 'Sign in with Google, verified Email, Guest trial, or Employee email/phone. Includes automatic country currency detection & device limit handoff.', ar: 'سجّل الدخول بحساب جوجل أو البريد الموثق أو الضيف أو دخول الموظف بالبريد/الهاتف مع اكتشاف عملة البلد وإدارة الأجهزة.' } },
         { k: 'WelcomeActivity', t: { en: 'Welcome Launch Screen', ar: 'شاشة الترحيب' }, s: { en: 'Edge-to-edge brand introduction displayed smoothly during secure session initialization and isolation checks.', ar: 'واجهة ترحيب شفافة الحواف تُعرض أثناء تهيئة الجلسة والتحقق من عزل البيانات.' } },
-        { k: 'PAYROLL', t: { en: 'Monthly Payroll Sheet', ar: 'مسير الرواتب الشهري' }, s: { en: '1. Choose employee & month (last 12 months).\n2. Review basic salary, allowances, bonuses, commission & deductions.\n3. Match synced prior advances & approved shortages via PayrollSourceGuard.\n4. Post accrual and separate payout from a base-currency box.', ar: '1. اختر الموظف والشهر.\n2. راجع الراتب والبدلات والمكافآت والعمولة والخصومات.\n3. اربط السلف والعجز المعتمد المتزامن.\n4. رحّل الاستحقاق والصرف المستقل من صندوق العملة الأساسية.' } },
+        { k: 'PAYROLL', t: { en: 'Monthly Payroll Sheet', ar: 'مسير الرواتب الشهري' }, s: { en: '1. Choose employee & month (last 12 months).\n2. Review basic salary, allowances, bonuses, commission & deductions.\n3. Match synced prior advances & approved shortages.\n4. Post accrual and separate payout from a base-currency box.', ar: '1. اختر الموظف والشهر.\n2. راجع الراتب والبدلات والمكافآت والعمولة والخصومات.\n3. اربط السلف والعجز المعتمد المتزامن.\n4. رحّل الاستحقاق والصرف المستقل من صندوق العملة الأساسية.' } },
         { k: 'COMMISSION', t: { en: 'Sales Commission Calculator', ar: 'حاسبة عمولات المبيعات' }, s: { en: 'Estimate monthly seller commissions on net sales or posted gross profit after linked returns (tax excluded).', ar: 'احسب عمولات البائعين شهرياً على صافي المبيعات أو مجمل الربح المرحّل بعد المرتجعات المرتبطة دون الضريبة.' } },
         { k: 'ASSETS', t: { en: 'Fixed Assets & Depreciation', ar: 'الأصول الثابتة والإهلاك' }, s: { en: 'Register existing fixed assets (cost, residual, useful life, 52xx expense & 12xx contra accounts) and approve monthly depreciation installments inside open periods.', ar: 'سجّل الأصول القائمة واعتمد أقساط الإهلاك الشهرية المتوازنة داخل الفترات المفتوحة.' } },
         { k: 'CENTERS', t: { en: 'Cost Centers & History', ar: 'مراكز التكلفة وسجل التعديل' }, s: { en: 'Allocate synced entries across 1–10 centers totaling 100% (including COGS & reversals) with optional reason and paginated before/after history.', ar: 'وزّع القيود المتزامنة على 1–10 مراكز بنسبة 100% شاملة التكلفة والعكس مع سبب التعديل وسجل قبل/بعد.' } },
@@ -1798,28 +1726,25 @@
       /* Real Verified External Links ONLY */
       var EXTERNAL_LINKS = [
         { icon: '🌐', bg: 'bg-emerald', url: 'https://safi-hpp.web.app', title: { en: 'Safi Pro Web Portal', ar: 'بوابة الويب الرسمية' }, desc: 'safi-hpp.web.app' },
-        { icon: '▶️', bg: 'bg-indigo', url: 'https://play.google.com/store/apps/details?id=com.hpp.safi.accounting', title: { en: 'Google Play Store', ar: 'متجر Google Play' }, desc: 'com.hpp.safi.accounting' },
-        { icon: '📱', bg: 'bg-slate', url: 'https://github.com/salah22ad/smart-accountant', title: { en: 'Android App Repository', ar: 'مستودع تطبيق أندرويد' }, desc: 'github.com/salah22ad/smart-accountant' },
-        { icon: '☁️', bg: 'bg-teal', url: 'https://github.com/salah22ad/safi-firebase', title: { en: 'Firebase Backend Repository', ar: 'مستودع الخادم وFirebase' }, desc: 'github.com/salah22ad/safi-firebase' },
-        { icon: '📘', bg: 'bg-amber', url: 'https://github.com/salah22ad/safi-firebase/blob/main/HANDOVER.md', title: { en: 'Backend Handover Docs', ar: 'وثائق تسليم الخادم' }, desc: 'safi-firebase/HANDOVER.md' },
+        { icon: '▶️', bg: 'bg-indigo', url: 'https://play.google.com/store/apps/details?id=com.hpp.safi.accounting', title: { en: 'Google Play Store', ar: 'متجر Google Play' }, desc: 'Google Play' },
         { icon: '✉️', bg: 'bg-rose', url: 'mailto:haddad2inc@gmail.com', title: { en: 'Official Support Email', ar: 'البريد الرسمي للدعم' }, desc: 'haddad2inc@gmail.com' }
       ];
 
       var PRIVACY_CARDS = [
         {
           icon: '🛡️', bg: 'bg-emerald',
-          title: { en: 'Multi-Tenant Cloud Isolation', ar: 'عزل تام بين المنشآت (Firestore Rules)' },
-          body: { en: 'Every company is strictly isolated under companies/{companyId} with active-member checks in firestore.rules. Staff login index access is completely locked behind Cloud Functions, and financial records (journal_entries, fiscal_years, balance_snapshots) enforce append-only / server-validated rules.', ar: 'كل منشأة معزولة بالكامل تحت companies/{companyId} عبر التحقق من العضوية النشطة في قواعد Firestore. فهرس دخول الموظفين مغلق كلياً خلف دوال السحابة، والقيود اليومية والإقفالات تخضع لقواعد عدم التعديل والتحقق من الخادم.' }
+          title: { en: 'Multi-Tenant Cloud Isolation', ar: 'عزل تام بين المنشآت' },
+          body: { en: 'Access depends on your active membership and permissions in the selected company.', ar: 'يعتمد الوصول إلى بيانات المنشأة على عضويتك النشطة وصلاحياتك فيها.' }
         },
         {
           icon: '💾', bg: 'bg-indigo',
           title: { en: 'Offline-First Integrity & Safe Logout', ar: 'سلامة العمل أوفلاين والخروج الآمن' },
-          body: { en: 'All 22 local tables persist in Room DB (v17) with explicit migrations (1→17) and zero destructive wipes. The "Sync and Sign Out" guard verifies pending uploads, open shifts, and populated drafts before wiping local session storage so accounts never mix on shared devices.', ar: 'تُحفظ كافة البيانات في 22 جدولاً محلياً بقاعدة Room (v17) مع ترقيات آمنة دون مسح عشوائي. يتحقق خيار «مزامنة ثم خروج» من رفع العمليات والورديات المفتوحة والمسودات قبل تصفير الجلسة لمنع اختلاط الشركات على الجهاز نفسه.' }
+          body: { en: 'Check for pending changes and open shifts before signing out.', ar: 'راجع العمليات المعلّقة والورديات المفتوحة قبل تسجيل الخروج.' }
         },
         {
           icon: '🧩', bg: 'bg-teal',
           title: { en: 'Works With or Without Google Services', ar: 'يعمل مع أو بدون خدمات جوجل (GMS)' },
-          body: { en: 'GmsHelper automatically hides Google Sign-In on No-GMS devices while keeping Email login, Employee login, Guest offline mode, embedded ZXing barcode scanning, and 4-layer offline country currency detection fully operational.', ar: 'يتعرّف GmsHelper تلقائياً على غياب خدمات جوجل لإخفاء زر الدخول بجوجل مع بقاء الدخول بالبريد والموظف والضيف أوفلاين وقارئ الباركود المدمج واكتشاف عملة البلد بأربع طبقات عاملة بالكامل.' }
+          body: { en: 'If Google sign-in is unavailable, use email or employee login.', ar: 'إذا لم يظهر تسجيل الدخول عبر جوجل، استخدم البريد الإلكتروني أو دخول الموظف.' }
         },
         {
           icon: '🌍', bg: 'bg-amber',
@@ -1834,7 +1759,6 @@
         theme: window.__SAFI_INIT_THEME__ || 'light',
         mode: 'all',
         query: '',
-        activeWorkflow: 'owner'
       };
 
       function safeSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -1882,7 +1806,7 @@
         var html = '';
         var shown = 0;
         GUIDES.forEach(function (g) {
-          var hay = (g.id + ' ' + g.title.en + ' ' + g.title.ar + ' ' + g.desc.en + ' ' + g.desc.ar + ' ' + g.steps.en + ' ' + g.steps.ar).toLowerCase();
+          var hay = (g.title.en + ' ' + g.title.ar + ' ' + g.desc.en + ' ' + g.desc.ar + ' ' + g.steps.en + ' ' + g.steps.ar).toLowerCase();
           if (q && hay.indexOf(q) === -1) return;
           shown++;
           html += '<article class="card">' +
@@ -1893,10 +1817,9 @@
             '</div>' +
             '<p>' + esc(pick(g.desc)) + '</p>' +
             '<div class="card-actions">' +
-              '<a class="btn-link" href="' + esc(g.url) + '" target="_blank" rel="noopener noreferrer">' + esc(t('openWebGuide')) + '</a>' +
+              '<a class="btn-link" href="' + esc(guideUrl(g)) + '" target="_blank" rel="noopener noreferrer">' + esc(t('openWebGuide')) + '</a>' +
               '<button class="btn-outline" type="button" data-open-guide="' + esc(g.id) + '">' + esc(t('viewOfflineSteps')) + '</button>' +
             '</div>' +
-            '<div class="subtitle" style="font-size:11px;">' + esc(t('hostedNote')) + ' • <span class="mono" translate="no">' + esc(g.id) + '.html</span></div>' +
           '</article>';
         });
         grid.innerHTML = html;
@@ -1935,49 +1858,15 @@
         return shown;
       }
 
-      function renderWorkflows() {
-        var tabs = document.getElementById('workflowTabs');
-        var box = document.getElementById('workflowContent');
-        tabs.innerHTML = WORKFLOWS.map(function (w) {
-          return '<button type="button" class="pill-btn' + (w.id === state.activeWorkflow ? ' active' : '') + '" data-wf="' + esc(w.id) + '">' + esc(pick(w.label)) + '</button>';
-        }).join('');
-        tabs.querySelectorAll('[data-wf]').forEach(function (b) {
-          b.addEventListener('click', function () {
-            state.activeWorkflow = b.getAttribute('data-wf');
-            renderWorkflows();
-          });
-        });
-        var cur = WORKFLOWS.find(function (w) { return w.id === state.activeWorkflow; }) || WORKFLOWS[0];
-        box.innerHTML =
-          '<h3>' + esc(pick(cur.label)) + '</h3>' +
-          '<p>' + esc(pick(cur.summary)) + '</p>' +
-          '<div class="table-wrap"><table><tbody>' +
-            cur.rows.map(function (r) {
-              return '<tr><td><strong>' + esc(pick(r[0])) + '</strong></td><td class="num mono" translate="no">' + esc(r[1]) + '</td></tr>';
-            }).join('') +
-          '</tbody></table></div>';
-      }
-
+      function guideUrl(g) { return g.url.replace('/ar/', '/' + state.lang + '/'); }
       function renderRoles() {
-        var tbl = document.getElementById('rolesTable');
-        tbl.innerHTML =
-          '<thead><tr>' +
-            '<th>' + esc(t('roleColRole')) + '</th>' +
-            '<th>' + esc(t('roleColCode')) + '</th>' +
-            '<th class="num">' + esc(t('roleColDiscount')) + '</th>' +
-            '<th>' + esc(t('roleColShift')) + '</th>' +
-            '<th>' + esc(t('roleColAccess')) + '</th>' +
-          '</tr></thead><tbody>' +
-          ROLES.map(function (r) {
-            return '<tr>' +
-              '<td><strong>' + esc(pick(r.role)) + '</strong></td>' +
-              '<td class="mono" translate="no">' + esc(r.code) + '</td>' +
-              '<td class="num">' + esc(r.discount) + '</td>' +
-              '<td><span class="badge-tag">' + esc(t(r.shift)) + '</span></td>' +
-              '<td>' + esc(pick(r.access)) + '</td>' +
-            '</tr>';
-          }).join('') +
-          '</tbody>';
+        document.getElementById('rolesTable').innerHTML = ROLES.map(function(r,i) {
+          return '<article class="role-card"><header><span aria-hidden="true">'+
+            ['◆','◈','●','▲','▼','▣','◎'][i]+'</span><h3>'+esc(pick(r.role))+'</h3></header>'+
+            '<dl><div><dt>'+esc(t('roleColDiscount'))+'</dt><dd><bdi dir="ltr">'+esc(r.discount)+'</bdi></dd></div>'+
+            '<div><dt>'+esc(t('roleColShift'))+'</dt><dd>'+esc(t(r.shift))+'</dd></div></dl>'+
+            '<h4>'+esc(t('roleColAccess'))+'</h4><p>'+esc(pick(r.access))+'</p></article>';
+        }).join('');
       }
 
       function renderPlans() {
@@ -1997,12 +1886,12 @@
         var wrap = document.getElementById('screensAccordion');
         var html = '';
         var shown = 0;
-        SCREENS.forEach(function (sc) {
-          var hay = (sc.k + ' ' + sc.t.en + ' ' + sc.t.ar + ' ' + sc.s.en + ' ' + sc.s.ar).toLowerCase();
+        SCREENS.forEach(function (sc,index) {
+          var hay = (sc.t.en + ' ' + sc.t.ar + ' ' + sc.s.en + ' ' + sc.s.ar).toLowerCase();
           if (q && hay.indexOf(q) === -1) return;
           shown++;
-          html += '<details class="accordion-item" id="screen-' + esc(sc.k) + '"' + (q ? ' open' : '') + '>' +
-            '<summary><span>' + esc(pick(sc.t)) + '</span><span class="badge-tag mono" translate="no">' + esc(sc.k) + '</span></summary>' +
+          html += '<details class="accordion-item" id="screen-' + (index+1) + '"' + (q ? ' open' : '') + '>' +
+            '<summary><span>' + esc(pick(sc.t)) + '</span></summary>' +
             '<div class="accordion-body">' + esc(pick(sc.s)) + '</div>' +
           '</details>';
         });
@@ -2073,7 +1962,7 @@
         if (!g) return;
         document.getElementById('modalTitle').textContent = pick(g.title);
         document.getElementById('modalSteps').textContent = pick(g.steps);
-        document.getElementById('modalExternalLink').setAttribute('href', g.url);
+        document.getElementById('modalExternalLink').setAttribute('href', guideUrl(g));
         document.getElementById('guideModal').classList.add('open');
       }
       function closeGuideModal() {
@@ -2085,7 +1974,6 @@
         var gCount = renderGuides();
         var mCount = renderModules();
         var sCount = renderScreens();
-        renderWorkflows();
         renderRoles();
         renderPlans();
         renderExternalLinks();
@@ -2168,7 +2056,8 @@
           }
         },
         openScreen: function (key) {
-          var el = document.getElementById('screen-' + key);
+          var ref=SCREENS.findIndex(function(item){return item.k===key;});
+          var el = document.getElementById('screen-' + (ref<0?key:ref+1));
           if (el) { el.setAttribute('open', 'open'); el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
         }
       };

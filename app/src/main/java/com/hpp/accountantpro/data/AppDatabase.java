@@ -774,7 +774,7 @@ public abstract class AppDatabase extends RoomDatabase {
             db.execSQL("INSERT OR IGNORE INTO fixed_asset_categories (id,name_ar,name_en,asset_code,contra_code,expense_code,sort_order,is_system) VALUES ('EQUIPMENT','أجهزة ومعدات','Equipment','120101','120102','520701',1,1)");
             db.execSQL("INSERT OR IGNORE INTO fixed_asset_categories (id,name_ar,name_en,asset_code,contra_code,expense_code,sort_order,is_system) VALUES ('FURNITURE','أثاث ومفروشات','Furniture & fixtures','120201','120202','520702',2,1)");
             db.execSQL("INSERT OR IGNORE INTO fixed_asset_categories (id,name_ar,name_en,asset_code,contra_code,expense_code,sort_order,is_system) VALUES ('VEHICLES','سيارات ووسائل نقل','Vehicles','120301','120302','520703',3,1)");
-            db.execSQL("INSERT OR IGNORE INTO fixed_asset_categories (id,name_ar,name_en,asset_code,contra_code,expense_code,sort_order,is_system) VALUES ('BUILDINGS','مبانٍ وإنشاءات','Buildings','120401','120402','520704',4,1)");
+            db.execSQL("INSERT OR IGNORE INTO fixed_asset_categories (id,name_ar,name_en,asset_code,contra_code,expense_code,sort_order,is_system) VALUES ('BUILDINGS','مباني وإنشاءات','Buildings','120401','120402','520704',4,1)");
         }
     };
     public abstract com.hpp.accountantpro.data.dao.FixedAssetCategoryDao fixedAssetCategoryDao();

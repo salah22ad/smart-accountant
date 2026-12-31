@@ -972,3 +972,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 171 — 2026-12-31 — Separate today from overdue and verify Room 20 upgrades
 السابقة c992b85 ثم a1fdf06. فصلنا مستحقات اليوم في DebtCollectionBottomSheet وDebtAging وربطنا تصفية أعمار الذمم بالبحث والمجموع في CashForecast وOperationalDetailActivity. أرفقنا مخطط Room 20 وحدثنا اختبارات الإصدار. نجح upgrade_sql من 7 حتى 19 إلى 20 مع بقاء حقول التشغيلات القديمة فارغة دون تخمين. يكفي تحديث التطبيق. نجح بناء Debug واختبارات الوحدات. لم تُختبر الواجهة على هاتف ولم تُرسل رسائل. لا تغيير للقيود أو المزامنة.
+
+### 172 — 2026-12-31 — Connect drawer and screen help to the published bilingual guide and normalize building labels
+بعد 1a1fb63 أضفنا في MainActivity وScreenHelpBottomSheet وتخطيط المساعدة والموارد رابط الدليل قبل الخروج وداخل التعليمات. طابقنا safi_pro_guide.html مع نشر Firebase ed60aac بعد حذف السيناريو والروابط والرموز وإعادة تصميم الصلاحيات. تحققنا من HTTP 200 وتطابق البصمة وعرض 320 بكسل. صحح AppDatabase وFixedAssetCategoryDao وAssetCategorySeeder اسم مباني للسجلات الافتراضية المطابقة فقط، وتتم مزامنة الأسماء المصححة بالآلية القائمة. نجحت اختبارات ledger_reports وupgrade_sql وreport_surfaces وreport_store. يلزم تحديث التطبيق دون ترحيل جديد. نجح بناء Debug واختبارات الوحدات. لم تُختبر الواجهة على هاتف ولم تُرسل رسائل. لا تغيير للقيود أو المزامنة.

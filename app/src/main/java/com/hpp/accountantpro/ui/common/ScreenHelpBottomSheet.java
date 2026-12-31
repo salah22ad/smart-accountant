@@ -138,6 +138,7 @@ public class ScreenHelpBottomSheet extends ExpressiveBottomSheetDialogFragment {
             case "ASSETS": practice(tvScreenKey,"Assets",screenTitle); break;
             case "CENTERS": practice(tvScreenKey,"Centers",screenTitle); break;
         }
+        web(v.findViewById(R.id.helpManual),getString(R.string.help_manual),manualPath(requireContext()));
         if (tvScreenKey.getVisibility() == View.VISIBLE)
             tvMessage.append("\n\n" + getString(R.string.guide_more));
 
@@ -168,14 +169,25 @@ public class ScreenHelpBottomSheet extends ExpressiveBottomSheetDialogFragment {
         view.setVisibility(View.VISIBLE);
         view.setText(label);
         view.setPaintFlags(view.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
-        view.setOnClickListener(button -> {
-            android.net.Uri url = android.net.Uri.parse("https://safi-hpp.web.app/help/" + path);
-            try {
-                startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, url)
-                        .addCategory(android.content.Intent.CATEGORY_BROWSABLE));
-            } catch (android.content.ActivityNotFoundException | SecurityException e) {
-                android.widget.Toast.makeText(requireContext(), R.string.guide_error, android.widget.Toast.LENGTH_SHORT).show();
-            }
-        });
+        view.setOnClickListener(button -> openWeb(button.getContext(), path));
+    }
+
+    private static String manualPath(android.content.Context context) {
+        String locale = context.getResources().getConfiguration().getLocales().get(0).getLanguage();
+        return "?lang=" + ("ar".equals(locale) ? "ar" : "en");
+    }
+
+    public static void openManual(android.content.Context context) {
+        openWeb(context, manualPath(context));
+    }
+
+    private static void openWeb(android.content.Context context, String path) {
+        android.net.Uri url = android.net.Uri.parse("https://safi-hpp.web.app/help/" + path);
+        try {
+            context.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, url)
+                    .addCategory(android.content.Intent.CATEGORY_BROWSABLE));
+        } catch (android.content.ActivityNotFoundException | SecurityException e) {
+            android.widget.Toast.makeText(context, R.string.guide_error, android.widget.Toast.LENGTH_SHORT).show();
+        }
     }
 }

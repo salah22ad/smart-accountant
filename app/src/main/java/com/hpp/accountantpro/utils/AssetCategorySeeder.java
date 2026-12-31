@@ -121,6 +121,17 @@ public final class AssetCategorySeeder {
         Context arabic=ctx.createConfigurationContext(ar),english=ctx.createConfigurationContext(en);
         return db.runInTransaction((java.util.concurrent.Callable<Result>)()->{
             Result result=accounts(db.accountDao(),ctx::getString);
+            db.fixedAssetCategoryDao().normalizeBuildingTitle();
+            for(String code:new String[]{"1204","120401","120402","520704"}){
+                Account a=db.accountDao().getAccountByCodeSync(code);
+                String old=("120402".equals(code)?"مجمع إهلاك ":"520704".equals(code)?"مصروف إهلاك ":"")+"مبانٍ وإنشاءات";
+                if(a!=null && a.isSystem && !a.isDeleted && old.equals(a.name)){
+                    a.name=old.replace("مبانٍ","مباني");
+                    a.updatedAt=System.currentTimeMillis();
+                    a.isSynced=false;
+                    db.accountDao().update(a);
+                }
+            }
             for(int i=0;i<IDS.length;i++){
                 FixedAssetCategory fc=new FixedAssetCategory();
                 fc.id=IDS[i];
