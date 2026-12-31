@@ -4,7 +4,6 @@ import android.content.DialogInterface;
 import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.*;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.ColorUtils;
@@ -32,12 +31,12 @@ final class AssetReport {
         uid=NotificationHelper.uid();
         company=NotificationHelper.company(host);
     }
+    private interface Cb{void accept(List<Account> exp,List<Account> con);}
 
     private boolean active(){
         return !host.isFinishing() && !host.isDestroyed() && NotificationHelper.active(host,company,uid)
                 && CenterReport.allowed(SessionManager.getInstance(host).getCurrentUser());
     }
-
     private boolean writable(){
         var u=SessionManager.getInstance(host).getCurrentUser();
         return active() && (u.isSuperAdmin || "ADMIN".equals(u.roleCode) || u.canManageJournals);
@@ -63,6 +62,7 @@ final class AssetReport {
             if(!t.isSuccessful()){
                 String message=String.valueOf(t.getException().getMessage());
                 int error=message.contains("Closed period")?R.string.fa_closed:
+                        message.contains("Posted")?R.string.fa_accounts_locked:
                         message.contains("Account")?R.string.fa_accounts:
                         message.contains("Duplicate")?R.string.fa_duplicate:
                         message.contains("Future")?R.string.fa_future:R.string.fa_failed;
@@ -73,46 +73,53 @@ final class AssetReport {
                 render((List<Map<String,Object>>)result.get("rows"),Boolean.TRUE.equals(result.get("more")));
             }else{
                 if(action.equals("post"))SyncManager.triggerSyncNow(host);
-                Toast.makeText(host,R.string.fa_saved,Toast.LENGTH_SHORT).show();
+                Toast.makeText(host,action.equals("updateAccounts")?R.string.fa_accounts_saved:R.string.fa_saved,Toast.LENGTH_SHORT).show();
                 open();
             }
         });
     }
 
-    private static long number(Map<String,Object> row,String key){
-        return ((Number)row.get(key)).longValue();
-    }
+    private static long number(Map<String,Object> row,String key){return ((Number)row.get(key)).longValue();}
     private static String money(long n){return UIHelper.formatSmartAmount(n/100.0);}
     private int dp(int v){return Math.round(v*host.getResources().getDisplayMetrics().density);}
     private int primary(){return ContextCompat.getColor(host,R.color.primary_color);}
     private int secondary(){return ContextCompat.getColor(host,R.color.exec_rep_text_secondary);}
 
     private void render(List<Map<String,Object>> rows,boolean more){
-        LinearLayout body=new LinearLayout(host);
-        body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(dp(16),dp(8),dp(16),dp(24));
+        LinearLayout root=new LinearLayout(host);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(16),dp(8),dp(16),dp(8));
 
         long totalCost=0,totalAcc=0;
         for(var row:rows){totalCost+=number(row,"cost");totalAcc+=number(row,"accumulated");}
         LinearLayout stats=new LinearLayout(host);
         stats.setOrientation(LinearLayout.HORIZONTAL);
         stats.addView(statCard(host.getString(R.string.fa_stat_count),String.valueOf(rows.size())),new LinearLayout.LayoutParams(0,-2,1));
-        ((LinearLayout.LayoutParams)((View)stats.getChildAt(0)).getLayoutParams()).setMarginEnd(dp(8));
+        ((LinearLayout.LayoutParams)stats.getChildAt(0).getLayoutParams()).setMarginEnd(dp(8));
         stats.addView(statCard(host.getString(R.string.fa_stat_cost),money(totalCost)),new LinearLayout.LayoutParams(0,-2,1));
-        ((LinearLayout.LayoutParams)((View)stats.getChildAt(1)).getLayoutParams()).setMarginEnd(dp(8));
+        ((LinearLayout.LayoutParams)stats.getChildAt(1).getLayoutParams()).setMarginEnd(dp(8));
         stats.addView(statCard(host.getString(R.string.fa_stat_book),money(totalCost-totalAcc)),new LinearLayout.LayoutParams(0,-2,1));
-        body.addView(stats,new LinearLayout.LayoutParams(-1,-2));
+        root.addView(stats,new LinearLayout.LayoutParams(-1,-2));
 
-        for(var row:rows) body.addView(assetCard(row));
+        ScrollView scroll=new ScrollView(host);
+        scroll.setFillViewport(true);
+        LinearLayout cards=new LinearLayout(host);
+        cards.setOrientation(LinearLayout.VERTICAL);
+        for(var row:rows) cards.addView(assetCard(row));
+        scroll.addView(cards,new ScrollView.LayoutParams(-1,-2));
+        root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
 
+        LinearLayout bar=new LinearLayout(host);
+        bar.setOrientation(LinearLayout.VERTICAL);
         if(!cursors.isEmpty())
-            body.addView(linkText(host.getString(R.string.fa_prev),secondary(),()->{cursors.remove(cursors.size()-1);open();}));
+            bar.addView(linkText(host.getString(R.string.fa_prev),secondary(),()->{cursors.remove(cursors.size()-1);open();}));
         if(more)
-            body.addView(linkText(host.getString(R.string.fa_more),secondary(),()->{cursors.add((String)rows.get(rows.size()-1).get("id"));open();}));
+            bar.addView(linkText(host.getString(R.string.fa_more),secondary(),()->{cursors.add((String)rows.get(rows.size()-1).get("id"));open();}));
         if(writable())
-            body.addView(linkText("＋ "+host.getString(R.string.fa_add),primary(),this::form));
+            bar.addView(linkText("＋ "+host.getString(R.string.fa_add),primary(),this::form));
+        root.addView(bar,new LinearLayout.LayoutParams(-1,-2));
 
-        host.display(body);
+        host.display(root);
     }
 
     private MaterialCardView statCard(String label,String value){
@@ -141,9 +148,17 @@ final class AssetReport {
         box.setOrientation(LinearLayout.VERTICAL); box.setPadding(dp(16),dp(14),dp(16),dp(14));
 
         LinearLayout head=new LinearLayout(host); head.setOrientation(LinearLayout.HORIZONTAL);
+        head.setGravity(Gravity.CENTER_VERTICAL);
         TextView name=new TextView(host); name.setText(String.valueOf(row.get("name")));
         name.setTextSize(16); name.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         head.addView(name,new LinearLayout.LayoutParams(0,-2,1));
+        if(writable()){
+            TextView pen=new TextView(host); pen.setText("✎"); pen.setTextSize(16);
+            pen.setTextColor(primary()); pen.setPadding(dp(8),0,dp(8),0);
+            pen.setContentDescription(host.getString(R.string.fa_edit_accounts));
+            pen.setOnClickListener(v->accountsEditor(row));
+            head.addView(pen);
+        }
         TextView start=new TextView(host); start.setText(String.valueOf(row.get("start")));
         start.setTextSize(12); start.setTextColor(secondary());
         head.addView(start);
@@ -227,8 +242,7 @@ final class AssetReport {
                 }).show();
     }
 
-    private void form(){
-        if(!writable())return;
+    private void loadAccounts(Cb cb){
         host.display(new ProgressBar(host));
         AppExecutors.get().io().execute(()->{
             List<Account> all=AppDatabase.getDatabase(host).accountDao().getAllAccountsFullSync();
@@ -240,13 +254,68 @@ final class AssetReport {
             }
             exp.sort((a,b)->a.code.compareTo(b.code));
             con.sort((a,b)->a.code.compareTo(b.code));
-            host.runOnUiThread(()->{if(active())buildForm(exp,con);});
+            host.runOnUiThread(()->{if(active())cb.accept(exp,con);});
         });
     }
 
-    private EditText field(String label,int inputType){
+    private void accountsEditor(Map<String,Object> row){
+        if(!writable())return;
+        loadAccounts((exp,con)->{
+            String curExp=String.valueOf(((Map<?,?>)row.get("debit")).get("accountCode"));
+            String curCon=String.valueOf(((Map<?,?>)row.get("credit")).get("accountCode"));
+            boolean locked=number(row,"posted")>0;
+            LinearLayout body=new LinearLayout(host);
+            body.setOrientation(LinearLayout.VERTICAL); body.setPadding(dp(4),dp(4),dp(4),dp(4));
+            AutoCompleteTextView ae=dropdown(body,host.getString(R.string.fa_expense),exp,curExp);
+            AutoCompleteTextView ac=dropdown(body,host.getString(R.string.fa_contra),con,curCon);
+            TextView hint=new TextView(host);
+            hint.setText(locked?R.string.fa_accounts_locked:R.string.fa_edit_accounts_hint);
+            hint.setTextSize(11); hint.setTextColor(secondary()); hint.setPadding(0,dp(8),0,0);
+            body.addView(hint);
+            if(locked){ae.setEnabled(false);ac.setEnabled(false);}
+            var sheet=new ActionSheet(host).title(R.string.fa_edit_accounts)
+                    .setView(body).setNegativeButton(android.R.string.cancel,null)
+                    .setPositiveButton(R.string.fa_save,null);
+            if(locked) sheet.getButton(DialogInterface.BUTTON_POSITIVE).setEnabled(false);
+            else sheet.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(v->{
+                String e=codeOf(ae,exp,"520501"),c=codeOf(ac,con,"120102");
+                if(!e.matches("52[0-9]+")||!c.matches("12[0-9]+")||c.equals("1201")){
+                    Toast.makeText(host,R.string.fa_invalid,Toast.LENGTH_LONG).show();return;
+                }
+                Map<String,Object> data=new HashMap<>();
+                data.put("id",row.get("id")); data.put("expense",e); data.put("contra",c);
+                sheet.dismiss();
+                call("updateAccounts",data);
+            });
+            sheet.show();
+        });
+    }
+
+    private AutoCompleteTextView dropdown(LinearLayout parent,String label,List<Account> opts,String current){
+        TextView l=new TextView(host); l.setText(label); l.setTextSize(12); l.setTextColor(secondary());
+        parent.addView(l);
+        AutoCompleteTextView act=new AutoCompleteTextView(host); act.setTextSize(13); act.setThreshold(1);
+        List<String> labels=new ArrayList<>(); String sel=current;
+        for(Account a:opts){String lb=a.code+" · "+a.name;labels.add(lb);if(a.code.equals(current))sel=lb;}
+        act.setAdapter(new ArrayAdapter<>(host,android.R.layout.simple_dropdown_item_1line,labels));
+        act.setText(sel,false);
+        parent.addView(act,new LinearLayout.LayoutParams(-1,-2));
+        return act;
+    }
+    private String codeOf(AutoCompleteTextView act,List<Account> opts,String fallback){
+        String t=act.getText().toString().trim();
+        for(Account a:opts) if((a.code+" · "+a.name).equals(t)) return a.code;
+        return t.matches("[0-9]+")?t:fallback;
+    }
+
+    private void form(){
+        if(!writable())return;
+        loadAccounts(this::buildForm);
+    }
+
+    private EditText field(String hint,int inputType){
         EditText e=new EditText(host);
-        e.setId(View.generateViewId());
+        e.setId(View.generateViewId()); e.setHint(hint);
         if(inputType!=0)e.setInputType(inputType);
         e.setTextSize(14);
         return e;
@@ -270,12 +339,9 @@ final class AssetReport {
 
     private void buildForm(List<Account> exp,List<Account> con){
         LinearLayout body=new LinearLayout(host);
-        body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(dp(4),dp(4),dp(4),dp(4));
-
+        body.setOrientation(LinearLayout.VERTICAL); body.setPadding(dp(4),dp(4),dp(4),dp(4));
         EditText name=field(host.getString(R.string.fa_name),0);
         labeled(body,host.getString(R.string.fa_name),name);
-
         LinearLayout r1=halfRow(body);
         LinearLayout cId=half(r1),cMonth=half(r1);
         ((LinearLayout.LayoutParams)cMonth.getLayoutParams()).setMarginStart(dp(8));
@@ -286,7 +352,6 @@ final class AssetReport {
         month.setCompoundDrawablesRelativeWithIntrinsicBounds(android.R.drawable.ic_menu_my_calendar,0,0,0);
         month.setOnClickListener(v->MonthPicker.show(host,month,R.string.first_month134));
         labeled(cMonth,host.getString(R.string.fa_start),month);
-
         LinearLayout r2=halfRow(body);
         LinearLayout cCost=half(r2),cRes=half(r2);
         ((LinearLayout.LayoutParams)cRes.getLayoutParams()).setMarginStart(dp(8));
@@ -294,32 +359,18 @@ final class AssetReport {
         labeled(cCost,host.getString(R.string.fa_cost),cost);
         EditText residual=field(host.getString(R.string.fa_residual),InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL);
         labeled(cRes,host.getString(R.string.fa_residual),residual);
-
         LinearLayout r3=halfRow(body);
         LinearLayout cLife=half(r3),cSpace=half(r3);
         EditText life=field(host.getString(R.string.fa_life),InputType.TYPE_CLASS_NUMBER);
         labeled(cLife,host.getString(R.string.fa_life),life);
-
         LinearLayout r4=halfRow(body);
         LinearLayout cExp=half(r4),cCon=half(r4);
         ((LinearLayout.LayoutParams)cCon.getLayoutParams()).setMarginStart(dp(8));
-        AutoCompleteTextView actExp=new AutoCompleteTextView(host); actExp.setTextSize(13); actExp.setThreshold(1);
-        AutoCompleteTextView actCon=new AutoCompleteTextView(host); actCon.setTextSize(13); actCon.setThreshold(1);
-        List<String> expLabels=new ArrayList<>(),conLabels=new ArrayList<>();
-        Map<String,String> expMap=new HashMap<>(),conMap=new HashMap<>();
-        for(Account a:exp){String lb=a.code+" · "+a.name;expLabels.add(lb);expMap.put(lb,a.code);}
-        for(Account a:con){String lb=a.code+" · "+a.name;conLabels.add(lb);conMap.put(lb,a.code);}
-        actExp.setAdapter(new ArrayAdapter<>(host,android.R.layout.simple_dropdown_item_1line,expLabels));
-        actCon.setAdapter(new ArrayAdapter<>(host,android.R.layout.simple_dropdown_item_1line,conLabels));
-        if(!expLabels.isEmpty())actExp.setText(expLabels.get(0),false);
-        if(!conLabels.isEmpty())actCon.setText(conLabels.get(0),false);
-        labeled(cExp,host.getString(R.string.fa_expense),actExp);
-        labeled(cCon,host.getString(R.string.fa_contra),actCon);
-
+        AutoCompleteTextView ae=dropdown(cExp,host.getString(R.string.fa_expense),exp,exp.isEmpty()?"520501":exp.get(0).code);
+        AutoCompleteTextView ac=dropdown(cCon,host.getString(R.string.fa_contra),con,con.isEmpty()?"120102":con.get(0).code);
         TextView note=new TextView(host); note.setText(R.string.fa_auto_note);
         note.setTextSize(11); note.setTextColor(secondary()); note.setPadding(0,dp(8),0,0);
         body.addView(note);
-
         var sheet=new ActionSheet(host).title(R.string.fa_add)
                 .setView(body).setNegativeButton(android.R.string.cancel,null).setPositiveButton(R.string.register107,null);
         sheet.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(v->{
@@ -329,9 +380,7 @@ final class AssetReport {
             String sCost=NumericInputHelper.toAsciiDigits(cost.getText().toString()).trim().replace('٫','.');
             String sRes=NumericInputHelper.toAsciiDigits(residual.getText().toString()).trim().replace('٫','.');
             String sLife=NumericInputHelper.toAsciiDigits(life.getText().toString()).trim();
-            String expTxt=actExp.getText().toString().trim(),conTxt=actCon.getText().toString().trim();
-            String expCode=expMap.containsKey(expTxt)?expMap.get(expTxt):(expTxt.matches("52[0-9]+")?expTxt:"520501");
-            String conCode=conMap.containsKey(conTxt)?conMap.get(conTxt):(conTxt.matches("12[0-9]+")?conTxt:"120102");
+            String expCode=codeOf(ae,exp,"520501"),conCode=codeOf(ac,con,"120102");
             Map<String,Object> data=new HashMap<>();
             try{
                 long c=PayrollMath.cents(sCost),res=PayrollMath.cents(sRes);

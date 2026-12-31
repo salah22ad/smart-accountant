@@ -1562,4 +1562,9 @@ Invoice</string>
     <string name="fa_auto_contra">مجمع إهلاك الأصول الثابتة</string>
     <string name="fa_post_confirm">اعتماد قسط %1$s بمبلغ %2$s؟</string>
     <string name="fa_sync_needed">تعذّر رفع الحسابات الجديدة. تحقق من الاتصال ثم أعد المحاولة.</string>
+    <string name="fa_edit_accounts">تعديل الحسابات المرتبطة</string>
+    <string name="fa_accounts_locked">لا يمكن تعديل الحسابات بعد ترحيل أقساط إهلاك.</string>
+    <string name="fa_edit_accounts_hint">اختر مصروف الإهلاك (52…) ومجمع الإهلاك (12…).</string>
+    <string name="fa_accounts_saved">تم تحديث الحسابات المرتبطة.</string>
+    <string name="fa_save">حفظ</string>
 </resources>
