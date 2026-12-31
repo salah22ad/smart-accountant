@@ -1,0 +1,8 @@
+<resources>
+    <string name="ac155_title">Import chart of accounts</string>
+    <string name="ac155_help">Add up to 200 new detail accounts under existing eligible groups. Use text codes beginning with the parent code. Enter opening debit or credit in base currency, or leave both blank.</string>
+    <string name="ac155_totals">Debit %1$s • Credit %2$s</string>
+    <string name="ac155_confirm">Save every account, including rows hidden by search? Opening entries are posted today with the usual opening offset.</string>
+    <string name="ac155_invalid">Check codes, parent groups, duplicates, balances and open period. No accounts were added.</string>
+    <string name="ac155_done">Added %1$d accounts</string>
+</resources>

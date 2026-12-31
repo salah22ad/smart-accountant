@@ -15,19 +15,28 @@ final class ProductImport {
     private boolean saving;
     ProductImport(OperationalDetailActivity host){this.host=host;}
 
+    static String accountFile(android.content.Context c){
+        return "ar".equals(c.getResources().getConfiguration().getLocales().get(0).getLanguage())?"accounts-ar.xlsx":"accounts-en.xlsx";
+    }
+
     void start(Uri uri,boolean template){
         if(!host.valid() || uri==null)return;
         if(!"content".equals(uri.getScheme())){fail(R.string.imp_invalid);return;}
+        boolean chart="ACCOUNT_IMPORT".equals(host.getIntent().getStringExtra("type"));
         boolean partners="PARTNER_IMPORT".equals(host.getIntent().getStringExtra("type"));
         host.display(new ProgressBar(host));
         AppExecutors.get().io().execute(()->{
             try{
                 if(template){
-                    try(var in=host.getAssets().open(ImportTemplates.file(host,partners).replace("-ar.xlsx",".xlsx"));var out=host.getContentResolver().openOutputStream(uri,"wt")){
+                    try(var in=host.getAssets().open(chart?accountFile(host):ImportTemplates.file(host,partners).replace("-ar.xlsx",".xlsx"));var out=host.getContentResolver().openOutputStream(uri,"wt")){
                         byte[] block=new byte[4096];
                         for(int n;(n=in.read(block))!=-1;)out.write(block,0,n);
                     }
                     host.runOnUiThread(()->{if(host.valid())host.recreate();});
+                    return;
+                }
+                if(chart){
+                    try(var in=host.getContentResolver().openInputStream(uri)){previewAccounts(AccountWorkbook.read(in));}
                     return;
                 }
                 if(partners){
@@ -63,8 +72,84 @@ final class ProductImport {
                 String line=Objects.toString(invalid.getMessage(),"");
                 if(invalid instanceof IllegalArgumentException && line.matches("[0-9]+"))
                     host.runOnUiThread(()->{if(host.valid())Toast.makeText(host,host.getString(R.string.imp_line,line),Toast.LENGTH_LONG).show();});
-                fail(partners?R.string.pi_invalid:R.string.imp_invalid);
+                fail(chart?R.string.ac155_invalid:partners?R.string.pi_invalid:R.string.imp_invalid);
             }
+        });
+    }
+
+    private List<com.hpp.accountantpro.data.entities.Account> accounts(AppDatabase db,List<AccountWorkbook> rows){
+        var dao=db.accountDao();
+        var byId=new HashMap<String,com.hpp.accountantpro.data.entities.Account>();
+        for(var a:dao.getAllAccountsFullSync())byId.put(a.id,a);
+        List<com.hpp.accountantpro.data.entities.Account> result=new ArrayList<>();
+        for(var row:rows){
+            var parent=dao.getAccountByCodeSync(row.parent);
+            if(!SapAccountGuard.isValidParentForManualAccount(parent,byId) || dao.getAccountByCodeSync(row.code)!=null)
+                throw new IllegalArgumentException(String.valueOf(row.line));
+            row.opening(parent.nature);
+            result.add(parent);
+        }
+        return result;
+    }
+
+    private void previewAccounts(List<AccountWorkbook> rows){
+        var db=AppDatabase.getDatabase(host.getApplicationContext());
+        var parents=accounts(db,rows);
+        var labels=new ArrayList<String>();
+        long debit=0,credit=0;
+        for(int i=0;i<rows.size();i++){
+            var row=rows.get(i);
+            debit+=row.debit;
+            credit+=row.credit;
+            labels.add(row.code+" • "+row.name+"\n"+row.parent+" • "+parents.get(i).name+"\n"+
+                    host.getString(R.string.ac155_totals,UIHelper.formatSmartAmount(row.debit/100d),UIHelper.formatSmartAmount(row.credit/100d)));
+        }
+        String summary=host.getString(R.string.ac155_totals,UIHelper.formatSmartAmount(debit/100d),UIHelper.formatSmartAmount(credit/100d));
+        host.runOnUiThread(()->{
+            if(!host.valid())return;
+            host.rows(summary,labels,null);
+            var button=new com.google.android.material.button.MaterialButton(host);
+            button.setText(host.getString(R.string.imp_save,rows.size()));
+            button.setOnClickListener(v->new ActionSheet(host).title(R.string.ac155_title)
+                .setMessage(summary+"\n"+host.getString(R.string.ac155_confirm))
+                .setNegativeButton(R.string.cancel,null).setPositiveButton(R.string.save_data,(dialog,which)->{
+                    if(!host.valid() || saving)return;
+                    saving=true;
+                    button.setEnabled(false);
+                    host.display(new ProgressBar(host));
+                    AppExecutors.get().io().execute(()->{
+                        try{
+                            db.runInTransaction(()->{
+                                if(!host.valid() || LocalSessionReset.pending(host))throw new IllegalStateException();
+                                var current=accounts(db,rows);
+                                var engine=new com.hpp.accountantpro.accounting.AccountingEngine(host.getApplicationContext(),db);
+                                for(int i=0;i<rows.size();i++){
+                                    var row=rows.get(i);
+                                    var parent=current.get(i);
+                                    var seen=parents.get(i);
+                                    if(!Objects.equals(seen.id,parent.id) || !Objects.equals(seen.name,parent.name)
+                                        || !Objects.equals(seen.nature,parent.nature) || !Objects.equals(seen.type,parent.type)
+                                        || seen.level!=parent.level)throw new IllegalStateException();
+                                    var account=new com.hpp.accountantpro.data.entities.Account(row.name,row.code,parent.type,
+                                            parent.nature,parent.level+1,true,parent.id);
+                                    account.isSynced=false;
+                                    db.accountDao().insert(account);
+                                    if(row.credit+row.debit>0)engine.postAccountOpeningBalanceSync(account,
+                                            row.opening(parent.nature),host.getIntent().getStringExtra("actor"));
+                                }
+                                if(!host.valid() || LocalSessionReset.pending(host))throw new IllegalStateException();
+                            });
+                        }catch(RuntimeException e){fail(R.string.ac155_invalid);return;}
+                        SyncManager.triggerSync(host.getApplicationContext());
+                        host.runOnUiThread(()->{
+                            if(!host.valid())return;
+                            Toast.makeText(host,host.getString(R.string.ac155_done,rows.size()),Toast.LENGTH_LONG).show();
+                            host.finish();
+                        });
+                    });
+                }).show());
+            ((LinearLayout)host.findViewById(R.id.summary).getParent()).addView(button,-1,-2);
+            OperationalDetailActivity.style(button);
         });
     }
 

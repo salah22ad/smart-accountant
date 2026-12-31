@@ -38,9 +38,9 @@ public class SettingsActivity extends BasicActivity {
                 com.hpp.accountantpro.utils.ImportTemplates.link(links.findViewById(R.id.downloadPartners),true);
                 new com.hpp.accountantpro.ui.base.ActionSheet(this).title(R.string.import128)
                         .setMessage(getString(R.string.instructions128)).setView(links)
-                        .setItems(new String[]{getString(R.string.imp_title),getString(R.string.pi_title)},
+                        .setItems(new String[]{getString(R.string.imp_title),getString(R.string.pi_title),getString(R.string.ac155_title)},
                             (dialog,index)->com.hpp.accountantpro.ui.reports.OperationalDetailActivity.launch(
-                                this,index==0?"IMPORT":"PARTNER_IMPORT",0,0)).show();
+                                this,index==0?"IMPORT":index==1?"PARTNER_IMPORT":"ACCOUNT_IMPORT",0,0)).show();
             });
         }else binding.btnImports.getRoot().setVisibility(android.view.View.GONE);
 
