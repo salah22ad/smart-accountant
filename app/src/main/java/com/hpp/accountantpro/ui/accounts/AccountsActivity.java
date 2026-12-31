@@ -1,4 +1,6 @@
 package com.hpp.accountantpro.ui.accounts;
+import com.hpp.accountantpro.utils.AssetCategorySeeder;
+import com.hpp.accountantpro.utils.NotificationHelper;
 import com.hpp.accountantpro.utils.AppExecutors;
 
 import android.content.Intent;
@@ -74,9 +76,46 @@ public class AccountsActivity extends BasicActivity {
         viewModel.getAllAccounts().observe(this, accounts -> {
             allAccountsList = accounts != null ? accounts : new ArrayList<>();
             adapter.setAccounts(allAccountsList);
+            if(curUser.isSuperAdmin || "ADMIN".equalsIgnoreCase(curUser.roleCode) || curUser.canManageAccounts)
+                prepareAssets();
         });
 
         binding.fabAddAccount.setOnClickListener(v -> showAddAccountDialog());
+    }
+
+    private boolean prepared;
+    private void prepareAssets(){
+        if(prepared || allAccountsList.isEmpty())return;
+        boolean assets=false,expenses=false;
+        for(Account row:allAccountsList){
+            if("12".equals(row.code))assets=true;
+            if("52".equals(row.code))expenses=true;
+        }
+        // Never bootstrap an empty chart while an employee is restoring the company.
+        if(!assets || !expenses)return;
+        String company=NotificationHelper.company(this),uid=NotificationHelper.uid();
+        prepared=true;
+        AppExecutors.get().io().execute(()->{
+            if(!NotificationHelper.active(this,company,uid))return;
+            try{
+                var db=com.hpp.accountantpro.data.AppDatabase.getDatabase(this);
+                var result=AssetCategorySeeder.seedSync(this,db);
+                if(!NotificationHelper.active(this,company,uid))return;
+                if(result.inserted>0)com.hpp.accountantpro.sync.SyncManager.triggerSyncNow(this);
+                if(!result.conflicts.isEmpty())notifyChart(company,uid,getString(R.string.fa167_conflict,
+                        android.text.TextUtils.join(", ",result.conflicts)));
+            }catch(RuntimeException failure){
+                android.util.Log.e("AccountsActivity","Asset chart preparation failed",failure);
+                notifyChart(company,uid,getString(R.string.fa167_failed));
+            }
+        });
+    }
+
+    private void notifyChart(String company,String uid,String message){
+        runOnUiThread(()->{
+            if(!isFinishing() && !isDestroyed() && NotificationHelper.active(this,company,uid))
+                Toast.makeText(this,message,Toast.LENGTH_LONG).show();
+        });
     }
 
     private void setupRecyclerView() {

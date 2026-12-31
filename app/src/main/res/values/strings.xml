@@ -1586,4 +1586,6 @@ Invoice</string>
     <string name="fa_acc_buildings_exp">Depreciation expense – buildings</string>
     <string name="err_asset_account_protected">This account is linked to a fixed-asset category and cannot be deleted or renamed.</string>
     <string name="fa_pick_accounts">Select a valid depreciation expense and accumulated depreciation account from the lists (active leaf).</string>
+    <string name="fa167_conflict">Asset setup blocked at codes %1$s. Review existing accounts and transactions.</string>
+    <string name="fa167_failed">Could not prepare asset accounts. Reopen the chart to retry.</string>
 </resources>

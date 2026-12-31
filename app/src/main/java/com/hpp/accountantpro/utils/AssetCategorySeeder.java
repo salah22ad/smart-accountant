@@ -1,60 +1,122 @@
 package com.hpp.accountantpro.utils;
+
 import android.content.Context;
+import android.content.res.Configuration;
 import com.hpp.accountantpro.R;
 import com.hpp.accountantpro.data.AppDatabase;
 import com.hpp.accountantpro.data.dao.AccountDao;
 import com.hpp.accountantpro.data.entities.Account;
 import com.hpp.accountantpro.data.entities.FixedAssetCategory;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+import java.util.function.IntFunction;
+
 public final class AssetCategorySeeder {
     private AssetCategorySeeder() {}
-    private static Account ensure(AccountDao dao, String code, String name, String type, String nature,
-                                  String parentCode, String rootCode, int level, boolean leaf) {
-        Account ex = dao.getAccountByCodeSync(code);
-        // Never overwrite a historical account or reuse an archived unique code.
-        if (ex != null) return ex;
-        Account parent = dao.getAccountByCodeSync(parentCode);
-        if(parent==null || parent.isDeleted || !parent.isActive || !type.equals(parent.type))return null;
-        if(parent.isLeaf){
-            if(parent.currentBalance!=0 || dao.countJournalLinesForAccountSync(parent.id)>0)return null;
-            parent.isLeaf = false; parent.updatedAt = System.currentTimeMillis(); parent.isSynced = false;
-            dao.update(parent);
+
+    private static final String[] IDS={"EQUIPMENT","FURNITURE","VEHICLES","BUILDINGS"};
+    private static final int[] TITLES={R.string.fa_cat_equipment,R.string.fa_cat_furniture,
+            R.string.fa_cat_vehicles,R.string.fa_cat_buildings};
+    private static final int[] CONTRA={R.string.fa_acc_equipment_contra,R.string.fa_acc_furniture_contra,
+            R.string.fa_acc_vehicles_contra,R.string.fa_acc_buildings_contra};
+    private static final int[] EXPENSE={R.string.fa_acc_equipment_exp,R.string.fa_acc_furniture_exp,
+            R.string.fa_acc_vehicles_exp,R.string.fa_acc_buildings_exp};
+
+    public static final class Result {
+        public int inserted;
+        public final Set<String> conflicts=new LinkedHashSet<>();
+    }
+
+    public static void labels(Map<String,Integer> defaults){
+        defaults.put("5207",R.string.fa_acc_dep_group);
+        for(int i=0;i<IDS.length;i++){
+            String group="120"+(i+1);
+            if(i!=0)defaults.put(group,TITLES[i]);
+            defaults.put(group+"01",TITLES[i]);
+            defaults.put(group+"02",CONTRA[i]);
+            defaults.put("52070"+(i+1),EXPENSE[i]);
         }
-        Account a = new Account(name, code, type, nature, level, leaf, parent.id);
-        a.isSystem = true;
-        a.isSynced = false;
+    }
+
+    private static Account ensure(AccountDao dao,Result result,String code,String name,String type,
+                                  String nature,Account parent,boolean leaf){
+        if(parent==null)return null;
+        Account old=dao.getAccountByCodeSync(code);
+        if(old!=null){
+            if(old.isDeleted || !old.isActive || !type.equals(old.type) || !nature.equals(old.nature)
+                    || !parent.id.equals(old.parentId) || old.level!=parent.level+1 || (leaf && !old.isLeaf)){
+                result.conflicts.add(code);
+                return null;
+            }
+            if(!leaf && old.isLeaf){
+                // Only the original equipment leaf may be promoted, never a user-created leaf.
+                if(!"1201".equals(code) || !old.isSystem || old.currentBalance!=0 ||
+                        dao.countJournalLinesForAccountSync(old.id)>0){
+                    result.conflicts.add(code);
+                    return null;
+                }
+                old.isLeaf=false;
+                old.updatedAt=System.currentTimeMillis();
+                old.isSynced=false;
+                dao.update(old);
+            }
+            return old;
+        }
+        Account a=new Account(name,code,type,nature,parent.level+1,leaf,parent.id);
+        // Independent devices restoring the same chart must create the same remote document.
+        a.id=UUID.nameUUIDFromBytes(("asset-account:"+parent.id+":"+code).getBytes(StandardCharsets.UTF_8)).toString();
+        a.isSystem=true;
+        a.isSynced=false;
         dao.insert(a);
+        result.inserted++;
         return a;
     }
-    public static void seedSync(Context ctx, AppDatabase db) {
-        db.runInTransaction(() -> {
-            AccountDao dao = db.accountDao();
-            String[][] cats = {
-                {"EQUIPMENT","1201","120101","120102","520701","fa_cat_equipment","fa_acc_equipment_contra","fa_acc_equipment_exp"},
-                {"FURNITURE","1202","120201","120202","520702","fa_cat_furniture","fa_acc_furniture_contra","fa_acc_furniture_exp"},
-                {"VEHICLES","1203","120301","120302","520703","fa_cat_vehicles","fa_acc_vehicles_contra","fa_acc_vehicles_exp"},
-                {"BUILDINGS","1204","120401","120402","520704","fa_cat_buildings","fa_acc_buildings_contra","fa_acc_buildings_exp"},
-            };
-            ensure(dao,"5207",ctx.getString(R.string.fa_acc_dep_group),"EXPENSE","DEBIT","52","5",3,false);
-            var ar=new android.content.res.Configuration(ctx.getResources().getConfiguration());
-            var en=new android.content.res.Configuration(ar);
-            ar.setLocale(new java.util.Locale("ar"));
-            en.setLocale(java.util.Locale.ENGLISH);
-            var arabic=ctx.createConfigurationContext(ar);
-            var english=ctx.createConfigurationContext(en);
-            int order=1;
-            for (String[] c : cats) {
-                String name=ctx.getString(ctx.getResources().getIdentifier(c[5],"string",ctx.getPackageName()));
-                String contra=ctx.getString(ctx.getResources().getIdentifier(c[6],"string",ctx.getPackageName()));
-                String exp=ctx.getString(ctx.getResources().getIdentifier(c[7],"string",ctx.getPackageName()));
-                ensure(dao,c[1],name,"ASSET","DEBIT","12","1",3,false);
-                ensure(dao,c[2],name,"ASSET","DEBIT",c[1],"12",4,true);
-                ensure(dao,c[3],contra,"ASSET","CREDIT",c[1],"12",4,true);
-                ensure(dao,c[4],exp,"EXPENSE","DEBIT","5207","52",4,true);
+
+    private static Account root(AccountDao dao,Result result,String code,String type){
+        Account a=dao.getAccountByCodeSync(code);
+        if(a!=null && a.isActive && !a.isDeleted && !a.isLeaf && type.equals(a.type)
+                && "DEBIT".equals(a.nature) && a.level==2)return a;
+        result.conflicts.add(code);
+        return null;
+    }
+
+    static Result accounts(AccountDao dao,IntFunction<String> text){
+        Result result=new Result();
+        Account assets=root(dao,result,"12","ASSET");
+        Account expenses=root(dao,result,"52","EXPENSE");
+        Account dep=ensure(dao,result,"5207",text.apply(R.string.fa_acc_dep_group),"EXPENSE","DEBIT",expenses,false);
+        for(int i=0;i<IDS.length;i++){
+            String code="120"+(i+1);
+            String name=text.apply(TITLES[i]);
+            Account group=ensure(dao,result,code,name,"ASSET","DEBIT",assets,false);
+            ensure(dao,result,code+"01",name,"ASSET","DEBIT",group,true);
+            ensure(dao,result,code+"02",text.apply(CONTRA[i]),"ASSET","CREDIT",group,true);
+            ensure(dao,result,"52070"+(i+1),text.apply(EXPENSE[i]),"EXPENSE","DEBIT",dep,true);
+        }
+        return result;
+    }
+
+    public static Result seedSync(Context ctx,AppDatabase db){
+        Configuration ar=new Configuration(ctx.getResources().getConfiguration());
+        Configuration en=new Configuration(ar);
+        ar.setLocale(new Locale("ar"));
+        en.setLocale(Locale.ENGLISH);
+        Context arabic=ctx.createConfigurationContext(ar),english=ctx.createConfigurationContext(en);
+        return db.runInTransaction((java.util.concurrent.Callable<Result>)()->{
+            Result result=accounts(db.accountDao(),ctx::getString);
+            for(int i=0;i<IDS.length;i++){
                 FixedAssetCategory fc=new FixedAssetCategory();
-                fc.id=c[0]; int title=ctx.getResources().getIdentifier(c[5],"string",ctx.getPackageName()); fc.nameAr=arabic.getString(title); fc.nameEn=english.getString(title); fc.assetCode=c[2]; fc.contraCode=c[3]; fc.expenseCode=c[4];
-                fc.sortOrder=order++; fc.isSystem=true;
+                fc.id=IDS[i];
+                fc.nameAr=arabic.getString(TITLES[i]);
+                fc.nameEn=english.getString(TITLES[i]);
+                fc.assetCode="120"+(i+1)+"01";
+                fc.contraCode="120"+(i+1)+"02";
+                fc.expenseCode="52070"+(i+1);
+                fc.sortOrder=i+1;
+                fc.isSystem=true;
                 db.fixedAssetCategoryDao().insertIgnore(fc);
             }
+            return result;
         });
     }
 }

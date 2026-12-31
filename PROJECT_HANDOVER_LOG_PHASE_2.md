@@ -957,3 +957,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 166 — 2026-12-31 — Compare partial collection scenarios and funding needs
 السابقة d47e9fa. كان التوقع يفترض التحصيل الكامل. أضفنا في CashForecast وForecastTotals والموارد باللغتين سيناريوهات التحصيل وتغطية العجز وإعادة الضبط وحدثنا الخطة والتدقيق. اختُبر توازن التقريب وثبات الدفعات وفحوص ledger_reports وreport_store وreport_surfaces وupgrade_sql. نجح بناء Debug واختبارات الوحدات. لم تُختبر الواجهة على هاتف. لا ترحيل لقاعدة البيانات أو تغيير للقيود والمزامنة. يكفي تحديث التطبيق.
+
+### 167 — 2026-12-31 — Populate depreciation accounts when preparing the chart
+السابقة e9e4169. كانت ترقية 19 تملأ التصنيفات فقط ولا يستدعى AssetCategorySeeder إلا من نموذج الأصل. يستدعيه AppDatabase عند إنشاء المنشأة وAccountsActivity عند تحميل الدليل للمدير أو مخوّل إدارة الحسابات بعد ظهور 12 و52. يضيف الحسابات الناقصة بمعرفات مشتقة من الأب والرمز ويتركها للمزامنة، ويحذّر من التعارض دون نقل حركات أو تغيير أرصدة. يترجم AccountsTreeAdapter التسميات الافتراضية. نجح بناء Debug وتحقق التوقيع واختبارات الوحدات ومنها AssetCategorySeederTest للتكرار والأرشفة وحماية الحساب المستخدم ونجح upgrade_sql وledger_reports. لم يختبر على هاتف أو مزامنة إنتاجية. لا تعديل للمخطط أو للدوال، يكفي تحديث التطبيق وفتح الدليل.

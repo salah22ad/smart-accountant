@@ -439,6 +439,7 @@ public abstract class AppDatabase extends RoomDatabase {
             seedInitialData(app);
             ensureSystemAccountsAndBoxLink(app);
             ensureRank4HierarchyAndReconcile(db);
+            com.hpp.accountantpro.utils.AssetCategorySeeder.seedSync(app,db);
         });
     }
 

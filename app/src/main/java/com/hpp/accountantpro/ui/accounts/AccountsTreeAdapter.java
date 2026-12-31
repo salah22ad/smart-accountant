@@ -34,6 +34,8 @@ public class AccountsTreeAdapter extends RecyclerView.Adapter<AccountsTreeAdapte
     private final Map<String,Integer> defaults = new HashMap<>();
 
     String label(Account a) {
+        if("120101".equals(a.code) && alternate.getString(R.string.seed_acc_equipment).equals(a.name))
+            return context.getString(R.string.seed_acc_equipment);
         Integer id = defaults.get(a.code);
         // Generated posting accounts inherit the parent label during rank-four reconciliation.
         if (id == null && a.level >= 4 && a.code != null && a.code.endsWith("01")) {
@@ -58,6 +60,7 @@ public class AccountsTreeAdapter extends RecyclerView.Adapter<AccountsTreeAdapte
         android.content.res.Configuration config = new android.content.res.Configuration(context.getResources().getConfiguration());
         config.setLocale(Locale.forLanguageTag("ar".equals(config.getLocales().get(0).getLanguage()) ? "en" : "ar"));
         alternate = context.createConfigurationContext(config);
+        com.hpp.accountantpro.utils.AssetCategorySeeder.labels(defaults);
         defaults.put(AccountConstants.CODE_ASSETS, R.string.seed_acc_assets);
         defaults.put("11", R.string.seed_acc_current_assets);
         defaults.put(AccountConstants.CODE_CASH_BOXES, R.string.seed_acc_cash_boxes);

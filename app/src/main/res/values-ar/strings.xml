@@ -1583,4 +1583,6 @@
     <string name="fa_auto_contra">مجمع إهلاك الأصول الثابتة</string>
     <string name="fa_post_confirm">اعتماد قسط %1$s بمبلغ %2$s؟</string>
     <string name="fa_sync_needed">تعذّر رفع الحسابات الجديدة. تحقق من الاتصال ثم أعد المحاولة.</string>
+    <string name="fa167_conflict">تعذّر استكمال حسابات الأصول عند الرموز %1$s. راجع الحسابات القائمة وحركاتها.</string>
+    <string name="fa167_failed">تعذّر تجهيز حسابات الأصول. أعد فتح الدليل للمحاولة.</string>
 </resources>
