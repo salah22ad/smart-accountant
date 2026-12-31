@@ -90,7 +90,7 @@ public final class OperationalDetailActivity extends BasicActivity {
             case "BANK":
                 title=R.string.bank_title;
                 load=()->rows(getString(R.string.bank_help),Collections.singletonList(getString(R.string.bank_open)),
-                        i->bankFile.launch(new String[]{"text/*","application/csv","application/vnd.ms-excel"}));
+                        i->bankFile.launch(new String[]{"text/*","application/csv","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
                 break;
             case "AGING":
                 title=R.string.age_title; load=()->CashForecast.aging(this); break;

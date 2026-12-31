@@ -48,6 +48,14 @@ public final class ProductWorkbook {
 
     static <T> List<T> readRows(InputStream input,String[] header,int limit,int firstNumber,
                                java.util.function.BiFunction<String[],Integer,T> parse)throws Exception{
+        String[] english=firstNumber==1 ?
+                new String[]{"Barcode","Product","Unit","Cost","Retail","Wholesale"} :
+                new String[]{"Name","Type","Phone","Address","Receivable","Payable"};
+        return readRows(input,header,english,limit,firstNumber,parse);
+    }
+
+    static <T> List<T> readRows(InputStream input,String[] header,String[] english,int limit,int firstNumber,
+                               java.util.function.BiFunction<String[],Integer,T> parse)throws Exception{
         byte[] sheet=null,strings=null;
         int total=0,entries=0;
         try(ZipInputStream zip=new ZipInputStream(input)){
@@ -61,7 +69,14 @@ public final class ProductWorkbook {
                 for(int n;(n=zip.read(block))!=-1;){
                     total+=n;
                     if(total>4194304)throw new IOException();
-                    if(data || shared)bytes.write(block,0,n);
+                    if(data || shared || path.equals("xl/workbook.xml"))bytes.write(block,0,n);
+                }
+                if(firstNumber==0 && path.equals("xl/workbook.xml")){
+                    var settings=nodes(bytes.toByteArray(),"workbookPr");
+                    for(int i=0;i<settings.getLength();i++){
+                        String mode=((Element)settings.item(i)).getAttribute("date1904");
+                        if(!mode.isEmpty() && !mode.equals("0") && !mode.equals("false"))throw new IOException();
+                    }
                 }
                 if(data){if(sheet!=null)throw new IOException();sheet=bytes.toByteArray();}
                 if(shared){if(strings!=null)throw new IOException();strings=bytes.toByteArray();}
@@ -78,7 +93,8 @@ public final class ProductWorkbook {
             try{
                 if(number<=last)throw new IllegalArgumentException();
                 last=number;
-                String[] values={"","","","","",""};
+                String[] values=new String[header.length];
+                Arrays.fill(values,"");
                 var cells=row.getElementsByTagNameNS("*","c");
                 for(int k=0;k<cells.getLength();k++){
                     Element cell=(Element)cells.item(k);
@@ -88,16 +104,13 @@ public final class ProductWorkbook {
                     String ref=cell.getAttribute("r"),type=cell.getAttribute("t");
                     if(!ref.matches("[A-F]"+number))throw new IllegalArgumentException();
                     int col=ref.charAt(0)-'A';
-                    if(!values[col].isEmpty())throw new IllegalArgumentException();
+                    if(col>=values.length || !values[col].isEmpty())throw new IllegalArgumentException();
                     if("s".equals(type))value=pool.item(Integer.parseInt(value)).getTextContent().trim();
                     else if(!"str".equals(type) && !"inlineStr".equals(type) &&
                             (col<firstNumber || !(type.isEmpty() || "n".equals(type))))throw new IllegalArgumentException();
                     values[col]=value;
                 }
                 if(i==0){
-                    String[] english=firstNumber==1 ?
-                            new String[]{"Barcode","Product","Unit","Cost","Retail","Wholesale"} :
-                            new String[]{"Name","Type","Phone","Address","Receivable","Payable"};
                     if(number!=1 || !(Arrays.equals(header,values) || Arrays.equals(english,values)))throw new IllegalArgumentException();
                 }else if(!String.join("",values).isEmpty()){
                     if(result.size()>=limit)throw new IllegalArgumentException();

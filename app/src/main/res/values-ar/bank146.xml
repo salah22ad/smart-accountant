@@ -1,0 +1,7 @@
+<resources>
+    <string name="bank146_action">اعتماد المطابقة</string>
+    <string name="bank146_note">راجع مراجع الحركات وعددها %1$d. سيتحقق الخادم من الأستاذ المتزامن بتوقيت عدن. لن يُرحّل قيد مالي.</string>
+    <string name="bank146_done">تم اعتماد المطابقة</string>
+    <string name="bank146_repeat">سبق اعتماد المطابقة للفترة نفسها</string>
+    <string name="bank146_error">تعذر الاعتماد. راجع الصلاحيات والمزامنة وأي تغيير في الفترة.</string>
+</resources>

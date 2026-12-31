@@ -21,7 +21,7 @@ final class BankReport {
                     if(bytes.size()+n>2097152)throw new IOException();
                     bytes.write(buffer,0,n);
                 }
-                var bank=BankComparison.read(new StringReader(bytes.toString("UTF-8")));
+                var bank=BankComparison.readFile(bytes.toByteArray());
                 var accounts=AppDatabase.getDatabase(h).accountDao().getAllAccountsSync();
                 List<String> ids=new ArrayList<>(),labels=new ArrayList<>();
                 for(var a:accounts){
@@ -48,7 +48,7 @@ final class BankReport {
         h.display(new android.widget.ProgressBar(h));
         AppExecutors.get().io().execute(()->{
             try{
-                ZoneId zone=ZoneId.systemDefault();
+                ZoneId zone=ZoneId.of("Asia/Aden");
                 LocalDate from=bank.get(0).date,to=bank.get(bank.size()-1).date;
                 var rows=AppDatabase.getDatabase(h).reportsDao().bankLines(id,
                         from.atStartOfDay(zone).toInstant().toEpochMilli(),to.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli());
@@ -58,7 +58,8 @@ final class BankReport {
                 int[] statuses={R.string.bank_match,R.string.bank_only,R.string.bank_check,R.string.bank_book,R.string.bank_review};
                 int[] counts=new int[statuses.length];
                 List<String> labels=new ArrayList<>();
-                for(var result:BankComparison.compare(bank,ledger)){
+                var matches=BankComparison.compare(bank,ledger);
+                for(var result:matches){
                     counts[result.category]++;
                     var line=result.line;
                     labels.add(h.getString(statuses[result.category])+" · "+line.date+"\n"+line.reference+
@@ -67,9 +68,52 @@ final class BankReport {
                 var chart=new ReportChart(R.string.bank_title,false);
                 for(int i=0;i<counts.length;i++)chart.add(statuses[i],(double)counts[i]);
                 h.runOnUiThread(()->{
-                    if(h.valid())h.render(name+"\n"+from+" — "+to+"\n"+h.getString(R.string.bank_note),labels,null,true,chart);
+                    if(!h.valid())return;
+                    boolean exact=counts[0]==matches.size();
+                    if(exact)labels.add(0,h.getString(R.string.bank146_action)+"\n"+bank.size());
+                    h.render(name+"\n"+from+" — "+to+"\n"+h.getString(R.string.bank_note),labels,
+                            exact?index->{if(index==0)confirm(h,id,name,matches,from,to);}:null,true,chart);
                 });
             }catch(RuntimeException failure){error(h,R.string.review_error);}
         });
+    }
+
+    private static void confirm(OperationalDetailActivity h,String account,String name,
+                                List<BankComparison.Result> matches,LocalDate from,LocalDate to){
+        String company=NotificationHelper.company(h),uid=NotificationHelper.uid();
+        if(!h.valid() || !NotificationHelper.active(h,company,uid))return;
+        var sheet=new com.hpp.accountantpro.ui.base.ActionSheet(h).title(R.string.bank146_action)
+                .setMessage(name+"\n"+from+" — "+to+"\n"+h.getString(R.string.bank146_note,matches.size()))
+                .setPositiveButton(R.string.bank146_action,null).setNegativeButton(R.string.cancel,null);
+        sheet.getButton(android.content.DialogInterface.BUTTON_POSITIVE).setOnClickListener(button->{
+            if(!h.valid() || !NotificationHelper.active(h,company,uid))return;
+            button.setEnabled(false);
+            List<Map<String,Object>> lines=new ArrayList<>();
+            for(var match:matches){
+                Map<String,Object> line=new HashMap<>();
+                line.put("number",match.ledger);
+                line.put("reference",match.line.reference);
+                line.put("date",match.line.date.toString());
+                line.put("cents",match.line.cents);
+                lines.add(line);
+            }
+            Map<String,Object> data=new HashMap<>();
+            data.put("accountId",account);
+            data.put("companyId",company);
+            data.put("lines",lines);
+            com.google.firebase.functions.FirebaseFunctions.getInstance().getHttpsCallable("confirmBankStatement")
+                    .call(data).addOnCompleteListener(task->{
+                        if(!h.valid() || !NotificationHelper.active(h,company,uid))return;
+                        int result=R.string.bank146_error;
+                        if(task.isSuccessful() && task.getResult().getData() instanceof Map){
+                            Object status=((Map<?,?>)task.getResult().getData()).get("status");
+                            if("EXISTS".equals(status))result=R.string.bank146_repeat;
+                            if("CONFIRMED".equals(status))result=R.string.bank146_done;
+                        }
+                        sheet.dismiss();
+                        android.widget.Toast.makeText(h,result,android.widget.Toast.LENGTH_LONG).show();
+                    });
+        });
+        sheet.show();
     }
 }

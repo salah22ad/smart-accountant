@@ -894,3 +894,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 145 — 2026-12-31 — Connect saved seller commissions to payroll review
 أضيف في ReportsDao وCommissionPlan وCommissionReview أساس التحصيل والصنف وحفظ قاعدة للموظف. يعبئ PayrollSheet اقتراحًا قابلًا للمراجعة مع إبقاء الترحيل والاعتماد كما هما. لا تعديل للمسيرات المرحّلة أو مخطط Room. نجح بناء Debug والوحدة وledger_reports.py على التحصيل الجزئي والعكس والمرتجع وتوزيع الصنف. لم يختبر هاتف فعلي. تنشر قواعد Restrict commission plans to payroll managers من safi-firebase قبل التحديث. السابقة 13753af.
+
+### 146 — 2026-12-31 — Compare Excel statements and confirm unambiguous bank matches
+دعم BankComparison وProductWorkbook وBankReport وOperationalDetailActivity قراءة XLSX بجانب CSV مع رفض المعادلات والتقويم غير المدعوم. يظهر اعتماد منفصل عند تطابق الحركات دون التباس بتوقيت عدن. نجح بناء Debug والوحدة وBankWorkbookTest ومحاكي الدالة. لا تغيير للترحيل أو المخطط أو المزامنة. تنشر confirmBankStatement من safi-firebase عند ceb031e قبل التحديث. لم تختبر أجهزة فعلية أو ترحيل فروق. السابقة 61ead38.

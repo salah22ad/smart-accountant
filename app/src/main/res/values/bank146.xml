@@ -1,0 +1,7 @@
+<resources>
+    <string name="bank146_action">Confirm reconciliation</string>
+    <string name="bank146_note">Check the references for all %1$d movements. The server verifies the synced ledger in Aden time. No entry will be posted.</string>
+    <string name="bank146_done">Reconciliation confirmed</string>
+    <string name="bank146_repeat">Already confirmed for this period</string>
+    <string name="bank146_error">Unable to confirm. Check access, sync and any changes to this period.</string>
+</resources>

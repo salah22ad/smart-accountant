@@ -36,16 +36,40 @@ public final class BankComparison {
             if(text.trim().isEmpty())continue;
             if(lines.size()>=20000 || text.length()>256)throw new IllegalArgumentException();
             String[] parts=text.split(",",-1);
-            if(parts.length!=3 || !parts[1].trim().matches("[+-]?[0-9]{1,14}([.][0-9]{1,2})?") ||
-                    !parts[0].trim().matches("[1-9][0-9]{3}-[0-9]{2}-[0-9]{2}"))throw new IllegalArgumentException();
-            long cents=new BigDecimal(parts[1].trim()).movePointRight(2).longValueExact();
-            if(cents==0)throw new IllegalArgumentException();
-            lines.add(new Line(LocalDate.parse(parts[0].trim()),cents,parts[2].trim()));
+            lines.add(parse(parts));
         }
         if(lines.isEmpty())throw new IllegalArgumentException();
         lines.sort(Comparator.comparing(l->l.date));
         return lines;
     }
+    private static Line parse(String[] parts){
+        if(parts.length!=3 || !parts[1].trim().matches("[+-]?[0-9]{1,14}([.][0-9]{1,2})?") ||
+                !parts[0].trim().matches("[1-9][0-9]{3}-[0-9]{2}-[0-9]{2}") ||
+                parts[2].length()>256 || parts[2].contains("\n") || parts[2].contains("\r"))
+            throw new IllegalArgumentException();
+        long cents=new BigDecimal(parts[1].trim()).movePointRight(2).longValueExact();
+        if(cents==0)throw new IllegalArgumentException();
+        return new Line(LocalDate.parse(parts[0].trim()),cents,parts[2].trim());
+    }
+
+    public static List<Line> readFile(byte[] bytes)throws Exception{
+        if(bytes.length>2097152)throw new IOException();
+        var stream=new ByteArrayInputStream(bytes);
+        if(bytes.length<2 || bytes[0]!='P' || bytes[1]!='K')
+            return read(new InputStreamReader(stream,java.nio.charset.StandardCharsets.UTF_8.newDecoder()));
+        List<Line> lines=ProductWorkbook.readRows(stream,new String[]{"التاريخ","المبلغ","المرجع"},
+                new String[]{"date","amount","reference"},20000,0,(cells,index)->{
+                    if(cells[0].matches("[0-9]{1,7}([.]0+)?")){
+                        int serial=new BigDecimal(cells[0]).intValueExact();
+                        if(serial<61 || serial>2958465)throw new IllegalArgumentException();
+                        cells[0]=LocalDate.of(1899,12,30).plusDays(serial).toString();
+                    }
+                    return parse(cells);
+                });
+        lines.sort(Comparator.comparing(l->l.date));
+        return lines;
+    }
+
     private static Map<String,List<Line>> group(List<Line> lines){
         Map<String,List<Line>> map=new LinkedHashMap<>();
         for(Line line:lines)map.computeIfAbsent(line.key(),k->new ArrayList<>()).add(line);

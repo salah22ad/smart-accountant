@@ -1,14 +1,14 @@
 <resources>
     <string name="bank_title">Bank comparison</string>
-    <string name="bank_desc">Review CSV entries against a bank ledger</string>
-    <string name="bank_open">Select CSV file</string>
+    <string name="bank_desc">Review CSV / XLSX entries against a bank ledger</string>
+    <string name="bank_open">Select CSV / XLSX file</string>
     <string name="bank_none">No active bank subaccount under 1102</string>
-    <string name="bank_invalid">Check the CSV format, dates and size</string>
+    <string name="bank_invalid">Check the CSV / XLSX format, dates and size</string>
     <string name="bank_match">Potential match</string>
     <string name="bank_only">Statement only</string>
     <string name="bank_check">Review statement line</string>
     <string name="bank_book">Ledger only</string>
     <string name="bank_review">Review ledger line</string>
     <string name="bank_note">Preview by date and signed amount. No entries posted.</string>
-    <string name="bank_help">Use UTF-8 CSV up to 2 MB and 20,000 rows. Header and example:\ndate,amount,reference\n2026-12-01,-150.25,REF1\nUse base currency, positive deposits and negative withdrawals. No commas in references. Select bank account 1102 or a subaccount. Only dates between the first and last movement are compared.</string>
+    <string name="bank_help">One XLSX sheet without formulas or UTF-8 CSV. Limit up to 2 MB and 20,000 rows. Header and example:\ndate,amount,reference\n2026-12-01,-150.25,REF1\nUse base currency, positive deposits and negative withdrawals. No commas in references. Select bank account 1102 or a subaccount. Only dates between the first and last movement are compared.</string>
 </resources>
