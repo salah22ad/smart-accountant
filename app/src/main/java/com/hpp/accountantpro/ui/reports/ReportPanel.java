@@ -41,16 +41,75 @@ final class ReportPanel {
     static View card(ViewGroup parent,View recycled,String text,String quantity){
         var row=recycled==null ? ItemOperationalReportBinding.inflate(LayoutInflater.from(parent.getContext()),parent,false)
                 : ItemOperationalReportBinding.bind(recycled);
-        int split=text.indexOf('\n');
-        row.label.setText(split<0?text:text.substring(0,split));
-        row.details.setVisibility(split<0?View.GONE:View.VISIBLE);
-        row.details.setText(split<0?"":text.substring(split+1));
-        row.quantity.setVisibility(quantity==null?View.GONE:View.VISIBLE);
-        row.quantity.setMaxWidth((int)(parent.getResources().getDisplayMetrics().widthPixels*0.46));
-        row.quantity.setText(quantity);
-        boolean negative=quantity!=null && (quantity.contains("-") || quantity.startsWith("⚠"));
-        row.quantity.setBackgroundResource(negative?R.drawable.bg_exec_badge_negative:R.drawable.bg_exec_badge_positive);
-        row.quantity.setTextColor(parent.getContext().getColor(negative?R.color.exec_rep_negative:R.color.exec_rep_positive));
+        var context=parent.getContext();
+        int gap=Math.round(context.getResources().getDisplayMetrics().density*4);
+        String[] parts=text.split("\n",2);
+        row.label.setText(parts[0]);
+        row.label.setTextSize(16);
+        String details=parts.length>1?parts[1]:"";
+        var fields=row.fields;
+        int used=0;
+        StringBuilder notes=new StringBuilder();
+        Double ratio=ReportValue.percent(quantity==null?null:key(quantity));
+        for(String line:details.split("\n")){
+            if(line.trim().isEmpty())continue;
+            String[] items=line.split("\\s+[•·]\\s+");
+            boolean structured=items.length>0;
+            for(String item:items)if(ReportValue.field(item)==null){structured=false;break;}
+            if(!structured){
+                if(notes.length()>0)notes.append("\n");
+                notes.append(line);
+                continue;
+            }
+            for(String item:items){
+                String[] pair=ReportValue.field(item);
+                LinearLayout strip=(LinearLayout)fields.getChildAt(used);
+                if(strip==null){
+                    strip=new LinearLayout(context);
+                    strip.setGravity(Gravity.CENTER_VERTICAL);
+                    strip.setPadding(2*gap,2*gap,2*gap,2*gap);
+                    strip.setBaselineAligned(false);
+                    var label=new TextView(context);
+                    label.setTextColor(context.getColor(R.color.exec_rep_text_secondary));
+                    label.setTextSize(13);
+                    var value=new TextView(context);
+                    value.setGravity(Gravity.END);
+                    value.setTextSize(14);
+                    value.setTypeface(null,android.graphics.Typeface.BOLD);
+                    strip.addView(label,new LinearLayout.LayoutParams(0,-2,1));
+                    strip.addView(value,-2,-2);
+                    fields.addView(strip,-1,-2);
+                }
+                strip.setBackgroundColor(context.getColor(used%2==0?R.color.exec_rep_surface:R.color.exec_rep_surface_alt));
+                used++;
+                ((TextView)strip.getChildAt(0)).setText(pair[0]);
+                TextView value=(TextView)strip.getChildAt(1);
+                value.setMaxWidth(Math.max(1,(parent.getWidth()>0?parent.getWidth():parent.getResources().getDisplayMetrics().widthPixels)/2));
+                value.setText("\u2066"+pair[1]+"\u2069");
+                value.setTextColor(context.getColor(ReportValue.negative(pair[1])?R.color.exec_rep_negative:R.color.exec_rep_primary));
+                if(ratio==null)ratio=ReportValue.percent(key(pair[1]));
+            }
+        }
+        if(fields.getChildCount()>used)fields.removeViews(used,fields.getChildCount()-used);
+        row.details.setVisibility(notes.length()==0?View.GONE:View.VISIBLE);
+        row.details.setText(notes);
+        row.quantity.setVisibility(quantity==null || quantity.isEmpty()?View.GONE:View.VISIBLE);
+        int width=parent.getWidth()>0?parent.getWidth():parent.getResources().getDisplayMetrics().widthPixels;
+        row.quantity.setMaxWidth((int)(width*0.46));
+        row.quantity.setText(quantity==null?null:"\u2068"+quantity+"\u2069");
+        boolean negative=ReportValue.negative(quantity);
+        boolean numeric=quantity!=null && quantity.matches(".*\\p{Nd}.*");
+        row.quantity.setBackgroundResource(negative?R.drawable.bg_exec_badge_negative:
+                numeric?R.drawable.bg_exec_badge_positive:R.drawable.bg_exec_badge_info);
+        row.quantity.setTextColor(context.getColor(negative?R.color.exec_rep_negative:
+                numeric?R.color.exec_rep_positive:R.color.exec_rep_info));
+        row.ratio.setVisibility(ratio==null?View.GONE:View.VISIBLE);
+        if(ratio!=null){
+            row.ratio.setProgressTintList(android.content.res.ColorStateList.valueOf(context.getColor(
+                    ratio<0?R.color.exec_rep_negative:ratio>100?R.color.exec_rep_warning:R.color.exec_rep_primary)));
+            row.ratio.setProgress((int)Math.round(Math.min(100,Math.abs(ratio))*10));
+            row.ratio.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        }
         OperationalDetailActivity.style(row.getRoot());
         return row.getRoot();
     }

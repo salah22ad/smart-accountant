@@ -936,3 +936,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 159 — 2026-12-31 — D1 clarify report chart shares and reference marks
 طُوّر ReportChart بمسارات وتدرج وعزل اتجاه الأرقام، وحصص ومتوسط للفئات القابلة للجمع فقط، ومحصلة موقعة لأثر الربح. لا تغيير للبيانات أو المحاسبة أو المزامنة. نجح بناء Debug والوحدة. لم يختبر بصريًا على هاتف. حدّث التطبيق فقط. السابقة f750a54.
+
+### 160 — 2026-12-31 — D2 structure operational report cards and ratio badges
+بعد مراجعة item_operational_report.xml استُبدل عرض القيم كنص واحد بحقول وشارات وشريط نسبة في ReportPanel وReportValue مع إبقاء النص الحر. نجحت الوحدة والبناء وreport_surfaces.py. لا أثر للبيانات أو المزامنة أو القيود. لم تختبر شاشة فعلية. يلزم تحديث التطبيق. السابقة 92dc17e.
