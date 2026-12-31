@@ -15,6 +15,13 @@ public class ForecastTotalsTest {
         return new DebtAging(Collections.singletonList(m),balance,
                 TODAY.atStartOfDay(ZONE).toInstant().toEpochMilli()).parts.get(0);
     }
+    @Test public void shortfallBeforeCollection(){
+        var f=new ForecastTotals(10000,3);
+        f.include(due(1,140,140),true);
+        f.include(due(3,200,200),false);
+        assertArrayEquals(new long[]{10000,-4000,-4000,16000},f.closingBalances());
+        assertEquals(f.projected(),f.closingBalances()[3]);
+    }
     @Test public void separatesPastAndUnknown(){
         var f=new ForecastTotals(50000,7);
         assertTrue(f.include(due(0,200,200),false));

@@ -8,6 +8,8 @@ import com.hpp.accountantpro.data.entities.User;
 import com.hpp.accountantpro.ui.base.ActionSheet;
 import com.hpp.accountantpro.utils.*;
 import java.text.DateFormat;
+import java.time.*;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 public final class CashForecast {
@@ -79,14 +81,36 @@ public final class CashForecast {
                 String title=host.getString(R.string.cash95_until,date.format(until.getTime()));
                 ReportChart chart=new ReportChart(R.string.forecast107,false)
                         .add(R.string.cash95_in,sums.receipts/100d).add(R.string.cash95_out,sums.payments/100d);
-                host.runOnUiThread(()->{if(active()) ((OperationalDetailActivity)host).render(title,lines,null,false,chart,null,
-                        ReportPanel.indicators(host,R.string.cash95_in,UIHelper.formatSmartAmount(sums.receipts/100d),
-                            R.string.cash95_out,UIHelper.formatSmartAmount(sums.payments/100d),
-                            R.string.cash95_net,UIHelper.formatSmartAmount(sums.projected()/100d)));});
+                long[] balances=sums.closingBalances();
+                List<String> daily=new ArrayList<>();
+                LocalDate today=Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()).toLocalDate();
+                var format=DateTimeFormatter.ofPattern("dd/MM/yyyy",Locale.getDefault());
+                int low=0,first=-1;
+                for(int i=0;i<=days;i++){
+                    if(balances[i]<balances[low])low=i;
+                    if(first<0 && balances[i]<0)first=i;
+                    daily.add(today.plusDays(i).format(format)+"\n"+
+                            amount(R.string.cash95_in,sums.incoming(i))+" • "+amount(R.string.cash95_out,sums.outgoing(i))+
+                            "\n"+amount(R.string.fc164_close,balances[i]));
+                }
+                String heading=title+"\n"+amount(R.string.fc164_low,balances[low])+" • "+today.plusDays(low).format(format)
+                        +"\n"+(first<0?host.getString(R.string.fc164_ok):host.getString(R.string.fc164_first,today.plusDays(first).format(format)));
+                host.runOnUiThread(()->{if(active())display(heading,lines,daily,sums,chart,false);});
             }catch(RuntimeException e){
                 host.runOnUiThread(()->{if(active()) OperationalDetailActivity.failed(host,R.string.cash95_error);});
             }
         });
+    }
+
+    private void display(String heading,List<String> lines,List<String> daily,ForecastTotals sums,ReportChart chart,boolean calendar){
+        if(!active())return;
+        Button toggle=new Button(host);
+        toggle.setText(calendar?R.string.fc164_details:R.string.fc164_daily);
+        toggle.setOnClickListener(v->display(heading,lines,daily,sums,chart,!calendar));
+        ((OperationalDetailActivity)host).render(heading,calendar?daily:lines,null,false,chart,null,
+                ReportPanel.indicators(host,R.string.cash95_in,UIHelper.formatSmartAmount(sums.receipts/100d),
+                        R.string.cash95_out,UIHelper.formatSmartAmount(sums.payments/100d),
+                        R.string.cash95_net,UIHelper.formatSmartAmount(sums.projected()/100d)),toggle);
     }
 
     static void aging(OperationalDetailActivity host){

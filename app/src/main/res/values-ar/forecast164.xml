@@ -1,0 +1,8 @@
+<resources>
+    <string name="fc164_close">رصيد نهاية اليوم</string>
+    <string name="fc164_low">أدنى رصيد في نهاية يوم</string>
+    <string name="fc164_first">أول عجز في نهاية يوم %1$s</string>
+    <string name="fc164_ok">لا يُتوقع عجز في نهاية أي يوم</string>
+    <string name="fc164_daily">كشف السيولة اليومي</string>
+    <string name="fc164_details">الاستحقاقات والمبالغ المستبعدة</string>
+</resources>

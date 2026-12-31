@@ -948,3 +948,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 163 — 2026-12-31 — Guide cost center assignment and preview balanced shares
 السابقة 031427d. كان إدخال النسب يدوياً دون توضيح المبالغ. في CenterReport وCostAllocation ينشأ المركز من أول عملية محفوظة باسمه ويُقترح من توزيعات الجهاز، مع كامل المبلغ تلقائياً أو تقسيم متساوٍ قابل للتعديل ومعاينة ضمن الفترة. حدّثنا تعليمات screen_steps وlocal162 بالعربية والإنجليزية. لا إنشاء حساب أو قيد جديد، ولا تغيير لآلية ربط الفاتورة بتكلفتها. عند تعذر الجلب نفصل التوزيع المجهول عن غير الموزع، ويمسح ReportStore نسخة المستخدم للمنشأة عند رفض صلاحية القراءة في AssetReport أو المراكز. لا ترحيل أو تعديل للسحابة، يكفي تحديث التطبيق. نجح بناء Debug والتحقق من توقيعه و126 اختبار وحدة منها CostAllocationTest وفحوص report_store وledger_reports وreport_surfaces واختبار costCenters.test.js بمحاكي Firestore. لم تختبر الواجهة على هاتف أو بيئة الإنتاج.
+
+### 164 — 2026-12-31 — Show daily cash balances and the first projected shortfall
+السابقة 5e8c0ec. أضفنا في CashForecast وForecastTotals وموارد forecast164 كشفًا يوميًا مع أدنى رصيد وأول عجز لتوضيح ما يخفيه إجمالي نهاية الفترة. تحقق ForecastTotalsTest من عجز مؤقت يسبق تحصيلًا. نجح بناء Debug واختبارات الوحدات. لم تُختبر الواجهة على هاتف. لا ترحيل لقاعدة البيانات أو تغيير للقيود والمزامنة. يكفي تحديث التطبيق.

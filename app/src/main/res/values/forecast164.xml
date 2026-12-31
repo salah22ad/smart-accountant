@@ -1,0 +1,8 @@
+<resources>
+    <string name="fc164_close">Closing balance</string>
+    <string name="fc164_low">Lowest daily close</string>
+    <string name="fc164_first">First negative close on %1$s</string>
+    <string name="fc164_ok">No negative daily close projected</string>
+    <string name="fc164_daily">Daily balances</string>
+    <string name="fc164_details">Due items and exclusions</string>
+</resources>
