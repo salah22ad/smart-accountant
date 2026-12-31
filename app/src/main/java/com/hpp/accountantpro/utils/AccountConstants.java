@@ -44,7 +44,9 @@ public class AccountConstants {
             CODE_REVENUE, CODE_SALES_REVENUE, CODE_SERVICE_REVENUE, CODE_SALES_RETURNS, CODE_SALES_DISCOUNT, CODE_CASH_SURPLUS,
             CODE_EXPENSES, CODE_COGS, CODE_INVENTORY_ADJUSTMENTS, "52", "5201", "5202", "5203", "5204", "5205", CODE_CASH_SHORTAGE,
             "310101", "310201", "410101", "410201", "410301", "410401", "420101", "510101", "510201",
-            "520101", "520201", "520301", "520401", "520501", "520601"
+            "520101", "520201", "520301", "520401", "520501", "520601",
+            // حسابات فئات الأصول الثابتة والإهلاك (P2)
+            "120101", "120102", "1202", "120201", "120202", "1203", "120301", "120302", "1204", "120401", "120402", "5207", "520701", "520702", "520703", "520704"
     ));
 
     private static final Set<String> SYSTEM_CODES_SET = Collections.unmodifiableSet(new HashSet<>(SYSTEM_CODES_LIST));
