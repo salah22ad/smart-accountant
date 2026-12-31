@@ -1542,7 +1542,7 @@ Invoice</string>
     <string name="return_price_label">Return Price</string>
     <string name="free_return_partner_optional_hint">Customer / Supplier (optional — defaults to cash)</string>
 
-    <string name="fa_stat_count">Assets</string>
+    <string name="fa_stat_count">Active assets</string>
     <string name="fa_stat_cost">Total cost</string>
     <string name="fa_stat_book">Book value</string>
     <string name="fa_lbl_cost">Cost</string>

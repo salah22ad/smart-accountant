@@ -1563,7 +1563,7 @@
     <string name="fa_acc_buildings_exp">مصروف إهلاك مباني وإنشاءات</string>
     <string name="err_asset_account_protected">هذا الحساب مرتبط بفئة أصول ثابتة ولا يمكن حذفه أو إعادة تسميته.</string>
     <string name="fa_pick_accounts">اختر مصروف إهلاك ومجمع إهلاك صالحين من القوائم (حساب فرعي نشط).</string>
-    <string name="fa_stat_count">عدد الأصول</string>
+    <string name="fa_stat_count">الأصول القائمة</string>
     <string name="fa_stat_cost">إجمالي التكلفة</string>
     <string name="fa_stat_book">القيمة الدفترية</string>
     <string name="fa_lbl_cost">التكلفة</string>

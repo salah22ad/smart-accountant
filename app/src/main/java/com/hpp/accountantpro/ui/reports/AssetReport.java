@@ -112,7 +112,7 @@ final class AssetReport {
                         message.contains("Future")?R.string.fa_future:R.string.fa_failed;
                 Toast.makeText(host,error,Toast.LENGTH_LONG).show();open();
             }else{
-                if(action.equals("post"))SyncManager.triggerSyncNow(host);
+                if(action.equals("post") || action.equals("dispose"))SyncManager.triggerSyncNow(host);
                 Toast.makeText(host,action.equals("updateAccounts")?R.string.fa_accounts_saved:R.string.fa_saved,Toast.LENGTH_SHORT).show();
                 cursors.clear();page(true);
             }
@@ -131,10 +131,11 @@ final class AssetReport {
         root.setPadding(dp(16),dp(8),dp(16),dp(8));
 
         long totalCost=0,totalAcc=0;
-        for(var row:rows){totalCost+=number(row,"cost");totalAcc+=number(row,"accumulated");}
+         int activeCount=0;
+        for(var row:rows){if(row.get("disposed")!=null)continue; activeCount++; totalCost+=number(row,"cost");totalAcc+=number(row,"accumulated");}
         LinearLayout stats=new LinearLayout(host);
         stats.setOrientation(LinearLayout.HORIZONTAL);
-        stats.addView(statCard(host.getString(R.string.fa_stat_count),String.valueOf(rows.size())),new LinearLayout.LayoutParams(0,-2,1));
+        stats.addView(statCard(host.getString(R.string.fa_stat_count),String.valueOf(activeCount)),new LinearLayout.LayoutParams(0,-2,1));
         ((LinearLayout.LayoutParams)stats.getChildAt(0).getLayoutParams()).setMarginEnd(dp(8));
         stats.addView(statCard(host.getString(R.string.fa_stat_cost),money(totalCost)),new LinearLayout.LayoutParams(0,-2,1));
         ((LinearLayout.LayoutParams)stats.getChildAt(1).getLayoutParams()).setMarginEnd(dp(8));
@@ -194,7 +195,7 @@ final class AssetReport {
         TextView name=new TextView(host); name.setText(String.valueOf(row.get("name")));
         name.setTextSize(16); name.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         head.addView(name,new LinearLayout.LayoutParams(0,-2,1));
-        if(writable()){
+        if(writable() && row.get("disposed")==null){
             TextView pen=new TextView(host); pen.setText("✎"); pen.setTextSize(16);
             pen.setTextColor(primary()); pen.setPadding(dp(8),0,dp(8),0);
             pen.setContentDescription(host.getString(R.string.fa_edit_accounts));
@@ -226,7 +227,8 @@ final class AssetReport {
         foot.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams flp=new LinearLayout.LayoutParams(-1,-2); flp.topMargin=dp(10);
         TextView next=new TextView(host); next.setTextSize(13);
-        if(row.get("next")==null){ next.setText(host.getString(R.string.fa_done)); next.setTextColor(secondary()); }
+        if(row.get("disposed")!=null){ next.setText(R.string.fa_disp_done); next.setTextColor(secondary()); }
+        else if(row.get("next")==null){ next.setText(host.getString(R.string.fa_done)); next.setTextColor(secondary()); }
         else{
             next.setText(host.getString(R.string.fa_next,row.get("next"),money(number(row,"amount"))));
             next.setTextColor(postable?primary():secondary());
