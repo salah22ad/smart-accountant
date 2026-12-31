@@ -64,6 +64,7 @@ public class ProductPickerBottomSheet extends ExpressiveBottomSheetDialogFragmen
     private TextView tvEditingProductName, tvPickerEmpty;
     private TextInputEditText etPickerSearch, etPickerQty, etPickerPrice;
     private TextInputLayout tilPickerPrice, tilPickerUnit;
+    private TextView tvPickerPriceSource;
     private AutoCompleteTextView actPickerUnit;
     private RecyclerView rvPickerProducts;
     private PickerAdapter adapter;
@@ -101,6 +102,18 @@ public class ProductPickerBottomSheet extends ExpressiveBottomSheetDialogFragmen
         }));
         btnConfirmAdd = view.findViewById(R.id.btnConfirmAddProduct);
         cardCustomQtyEditor = view.findViewById(R.id.cardCustomQtyEditor);
+        tvPickerPriceSource = new TextView(requireContext());
+        tvPickerPriceSource.setTextSize(12);
+        tvPickerPriceSource.setTextColor(ContextCompat.getColor(requireContext(), R.color.exec_rep_text_secondary));
+        tvPickerPriceSource.setVisibility(View.GONE);
+        int srcPad = Math.round(8 * getResources().getDisplayMetrics().density);
+        tvPickerPriceSource.setPadding(srcPad, srcPad, srcPad, 0);
+        android.view.ViewGroup srcParent = cardCustomQtyEditor.getChildAt(0) instanceof android.view.ViewGroup
+                ? (android.view.ViewGroup) cardCustomQtyEditor.getChildAt(0) : cardCustomQtyEditor;
+        android.view.ViewGroup.LayoutParams srcLp = srcParent instanceof android.widget.LinearLayout
+                ? new android.widget.LinearLayout.LayoutParams(-1, -2)
+                : new android.widget.FrameLayout.LayoutParams(-1, -2);
+        srcParent.addView(tvPickerPriceSource, srcLp);
         tvEditingProductName = view.findViewById(R.id.tvEditingProductName);
         tvPickerEmpty = view.findViewById(R.id.tvPickerEmpty);
         etPickerSearch = view.findViewById(R.id.etPickerSearch);
@@ -263,7 +276,7 @@ public class ProductPickerBottomSheet extends ExpressiveBottomSheetDialogFragmen
     private void displayPrice(Product product) {
         int request = ++priceRequest;
         double fallback = resolveUnitDefaultPrice(product, selectedEditorUnit);
-        tilPickerPrice.setHelperText(null);
+        if (tvPickerPriceSource != null) { tvPickerPriceSource.setText(""); tvPickerPriceSource.setVisibility(View.GONE); }
         if (isPurchase) {
             etPickerPrice.setText(String.format(Locale.US, "%.2f", fallback));
             return;
@@ -274,7 +287,10 @@ public class ProductPickerBottomSheet extends ExpressiveBottomSheetDialogFragmen
         viewModel.previewPrice(product, selectedEditorUnit, fallback, price -> {
             if (getView() == null || request != priceRequest) return;
             etPickerPrice.setText(String.format(Locale.US, "%.2f", price.amount));
-            tilPickerPrice.setHelperText(getString(R.string.source117,getString(price.source)));
+            if (tvPickerPriceSource != null) {
+                tvPickerPriceSource.setText(getString(R.string.source117, getString(price.source)));
+                tvPickerPriceSource.setVisibility(View.VISIBLE);
+            }
             etPickerPrice.setEnabled(viewModel.canChangePrice());
             btnConfirmAdd.setEnabled(true);
         });
