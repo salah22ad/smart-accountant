@@ -933,3 +933,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 158 — 2026-12-31 — Bind validated category and depreciation accounts
 كان حساب الأصل معروضًا فقط وسمح المحرر باستبدال الاختيار. عُدّل AssetReport وAssetCategorySeeder لربط الحسابات والتحقق من طبيعتها ومزامنتها وعدم تحويل حساب له حركة إلى مجموعة. صححت الموارد وأضيف مخطط 19. اجتاز Debug والوحدة واختبار الترقية من 7–18. نجح اختبار مولد ١ بالمحاكي في e536158. لا قيد شراء عند تسجيل أصل قائم. لم يختبر هاتف. حدّث التطبيق وانشر manageAssets. السابقة 955f069.
+
+### 159 — 2026-12-31 — D1 clarify report chart shares and reference marks
+طُوّر ReportChart بمسارات وتدرج وعزل اتجاه الأرقام، وحصص ومتوسط للفئات القابلة للجمع فقط، ومحصلة موقعة لأثر الربح. لا تغيير للبيانات أو المحاسبة أو المزامنة. نجح بناء Debug والوحدة. لم يختبر بصريًا على هاتف. حدّث التطبيق فقط. السابقة f750a54.
