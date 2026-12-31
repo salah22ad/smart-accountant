@@ -398,7 +398,7 @@ final class AssetReport {
             int idx=catLabels.indexOf(actCat.getText().toString());
             if(idx<0||idx>=cats.size())return;
             var c=cats.get(idx);
-            ae.setText(c.expenseCode,false); ac.setText(c.contraCode,false);
+            ae.setText(labelFor(exp,c.expenseCode),false); ac.setText(labelFor(con,c.contraCode),false);
             assetLbl.setText(host.getString(R.string.fa_asset_account)+": "+c.assetCode);
         };
         actCat.setOnItemClickListener((p,v,pos,which)->syncCodes.run());
@@ -413,12 +413,14 @@ final class AssetReport {
             String sCost=NumericInputHelper.toAsciiDigits(cost.getText().toString()).trim().replace('٫','.');
             String sRes=NumericInputHelper.toAsciiDigits(residual.getText().toString()).trim().replace('٫','.');
             String sLife=NumericInputHelper.toAsciiDigits(life.getText().toString()).trim();
-            int idx=catLabels.indexOf(actCat.getText().toString());
-            String expCode=ae.getText().toString().trim(), conCode=ac.getText().toString().trim();
-            if(idx>=0&&idx<cats.size()){
-                if(!expCode.matches("52[0-9]+"))expCode=cats.get(idx).expenseCode;
-                if(!conCode.matches("12[0-9]+"))conCode=cats.get(idx).contraCode;
-            }
+        String expCode=codeOf(ae,exp,"");
+        String conCode=codeOf(ac,con,"");
+        Account expAcc=null,conAcc=null;
+        for(Account a:exp) if(a.code!=null&&a.code.equals(expCode)) expAcc=a;
+        for(Account a:con) if(a.code!=null&&a.code.equals(conCode)) conAcc=a;
+        if(expAcc==null||conAcc==null||"1201".equals(conCode)){
+            Toast.makeText(host,R.string.fa_pick_accounts,Toast.LENGTH_LONG).show();return;
+        }
             Map<String,Object> data=new HashMap<>();
             try{
                 long c=PayrollMath.cents(sCost),res=PayrollMath.cents(sRes);
@@ -464,8 +466,8 @@ final class AssetReport {
             AppDatabase db=AppDatabase.getDatabase(host);
             boolean[] created=new boolean[2];
             db.runInTransaction(()->{
-                created[0]=ensureLeaf(db,expCode,host.getString(R.string.fa_auto_expense),"EXPENSE","DEBIT","5205","52");
-                created[1]=ensureLeaf(db,conCode,host.getString(R.string.fa_auto_contra),"ASSET","CREDIT","1201","12");
+                created[0]=ensureLeaf(db,expCode,host.getString(R.string.fa_auto_expense),"EXPENSE","DEBIT",expCode.length()>4?expCode.substring(0,4):"52","52");
+                created[1]=ensureLeaf(db,conCode,host.getString(R.string.fa_auto_contra),"ASSET","CREDIT",conCode.length()>4?conCode.substring(0,4):"12","12");
             });
             boolean ok=(!created[0]&&!created[1])||CloudSyncEngine.syncNowSync(host);
             host.runOnUiThread(()->{
@@ -474,5 +476,9 @@ final class AssetReport {
                 call("register",data);
             });
         });
+    }
+    private String labelFor(List<Account> opts,String code){
+        for(Account a:opts) if(a.code!=null&&a.code.equals(code)) return a.code+" · "+a.name;
+        return code;
     }
 }

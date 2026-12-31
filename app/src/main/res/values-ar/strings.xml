@@ -1561,4 +1561,5 @@
     <string name="fa_acc_vehicles_exp">مصروف إهلاك سيارات ووسائل نقل</string>
     <string name="fa_acc_buildings_exp">مصروف إهلاك مبانٍ وإنشاءات</string>
     <string name="err_asset_account_protected">هذا الحساب مرتبط بفئة أصول ثابتة ولا يمكن حذفه أو إعادة تسميته.</string>
+    <string name="fa_pick_accounts">اختر مصروف إهلاك ومجمع إهلاك صالحين من القوائم (حساب فرعي نشط).</string>
 </resources>

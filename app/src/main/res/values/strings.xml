@@ -1585,4 +1585,5 @@ Invoice</string>
     <string name="fa_acc_vehicles_exp">Depreciation expense – vehicles</string>
     <string name="fa_acc_buildings_exp">Depreciation expense – buildings</string>
     <string name="err_asset_account_protected">This account is linked to a fixed-asset category and cannot be deleted or renamed.</string>
+    <string name="fa_pick_accounts">Select a valid depreciation expense and accumulated depreciation account from the lists (active leaf).</string>
 </resources>
