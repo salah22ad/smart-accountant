@@ -76,6 +76,12 @@ public class StockMovement extends BaseEntity {
     @ColumnInfo(name = "shift_id")
     public String shiftId;
 
+    @ColumnInfo(name = "lot_code") @com.google.gson.annotations.SerializedName("lot_code")
+    public String lotCode;
+
+    @ColumnInfo(name = "lot_expiry") @com.google.gson.annotations.SerializedName("lot_expiry")
+    public String lotExpiry;
+
     public StockMovement() {
         super();
         this.movementDate = System.currentTimeMillis();

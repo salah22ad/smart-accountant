@@ -43,7 +43,7 @@ import java.util.concurrent.Executors;
         Employee.class,
         CashShift.class,
         com.hpp.accountantpro.data.entities.FixedAssetCategory.class
-}, version = 19, exportSchema = true)
+}, version = 20, exportSchema = true)
 public abstract class AppDatabase extends RoomDatabase {
 
     public abstract UserDao userDao();
@@ -419,7 +419,7 @@ public abstract class AppDatabase extends RoomDatabase {
                 if (INSTANCE == null) {
                     INSTANCE = Room.databaseBuilder(context.getApplicationContext(),
                                     AppDatabase.class, "accountant_pro_db")
-                            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19)
+                            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20)
                             .build();
                 }
             }
@@ -778,4 +778,12 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
     public abstract com.hpp.accountantpro.data.dao.FixedAssetCategoryDao fixedAssetCategoryDao();
+
+    public static final androidx.room.migration.Migration MIGRATION_19_20 =
+            new androidx.room.migration.Migration(19,20){
+        @Override public void migrate(@NonNull androidx.sqlite.db.SupportSQLiteDatabase db){
+            db.execSQL("ALTER TABLE `stock_movements` ADD COLUMN `lot_code` TEXT");
+            db.execSQL("ALTER TABLE `stock_movements` ADD COLUMN `lot_expiry` TEXT");
+        }
+    };
 }
