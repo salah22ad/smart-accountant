@@ -927,3 +927,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 156 — 2026-12-31 — Import opening inventory alongside new products
 كان الاستيراد بلا مخزون. أضيف عمودان اختياريان إلى قوالب المنتجات وProductWorkbook وProductImport. يطابق التطبيق المخزن ويعيد التحقق منه قبل حفظ الصنف وحركته وقيده. يرفض AccountingEngine غياب حساب المخزون أو رأس المال أو تعطيله بدل تخطي القيد. المزامنة المعتادة دون ترقية مخطط. نجح Debug و123 اختبارًا تشمل القالب القديم والجديد ورفض كمية غير صالحة. لم يختبر ترحيل على جهاز حقيقي. حدّث التطبيق قبل نشر Hosting من 84c2c46. السابقة c3bc968.
+
+### 157 — 2026-12-31 — Review daily and monthly period locks
+أضيف الإقفال اليومي إلى PeriodReview وApprovalCenter والموارد بجوار الشهري. يستخدم حد القفل القائم دون تغيير القيود. نجح البناء و123 اختبارًا قبل دمج تحديث الأصول. لم يختبر جهاز. انشر managePeriod من Preserve period boundaries across daily and monthly approvals. السابقة 1ba1355.

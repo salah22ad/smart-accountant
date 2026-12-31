@@ -89,8 +89,7 @@ public final class ApprovalCenter {
                     count++;
                     String action=period.getString("pending.action");
                     detail=host.getString(R.string.lock_pending)+" • "+
-                            host.getString("close".equals(action)?R.string.period_close:R.string.period_reopen)
-                            +" · "+period.getString("pending.month");
+                            PeriodReview.pendingLabel(host,period);
                     handler.postDelayed(expiry,expires-now);
                 }
                 labels.add(host.getString(R.string.period_title)+"\n"+detail);

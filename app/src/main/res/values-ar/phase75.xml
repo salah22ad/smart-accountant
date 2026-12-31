@@ -5,7 +5,7 @@
     <string name="unknown_debt">غير موزع</string>
     <string name="oldest_due">أقدم استحقاق · %1$d يوم</string>
     <string name="debt_breakdown">تفاصيل الرصيد</string>
-    <string name="period_title">الإقفال الشهري</string>
+    <string name="period_title">إقفال الفترات</string>
     <string name="period_desc">طلب إقفال فترة أو مراجعة القرار</string>
     <string name="locked_period">مقفل حتى نهاية</string>
     <string name="period_open">لا توجد أشهر مقفلة</string>
@@ -15,7 +15,9 @@
     <string name="period_reject">رفض</string>
     <string name="period_request">إرسال الطلب</string>
     <string name="period_reason">السبب مطلوب حتى ٣٠٠ حرف</string>
-    <string name="period_warn">زامن جميع الأجهزة أولًا. يشمل الإقفال الشهر المحدد وكل ما قبله بتوقيت عدن. ينتهي الطلب بعد ٢٤ ساعة.</string>
+    <string name="period_warn">زامن جميع الأجهزة أولًا. يشمل الإقفال الفترة المحددة وكل ما قبلها بتوقيت عدن. ينتهي الطلب بعد ٢٤ ساعة.</string>
     <string name="period_blocked">راجع سلامة القيود والتسليمات والمزامنة قبل الإقفال</string>
     <string name="period_error">تحقق من الاتصال والصلاحية والشهر والسبب</string>
+    <string name="period157_close">إقفال حتى نهاية اليوم المحدد</string>
+    <string name="period157_reopen">إعادة فتح آخر يوم مقفل</string>
 </resources>

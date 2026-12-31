@@ -138,12 +138,23 @@ final class PeriodReview {
             show(state.getResult(),member.getResult());
         });
     }
+    static int label(boolean close,boolean daily){
+        return daily?(close?R.string.period157_close:R.string.period157_reopen)
+                :(close?R.string.period_close:R.string.period_reopen);
+    }
+    static String pendingLabel(Activity host,DocumentSnapshot doc){
+        String day=doc.getString("pending.day");
+        boolean close="close".equals(doc.getString("pending.action"));
+        return host.getString(label(close,day!=null))+" · "+(day!=null?day:doc.getString("pending.month"));
+    }
     private void show(DocumentSnapshot doc,DocumentSnapshot actor) {
         Long until = doc.getLong("until");
         boolean locked = until != null && until > 0;
         PeriodLock.remember(host,company,until);
         YearMonth next = locked ? YearMonth.from(Instant.ofEpochMilli(until).atZone(ADEN)) : YearMonth.now(ADEN).minusMonths(1);
-        String status = locked ? host.getString(R.string.locked_period)+" · "+next.minusMonths(1) : host.getString(R.string.period_open);
+        LocalDate boundary=locked?Instant.ofEpochMilli(until).atZone(ADEN).toLocalDate():LocalDate.now(ADEN).minusDays(1);
+        String lastDay=doc.getString("top.day");
+        String status = locked ? host.getString(R.string.locked_period)+" · "+boundary.minusDays(1) : host.getString(R.string.period_open);
         var dialog = new com.hpp.accountantpro.ui.base.ActionSheet(host).title(R.string.period_title)
                 .setNeutralButton(R.string.cancel,null);
         Long expires = doc.getLong("pending.expires");
@@ -151,8 +162,7 @@ final class PeriodReview {
             String id = doc.getString("pending.id");
             boolean close = "close".equals(doc.getString("pending.action"));
             String requester = doc.getString("pending.requester");
-            String detail=status+"\n"+host.getString(close ? R.string.period_close : R.string.period_reopen)
-                    +" · "+doc.getString("pending.month")+"\n"+doc.getString("pending.reason");
+            String detail=status+"\n"+pendingLabel(host,doc)+"\n"+doc.getString("pending.reason");
             String warning="\n"+host.getString(R.string.period_warn);
             dialog.setMessage(detail+warning);
             Map<String,String> names=new HashMap<>();
@@ -169,8 +179,10 @@ final class PeriodReview {
             }
         } else {
             dialog.setMessage(status+"\n"+host.getString(R.string.period_warn))
-                    .setPositiveButton(R.string.period_close,(d,w)->{if(current==dialog)request(true,next,locked);});
-            if (locked) dialog.setNegativeButton(R.string.period_reopen,(d,w)->{if(current==dialog)request(false,next.minusMonths(1),true);});
+                    .setPositiveButton(R.string.period_close,(d,w)->{if(current==dialog)request(true,next.toString(),locked);});
+            if (locked) dialog.setNegativeButton(label(false,lastDay!=null),(d,w)->{
+                if(current==dialog)request(false,lastDay!=null?lastDay:next.minusMonths(1).toString(),true);
+            });
         }
         var history=new com.google.android.material.button.MaterialButton(host,null,
                 com.google.android.material.R.attr.materialButtonOutlinedStyle);
@@ -180,7 +192,16 @@ final class PeriodReview {
             dialog.dismiss();
             OperationalDetailActivity.launch(host,"LOCK_HISTORY",0,0);
         });
-        dialog.setView(history);
+        var tools=new LinearLayout(host);
+        tools.setOrientation(LinearLayout.VERTICAL);
+        if((expires==null || expires<=System.currentTimeMillis()) && boundary.isBefore(LocalDate.now(ADEN))){
+            var daily=new com.google.android.material.button.MaterialButton(host);
+            daily.setText(host.getString(R.string.period157_close)+" • "+boundary);
+            daily.setOnClickListener(v->{if(current==dialog)request(true,boundary.toString(),true);});
+            tools.addView(daily,-1,-2);
+        }
+        tools.addView(history,-1,-2);
+        dialog.setView(tools);
         present(dialog);
     }
     static void history(OperationalDetailActivity page,DocumentSnapshot cursor,List<DocumentSnapshot> previous){
@@ -213,7 +234,8 @@ final class PeriodReview {
                     Long expires=doc.getLong("expires");
                     int outcome="approve".equals(status)?R.string.lock_approved:"reject".equals(status)?R.string.lock_rejected:
                             "expired".equals(status)||(expires!=null && expires<=System.currentTimeMillis())?R.string.lock_expired:R.string.lock_pending;
-                    String title=page.getString("close".equals(doc.getString("action"))?R.string.period_close:R.string.period_reopen);
+                    String day=doc.getString("day");
+                    String title=page.getString(label("close".equals(doc.getString("action")),day!=null));
                     String unknown=page.getString(R.string.staff139_unknown);
                     String people=page.getString(R.string.period142_requester,names.getOrDefault(doc.getString("requester"),unknown));
                     if(doc.getString("by")!=null){
@@ -221,10 +243,16 @@ final class PeriodReview {
                         Long decision=doc.getLong("decidedAt");
                         if(decision!=null)people+=" · "+java.text.DateFormat.getDateTimeInstance().format(new Date(decision));
                     }
-                    labels.add(title+" · "+month+"\n"+page.getString(outcome)+" · "+doc.getString("reason")+"\n"+
+                    labels.add(title+" · "+(day==null?month:day)+"\n"+page.getString(outcome)+" · "+doc.getString("reason")+"\n"+
                             java.text.DateFormat.getDateTimeInstance().format(new Date(doc.getLong("at")))+"\n"+people);
                     actions.add(()->{
                         if(!CenterReport.allowed(SessionManager.getInstance(page).getCurrentUser()))return;
+                        if(day!=null){
+                            LocalDate date=LocalDate.parse(day);
+                            OperationalDetailActivity.launch(page,"CENTERS",date.atStartOfDay(ADEN).toInstant().toEpochMilli(),
+                                date.plusDays(1).atStartOfDay(ADEN).toInstant().toEpochMilli()-1);
+                            return;
+                        }
                         YearMonth period=YearMonth.parse(month);
                         OperationalDetailActivity.launch(page,"CENTERS",period.atDay(1).atStartOfDay(ADEN).toInstant().toEpochMilli(),
                                 period.plusMonths(1).atDay(1).atStartOfDay(ADEN).toInstant().toEpochMilli()-1);
@@ -241,14 +269,14 @@ final class PeriodReview {
         });
     }
 
-    private void request(boolean close,YearMonth month,boolean fixed) {
+    private void request(boolean close,String month,boolean fixed) {
         if(!advance())return;
         LinearLayout fields = new LinearLayout(host);
         fields.setOrientation(LinearLayout.VERTICAL);
         int pad = (int)(24*host.getResources().getDisplayMetrics().density);
         fields.setPadding(pad,0,pad,0);
         EditText date = new EditText(host), reason = new EditText(host);
-        date.setText(month.toString());
+        date.setText(month);
         date.setEnabled(!fixed);
         date.setFocusable(false);
         if(!fixed){
@@ -259,7 +287,7 @@ final class PeriodReview {
         reason.setHint(R.string.period_reason);
         fields.addView(date);
         fields.addView(reason);
-        var form=new com.hpp.accountantpro.ui.base.ActionSheet(host).title(close ? R.string.period_close : R.string.period_reopen)
+        var form=new com.hpp.accountantpro.ui.base.ActionSheet(host).title(label(close,month.length()==10))
                 .setView(fields).setNegativeButton(R.string.cancel,null)
                 .setPositiveButton(R.string.period_request,null);
         form.getButton(android.content.DialogInterface.BUTTON_POSITIVE).setOnClickListener(v->{
@@ -279,6 +307,7 @@ final class PeriodReview {
         Map<String,Object> data = new HashMap<>();
         data.put("companyId",company);
         data.put("action",action);
+        data.put("version",2);
         if (id != null) data.put("id",id);
         else { data.put("month",month); data.put("reason",reason); }
         AppExecutors.get().io().execute(()->{
