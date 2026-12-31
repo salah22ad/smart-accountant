@@ -244,9 +244,19 @@ public final class OperationalDetailActivity extends BasicActivity {
     }
 
     void render(String heading,List<String> data,java.util.function.IntConsumer click,boolean highlight,ReportChart chart,List<String> dates){
+        render(heading,data,click,highlight,chart,dates,chart==null?null:chart.indicators(this));
+    }
+
+    void render(String heading,List<String> data,java.util.function.IntConsumer click,boolean highlight,
+                ReportChart chart,List<String> dates,Map<String,String> kpis){
         ReportPanel panel=new ReportPanel(this,heading);
+        if(kpis!=null && !kpis.isEmpty())panel.kpis(kpis);
+        String type=getIntent().getStringExtra("type");
+        boolean counts=kpis==null && data.size()>1 && type!=null && !type.endsWith("IMPORT") &&
+                !"ASSISTANT".equals(type) && !"BANK".equals(type);
         ExpiryFilter expiry=dates==null?null:new ExpiryFilter(this,panel.filters,dates);
         if(chart!=null)chart.mount(panel.filters);
+        if(chart!=null || counts || kpis!=null)panel.section(R.string.report161_detail);
         EditText search=panel.views.query;
         if(highlight && data.size()<=5)search.setVisibility(View.GONE);
         TextView count=panel.views.summary;
@@ -269,6 +279,9 @@ public final class OperationalDetailActivity extends BasicActivity {
             String term=ReportPanel.key(search.getText().toString()).trim();
             indices.clear();
             for(int i=0;i<data.size();i++) if((expiry==null || expiry.matches(dates.get(i))) && ReportPanel.key(data.get(i)).contains(term)) indices.add(i);
+            if(counts)panel.kpis(ReportPanel.indicators(this,R.string.records,String.valueOf(data.size()),
+                    R.string.report161_matches,String.valueOf(indices.size()),
+                    R.string.report161_share,ReportChart.number(indices.size()*100d/data.size(),true)));
             count.setText(indices.isEmpty()?getString(R.string.report106_empty):
                     getString(R.string.count80_rows)+"  "+indices.size()+" / "+data.size());
             adapter.notifyDataSetChanged();

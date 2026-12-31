@@ -19,6 +19,7 @@ import java.util.*;
 final class StaffHistory {
     private static final int PAGE=40;
     private final Activity host;
+    private final ReportPanel panel;
     private final String company,uid;
 
     private final EditText search;
@@ -56,7 +57,7 @@ final class StaffHistory {
         company=NotificationHelper.company(host);
         uid=NotificationHelper.uid();
 
-        ReportPanel panel=new ReportPanel(host,host.getString(R.string.staff81_title));
+        panel=new ReportPanel(host,host.getString(R.string.staff81_title));
         search=panel.views.query;
         search.setHint(R.string.staff81_search);
         operation=new Spinner(host);
@@ -64,6 +65,7 @@ final class StaffHistory {
                 host.getString(R.string.staff81_replace),host.getString(R.string.staff81_create),host.getString(R.string.staff81_update),host.getString(R.string.device87_removed),host.getString(R.string.device87_denied),host.getString(R.string.device87_closed),host.getString(R.string.ap_yes),host.getString(R.string.ap_no),host.getString(R.string.ap_closed)};
         operation.setAdapter(OperationalDetailActivity.choices(host,Arrays.asList(labels)));
         panel.filters.addView(operation,-1,-2);
+        panel.section(R.string.report161_detail);
         status=panel.views.summary;
         progress=new ProgressBar(host);
         int size=Math.round(36*host.getResources().getDisplayMetrics().density);
@@ -264,6 +266,9 @@ final class StaffHistory {
             visible.add(d);
             adapter.add(row);
         }
+        panel.kpis(ReportPanel.indicators(host,R.string.records,String.valueOf(visible.size()),
+                R.string.report161_people,String.valueOf(visible.stream().map(d->value(d,"memberId")).filter(s->!s.isEmpty()).distinct().count()),
+                R.string.report161_devices,String.valueOf(visible.stream().map(d->value(d,"deviceId")).filter(s->!s.isEmpty()).distinct().count())));
         adapter.notifyDataSetChanged();
         if(!busy)status.setText(visible.isEmpty()?host.getString(R.string.staff81_empty):visible.size()+" / "+events.size());
     }

@@ -109,6 +109,7 @@ final class StockCountReport {
             warehouse.setSelection(1);
             warehouse.setEnabled(false);
         }
+        panel.section(R.string.report161_detail);
         ListView list=panel.views.records;
         Button pdf=new com.google.android.material.button.MaterialButton(host);
         pdf.setText(R.string.count80_pdf);
@@ -138,6 +139,9 @@ final class StockCountReport {
                     matching.put(row,hits);
                     selected.add(row);
                 }
+            panel.kpis(ReportPanel.indicators(host,R.string.sc_kpi_items,String.valueOf(selected.stream().map(x->x.productId).distinct().count()),
+                    R.string.tab_warehouses,String.valueOf(selected.stream().map(x->x.storeId).distinct().count()),
+                    R.string.report161_groups,String.valueOf(selected.stream().map(x->x.groupName).distinct().count())));
             adapter.notifyDataSetChanged();
             title.setText(host.getString(R.string.count80_rows)+" "+selected.size()+"\n"+host.getString(R.string.stock_hint134));
             pdf.setEnabled(!selected.isEmpty());

@@ -79,7 +79,10 @@ public final class CashForecast {
                 String title=host.getString(R.string.cash95_until,date.format(until.getTime()));
                 ReportChart chart=new ReportChart(R.string.forecast107,false)
                         .add(R.string.cash95_in,sums.receipts/100d).add(R.string.cash95_out,sums.payments/100d);
-                host.runOnUiThread(()->{if(active()) ((OperationalDetailActivity)host).render(title,lines,null,false,chart);});
+                host.runOnUiThread(()->{if(active()) ((OperationalDetailActivity)host).render(title,lines,null,false,chart,null,
+                        ReportPanel.indicators(host,R.string.cash95_in,UIHelper.formatSmartAmount(sums.receipts/100d),
+                            R.string.cash95_out,UIHelper.formatSmartAmount(sums.payments/100d),
+                            R.string.cash95_net,UIHelper.formatSmartAmount(sums.projected()/100d)));});
             }catch(RuntimeException e){
                 host.runOnUiThread(()->{if(active()) OperationalDetailActivity.failed(host,R.string.cash95_error);});
             }
@@ -121,11 +124,10 @@ public final class CashForecast {
                 for(int i:indices)labels.add(text.get(i));
                 var chart=new ReportChart(R.string.age_title,false);
                 for(int i=0;i<bands.length;i++)chart.add(bands[i],totals[i]/100d);
-                String heading=report.amount(R.string.i102_late,Math.addExact(Math.addExact(totals[2],totals[3]),totals[4]))
-                        +"\n"+report.amount(R.string.i102_today,totals[1])+"\n"+report.amount(R.string.c100_unknown,totals[5]);
+                long overdue=Math.addExact(Math.addExact(totals[2],totals[3]),totals[4]);
                 host.runOnUiThread(()->{
                     if(!report.active())return;
-                    host.render(heading,labels,index->{
+                    host.render(null,labels,index->{
                         if(!report.active())return;
                         int i=indices.get(index);
                         if(android.text.TextUtils.isEmpty(accounts.get(i))){
@@ -134,7 +136,10 @@ public final class CashForecast {
                         }
                         com.hpp.accountantpro.ui.reports.executive.ExecutiveReportsLiveBinder.openStatement(
                                 host,null,accounts.get(i),names.get(i));
-                    },true,labels.isEmpty()?null:chart);
+                    },true,labels.isEmpty()?null:chart,null,
+                            ReportPanel.indicators(host,R.string.i102_late,UIHelper.formatSmartAmount(overdue/100d),
+                                R.string.i102_today,UIHelper.formatSmartAmount(totals[1]/100d),
+                                R.string.c100_unknown,UIHelper.formatSmartAmount(totals[5]/100d)));
                 });
             }catch(RuntimeException failure){
                 host.runOnUiThread(()->{if(report.active())OperationalDetailActivity.failed(host,R.string.cash95_error);});
@@ -177,10 +182,11 @@ public final class CashForecast {
                 }
                 List<String> labels=new ArrayList<>();
                 for(var group:ordered.values()) labels.addAll(group);
-                String summary=host.getString(R.string.i102_summary,UIHelper.formatSmartAmount(due/100.0),
-                        UIHelper.formatSmartAmount(outstanding/100.0))+
-                        (uncertain==0?"":"\n"+host.getString(R.string.i102_excluded,uncertain));
-                host.runOnUiThread(()->{if(report.active()) host.rows(summary,labels,null);});
+                var indicators=ReportPanel.indicators(host,R.string.report161_due,UIHelper.formatSmartAmount(due/100d),
+                        R.string.i102_future,UIHelper.formatSmartAmount((outstanding-due)/100d),
+                        R.string.total,UIHelper.formatSmartAmount(outstanding/100d));
+                String note=uncertain==0?null:host.getString(R.string.i102_excluded,uncertain);
+                host.runOnUiThread(()->{if(report.active()) host.render(note,labels,null,false,null,null,indicators);});
             }catch(RuntimeException e){
                 host.runOnUiThread(()->{if(report.active()) OperationalDetailActivity.failed(host,R.string.cash95_error);});
             }

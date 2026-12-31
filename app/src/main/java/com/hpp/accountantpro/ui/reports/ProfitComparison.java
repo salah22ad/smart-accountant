@@ -164,19 +164,18 @@ final class ProfitComparison {
                             +"   "+host.getString(R.string.change90_recent)+" "+amount(row.recent)
                             +"\n"+host.getString(R.string.change90_effect)+" "+amount(row.recent-row.prior));
                 }
-                String summary=previous+" – "+current.minusDays(1)+"   "+amount(prior)+"\n"
-                        +current+" – "+until.minusDays(1)+"   "+amount(recent)+"\n"
-                        +host.getString(R.string.change90_effect)+"  "+amount(recent-prior);
                 int[] reasons={R.string.p149_qty,R.string.p149_price,R.string.p149_mix,R.string.p149_discount,
                         R.string.p149_returns,R.string.p149_cost,R.string.p149_expenses,R.string.p149_other};
                 ReportChart comparison=new ReportChart(R.string.p149_title,false);
                 double[] effects=drivers.values();
                 for(int k=0;k<reasons.length;k++)comparison.add(reasons[k],effects[k]);
-                String explanation=summary+"\n"+host.getString(R.string.p149_note);
+                String explanation=previous+" – "+current.minusDays(1)+"\n"+current+" – "+until.minusDays(1)+"\n"+host.getString(R.string.p149_note);
+                var indicators=ReportPanel.indicators(host,R.string.change90_prior,amount(prior),
+                        R.string.change90_recent,amount(recent),R.string.change90_effect,amount(recent-prior));
                 host.runOnUiThread(()->host.render(explanation,labels,i->{
                     var row=rows.get(i);
                     host.startActivity(new Intent(intent).putExtra("account",row.accountId).putExtra("label",row.code+" • "+row.label));
-                },false,comparison));
+                },false,comparison,null,indicators));
             }catch(RuntimeException e){
                 host.runOnUiThread(()->OperationalDetailActivity.failed(host,R.string.change90_error));
             }

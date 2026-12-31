@@ -51,6 +51,17 @@ public final class ReportChart {
         return n==0?R.color.exec_rep_text_secondary:R.color.exec_rep_primary;
     }
 
+    java.util.Map<String,String> indicators(android.content.Context c){
+        var result=new java.util.LinkedHashMap<String,String>();
+        for(int i=0;i<Math.min(3,labels.size());i++)
+            result.put(c.getString(labels.get(i)),number(values.get(i),percent));
+        if(title==R.string.capital124 && values.size()==2)
+            result.put(c.getString(R.string.capital124),number(values.get(0)-values.get(1),false));
+        if(title==R.string.health_scan && values.size()==2)
+            result.put(c.getString(R.string.total),number(values.get(0)+values.get(1),false));
+        return result;
+    }
+
     void mount(LinearLayout parent){
         if(values.isEmpty())return;
         var context=parent.getContext();

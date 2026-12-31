@@ -939,3 +939,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 160 — 2026-12-31 — D2 structure operational report cards and ratio badges
 بعد مراجعة item_operational_report.xml استُبدل عرض القيم كنص واحد بحقول وشارات وشريط نسبة في ReportPanel وReportValue مع إبقاء النص الحر. نجحت الوحدة والبناء وreport_surfaces.py. لا أثر للبيانات أو المزامنة أو القيود. لم تختبر شاشة فعلية. يلزم تحديث التطبيق. السابقة 92dc17e.
+
+### 161 — 2026-12-31 — D3 display scoped report indicators and sections
+السابقة b7db6ce. كانت الملخصات نصوصاً متتابعة. أضفنا في ReportPanel وOperationalDetailActivity وReportChart شريط مؤشرات وفواصل مع موارد report161 باللغتين. تعرض CashForecast وCenterReport وProfitComparison مؤشرات التقرير، ويحدث StockCountReport وStaffHistory والقوائم العامة عدادات النتائج عند البحث. لا يغير البحث إجماليات الفترة المالية. نجح بناء Debug والتحقق من التوقيع و125 اختباراً وفحوص ledger_reports وupgrade_sql وprice_history وreport_surfaces وstaff_history. لم تتوفر تجربة مرئية على هاتف. لا تعديل للبيانات أو القيود أو المزامنة ولا نشر سحابي لهذه الدفعة.

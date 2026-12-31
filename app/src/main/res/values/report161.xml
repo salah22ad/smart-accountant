@@ -1,0 +1,9 @@
+<resources>
+    <string name="report161_detail">Details</string>
+    <string name="report161_matches">Matching rows</string>
+    <string name="report161_share">Match rate</string>
+    <string name="report161_due">Due through today</string>
+    <string name="report161_groups">Groups</string>
+    <string name="report161_people">Employees</string>
+    <string name="report161_devices">Devices</string>
+</resources>

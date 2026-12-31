@@ -1,0 +1,9 @@
+<resources>
+    <string name="report161_detail">التفاصيل</string>
+    <string name="report161_matches">نتائج التصفية</string>
+    <string name="report161_share">نسبة المطابقة</string>
+    <string name="report161_due">المستحق حتى اليوم</string>
+    <string name="report161_groups">المجموعات</string>
+    <string name="report161_people">الموظفون</string>
+    <string name="report161_devices">الأجهزة</string>
+</resources>

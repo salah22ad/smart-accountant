@@ -151,7 +151,9 @@ final class CenterReport {
         String dates=format.format(new Date(start))+" – "+format.format(new Date(end));
         var comparison=new ReportChart(R.string.center107,false)
                 .add(R.string.income107,totalRevenue/100d).add(R.string.expense107,totalExpense/100d);
-        host.render(dates+"\n"+host.getString(R.string.cc103_net,money(net)),labels,i->details(names.get(i)),false,comparison);
+        host.render(dates,labels,i->details(names.get(i)),false,comparison,null,
+                ReportPanel.indicators(host,R.string.income107,money(totalRevenue),R.string.expense107,money(totalExpense),
+                        R.string.exec_rep_kpi_net_profit,money(net)));
     }
 
     private void details(String center){

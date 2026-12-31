@@ -29,6 +29,84 @@ final class ReportPanel {
         views.records.addHeaderView(filters,null,false);
     }
 
+    private final TextView[] metrics=new TextView[3];
+    private final TextView[] captions=new TextView[3];
+    private LinearLayout strip;
+
+    static java.util.Map<String,String> indicators(android.content.Context c,
+            int a,String x,int b,String y,int d,String z){
+        var map=new java.util.LinkedHashMap<String,String>();
+        map.put(c.getString(a),x);
+        map.put(c.getString(b),y);
+        map.put(c.getString(d),z);
+        return map;
+    }
+
+    void kpis(java.util.Map<String,String> values){
+        var c=filters.getContext();
+        int gap=Math.round(4*c.getResources().getDisplayMetrics().density);
+        if(strip==null){
+            strip=new LinearLayout(c);
+            strip.setBaselineAligned(false);
+            strip.setPadding(0,gap,0,gap);
+            var config=c.getResources().getConfiguration();
+            boolean stack=config.screenWidthDp/config.fontScale<295;
+            strip.setOrientation(stack?LinearLayout.VERTICAL:LinearLayout.HORIZONTAL);
+            for(int i=0;i<3;i++){
+                LinearLayout card=new LinearLayout(c);
+                card.setOrientation(stack?LinearLayout.HORIZONTAL:LinearLayout.VERTICAL);
+                card.setGravity(Gravity.CENTER);
+                card.setBackgroundResource(R.drawable.bg_exec_card);
+                card.setPadding(gap*2,gap*3,gap*2,gap*3);
+                var lp=stack?new LinearLayout.LayoutParams(-1,-2):new LinearLayout.LayoutParams(0,-1,1f);
+                if(i>0){if(stack)lp.topMargin=gap;else lp.setMarginStart(gap*2);}
+                strip.addView(card,lp);
+                var label=captions[i]=new TextView(c);
+                label.setTextSize(12);
+                label.setTextColor(c.getColor(R.color.exec_rep_text_secondary));
+                label.setGravity(stack?Gravity.START:Gravity.CENTER);
+                var value=metrics[i]=new TextView(c);
+                value.setTextSize(15);
+                value.setTypeface(null,android.graphics.Typeface.BOLD);
+                value.setGravity(stack?Gravity.END:Gravity.CENTER);
+                if(stack){
+                    card.addView(label,new LinearLayout.LayoutParams(0,-2,1));
+                    card.addView(value,new LinearLayout.LayoutParams(0,-2,1));
+                }else{
+                    card.addView(label,-1,-2);
+                    value.setPadding(0,gap,0,0);
+                    card.addView(value,-1,-2);
+                }
+            }
+            filters.addView(strip,0,new LinearLayout.LayoutParams(-1,-2));
+        }
+        int i=0;
+        for(var entry:values.entrySet()){
+            if(i>=3)break;
+            strip.getChildAt(i).setVisibility(View.VISIBLE);
+            captions[i].setText(entry.getKey());
+            String amount=entry.getValue();
+            metrics[i].setText("\u2066"+amount+"\u2069");
+            metrics[i].setTextColor(c.getColor(ReportValue.negative(amount)?R.color.exec_rep_negative:
+                    i==0?R.color.exec_rep_primary:i==1?R.color.exec_rep_info:R.color.exec_rep_text_primary));
+            i++;
+        }
+        while(i<3)strip.getChildAt(i++).setVisibility(View.GONE);
+        OperationalDetailActivity.style(strip);
+    }
+
+    void section(int title){
+        var c=filters.getContext();
+        int gap=Math.round(4*c.getResources().getDisplayMetrics().density);
+        var section=new TextView(c);
+        section.setText(title);
+        section.setTextSize(14);
+        section.setTextColor(c.getColor(R.color.exec_rep_primary));
+        section.setTypeface(null,android.graphics.Typeface.BOLD);
+        section.setPadding(gap,3*gap,gap,gap);
+        filters.addView(section,-1,-2);
+    }
+
     void attach(Activity host){
         OperationalDetailActivity.style(filters);
         OperationalDetailActivity.panel(host,views.getRoot());
