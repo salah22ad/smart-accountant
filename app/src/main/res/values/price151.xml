@@ -1,0 +1,8 @@
+<resources>
+    <string name="price151_import">Import price lists</string>
+    <string name="price151_template">Download Excel template</string>
+    <string name="price151_file">Select XLSX file</string>
+    <string name="price151_help">Use up to 50 rows. Enter the list name, primary product barcode as text and price per base unit in the base currency. Review old and new prices before saving.</string>
+    <string name="price151_loading">Reading price list…</string>
+    <string name="price151_row">Check row %1$s for a duplicate, missing product or invalid price.</string>
+</resources>

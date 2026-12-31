@@ -1,0 +1,8 @@
+<resources>
+    <string name="price151_import">استيراد قوائم الأسعار</string>
+    <string name="price151_template">تحميل قالب Excel</string>
+    <string name="price151_file">اختيار ملف XLSX</string>
+    <string name="price151_help">أدخل حتى 50 صفًا. اكتب اسم القائمة وباركود الصنف الأساسي كنص وسعر الوحدة الأساسية بعملة المنشأة الأساسية. راجع السعر السابق والجديد قبل الحفظ.</string>
+    <string name="price151_loading">جارٍ التحقق من القائمة…</string>
+    <string name="price151_row">راجع الصف %1$s وتحقق من التكرار وباركود الصنف والسعر.</string>
+</resources>

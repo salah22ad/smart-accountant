@@ -28,6 +28,9 @@
             <com.google.android.material.button.MaterialButton android:id="@+id/priceBook"
                 android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:text="@string/price150_title" android:visibility="gone"/>
+            <com.google.android.material.button.MaterialButton android:id="@+id/importPrices"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="@string/price151_import" android:visibility="gone"/>
             <include layout="@layout/item_setting_switch" android:id="@+id/swExpiry"/>
 
         </LinearLayout>

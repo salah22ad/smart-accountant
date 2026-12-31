@@ -19,6 +19,9 @@ public class InvoiceSettingsActivity extends BasicActivity {
 
     private ActivityInvoiceSettingsBinding binding;
     private PrefsManager prefs;
+    private final androidx.activity.result.ActivityResultLauncher<String[]> priceFile =
+            registerForActivityResult(new androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
+                    uri->{if(uri!=null)new com.hpp.accountantpro.ui.sales.PriceImport(this,uri);});
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -49,6 +52,21 @@ public class InvoiceSettingsActivity extends BasicActivity {
                 getString(R.string.last_customer), getString(R.string.last_customer_desc),
                 R.drawable.ic_account_balance_wallet, R.color.icon_sales, false);
         if(com.hpp.accountantpro.ui.sales.PriceSettings.manager(this)){
+            binding.importPrices.setVisibility(View.VISIBLE);
+            binding.importPrices.setOnClickListener(v->new com.hpp.accountantpro.ui.base.ActionSheet(this)
+                    .title(R.string.price151_import).setMessage(getString(R.string.price151_help))
+                    .setItems(new String[]{getString(R.string.price151_template),getString(R.string.price151_file)},(d,i)->{
+                        if(i==1){
+                            priceFile.launch(new String[]{"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+                            return;
+                        }
+                        String language="ar".equals(getResources().getConfiguration().getLocales().get(0).getLanguage())?"ar":"en";
+                        var url=android.net.Uri.parse("https://safi-hpp.web.app/templates/prices-"+language+".xlsx");
+                        try{startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,url));}
+                        catch(android.content.ActivityNotFoundException e){
+                            android.widget.Toast.makeText(this,url.toString(),android.widget.Toast.LENGTH_LONG).show();
+                        }
+                    }).show());
             binding.priceBook.setVisibility(View.VISIBLE);
             binding.priceBook.setOnClickListener(v->com.hpp.accountantpro.ui.sales.PriceSettings.open(this));
         }

@@ -909,3 +909,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 150 — 2026-12-31 — Apply customer contracts and configurable selling price lists
 اقتصر التسعير على الجملة والتاريخ والتجزئة. أضيف PriceBook وPriceSettings وربطهما بإعدادات الفاتورة وSalesViewModel وSellingPrice لعقد وقائمة بالعملة الأساسية والوحدة، مع ترتيب محلي وتنبيه عند تعذر التحقق. لا تعديل لقاعدة Room أو الفواتير القديمة أو القيود. الأسعار عبر Firestore وتتطلب نشر قواعد 7bd3989. نجح بناء Debug و113 اختبار وحدة وخمسة فحوص Python. لم تختبر أجهزة فعلية أو بيانات إنتاج. السابقة b641288.
+
+### 151 — 2026-12-31 — Import reviewed base unit price lists from Excel
+بعد إدخال الأسعار منفردة أضيفت معاينة دفعة في InvoiceSettingsActivity وPriceWorkbook وPriceImport. يتحقق التطبيق من المطابقة والتكرار ويقارن نسخة كل سعر داخل معاملة Firestore. لا تعديل للمخزون أو القيود أو Room. نجح Debug والتحقق من التوقيع و116 اختبار وحدة وخمسة فحوص Python وقراءة نسختين من القالبين بعد التعبئة. نجح اختبار الدفعة بالمحاكي في 2e660b5. انشر Hosting وقواعد الأسعار قبل التحديث. لم يختبر جهاز فعلي أو إنتاج. السابقة 6f1dd37.
