@@ -68,6 +68,24 @@ public class NotificationsBottomSheet extends ExpressiveBottomSheetDialogFragmen
         RecyclerView rv = contentView.findViewById(R.id.rvNotifications);
         View emptyCard = contentView.findViewById(R.id.cardEmptyNotifications);
 
+        if(requireActivity() instanceof MainActivity) {
+            MainActivity home=(MainActivity)requireActivity();
+            var user=com.hpp.accountantpro.utils.SessionManager.getInstance(home).getCurrentUser();
+            if(user!=null && (user.isSuperAdmin || user.canEditStock || user.canAccessInventory)) {
+                View card=contentView.findViewById(R.id.cardExpiryAlertBanner);
+                card.setOnClickListener(v->{dismiss();home.openStockAuditSheet(true);});
+                new androidx.lifecycle.ViewModelProvider(home).get(MainViewModel.class)
+                    .getExpiringProductsCount().observe(getViewLifecycleOwner(),count->{
+                        boolean visible=count!=null && count>0;
+                        card.setVisibility(visible?View.VISIBLE:View.GONE);
+                        if(visible){
+                            ((android.widget.TextView)contentView.findViewById(R.id.tvExpiryAlertDesc))
+                                    .setText(getString(R.string.expiry_alert_desc_fmt,count));
+                            emptyCard.setVisibility(View.GONE);
+                        }
+                    });
+            }
+        }
         String company=NotificationHelper.company(requireContext()), uid=NotificationHelper.uid();
         if (!NotificationHelper.active(requireContext(),company,uid)) {
             emptyCard.setVisibility(View.VISIBLE);
@@ -123,7 +141,7 @@ public class NotificationsBottomSheet extends ExpressiveBottomSheetDialogFragmen
                         }
                         adapter.serverMode=true;
                         adapter.setItems(list);
-                        emptyCard.setVisibility(list.isEmpty()?View.VISIBLE:View.GONE);
+                        emptyCard.setVisibility(list.isEmpty() && root.findViewById(R.id.cardExpiryAlertBanner).getVisibility()!=View.VISIBLE?View.VISIBLE:View.GONE);
                         rv.setVisibility(list.isEmpty()?View.GONE:View.VISIBLE);
                         return;
                     }
@@ -151,7 +169,7 @@ public class NotificationsBottomSheet extends ExpressiveBottomSheetDialogFragmen
                 list.add(item);
             }
             adapter.setItems(list);
-            emptyCard.setVisibility(list.isEmpty()?View.VISIBLE:View.GONE);
+            emptyCard.setVisibility(list.isEmpty() && root.findViewById(R.id.cardExpiryAlertBanner).getVisibility()!=View.VISIBLE?View.VISIBLE:View.GONE);
             rv.setVisibility(list.isEmpty()?View.GONE:View.VISIBLE);
         });
     }

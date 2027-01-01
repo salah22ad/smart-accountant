@@ -1593,4 +1593,9 @@
     <string name="expiry_window_help">المهلة الافتراضية 30 يومًا على هذا الجهاز. لتخصيص صنف أدخل الأيام بجوار تاريخ الانتهاء. امسح العدد واحفظ للعودة إلى إعداد المنشأة.</string>
     <string name="account_deletion_title">حذف الحساب</string>
     <string name="account_deletion_detail">تقديم طلب الحذف أو متابعته وإلغاؤه عبر المتصفح</string>
+    <string name="scheduled_days">تبقّى على حذف الحساب %1$d يوم · %2$s</string>
+    <string name="undo_deletion">إلغاء الحذف</string>
+    <string name="delete_now">حذف الآن</string>
+    <string name="delete_warning">سجّل الدخول مجددًا في المتصفح لتأكيد الحذف النهائي. لا يمكن التراجع عنه.</string>
+    <string name="delete_failed">تعذر التحقق من الطلب. تحقق من الاتصال وحاول مجددًا.</string>
 </resources>

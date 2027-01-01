@@ -146,6 +146,7 @@ public class MainActivity extends BasicActivity {
     protected void onResume() {
         super.onResume();
         if(viewModel!=null)viewModel.refreshExpiry();
+        refreshDeletion();
         if (binding != null) {
             highlightFloatingDockHome();
             binding.tvTopShopTitle.setText(getToolbarShopTitle());
@@ -663,14 +664,6 @@ public class MainActivity extends BasicActivity {
             updateStatsCardsData();
         });
         viewModel.getLowStockCount().observe(this, v -> updateStatsCardsData());
-        viewModel.getExpiringProductsCount().observe(this, count -> {
-            int exp = count != null ? count : 0;
-            binding.content.cardExpiryAlertBanner.setVisibility(exp > 0 ? View.VISIBLE : View.GONE);
-            if (exp > 0) {
-                binding.content.tvExpiryAlertDesc.setText(getString(R.string.expiry_alert_desc_fmt, exp));
-            }
-        });
-        binding.content.cardExpiryAlertBanner.setOnClickListener(v -> openStockAuditSheet(true));
         viewModel.getInvoiceCount().observe(this, v -> updateStatsCardsData());
         viewModel.getCurrentCashBalance().observe(this, v -> {
             latestCashBalance = v != null ? v : 0.0;
@@ -946,7 +939,7 @@ public class MainActivity extends BasicActivity {
         sheet.show(getSupportFragmentManager(), "sheet_shift_closing");
     }
 
-    private void openStockAuditSheet(boolean startOnExpiringTab) {
+    void openStockAuditSheet(boolean startOnExpiringTab) {
         if (currentUser != null && !currentUser.canEditStock && !currentUser.canAccessInventory && !currentUser.isSuperAdmin) {
             Toast.makeText(this, getString(R.string.err_no_stock_edit_permission), Toast.LENGTH_SHORT).show();
             return;
@@ -1081,6 +1074,7 @@ public class MainActivity extends BasicActivity {
 
     @Override
     protected void onStop() {
+        binding.getRoot().removeCallbacks(deletionTick);
         deviceSessionWatcher.stop();
         if (bell!=null) { bell.remove(); bell=null; }
         // P2-5: يديره AppSyncLifecycleManager
@@ -1133,5 +1127,59 @@ public class MainActivity extends BasicActivity {
         intent.removeExtra("screen");
         if (inbox && getSupportFragmentManager().findFragmentByTag("sheet_notifications")==null)
             binding.btnNotifications.performClick();
+    }
+
+    private final Runnable deletionTick = this::refreshDeletion;
+    private int deletionGeneration;
+    private void refreshDeletion() {
+        binding.getRoot().removeCallbacks(deletionTick);
+        int generation=++deletionGeneration;
+        String cid=NotificationHelper.company(this);
+        if(currentUser==null || !currentUser.isSuperAdmin || cid==null || cid.isEmpty()) {
+            binding.content.deletionWarning.setVisibility(View.GONE);
+            return;
+        }
+        binding.getRoot().postDelayed(deletionTick, 300000);
+        var fn=com.google.firebase.functions.FirebaseFunctions.getInstance()
+                .getHttpsCallable("requestCompanyDeletion");
+        java.util.Map<String,Object> args=new java.util.HashMap<>();
+        args.put("action","status");
+        args.put("companyId",cid);
+        fn.call(args).addOnSuccessListener(this,result->{
+            if(generation!=deletionGeneration || !cid.equals(NotificationHelper.company(this)))return;
+            var row=(java.util.Map<?,?>)result.getData();
+            var ui=binding.content;
+            boolean active=Boolean.TRUE.equals(row.get("canCancel"));
+            ui.deletionWarning.setVisibility(active?View.VISIBLE:View.GONE);
+            if(!active)return;
+            long due=((Number)row.get("due")).longValue();
+            ui.deletionDays.setText(getString(R.string.scheduled_days,((Number)row.get("days")).intValue(),
+                    java.text.DateFormat.getDateTimeInstance().format(new java.util.Date(due))));
+            ui.cancelDeletion.setEnabled(true);
+            ui.cancelDeletion.setOnClickListener(v->{
+                v.setEnabled(false);
+                var cancel=new java.util.HashMap<>(args);
+                cancel.put("action","cancel");
+                cancel.put("requestId",row.get("requestId"));
+                fn.call(cancel).addOnCompleteListener(this,task->{
+                    v.setEnabled(true);
+                    if(task.isSuccessful())ui.deletionWarning.setVisibility(View.GONE);
+                    else android.widget.Toast.makeText(this,R.string.delete_failed,android.widget.Toast.LENGTH_LONG).show();
+                    refreshDeletion();
+                });
+            });
+            ui.deleteNow.setOnClickListener(v->new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.delete_now).setMessage(R.string.delete_warning)
+                .setNegativeButton(android.R.string.cancel,null)
+                .setPositiveButton(android.R.string.ok,(dialog,which)->{
+                    var url=android.net.Uri.parse("https://safi-hpp.web.app/help/delete-account.html").buildUpon()
+                            .appendQueryParameter("lang",getResources().getConfiguration().locale.getLanguage())
+                            .fragment(cid).build();
+                    try { startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,url)); }
+                    catch(android.content.ActivityNotFoundException ex) {
+                        android.widget.Toast.makeText(this,url.toString(),android.widget.Toast.LENGTH_LONG).show();
+                    }
+                }).show());
+        });
     }
 }

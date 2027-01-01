@@ -1596,4 +1596,9 @@ Invoice</string>
     <string name="expiry_window_help">Defaults to 30 days on this device. Set an item override beside its expiry date. Clear the field and save to inherit this setting.</string>
     <string name="account_deletion_title">Delete account</string>
     <string name="account_deletion_detail">Request deletion or track and cancel a pending request online</string>
+    <string name="scheduled_days">Scheduled account deletion in %1$d day(s) · %2$s</string>
+    <string name="undo_deletion">Cancel deletion</string>
+    <string name="delete_now">Delete now</string>
+    <string name="delete_warning">Sign in again in your browser to confirm permanent deletion. This cannot be undone.</string>
+    <string name="delete_failed">Unable to verify the request. Check your connection and try again.</string>
 </resources>

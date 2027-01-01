@@ -1,5 +1,6 @@
 package com.hpp.accountantpro;
 
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
@@ -112,7 +113,11 @@ public class PhaseCVerificationTest {
         assertTrue(mainSrc.contains("ShiftClosingBottomSheet"));
         assertTrue(mainSrc.contains("StockAuditBottomSheet"));
         assertTrue(mainSrc.contains("DebtCollectionBottomSheet"));
-        assertTrue(mainSrc.contains("cardExpiryAlertBanner"));
+        assertFalse(mainSrc.contains("cardExpiryAlertBanner"));
+        assertTrue(mainSrc.contains("deletionWarning"));
+        String inboxSrc=readFile(new File(javaRoot,"ui/main/NotificationsBottomSheet.java"));
+        assertTrue(inboxSrc.contains("cardExpiryAlertBanner"));
+        assertTrue(inboxSrc.contains("openStockAuditSheet(true)"));
 
         String salesSrc = readFile(new File(javaRoot, "ui/sales/SalesActivity.java"));
         assertTrue(salesSrc.contains("ShiftClosingBottomSheet"));
