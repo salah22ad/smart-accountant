@@ -636,6 +636,8 @@ public class SalesViewModel extends AndroidViewModel {
                 double subTotal = db.invoiceDao().calculateTotalSync(invoiceId);
                 if (discountAmount >= 0.0) {
                     if (discountAmount > 0.0 && subTotal > 0.0
+                            && (quotationMode || !InvoiceType.SALES.name().equals(header.type)
+                                || currentUser==null || !currentUser.canApplyDiscount || discountAmount>subTotal)
                             && !com.hpp.accountantpro.utils.PosGuardHelper.isDiscountAllowed(currentUser, subTotal, discountAmount)) {
                         double maxPct = (currentUser == null || currentUser.isSuperAdmin) ? 100.0 : currentUser.maxDiscountPercent;
                         toastMessage.postValue(getApplication().getString(R.string.err_discount_exceeds_limit_fmt,

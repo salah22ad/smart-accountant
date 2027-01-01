@@ -108,7 +108,7 @@ public final class ApprovalCenter {
                 }
                 count++;
                 String message=doc.getString("message")+(until==null?"":"\n"+deadlineText(host,until));
-                labels.add(host.getString(device?R.string.device87_title:R.string.ap_review)+"\n"+message);
+                labels.add(host.getString(device?R.string.device87_title:doc.getId().startsWith("review_sale_")?R.string.sale_title200:R.string.ap_review)+"\n"+message);
                 actions.add(()->decide(host,company,uid,doc.getId(),message));
             }
             if(deadline!=Long.MAX_VALUE)handler.postDelayed(expiry,Math.max(1L,deadline-System.currentTimeMillis()));
@@ -152,6 +152,7 @@ public final class ApprovalCenter {
     public static void decide(Activity host,String company,String uid,String id,String message){
         if(!NotificationHelper.active(host,company,uid))return;
         boolean device=id.startsWith("device_");
+        boolean sale=id.startsWith("review_sale_");
         if(!device && !id.startsWith("review_"))return;
         DialogInterface.OnClickListener choice=(d,w)->{
             boolean yes=w==DialogInterface.BUTTON_POSITIVE;
@@ -161,8 +162,8 @@ public final class ApprovalCenter {
             else data.put("action",yes?"approve":"reject");
             send(host,company,uid,data,device);
         };
-        new ActionSheet(host).title(device?R.string.device87_title:R.string.ap_review)
-                .setMessage(message+(device?"":"\n"+host.getString(R.string.ap_note)))
+        new ActionSheet(host).title(device?R.string.device87_title:sale?R.string.sale_title200:R.string.ap_review)
+                .setMessage(message+(device?"":"\n"+host.getString(sale?R.string.sale_note200:R.string.ap_note)))
                 .setPositiveButton(device?R.string.device87_approve:R.string.period_approve,choice)
                 .setNeutralButton(R.string.period_reject,choice)
                 .setNegativeButton(R.string.cancel,null).show();
@@ -171,7 +172,7 @@ public final class ApprovalCenter {
     private static void send(Activity host,String company,String uid,Map<String,Object> data,boolean device){
         if(!NotificationHelper.active(host,company,uid))return;
         data.put("companyId",company);
-        FirebaseFunctions.getInstance().getHttpsCallable(device?"decideDeviceRequest":"ledgerReview")
+        FirebaseFunctions.getInstance().getHttpsCallable(device?"decideDeviceRequest":String.valueOf(data.get("id")).startsWith("review_sale_")?"saleApproval":"ledgerReview")
             .call(data).addOnCompleteListener(host,task->{
                 if(!NotificationHelper.active(host,company,uid))return;
                 int message=R.string.ap_error;

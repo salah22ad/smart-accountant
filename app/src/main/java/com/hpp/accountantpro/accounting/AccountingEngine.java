@@ -440,6 +440,8 @@ public class AccountingEngine {
         Currency boxCurrency = resolveBoxCurrencySync(resolvedBoxId);
         double boxRate = (boxCurrency != null && boxCurrency.exchangeRate > 0.0) ? boxCurrency.exchangeRate : 1.0;
         boolean rateMatchesBox = exchangeRate > 0.0 && Math.abs(exchangeRate - boxRate) < 0.0001;
+        SaleApproval.check(appContext,db,header,effectiveItems,subTotal,discount,netAmount,
+                round2(netAmount-effectivePaidLocal),java.util.Arrays.asList(resolvedBoxId,boxRate,foreignAmount,exchangeRate,currencySymbol));
         double effectiveRate = boxRate;
         double effectiveForeign = (!hasPartner)
                 ? round2(effectivePaidLocal / boxRate)
@@ -2739,6 +2741,13 @@ public class AccountingEngine {
         double changeLocal = (effectiveReturnChange && overpaidLocal > 0.009) ? overpaidLocal : 0.0;
         double appliedPaidLocal = round2(totalTenderedLocal - changeLocal);
         double remaining = round2(Math.max(0.0, netAmount - appliedPaidLocal));
+        List<Object> paymentsForReview=new ArrayList<>();
+        paymentsForReview.add(effectiveReturnChange);
+        for(NormalizedLeg leg:legs)
+            paymentsForReview.add(java.util.Arrays.asList(leg.boxId,leg.boxAccountId,leg.boxRate,
+                    leg.currencySymbol,leg.exchangeRate,leg.foreignAmount,leg.localEquivalent));
+        SaleApproval.check(appContext,db,header,effectiveItems,subTotal,discount,netAmount,
+                remaining,paymentsForReview);
         if (remaining <= 0.009) remaining = 0.0;
 
         Currency baseCurrency = db.currencyDao().getBaseCurrencySync();

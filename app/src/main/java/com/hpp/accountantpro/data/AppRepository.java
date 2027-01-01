@@ -6,6 +6,7 @@ import androidx.lifecycle.LiveData;
 
 import com.hpp.accountantpro.R;
 import com.hpp.accountantpro.accounting.AccountingEngine;
+import com.hpp.accountantpro.accounting.SaleApproval;
 import com.hpp.accountantpro.data.dao.*;
 import com.hpp.accountantpro.data.entities.*;
 import com.hpp.accountantpro.data.enums.AccountNature;
@@ -267,9 +268,12 @@ public class AppRepository {
                                       @Nullable Runnable onSuccess, @Nullable Consumer<String> onError) {
         executor.execute(() -> {
             try {
-                db.runInTransaction(() -> accountingEngine.postSalesInvoiceSync(
-                        header, items, paidAmountLocal, boxId, foreignAmount,
-                        exchangeRate, currencySymbol, note, getCurrentUserName()));
+                SaleApproval.post(app,db,() -> {
+                    InvoiceHeader draft=invoiceDao.getInvoiceHeaderByIdSync(header.id);
+                    if(draft==null)throw new IllegalStateException(app.getString(R.string.err_invoice_not_found));
+                    accountingEngine.postSalesInvoiceSync(draft,invoiceDao.getInvoiceDetailsSync(draft.id),
+                            paidAmountLocal,boxId,foreignAmount,exchangeRate,currencySymbol,note,getCurrentUserName());
+                });
                 if (onSuccess != null) onSuccess.run();
             } catch (Exception e) {
                 e.printStackTrace();
@@ -600,6 +604,10 @@ public class AppRepository {
                 current.phone=partner.phone;
                 current.address=partner.address;
                 current.taxNumber=partner.taxNumber;
+                User editor=SessionManager.getInstance(app).getCurrentUser();
+                if(editor!=null && editor.isSuperAdmin && !"SUPPLIER".equals(current.type)
+                        && Double.isFinite(partner.creditLimit) && partner.creditLimit>=0)
+                    current.creditLimit=partner.creditLimit;
                 current.wholesale=partner.wholesale;
                 current.isSynced=false;
                 current.updatedAt=System.currentTimeMillis();
@@ -745,6 +753,8 @@ public class AppRepository {
         User actor=SessionManager.getInstance(app).getCurrentUser();
         executor.execute(() -> {
             try {
+                if(partner.creditLimit!=0 && (actor==null || !actor.isSuperAdmin ||
+                        !Double.isFinite(partner.creditLimit) || partner.creditLimit<0))throw new IllegalArgumentException();
                 db.runInTransaction(() -> insertPartnerOpening(partner,debit,actor));
             } catch (RuntimeException error) {
                 android.util.Log.e("Partner", "Creation failed: "+error.getClass().getSimpleName());
@@ -967,7 +977,7 @@ public class AppRepository {
                                            @Nullable Consumer<String> onError) {
         executor.execute(() -> {
             try {
-                db.runInTransaction(() -> {
+                SaleApproval.post(app,db,() -> {
                     InvoiceHeader header = invoiceDao.getInvoiceHeaderByIdSync(invoiceId);
                     if (header == null) {
                         throw new IllegalStateException(app.getString(R.string.err_invoice_not_found));

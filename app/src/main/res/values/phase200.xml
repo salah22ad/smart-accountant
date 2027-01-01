@@ -1,0 +1,10 @@
+<resources>
+<string name="sale_wait200">Saved as a draft. The owner has 24 hours to review this sale. After approval, post again with the same payment details.</string>
+<string name="sale_rejected200">The owner declined this sale. Review the discount and payment.</string>
+<string name="sale_changed200">The sale changed. Review it and request approval again.</string>
+<string name="sale_error200">Approval could not be verified. Check your connection and review the request with the owner. Nothing was posted.</string>
+<string name="sale_limit200">This discount requires owner approval before posting.</string>
+<string name="sale_title200">Sale approval</string>
+<string name="sale_note200">Approval covers this draft and these amounts once. The employee must post the invoice.</string>
+<string name="credit_limit200">Credit limit in base currency (0 for no limit)</string>
+</resources>

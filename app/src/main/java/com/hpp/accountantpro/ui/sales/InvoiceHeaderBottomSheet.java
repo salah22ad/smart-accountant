@@ -235,15 +235,18 @@ public class InvoiceHeaderBottomSheet extends ExpressiveBottomSheetDialogFragmen
             }
         }
 
-        // فحص صلاحية وسقف الخصم للموظف
+        tilHeaderDiscount.setError(null);
         if (discount > 0.0 && currentSubTotal > 0.0 && !PosGuardHelper.isDiscountAllowed(currentUser, currentSubTotal, discount)) {
-            if (currentUser != null && !currentUser.isSuperAdmin && !currentUser.canApplyDiscount) {
+            if (!isPurchase && !viewModel.quotationMode && currentUser!=null
+                    && currentUser.canApplyDiscount && discount<=currentSubTotal) {
+                Toast.makeText(requireContext(), R.string.sale_limit200, Toast.LENGTH_LONG).show();
+            } else if (currentUser != null && !currentUser.isSuperAdmin && !currentUser.canApplyDiscount) {
                 tilHeaderDiscount.setError(getString(R.string.err_no_discount_permission));
             } else {
                 double maxPct = (currentUser == null || currentUser.isSuperAdmin) ? 100.0 : currentUser.maxDiscountPercent;
                 tilHeaderDiscount.setError(getString(R.string.err_discount_exceeds_limit_fmt, formatNum(maxPct)));
             }
-            return;
+            if(tilHeaderDiscount.getError()!=null)return;
         }
         tilHeaderDiscount.setError(null);
 

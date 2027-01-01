@@ -38,9 +38,13 @@ public class AddPartnerActivity extends BasicActivity {
         var actor=com.hpp.accountantpro.utils.SessionManager.getInstance(this).getCurrentUser();
         opening=new OpeningField(binding.getRoot(),!isEditMode &&
                 com.hpp.accountantpro.utils.PartnerOpening.allowed(actor),false);
+        binding.creditLimitBox.setVisibility(actor!=null && actor.isSuperAdmin && !isEditMode
+                ?android.view.View.VISIBLE:android.view.View.GONE);
         binding.wholesale.setEnabled(actor!=null && (actor.isSuperAdmin || actor.canChangePrice));
         binding.actType.setOnItemClickListener((parent,view,index,id)->{
             opening.defaultSide(index==1);
+            binding.creditLimitBox.setVisibility(actor!=null && actor.isSuperAdmin && index!=1
+                    ?android.view.View.VISIBLE:android.view.View.GONE);
             binding.wholesale.setVisibility(index==1?android.view.View.GONE:android.view.View.VISIBLE);
         });
         binding.btnSave.setEnabled(!isEditMode);
@@ -70,6 +74,11 @@ public class AddPartnerActivity extends BasicActivity {
             if (partner != null) {
                 editingPartner = partner;
                 binding.btnSave.setEnabled(true);
+                var viewer=com.hpp.accountantpro.utils.SessionManager.getInstance(this).getCurrentUser();
+                if(viewer!=null && viewer.isSuperAdmin && !"SUPPLIER".equals(partner.type)){
+                    binding.creditLimitBox.setVisibility(android.view.View.VISIBLE);
+                    binding.etCreditLimit.setText(java.math.BigDecimal.valueOf(partner.creditLimit).stripTrailingZeros().toPlainString());
+                }
                 binding.wholesale.setChecked(partner.wholesale);
                 binding.wholesale.setVisibility("SUPPLIER".equals(partner.type)?android.view.View.GONE:android.view.View.VISIBLE);
                 binding.etName.setText(partner.name);
@@ -112,6 +121,15 @@ public class AddPartnerActivity extends BasicActivity {
             } else {
                 partner.type = "CUSTOMER";
             }
+        }
+        if(binding.creditLimitBox.getVisibility()==android.view.View.VISIBLE){
+            String raw=String.valueOf(binding.etCreditLimit.getText()).trim();
+            double limit=raw.isEmpty()?0:com.hpp.accountantpro.utils.NumericInputHelper.parseDouble(raw,Double.NaN);
+            if(!Double.isFinite(limit)||limit<0||limit>9000000000000L|| (limit>0 && limit<0.01)){
+                binding.etCreditLimit.setError(getString(R.string.credit_limit200));
+                return;
+            }
+            partner.creditLimit=Math.round(limit*100)/100.0;
         }
         if(binding.wholesale.isEnabled())
             partner.wholesale=!"SUPPLIER".equals(partner.type) && binding.wholesale.isChecked();
