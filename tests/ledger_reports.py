@@ -733,3 +733,14 @@ db.execute("UPDATE stock_balances SET quantity=3 WHERE product_id='alertItem'")
 assert [(r[2],r[6]) for r in remaining('alertA')]==[('B',3)]
 assert remaining('alertB')==[]
 print('PASS remaining batches exclude disposed stock and isolate warehouses')
+
+def tracked(store):
+    return db.execute(sql('StockMovement','trackedBalance'),dict(product='lot-test',store=store)).fetchone()[0]
+def batch(store,code,expiry):
+    return db.execute(sql('StockMovement','batchBalance'),dict(product='lot-test',store=store,code=code,expiry=expiry)).fetchone()[0]
+assert tracked('one')==29 and tracked('other')==5
+assert batch('one','B','2027-06-01')==13 and batch('other','B','2027-06-01')==5
+assert batch('one','B','2027-09-01')==0 and batch('one','C','2027-02-01')==0
+insert('stock_movements',id='return185',product_id='lot-test',store_id='one',lot_code='B',lot_expiry='2027-06-01',quantity_out=13)
+assert batch('one','B','2027-06-01')==0 and tracked('one')==16
+print('PASS purchase return stock by batch, date and store after depletion')

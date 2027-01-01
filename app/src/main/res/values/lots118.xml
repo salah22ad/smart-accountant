@@ -17,4 +17,7 @@
     <string name="lot_current">Remaining batches</string>
     <string name="lot_history">Purchase history</string>
     <string name="lot_balance_notice">Net tracked movements by store in base units. Untracked stock is excluded.</string>
+    <string name="lot_return_link">Only %1$s untracked base units remain. Use the original purchase invoice to return tracked stock.</string>
+    <string name="lot_return_short">Only %1$s base units remain in the original batch at this store.</string>
+    <string name="lot_return_ambiguous">Cannot identify one original batch in this store. Check the purchase invoice and warehouse.</string>
 </resources>

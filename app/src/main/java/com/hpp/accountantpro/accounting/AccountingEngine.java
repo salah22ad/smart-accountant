@@ -1184,6 +1184,26 @@ public class AccountingEngine {
                 double available = stockDao.getQuantityInStore(item.productId, storeId);
                 if (baseQty > available + 0.000001)
                     throw new IllegalStateException(appContext.getString(R.string.err_insufficient_stock_balance, String.valueOf(available)));
+                LotIssue batch = null;
+                if (!isFreeReturn) {
+                    var original = stockMovementDao.getMovementsByReferenceSync(header.referenceInvoiceId.trim());
+                    batch = LotIssue.source(original, item.productId, storeId, "PURCHASE");
+                    if (batch == null) {
+                        for (var row : original) {
+                            if (item.productId.equals(row.productId) && "PURCHASE".equals(row.movementType)
+                                    && row.lotCode != null && !row.lotCode.isEmpty())
+                                throw new IllegalStateException(appContext.getString(R.string.lot_return_ambiguous));
+                        }
+                    }
+                }
+                // Preserve tracked units when a free or legacy return has no physical batch.
+                double eligible = batch == null
+                        ? Math.max(0, available - stockMovementDao.trackedBalance(item.productId, storeId))
+                        : stockMovementDao.batchBalance(item.productId, storeId, batch.code, batch.expiry);
+                if (baseQty > eligible + 0.0000001)
+                    throw new IllegalStateException(appContext.getString(
+                            batch == null ? R.string.lot_return_link : R.string.lot_return_short,
+                            com.hpp.accountantpro.utils.UIHelper.formatSmartAmount(Math.max(0, eligible))));
                 double oldTotal = stockDao.getQuantity(item.productId);
                 double oldWac = (product != null && product.costPrice > 0.0) ? product.costPrice : returnBaseUnitPrice;
                 double oldBookValue = round2(Math.max(0.0, oldTotal) * oldWac);
@@ -1232,9 +1252,6 @@ public class AccountingEngine {
                 totalInventoryCredit = round2(totalInventoryCredit + invCreditLine);
                 totalPriceVariance = round2(totalPriceVariance + varianceLine);
 
-                LotIssue batch = isFreeReturn ? null : LotIssue.source(
-                        stockMovementDao.getMovementsByReferenceSync(header.referenceInvoiceId.trim()),
-                        item.productId, storeId, "PURCHASE");
                 recordStockMovementSync(item.productId, storeId, "PURCHASE_RETURN", 0.0, baseQty, movementUnitCost,
                         newBal, InvoiceType.PURCHASE_RETURN.name(), header.id,
                         buildStockUnitNote(baseNote, item, factor), header.userId, invDate,

@@ -1011,3 +1011,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 184 — 2027-01-01 — Show remaining batches alongside purchase history
 بعد de51623 كان تقرير ReceiptLots يعرض الاستلام فقط. أضيف استعلام ReportsDao لصافي الحركات حسب المخزن والدفعة، وزر للسجل وموارد lots118 باللغتين. نجحت فحوص ledger_reports وreport_surfaces وبناء Debug واختبارات الوحدة. لا تعديل للقيود أو البيانات أو المزامنة، يلزم تحديث التطبيق فقط. لم يفحص التبديل على هاتف فعلي.
+
+### 185 — 2027-01-01 — Guard purchase returns against exhausted batches
+بعد a8d0f11 كان فحص المخزن الإجمالي في AccountingEngine يسمح بإرجاع وحدات من تشغيلة نفدت. يتحقق الآن داخل معاملة الترحيل من رصيد التشغيلة الأصلية أو المتاح غير المتتبع للمرتجع الحر عبر StockMovementDao مع رسائل lots118 باللغتين. يمنع الحركة والقيد عند الفشل دون تغيير طريقة التكلفة. لا ترقية أو تغيير سحابي، يلزم تحديث الأجهزة ومزامنتها. نجح بناء Debug واختبارات الوحدة وledger_reports وreport_store. اختُبرت استعلامات العزل والنفاد محليًا ولم تُجرّب فاتورة على جهاز أو عمليتا إرجاع متزامنتان من جهازين.

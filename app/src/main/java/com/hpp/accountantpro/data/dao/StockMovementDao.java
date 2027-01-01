@@ -25,6 +25,15 @@ public interface StockMovementDao {
            "GROUP BY lot_code,lot_expiry HAVING available>0 ORDER BY lot_expiry,lot_code")
     List<com.hpp.accountantpro.accounting.LotIssue> availableLots(String product,String store,long at,String day);
 
+    @Query("SELECT COALESCE(SUM(quantity_in-quantity_out),0) FROM stock_movements " +
+           "WHERE product_id=:product AND store_id=:store AND is_deleted=0 AND lot_code=:code AND lot_expiry=:expiry")
+    double batchBalance(String product,String store,String code,String expiry);
+
+    @Query("SELECT COALESCE(SUM(qty),0) FROM (SELECT SUM(quantity_in-quantity_out) AS qty " +
+           "FROM stock_movements WHERE product_id=:product AND store_id=:store AND is_deleted=0 " +
+           "AND lot_code<>'' AND lot_expiry<>'' GROUP BY lot_code,lot_expiry HAVING qty>0)")
+    double trackedBalance(String product,String store);
+
     @Query("SELECT * FROM stock_movements WHERE product_id = :productId AND is_deleted = 0 ORDER BY movement_date DESC, created_at DESC")
     LiveData<List<StockMovement>> getMovementsByProduct(String productId);
 

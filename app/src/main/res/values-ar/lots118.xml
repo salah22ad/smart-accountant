@@ -17,4 +17,7 @@
     <string name="lot_current">عرض الرصيد المتبقي</string>
     <string name="lot_history">عرض سجل المشتريات</string>
     <string name="lot_balance_notice">صافي حركات التشغيلات في كل مخزن بالوحدة الأساسية. لا يشمل الرصيد بلا تشغيلة.</string>
+    <string name="lot_return_link">المتاح بلا تشغيلة %1$s بالوحدة الأساسية. لإرجاع كمية متتبعة اختر فاتورة الشراء الأصلية.</string>
+    <string name="lot_return_short">المتبقي من التشغيلة الأصلية في هذا المخزن %1$s بالوحدة الأساسية.</string>
+    <string name="lot_return_ambiguous">تعذّر تحديد تشغيلة أصلية واحدة في هذا المخزن. راجع فاتورة الشراء والمخزن.</string>
 </resources>
