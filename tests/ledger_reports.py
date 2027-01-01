@@ -2,7 +2,13 @@
 import json, re, sqlite3
 from pathlib import Path
 
-root = Path(__file__).resolve().parents[1] / 'app'
+def _root():
+    try: here=Path(__file__).resolve()
+    except NameError: here=Path.cwd().resolve()
+    for d in [here]+list(here.parents):
+        if (d/'app'/'schemas').is_dir(): return d
+    raise SystemExit('repo root not found')
+root = _root() / 'app'
 src = root / 'src/main/java/com/hpp/accountantpro'
 db = sqlite3.connect(':memory:')
 for entity in json.loads(next((root/'schemas').glob('*/23.json')).read_text())['database']['entities']:
@@ -14,9 +20,80 @@ def insert(table, **data):
             data.setdefault(name, '' if kind=='TEXT' else 0)
     db.execute('INSERT INTO '+table+' ('+','.join(data)+') VALUES ('+','.join('?'*len(data))+')',tuple(data.values()))
 
-def sql(dao,method):
-    source = (src / ('data/dao/'+dao+'Dao.java')).read_text().split(' '+method+'(')[0].rsplit('@Query(',1)[1].split('")\n')[0]+'"'
-    return ''.join(re.findall(r'"([^"]*)"',source))
+def _eval(expr, consts):
+    out=[]; i=0; n=len(expr)
+    while i<n:
+        c=expr[i]
+        if c=='"':
+            i+=1; buf=[]
+            while i<n and expr[i]!='"':
+                if expr[i]=='\\':
+                    e=expr[i+1]
+                    buf.append({'n':'\n','t':'\t','r':'\r'}.get(e,e)); i+=2
+                else:
+                    buf.append(expr[i]); i+=1
+            i+=1; out.append(''.join(buf))
+        elif c.isalpha() or c=='_':
+            j=i
+            while j<n and (expr[j].isalnum() or expr[j]=='_'): j+=1
+            name=expr[i:j]; i=j
+            if name=='value': continue
+            if name not in consts:
+                raise SystemExit('unknown SQL constant: '+name)
+            out.append(consts[name])
+        else: i+=1
+    return ''.join(out)
+
+class _Consts:
+    def __init__(self, text):
+        self.raw={}; self.cache={}; self.stack=[]
+        for m in re.finditer(r'\bString\s+(\w+)\s*=', text):
+            i=m.end(); n=len(text); buf=[]
+            while i<n:
+                c=text[i]
+                if c=='"':
+                    buf.append(c); i+=1
+                    while i<n and text[i]!='"':
+                        if text[i]=='\\': buf.append(text[i:i+2]); i+=2
+                        else: buf.append(text[i]); i+=1
+                    buf.append('"'); i+=1; continue
+                if c==';': break
+                buf.append(c); i+=1
+            self.raw[m.group(1)]=''.join(buf)
+    def __contains__(self, k): return k in self.raw
+    def __getitem__(self, k):
+        if k in self.cache: return self.cache[k]
+        if k in self.stack: raise SystemExit('cyclic SQL constant: '+k)
+        self.stack.append(k)
+        v=_eval(self.raw[k], self)
+        self.stack.pop(); self.cache[k]=v
+        return v
+
+def _arg(text, start):
+    i=start; n=len(text); depth=0; buf=[]
+    while i<n:
+        c=text[i]
+        if c=='"':
+            buf.append(c); i+=1
+            while i<n and text[i]!='"':
+                if text[i]=='\\': buf.append(text[i:i+2]); i+=2
+                else: buf.append(text[i]); i+=1
+            buf.append('"'); i+=1; continue
+        if c=='(': depth+=1
+        if c==')':
+            if depth==0: return ''.join(buf)
+            depth-=1
+        buf.append(c); i+=1
+    raise SystemExit('unterminated @Query')
+
+def sql(dao, method):
+    path=src/('data/dao/'+dao+'Dao.java')
+    text=path.read_text().replace('\r\n','\n')
+    m=re.search(r'\s'+re.escape(method)+r'\s*\(', text)
+    if not m: raise SystemExit('method not found: '+dao+'.'+method)
+    q=text.rfind('@Query(', 0, m.start())
+    if q<0: raise SystemExit('@Query not found for '+method)
+    return _eval(_arg(text, q+len('@Query(')), _Consts(text))
 
 insert('cash_shifts',id='s',user_id='a',status='OPEN',opened_at=1)
 for uid,key,amount in [('a','s',3600),('a','old',999),('b','other',200)]:
@@ -48,7 +125,7 @@ post('undo','cash','employee',20,kind='REVERSAL',ref='error')
 assert not db.execute(sql('Reports','suspectEntries')).fetchall()
 assert sorted(x[0] for x in db.execute(sql('Reports','missingInvoiceEntries')))==['old','other']
 assert db.execute(sql('Reports','pendingUploads')).fetchone()[0]==19
-assert sum(row[0] for row in db.execute(sql('Reports','pendingGroups')))==19
+assert sum(row[0] for row in db.execute(sql('Reports','pendingTypes')))==19
 db.execute('SAVEPOINT broken')
 db.execute("UPDATE journal_entry_lines SET debit=debit+1 WHERE id='salecustomer'")
 assert db.execute(sql('Reports','suspectEntries')).fetchall()==[('sale','sale',3601,3600)]
