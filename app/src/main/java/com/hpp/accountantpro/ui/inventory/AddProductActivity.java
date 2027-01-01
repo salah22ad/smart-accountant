@@ -184,11 +184,6 @@ public class AddProductActivity extends BasicActivity {
                 if (productLoadedOnce) return;
                 productLoadedOnce = true;
                 currentProduct = product;
-                binding.btnTransferStock.setVisibility(!"SERVICE".equals(product.type) && WarehouseTransfer.allowed(SessionManager.getInstance(this).getCurrentUser()) ? View.VISIBLE : View.GONE);
-                binding.btnTransferStock.setOnClickListener(v -> WarehouseTransfer.open(this, product, v));
-                User manager=SessionManager.getInstance(this).getCurrentUser();
-                binding.btnExpiredInventory.setVisibility(manager!=null && (manager.isSuperAdmin || "ADMIN".equals(manager.roleCode)) && !"SERVICE".equals(product.type)?View.VISIBLE:View.GONE);
-                binding.btnExpiredInventory.setOnClickListener(v->new ExpiredInventory(this,product,v).open());
                 binding.etName.setText(product.name != null ? product.name : "");
                 binding.etBarcode.setText(product.barcode != null ? product.barcode : "");
                 binding.etSellPrice.setText(com.hpp.accountantpro.utils.UIHelper.formatSmartAmount(product.sellPriceRetail));

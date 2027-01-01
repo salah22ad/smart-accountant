@@ -11,6 +11,29 @@ import java.util.List;
 @Dao
 public interface StockMovementDao {
 
+    class OperationRow {
+        public String id,name,barcode,unitName,storeId,storeName,firstExpiry;
+        public double quantity;
+    }
+
+    @Query("WITH lots AS (SELECT product_id,store_id,lot_expiry,ROUND(SUM(quantity_in-quantity_out),4) qty " +
+           "FROM stock_movements WHERE is_deleted=0 AND lot_code<>'' AND lot_expiry<>'' " +
+           "GROUP BY product_id,store_id,lot_code,lot_expiry HAVING qty>0), " +
+           "totals AS (SELECT product_id,store_id,SUM(qty) tracked,MIN(lot_expiry) firstLot," +
+           "SUM(CASE WHEN lot_expiry<:today THEN qty ELSE 0 END) expired FROM lots GROUP BY product_id,store_id), " +
+           "stock AS (SELECT p.id,p.name,p.barcode,p.unit_name unitName,w.id storeId,w.name storeName,b.quantity book," +
+           "COALESCE(t.expired,0) bad,t.firstLot,MAX(0,b.quantity-COALESCE(t.tracked,0)) legacy," +
+           "CASE WHEN p.expiry_date>0 THEN date(p.expiry_date/1000,'unixepoch','+3 hours') END printed " +
+           "FROM stock_balances b JOIN products p ON p.id=b.product_id JOIN stores w ON w.id=b.store_id " +
+           "LEFT JOIN totals t ON t.product_id=p.id AND t.store_id=w.id " +
+           "WHERE b.quantity>0 AND p.is_deleted=0 AND w.is_deleted=0 AND COALESCE(p.type,'')<>'SERVICE' " +
+           "AND (:dispose OR p.is_active=1)), " +
+           "summary AS (SELECT *,MIN(book,bad+CASE WHEN printed<:today THEN legacy ELSE 0 END) blocked," +
+           "CASE WHEN legacy>0 AND (firstLot IS NULL OR printed<firstLot) THEN printed ELSE firstLot END firstExpiry FROM stock) " +
+           "SELECT id,name,barcode,unitName,storeId,storeName,firstExpiry,ROUND(CASE WHEN :dispose THEN blocked ELSE book-blocked END,4) quantity " +
+           "FROM summary WHERE quantity>0 ORDER BY CASE WHEN :dispose THEN firstExpiry END,name,storeName")
+    LiveData<List<OperationRow>> operationRows(String today,boolean dispose);
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     void insert(StockMovement movement);
 

@@ -1,0 +1,8 @@
+<resources>
+    <string name="op_transfer">Transferable balances (%1$d) · Select an item and source warehouse</string>
+    <string name="op_expired">Expired balances (%1$d) · Select an item to review disposal</string>
+    <string name="op_date">Earliest expiry %1$s</string>
+    <string name="op_review">Review disposal</string>
+    <string name="op_empty">No matching balances. Check your search, warehouse and last sync.</string>
+    <string name="op_connect">Check your sign-in and sync before proceeding.</string>
+</resources>

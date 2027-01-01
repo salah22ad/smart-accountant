@@ -1,0 +1,25 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
+    <include android:id="@+id/topBar" layout="@layout/layout_floating_appbar"/>
+    <com.google.android.material.textfield.TextInputLayout
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginHorizontal="14dp" android:layout_marginTop="10dp"
+        android:hint="@string/search_item_or_barcode" app:startIconDrawable="@drawable/ic_search"
+        style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/query" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:inputType="text" android:maxLines="1"/>
+    </com.google.android.material.textfield.TextInputLayout>
+    <com.google.android.material.button.MaterialButton android:id="@+id/store"
+        style="@style/Widget.Material3.Button.OutlinedButton" android:layout_marginHorizontal="14dp"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        app:icon="@drawable/ic_inventory" android:text="@string/sc_filter_all_stores"/>
+    <TextView android:id="@+id/summary" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:paddingHorizontal="16dp" android:textColor="?attr/colorPrimary" android:textStyle="bold"/>
+    <ProgressBar android:id="@+id/loading" style="?android:attr/progressBarStyleHorizontal"
+        android:indeterminate="true" android:layout_width="match_parent" android:layout_height="6dp"/>
+    <ListView android:id="@+id/rows" android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:paddingHorizontal="14dp" android:paddingBottom="24dp"
+        android:clipToPadding="false" android:divider="@android:color/transparent" android:dividerHeight="10dp"/>
+</LinearLayout>

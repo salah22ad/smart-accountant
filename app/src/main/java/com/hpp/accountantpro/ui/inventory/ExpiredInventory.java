@@ -1,6 +1,6 @@
 package com.hpp.accountantpro.ui.inventory;
 
-import android.app.Activity;
+import com.hpp.accountantpro.data.dao.StockMovementDao.OperationRow;
 import android.content.DialogInterface;
 import android.text.InputType;
 import android.view.View;
@@ -8,19 +8,19 @@ import android.widget.*;
 import com.google.android.material.textfield.*;
 import com.google.firebase.functions.FirebaseFunctions;
 import com.hpp.accountantpro.R;
-import com.hpp.accountantpro.data.entities.Product;
+
 import com.hpp.accountantpro.sync.SyncManager;
 import com.hpp.accountantpro.ui.base.ActionSheet;
 import com.hpp.accountantpro.utils.*;
 import java.util.*;
 
 final class ExpiredInventory {
-    private final Activity host;
-    private final Product product;
+    private final StockOperationsActivity host;
+    private final OperationRow product;
     private final String company,uid;
     private final View launch;
 
-    ExpiredInventory(Activity host,Product product,View launch){
+    ExpiredInventory(StockOperationsActivity host,OperationRow product,View launch){
         this.host=host;
         this.product=product;
         this.launch=launch;
@@ -29,7 +29,7 @@ final class ExpiredInventory {
     }
 
     private boolean active(){
-        return !host.isFinishing() && !host.isDestroyed() && NotificationHelper.active(host,company,uid);
+        return host.authorized() && !host.isFinishing() && !host.isDestroyed() && NotificationHelper.active(host,company,uid);
     }
 
     private void message(int resource){
@@ -38,16 +38,21 @@ final class ExpiredInventory {
 
     void open(){
         if(!active() || !launch.isEnabled())return;
-        launch.setEnabled(false);
+        host.busy(true);
         var data=new HashMap<String,Object>();
         data.put("companyId",company);
         data.put("productId",product.id);
         data.put("action","list");
         FirebaseFunctions.getInstance().getHttpsCallable("expiredInventory").call(data).addOnCompleteListener(task->{
             if(!active())return;
-            launch.setEnabled(true);
+            host.busy(false);
             if(!task.isSuccessful()){message(R.string.exp_failed);return;}
-            var rows=(List<?>)((Map<?,?>)task.getResult().getData()).get("rows");
+            var rows=new ArrayList<Map<?,?>>();
+            for(Object raw:(List<?>)((Map<?,?>)task.getResult().getData()).get("rows")){
+                var row=(Map<?,?>)raw;
+                if(product.storeId.equals(row.get("store")))rows.add(row);
+            }
+            if(rows.size()==1){edit(rows.get(0));return;}
             if(rows.isEmpty()){message(R.string.exp_empty);return;}
             String[] labels=new String[rows.size()];
             for(int i=0;i<rows.size();i++)labels[i]=label((Map<?,?>)rows.get(i));
@@ -83,7 +88,7 @@ final class ExpiredInventory {
         form.setOrientation(LinearLayout.VERTICAL);
         var qty=field(form,R.string.exp_quantity,InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL);
         var reason=field(form,R.string.exp_reason,InputType.TYPE_CLASS_TEXT);
-        var sheet=new ActionSheet(host).title(R.string.exp_title).setMessage(label(row)).setView(form)
+        var sheet=new ActionSheet(host).title(R.string.exp_title).setMessage(product.name+"\n"+label(row)+"\n"+host.getString(R.string.exp_help)).setView(form)
                 .setNegativeButton(R.string.cancel,null).setPositiveButton(R.string.exp_review,null);
         sheet.show();
         String key=UUID.randomUUID().toString();
@@ -111,11 +116,11 @@ final class ExpiredInventory {
                     .setNegativeButton(R.string.cancel,null).setPositiveButton(R.string.exp_post,(d,i)->{
                         sheet.dismiss();
                         if(!active())return;
-                        launch.setEnabled(false);
+                        host.busy(true);
                         FirebaseFunctions.getInstance().getHttpsCallable("expiredInventory").call(request)
                                 .addOnCompleteListener(task->{
                                     if(!active())return;
-                                    launch.setEnabled(true);
+                                    host.busy(false);
                                     SyncManager.triggerSyncNow(host);
                                     message(task.isSuccessful()?R.string.exp_done:R.string.exp_failed);
                                 });

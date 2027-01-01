@@ -160,8 +160,6 @@
                                 app:iconSize="16dp"
                                 app:iconTint="@color/icon_inventory" />
                         </LinearLayout>
-                        <com.google.android.material.button.MaterialButton android:id="@+id/btnTransferStock" style="@style/Widget.Material3.Button.TextButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:visibility="gone" android:text="@string/tr_title" android:textColor="@color/icon_inventory" />
-                        <com.google.android.material.button.MaterialButton android:id="@+id/btnExpiredInventory" style="@style/Widget.Material3.Button.TextButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:visibility="gone" android:text="@string/exp_title" android:textColor="@color/error_color" />
 
                         <Space
                             android:layout_width="match_parent"

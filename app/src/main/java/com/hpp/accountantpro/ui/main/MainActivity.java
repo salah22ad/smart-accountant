@@ -1,4 +1,5 @@
 package com.hpp.accountantpro.ui.main;
+import com.hpp.accountantpro.ui.inventory.StockOperationsActivity;
 import com.hpp.accountantpro.utils.AppExecutors;
 
 import android.content.Intent;
@@ -289,6 +290,10 @@ public class MainActivity extends BasicActivity {
             if (currentUser.canEditStock || currentUser.isSuperAdmin) {
                 inventory.children.add(new NavMenuItem(getString(R.string.menu_stock_audit), "ACT_STOCK_AUDIT"));
             }
+            if (StockOperationsActivity.allowed(currentUser,false))
+                inventory.children.add(new NavMenuItem(getString(R.string.tr_title),"ACT_TRANSFER_STOCK"));
+            if (StockOperationsActivity.allowed(currentUser,true))
+                inventory.children.add(new NavMenuItem(getString(R.string.exp_title),"ACT_EXPIRED_STOCK"));
             list.add(inventory);
         }
 
@@ -413,6 +418,12 @@ public class MainActivity extends BasicActivity {
                 break;
             case "ACT_BARCODE_STUDIO":
                 intent = new Intent(this, com.hpp.accountantpro.ui.inventory.BarcodePrintActivity.class);
+                break;
+            case "ACT_TRANSFER_STOCK":
+                intent = new Intent(this, StockOperationsActivity.class);
+                break;
+            case "ACT_EXPIRED_STOCK":
+                intent = new Intent(this, StockOperationsActivity.class).putExtra("disposal",true);
                 break;
             case "ACT_STOCK_AUDIT":
                 openStockAuditSheet(false);

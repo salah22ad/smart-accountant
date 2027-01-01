@@ -744,3 +744,16 @@ assert batch('one','B','2027-09-01')==0 and batch('one','C','2027-02-01')==0
 insert('stock_movements',id='return185',product_id='lot-test',store_id='one',lot_code='B',lot_expiry='2027-06-01',quantity_out=13)
 assert batch('one','B','2027-06-01')==0 and tracked('one')==16
 print('PASS purchase return stock by batch, date and store after depletion')
+
+# Drawer operations split usable and expired balances without mixing warehouses.
+def operation(dispose,day='2027-03-02'):
+    rows=db.execute(sql('StockMovement','operationRows'),dict(today=day,dispose=dispose))
+    return {r[4]:r[7] for r in rows if r[0]=='alertItem'}
+assert operation(1)=={'alertA':3} and operation(0)=={}
+assert operation(0,'2027-03-01')=={'alertA':3} and operation(1,'2027-03-01')=={}
+insert('stock_balances',product_id='alertItem',store_id='alertB',quantity=4)
+assert operation(1,'2027-03-01')=={'alertB':4}
+db.execute("UPDATE stock_balances SET quantity=5 WHERE product_id='alertItem' AND store_id='alertA'")
+assert operation(1,'2027-03-01')=={'alertA':2,'alertB':4}
+assert operation(0,'2027-03-01')=={'alertA':3}
+print('PASS warehouse operation screens: expired, valid, legacy and isolated balances')

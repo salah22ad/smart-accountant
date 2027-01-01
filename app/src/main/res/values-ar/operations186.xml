@@ -1,0 +1,8 @@
+<resources>
+    <string name="op_transfer">أرصدة قابلة للتحويل (%1$d) · اختر الصنف والمخزن المصدر</string>
+    <string name="op_expired">أرصدة منتهية (%1$d) · اختر الصنف لمراجعة الإتلاف</string>
+    <string name="op_date">أقدم انتهاء %1$s</string>
+    <string name="op_review">مراجعة الإتلاف</string>
+    <string name="op_empty">لا توجد أرصدة مطابقة. راجع البحث والمخزن وآخر مزامنة.</string>
+    <string name="op_connect">تحقق من تسجيل الدخول والمزامنة قبل التنفيذ.</string>
+</resources>
