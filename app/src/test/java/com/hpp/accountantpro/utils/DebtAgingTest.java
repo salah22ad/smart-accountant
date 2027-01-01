@@ -60,4 +60,14 @@ public class DebtAgingTest {
         assertEquals(5,a.amount(DebtAging.UNKNOWN),0);
         assertEquals(0,a.amount(2),0);
     }
+    @Test public void manualSplitIsExactAndDoesNotChangePartnerNet(){
+        var pay=movement(null,0,-30,null);
+        pay.split="recent=1700;old=1300";
+        var aging=new DebtAging(Arrays.asList(movement("old",50,60,null),
+                movement("recent",1,20,null),pay),50,now);
+        assertEquals(Long.valueOf(4700),aging.openInvoices().get("old"));
+        assertEquals(Long.valueOf(300),aging.openInvoices().get("recent"));
+        for(String invalid:Arrays.asList("old=100","old=0","old=1500;old=1500","old=-9","old=NaN"))
+            assertTrue(DebtAging.decode(invalid,3000).isEmpty());
+    }
 }

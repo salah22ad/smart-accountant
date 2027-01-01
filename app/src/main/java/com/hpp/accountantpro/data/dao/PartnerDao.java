@@ -88,6 +88,7 @@ public interface PartnerDao {
     List<PartnerDebtRow> getPartnersWithDebtSync();
 
     @Query("SELECT p.id AS partnerId, h.id AS source, COALESCE(v.invoice_id,h.reference_invoice_id) AS target, " +
+            "v.debt_split AS split, " +
             "COALESCE(h.invoice_number,e.entry_number) AS label, COALESCE(h.due_date,h.date,e.entry_date) AS due, " +
             "COALESCE(h.installment_count,0) installments,COALESCE(h.financed_cents,0) principal, " +
             "CASE WHEN a.nature='CREDIT' THEN l.credit-l.debit ELSE l.debit-l.credit END AS amount " +
@@ -102,6 +103,7 @@ public interface PartnerDao {
     List<com.hpp.accountantpro.utils.DebtAging.Movement> debtMovements();
 
     @Query("SELECT p.id AS partnerId, h.id AS source, COALESCE(v.invoice_id,h.reference_invoice_id) AS target, " +
+            "v.debt_split AS split, " +
             "COALESCE(h.invoice_number,e.entry_number) AS label, COALESCE(h.due_date,h.date,e.entry_date) AS due, " +
             "COALESCE(h.installment_count,0) installments,COALESCE(h.financed_cents,0) principal, " +
             "CASE WHEN a.nature='CREDIT' THEN l.credit-l.debit ELSE l.debit-l.credit END AS amount " +

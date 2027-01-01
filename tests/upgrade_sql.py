@@ -17,8 +17,8 @@ def columns(db):
         for idx in db.execute(f'pragma index_list({table})'):
             result[table,idx[1]]=(idx[2],tuple(row[2] for row in db.execute(f'pragma index_info({idx[1]})')))
     return result
-expected=columns(create(21))
-for v in range(7,21):
+expected=columns(create(22))
+for v in range(7,22):
     db=create(v)
     if v>=19:
         for statement in re.findall(r'db.execSQL\("(INSERT OR IGNORE INTO fixed_asset_categories [^"]+)"\)',source):
@@ -26,7 +26,7 @@ for v in range(7,21):
     db.execute("INSERT INTO document_sequences (id,doc_type,fiscal_year,last_number,created_at,updated_at,is_synced,is_deleted) VALUES ('fixture','SALES',2026,999,1,1,0,0)")
     # Preserve every pre-existing field, including unsent edits and fractional costs.
     before={}
-    for table in ('users','partners','products','stores','stock_balances','stock_movements','invoice_headers','invoice_details','accounts','journal_entries','journal_entry_lines'):
+    for table in ('users','partners','vouchers','products','stores','stock_balances','stock_movements','invoice_headers','invoice_details','accounts','journal_entries','journal_entry_lines'):
         fields=[r[1] for r in db.execute(f'PRAGMA table_info({table})')]
         values={name:('fixture' if kind=='TEXT' else 1) for _,name,kind,required,_,pk in db.execute(f'PRAGMA table_info({table})') if required or pk}
         for k,value in dict(id='fixture',invoice_id='fixture',product_id='fixture',store_id='fixture',
@@ -37,7 +37,7 @@ for v in range(7,21):
         db.execute(f"INSERT INTO {table} ({','.join(values)}) VALUES ({','.join('?' for _ in values)})",tuple(values.values()))
         query=f"SELECT {','.join(fields)} FROM {table}"
         before[query]=db.execute(query).fetchall()
-    for n in range(v,21):
+    for n in range(v,22):
         block=source.replace("=\n            new ","= new ").replace("new androidx.room.migration.Migration","new Migration").split(f'MIGRATION_{n}_{n+1} = new Migration')[1].split('};')[0]
         for raw in re.findall(r'db.execSQL\((.*?)\);',block,re.S):
             db.execute(''.join(re.findall(r'"([^"]*)"',raw)))
@@ -47,9 +47,10 @@ for v in range(7,21):
     assert db.execute('SELECT wholesale FROM partners').fetchone()==(int(v>=16),)
     assert db.execute('SELECT lot_code,lot_expiry FROM invoice_details').fetchone()==(None,None)
     assert db.execute("SELECT lot_code,lot_expiry FROM stock_movements").fetchone()==(None,None)
+    assert db.execute('SELECT debt_split FROM vouchers').fetchone()==(None,)
     assert db.execute("SELECT keeper,contact_phone,notes FROM stores").fetchone()==(None,None,None)
     assert db.execute("SELECT COUNT(*) FROM fixed_asset_categories").fetchone()==(4,)
     actual=columns(db)
     assert actual==expected,[k for k in set(actual)|set(expected) if actual.get(k)!=expected.get(k)]
     assert db.execute("SELECT last_number FROM document_sequences WHERE id='fixture'").fetchone()==(999,)
-    print(f'PASS {v} -> 21 columns, indexes and sequence retention')
+    print(f'PASS {v} -> 22 columns, indexes and sequence retention')

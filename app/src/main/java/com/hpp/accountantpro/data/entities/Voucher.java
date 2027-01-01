@@ -64,6 +64,7 @@ public class Voucher extends BaseEntity {
     @ColumnInfo(name = "invoice_id")
     @SerializedName("invoice_id")
     public String invoiceId;
+    @ColumnInfo(name="debt_split") @SerializedName("debt_split") public String debtSplit;
     @ColumnInfo(name = "currency_amount")
     @SerializedName("currency_amount")
     public double currencyAmount; // المبلغ بالعملة الأجنبية

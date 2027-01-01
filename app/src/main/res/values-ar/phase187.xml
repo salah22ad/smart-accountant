@@ -1,0 +1,7 @@
+<resources>
+<string name="split_debt">تحديد الفواتير وتوزيع المبلغ يدويًا</string>
+<string name="split_changed">راجع الطرف وأرصدة فواتيره المفتوحة قبل التوزيع.</string>
+<string name="split_total">وزّع كامل المبلغ بالعملة الأساسية · %1$s. اترك الفواتير الأخرى فارغة.</string>
+<string name="split_confirm">اعتماد التوزيع وترحيل السند</string>
+<string name="split_error">يجب أن يطابق مجموع التوزيع مبلغ السند دون تجاوز أي رصيد.</string>
+</resources>

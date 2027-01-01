@@ -1,0 +1,7 @@
+<resources>
+<string name="split_debt">Choose invoices and allocate manually</string>
+<string name="split_changed">Check the partner and open invoice balances before allocating.</string>
+<string name="split_total">Allocate the full base amount · %1$s. Leave other invoices blank.</string>
+<string name="split_confirm">Confirm allocation and post voucher</string>
+<string name="split_error">Match the voucher total without exceeding any invoice balance.</string>
+</resources>

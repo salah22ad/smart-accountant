@@ -5,7 +5,7 @@ from pathlib import Path
 root = Path(__file__).resolve().parents[1] / 'app'
 src = root / 'src/main/java/com/hpp/accountantpro'
 db = sqlite3.connect(':memory:')
-for entity in json.loads(next((root/'schemas').glob('*/21.json')).read_text())['database']['entities']:
+for entity in json.loads(next((root/'schemas').glob('*/22.json')).read_text())['database']['entities']:
     db.execute(entity['createSql'].replace('${TABLE_NAME}',entity['tableName']))
 
 def insert(table, **data):
@@ -189,7 +189,7 @@ print('PASS settled customer retains debit and credit turnover')
 # One independent company, three consecutive roles. Use real Room queries over fixture entries.
 db=sqlite3.connect(':memory:')
 db.row_factory=sqlite3.Row
-for entity in json.loads(next((root/'schemas').glob('*/21.json')).read_text())['database']['entities']:
+for entity in json.loads(next((root/'schemas').glob('*/22.json')).read_text())['database']['entities']:
     db.execute(entity['createSql'].replace('${TABLE_NAME}',entity['tableName']))
 for key,code,section in [('safe','110101','ASSET'),('bank','110201','ASSET'),('drawer','110102','ASSET'),
                          ('goods','110401','ASSET'),('debtor','1103001','ASSET'),('staff','2103001','LIABILITY'),
@@ -306,7 +306,7 @@ print('PASS age-independent eligibility, prior vouchers, paid invoices, shifts a
 reset=(src/'utils/LocalSessionReset.java').read_text()
 catalog=re.search(r'sql.query\("(SELECT name FROM sqlite_master[^"]+)"',reset).group(1)
 db=sqlite3.connect(':memory:')
-entities=json.loads(next((root/'schemas').glob('*/21.json')).read_text())['database']['entities']
+entities=json.loads(next((root/'schemas').glob('*/22.json')).read_text())['database']['entities']
 for entity in entities:
     db.execute(entity['createSql'].replace('${TABLE_NAME}',entity['tableName']))
 for meta in ['android_metadata','room_master_table']:
@@ -351,7 +351,7 @@ insert('journal_entry_lines',id='debit102',journal_entry_id='reversal102',accoun
 movements=db.execute(sql('Partner','debtMovements')).fetchall()
 assert db.execute(sql("Partner","customerMovements"),dict(partner=movements[0][0])).fetchall()==movements
 assert not db.execute(sql("Partner","customerMovements"),dict(partner="absent")).fetchall()
-assert len(movements)==3 and movements[0][4]==30 and sum(m[-1] for m in movements)==75
+assert len(movements)==3 and movements[0][5]==30 and sum(m[-1] for m in movements)==75
 assert movements[1][2]=='sale' and movements[2][2] is None
 print('PASS linked vs free returns, deleted details, due date, reversal exclusion and net receivable')
 assert not db.execute(sql('Reports','hasLocalInvoiceDrafts')).fetchone()[0]

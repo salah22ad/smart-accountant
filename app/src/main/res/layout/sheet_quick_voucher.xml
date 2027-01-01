@@ -353,6 +353,7 @@
                 android:textAlignment="viewStart" />
         </com.google.android.material.textfield.TextInputLayout>
 
+        <com.google.android.material.checkbox.MaterialCheckBox android:id="@+id/splitDebt" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/split_debt"/>
         <!-- Primary CTA -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnPostVoucher"

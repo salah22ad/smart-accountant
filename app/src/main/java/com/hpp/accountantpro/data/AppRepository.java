@@ -393,6 +393,13 @@ public class AppRepository {
         });
     }
 
+    public com.hpp.accountantpro.utils.DebtAging openDebts(Voucher voucher){
+        Partner p=partnerDao.getPartnerByIdSync(voucher.partnerId);
+        if(p==null || p.isDeleted || "SUPPLIER".equals(p.type)!="PAYMENT".equals(voucher.type))
+            throw new IllegalStateException(app.getString(R.string.split_changed));
+        return new com.hpp.accountantpro.utils.DebtAging(partnerDao.customerMovements(p.id),p.currentBalance,System.currentTimeMillis());
+    }
+
     public void createVoucher(Voucher voucher) {
         createVoucher(voucher, null, null);
     }
@@ -401,7 +408,15 @@ public class AppRepository {
         if (voucher == null) return;
         executor.execute(() -> {
             try {
-                db.runInTransaction(() -> accountingEngine.postVoucherSync(voucher, getCurrentUserName()));
+                db.runInTransaction(() -> {
+                    if(voucher.debtSplit!=null){
+                        var open=openDebts(voucher).openInvoices();
+                        var split=com.hpp.accountantpro.utils.DebtAging.decode(voucher.debtSplit,Math.round(voucher.amount*100));
+                        if(split.isEmpty() || split.entrySet().stream().anyMatch(e->e.getValue()>open.getOrDefault(e.getKey(),0L)))
+                            throw new IllegalStateException(app.getString(R.string.split_changed));
+                    }
+                    accountingEngine.postVoucherSync(voucher, getCurrentUserName());
+                });
                 if (onSuccess != null) onSuccess.run();
             } catch (Exception e) {
                 e.printStackTrace();

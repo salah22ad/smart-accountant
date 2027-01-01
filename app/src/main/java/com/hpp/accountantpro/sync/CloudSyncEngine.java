@@ -551,6 +551,7 @@ public final class CloudSyncEngine {
                 m.put("description", v.description);
                 m.put("date", v.date != null ? v.date : System.currentTimeMillis());
                 m.put("invoiceId", v.invoiceId);
+                if(v.debtSplit!=null)m.put("debtSplit",v.debtSplit);
                 m.put("currencyAmount", v.currencyAmount);
                 m.put("currencySymbol", v.currencySymbol);
                 m.put("exchangeRate", v.exchangeRate);
@@ -1325,6 +1326,7 @@ public final class CloudSyncEngine {
                     v.description = doc.getString("description");
                     v.date = readLong(doc, "date", System.currentTimeMillis());
                     v.invoiceId = doc.getString("invoiceId");
+                    v.debtSplit = doc.getString("debtSplit");
                     v.currencyAmount = readDouble(doc, "currencyAmount", 0.0);
                     v.currencySymbol = doc.getString("currencySymbol");
                     v.exchangeRate = readDouble(doc, "exchangeRate", 1.0);

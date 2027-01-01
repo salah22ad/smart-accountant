@@ -199,10 +199,12 @@ public class QuickVoucherBottomSheet extends ExpressiveBottomSheetDialogFragment
             setBeneficiaryTextSafely("");
             if (checkedId == R.id.btnModePartner) {
                 isPartnerMode = true;
+                view.findViewById(R.id.splitDebt).setVisibility(View.VISIBLE);
                 tilBeneficiary.setHint(getString(R.string.select_customer_supplier));
                 bindPartnersDropdown();
             } else {
                 isPartnerMode = false;
+                view.findViewById(R.id.splitDebt).setVisibility(View.GONE);
                 tilBeneficiary.setHint(getString(R.string.select_account));
                 bindAccountsDropdown();
             }
@@ -616,6 +618,75 @@ public class QuickVoucherBottomSheet extends ExpressiveBottomSheetDialogFragment
 
         btnPostVoucher.setEnabled(false);
         final Activity host = getActivity();
+        if(isPartnerMode && v.partnerId!=null && ((android.widget.CheckBox)requireView().findViewById(R.id.splitDebt)).isChecked()){
+            com.hpp.accountantpro.utils.AppExecutors.get().io().execute(()->{
+                try{
+                    var aging=repository.openDebts(v);
+                    host.runOnUiThread(()->{
+                        if(isAdded() && getView()!=null)allocate(v,aging);
+                    });
+                }catch(RuntimeException failure){
+                    host.runOnUiThread(()->{
+                        if(!isAdded())return;
+                        btnPostVoucher.setEnabled(true);
+                        Toast.makeText(host,R.string.split_changed,Toast.LENGTH_LONG).show();
+                    });
+                }
+            });
+        }else post(v);
+    }
+
+    private void allocate(Voucher v,com.hpp.accountantpro.utils.DebtAging aging){
+        var open=aging.openInvoices();
+        if(open.isEmpty()){
+            btnPostVoucher.setEnabled(true);
+            Toast.makeText(requireContext(),R.string.split_changed,Toast.LENGTH_LONG).show();
+            return;
+        }
+        var form=new android.widget.LinearLayout(requireContext());
+        form.setOrientation(android.widget.LinearLayout.VERTICAL);
+        var fields=new java.util.LinkedHashMap<String,TextInputEditText>();
+        for(var part:aging.parts){
+            if(part.source==null || fields.containsKey(part.source))continue;
+            var box=new TextInputLayout(requireContext());
+            box.setBoxBackgroundMode(TextInputLayout.BOX_BACKGROUND_OUTLINE);
+            box.setHint(String.valueOf(part.label).split(" • ")[0]+" · "+UIHelper.formatSmartAmount(open.get(part.source)/100d));
+            var field=new TextInputEditText(box.getContext());
+            field.setInputType(android.text.InputType.TYPE_CLASS_NUMBER|android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
+            box.addView(field);
+            form.addView(box);
+            fields.put(part.source,field);
+        }
+        var sheet=new com.hpp.accountantpro.ui.base.ActionSheet(requireContext()).title(R.string.split_debt)
+                .setMessage(getString(R.string.split_total,UIHelper.formatSmartAmount(v.amount))).setView(form)
+                .setNegativeButton(R.string.cancel,null).setPositiveButton(R.string.split_confirm,null);
+        sheet.setOnDismissListener(d->{if(v.debtSplit==null)btnPostVoucher.setEnabled(true);});
+        sheet.show();
+        sheet.getButton(android.content.DialogInterface.BUTTON_POSITIVE).setOnClickListener(button->{
+            if(!isAdded() || getView()==null)return;
+            var split=new java.util.StringJoiner(";");
+            for(var entry:fields.entrySet()){
+                String raw=entry.getValue().getText().toString().trim();
+                if(raw.isEmpty())continue;
+                double value=NumericInputHelper.parseDouble(raw);
+                long cents=Math.round(value*100);
+                if(!Double.isFinite(value)||cents<=0||cents>open.get(entry.getKey())||Math.abs(value*100-cents)>1e-6){
+                    entry.getValue().setError(getString(R.string.split_error));return;
+                }
+                split.add(entry.getKey()+"="+cents);
+            }
+            if(com.hpp.accountantpro.utils.DebtAging.decode(split.toString(),Math.round(v.amount*100)).isEmpty()){
+                Toast.makeText(requireContext(),R.string.split_error,Toast.LENGTH_LONG).show();return;
+            }
+            button.setEnabled(false);
+            v.debtSplit=split.toString();
+            sheet.dismiss();
+            post(v);
+        });
+    }
+
+    private void post(Voucher v){
+        final Activity host=getActivity();
         repository.createVoucher(
                 v,
                 () -> {

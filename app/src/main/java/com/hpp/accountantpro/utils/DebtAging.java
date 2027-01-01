@@ -7,7 +7,7 @@ import java.util.*;
 public final class DebtAging {
     public static final int FUTURE = 3, UNKNOWN = 4, TODAY = 5, LATE_1_30 = 6;
     public static class Movement {
-        public String partnerId, source, target, label;
+        public String partnerId, source, target, label, split;
         public long due,principal;
         public int installments;
         public double amount;
@@ -15,6 +15,7 @@ public final class DebtAging {
 
     public static final class Part {
         public final String label;
+        public String source;
         public final long due;
         public final int days, bucket;
         public long cents;
@@ -51,6 +52,7 @@ public final class DebtAging {
             if (value >= 0) continue;
             paid -= value;
             if (m.target != null) linked.merge(m.target, -value, Long::sum);
+            else decode(m.split,-value).forEach((id,amount)->linked.merge(id,amount,Long::sum));
         }
         long expected = Math.round(balance * 100);
         if (net != expected || expected <= 0) {
@@ -68,10 +70,13 @@ public final class DebtAging {
             long open=value-applied;
             if(open<=0) continue;
             if(m.installments<2 || m.installments>120 || m.principal<m.installments || m.principal>value || m.due<=0){
-                parts.add(new Part(m.label,m.due,open,now));
+                Part part=new Part(m.label,m.due,open,now);
+                part.source=m.source;
+                parts.add(part);
                 continue;
             }
             // A reversed down payment is due separately, never redistributed over future periods.
+            int first=parts.size();
             if(open>m.principal) parts.add(new Part(m.label,m.due,open-m.principal,now));
             long settled=Math.max(0,m.principal-open);
             for(int i=0;i<m.installments;i++){
@@ -81,6 +86,7 @@ public final class DebtAging {
                 if(cents>used) parts.add(new Part(m.label+" • "+(i+1)+"/"+m.installments,
                         Installments.due(m.due,i),cents-used,now,cents));
             }
+            for(int i=first;i<parts.size();i++)parts.get(i).source=m.source;
         }
         parts.sort(Comparator.comparingLong(p -> p.due));
         for (Part p : parts) {
@@ -97,6 +103,29 @@ public final class DebtAging {
         if(part.days<0)return 0;
         if(part.days==0)return 1;
         return part.days<=30?2:part.days<=60?3:4;
+    }
+
+    public Map<String,Long> openInvoices(){
+        Map<String,Long> result=new LinkedHashMap<>();
+        for(Part p:parts)if(p.source!=null && p.cents>0)result.merge(p.source,p.cents,Long::sum);
+        return result;
+    }
+
+    // Store base-currency minor units. Reject the whole allocation on malformed or mismatched input.
+    public static Map<String,Long> decode(String text,long total){
+        if(text==null || text.isEmpty() || total<=0)return Collections.emptyMap();
+        Map<String,Long> result=new LinkedHashMap<>();
+        for(String pair:text.split(";",-1)){
+            int pos=pair.indexOf('=');
+            if(pos<1 || pos>180)return Collections.emptyMap();
+            long amount;
+            try{amount=Long.parseLong(pair.substring(pos+1));}
+            catch(NumberFormatException e){return Collections.emptyMap();}
+            if(amount<=0 || amount>total || result.put(pair.substring(0,pos),amount)!=null)
+                return Collections.emptyMap();
+            total-=amount;
+        }
+        return total==0?result:Collections.emptyMap();
     }
 
     public int dueInstallments(){
