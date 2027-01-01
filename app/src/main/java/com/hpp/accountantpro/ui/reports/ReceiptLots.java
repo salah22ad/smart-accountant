@@ -15,7 +15,8 @@ final class ReceiptLots {
                 var dao=AppDatabase.getDatabase(host).reportsDao();
                 var rows=dao.receiptLots(scope);
                 long unknown=dao.unknownLots(scope);
-                String today=LocalDate.now().toString(),limit=LocalDate.now().plusDays(30).toString();
+                LocalDate date=StockAuditHelper.stockDay(System.currentTimeMillis());
+                String today=date.toString(),limit=date.plusDays(StockAuditHelper.warningDays(host)).toString();
                 int[] labels={R.string.lot_expired,R.string.lot_soon,R.string.lot_later};
                 int[] counts=new int[3];
                 List<String> data=new ArrayList<>();

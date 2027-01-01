@@ -7,8 +7,8 @@
     <string name="lot_title">التشغيلات المستلمة</string>
     <string name="lot_desc">تشغيلات المشتريات حسب الصلاحية والمخزن</string>
     <string name="lot_expired">منتهية</string>
-    <string name="lot_soon">خلال 30 يومًا</string>
-    <string name="lot_later">بعد 30 يومًا</string>
+    <string name="lot_soon">قريب الانتهاء</string>
+    <string name="lot_later">لاحقًا</string>
     <string name="lot_chart">سطور الاستلام حسب الصلاحية</string>
     <string name="lot_notice">الكميات المستلمة في المشتريات المرحّلة قبل احتساب البيع والمرتجعات.</string>
     <string name="steps_LOTS">أدخل التشغيلة والصلاحية في محرر صنف الشراء ثم رحّل الفاتورة. ابحث بالتشغيلة أو الصنف أو الفاتورة أو المخزن. تظهر الصلاحية الأقرب أولًا.</string>

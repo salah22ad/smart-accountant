@@ -44,7 +44,14 @@ public class MainViewModel extends AndroidViewModel {
     private final LiveData<Double> totalCashIn;
     private final LiveData<Double> currentCashBalance;
     private final LiveData<Integer> lowStockCount;
+    private final MutableLiveData<Long> expiryWindow=new MutableLiveData<>();
     private final LiveData<Integer> expiringProductsCount;
+
+    public void refreshExpiry(){
+        long threshold=StockAuditHelper.expiryThresholdMillis(System.currentTimeMillis(),
+                StockAuditHelper.warningDays(getApplication()));
+        if(!java.util.Objects.equals(expiryWindow.getValue(),threshold))expiryWindow.setValue(threshold);
+    }
     private final LiveData<ProfitLossData> profitLossData;
     private final LiveData<Integer> invoiceCount;
     private final LiveData<List<AppNotification>> notifications;
@@ -103,9 +110,9 @@ public class MainViewModel extends AndroidViewModel {
 
         currentCashBalance = dashboardDao.getCurrentCashBalance();
         lowStockCount = dashboardDao.getLowStockCount();
-        long expThreshold = StockAuditHelper.expiryThresholdMillis(
-                System.currentTimeMillis(), StockAuditHelper.DEFAULT_WARN_DAYS);
-        expiringProductsCount = dashboardDao.getExpiringProductsCount(expThreshold);
+        expiringProductsCount=Transformations.switchMap(expiryWindow,threshold->
+                dashboardDao.getExpiringProductsCount(threshold,StockAuditHelper.scope(currentUser)));
+        refreshExpiry();
         notifications = notificationDao.getAllNotifications();
 
         publishStatsCardsSnapshot();

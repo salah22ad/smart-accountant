@@ -967,7 +967,7 @@ Invoice</string>
     <string name="acc_inventory_adjustments">Inventory Adjustments</string>
     <string name="journal_desc_stock_audit">Stock Audit Variance (%1$s) — %2$d item(s)</string>
     <string name="expiry_alert_title">Expiry Date Alert</string>
-    <string name="expiry_alert_desc_fmt">%d item(s) expired or expiring within 30 days</string>
+    <string name="expiry_alert_desc_fmt">%1$d item(s) expired or expiring within %2$d days</string>
     <string name="btn_review_expiry">Review</string>
     <string name="expiry_badge_expired">Expired (%s)</string>
     <string name="expiry_badge_soon_fmt">Expires in %dd</string>
@@ -1591,4 +1591,7 @@ Invoice</string>
     <string name="fa167_failed">Could not prepare asset accounts. Reopen the chart to retry.</string>
     <string name="help_manual">Full Safi Pro guide</string>
     <string name="audit_changed">Stock or cost changed, or the count is invalid. Reopen the count and check the affected items.</string>
+    <string name="expiry_window">Expiry warning • %d days</string>
+    <string name="expiry_range">Days before expiry (1–365)</string>
+    <string name="expiry_window_help">Applies to this company on this device. The default is 30 days. Includes only remaining quantities.</string>
 </resources>

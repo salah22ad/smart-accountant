@@ -77,6 +77,8 @@ public class StockAuditBottomSheet extends ExpressiveBottomSheetDialogFragment {
     private MaterialButton btnPostStockAudit;
 
     private List<Store> storesCache = new ArrayList<>();
+    private Map<String,Long> nearestExpiry=new HashMap<>();
+    private int warningDays;
     private int loadVersion;
     private boolean posting;
     private String selectedStoreId = null;
@@ -155,8 +157,15 @@ public class StockAuditBottomSheet extends ExpressiveBottomSheetDialogFragment {
 
     private void loadStoresAndProducts() {
         btnPostStockAudit.setEnabled(false);
+        boolean chooseExpiring=activeFilter==FILTER_EXPIRING;
         AppExecutors.get().io().execute(() -> {
-            List<Store> stores = db.storeDao().getAllStoresFullSync();
+            List<Store> stores = new ArrayList<>(db.storeDao().getAllStoresFullSync());
+            if(chooseExpiring){
+                Map<String,Long> firstByStore=new HashMap<>();
+                for(var row:db.dashboardDao().expiryRows(StockAuditHelper.scope(currentUser)))
+                    firstByStore.merge(row.storeId,row.expiry,Math::min);
+                stores.sort(java.util.Comparator.comparingLong(store->firstByStore.getOrDefault(store.id,Long.MAX_VALUE)));
+            }
             if (!isAdded()) return;
             requireActivity().runOnUiThread(() -> {
                 if (!isAdded()) return;
@@ -195,6 +204,7 @@ public class StockAuditBottomSheet extends ExpressiveBottomSheetDialogFragment {
     }
 
     private void loadGoodsForStore(@Nullable String storeId) {
+        warningDays=StockAuditHelper.warningDays(requireContext());
         int version = ++loadVersion;
         btnPostStockAudit.setEnabled(false);
         AppExecutors.get().io().execute(() -> {
@@ -202,6 +212,8 @@ public class StockAuditBottomSheet extends ExpressiveBottomSheetDialogFragment {
                     ? db.productDao().getGoodsWithStockInStoreSync(storeId)
                     : db.productDao().getAllGoodsWithStockSync();
             List<com.hpp.accountantpro.data.entities.ProductUnit> allUnits = db.productUnitDao().getAllActiveUnitsSync();
+            Map<String,Long> dates=new HashMap<>();
+            for(var row:db.dashboardDao().expiryRows(storeId))dates.put(row.productId,row.expiry);
             Map<String, List<com.hpp.accountantpro.utils.UnitConversionHelper.UnitSpec>> uMap = new HashMap<>();
             if (allUnits != null) {
                 for (com.hpp.accountantpro.data.entities.ProductUnit u : allUnits) {
@@ -216,6 +228,7 @@ public class StockAuditBottomSheet extends ExpressiveBottomSheetDialogFragment {
             if (!isAdded()) return;
             requireActivity().runOnUiThread(() -> {
                 if (!isAdded() || getView()==null || version!=loadVersion) return;
+                nearestExpiry=dates;
                 unitsBreakdownMap = uMap;
                 btnPostStockAudit.setEnabled(!posting && storeId!=null && !storeId.isEmpty());
                 allGoods = items != null ? items : new ArrayList<>();
@@ -234,7 +247,7 @@ public class StockAuditBottomSheet extends ExpressiveBottomSheetDialogFragment {
         long now = System.currentTimeMillis();
         int expCount = 0;
         for (ProductWithStock item : allGoods) {
-            int cls = StockAuditHelper.classifyExpiry(item.product.expiryDate, now, StockAuditHelper.DEFAULT_WARN_DAYS);
+            int cls = StockAuditHelper.classifyExpiry(nearestExpiry.get(item.product.id), now, warningDays);
             if (cls == StockAuditHelper.EXPIRY_EXPIRED || cls == StockAuditHelper.EXPIRY_SOON) {
                 expCount++;
             }
@@ -271,7 +284,7 @@ public class StockAuditBottomSheet extends ExpressiveBottomSheetDialogFragment {
                     continue;
                 }
             } else if (activeFilter == FILTER_EXPIRING) {
-                int cls = StockAuditHelper.classifyExpiry(item.product.expiryDate, now, StockAuditHelper.DEFAULT_WARN_DAYS);
+                int cls = StockAuditHelper.classifyExpiry(nearestExpiry.get(item.product.id), now, warningDays);
                 if (cls != StockAuditHelper.EXPIRY_EXPIRED && cls != StockAuditHelper.EXPIRY_SOON) {
                     continue;
                 }
@@ -518,14 +531,14 @@ public class StockAuditBottomSheet extends ExpressiveBottomSheetDialogFragment {
 
             // شارة الصلاحية
             long now = System.currentTimeMillis();
-            int expClass = StockAuditHelper.classifyExpiry(item.product.expiryDate, now, StockAuditHelper.DEFAULT_WARN_DAYS);
+            int expClass = StockAuditHelper.classifyExpiry(nearestExpiry.get(item.product.id), now, warningDays);
             if (expClass == StockAuditHelper.EXPIRY_EXPIRED) {
                 h.tvExpiryBadge.setVisibility(View.VISIBLE);
                 h.tvExpiryBadge.setText(getString(R.string.expiry_badge_expired,
-                        dateFmt.format(new Date(item.product.expiryDate))));
+                        dateFmt.format(new Date(nearestExpiry.get(item.product.id)))));
                 h.tvExpiryBadge.setTextColor(ContextCompat.getColor(requireContext(), R.color.error_color));
             } else if (expClass == StockAuditHelper.EXPIRY_SOON) {
-                int days = StockAuditHelper.daysUntilExpiry(item.product.expiryDate, now);
+                int days = StockAuditHelper.daysUntilExpiry(nearestExpiry.get(item.product.id), now);
                 h.tvExpiryBadge.setVisibility(View.VISIBLE);
                 h.tvExpiryBadge.setText(getString(R.string.expiry_badge_soon_fmt, days));
                 h.tvExpiryBadge.setTextColor(ContextCompat.getColor(requireContext(), R.color.icon_purchases));

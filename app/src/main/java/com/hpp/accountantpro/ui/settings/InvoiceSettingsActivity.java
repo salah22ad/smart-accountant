@@ -70,6 +70,7 @@ public class InvoiceSettingsActivity extends BasicActivity {
             binding.priceBook.setVisibility(View.VISIBLE);
             binding.priceBook.setOnClickListener(v->com.hpp.accountantpro.ui.sales.PriceSettings.open(this));
         }
+        setupExpiryWindow();
         setupSwitch(binding.swExpiry.getRoot(), PrefsManager.PURCHASE_EXPIRY,
                 getString(R.string.expiry134),getString(R.string.expiry_desc134),
                 android.R.drawable.ic_menu_my_calendar,R.color.icon_purchases,true);
@@ -94,5 +95,32 @@ public class InvoiceSettingsActivity extends BasicActivity {
             sw.setChecked(prefs.getBoolean(key, defaultValue));
             sw.setOnCheckedChangeListener((buttonView, isChecked) -> prefs.saveBoolean(key, isChecked));
         }
+    }
+
+    private void setupExpiryWindow(){
+        var button=binding.expiryWindow;
+        button.setText(getString(R.string.expiry_window,com.hpp.accountantpro.utils.StockAuditHelper.warningDays(this)));
+        button.setOnClickListener(v->{
+            var field=new com.google.android.material.textfield.TextInputLayout(this);
+            field.setBoxBackgroundMode(com.google.android.material.textfield.TextInputLayout.BOX_BACKGROUND_OUTLINE);
+            field.setHint(R.string.expiry_range);
+            var input=new com.google.android.material.textfield.TextInputEditText(field.getContext());
+            input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+            input.setText(String.valueOf(com.hpp.accountantpro.utils.StockAuditHelper.warningDays(this)));
+            input.setSelectAllOnFocus(true);
+            field.addView(input);
+            var sheet=new com.hpp.accountantpro.ui.base.ActionSheet(this).title(R.string.expiry_alert_title)
+                .setMessage(getString(R.string.expiry_window_help)).setView(field)
+                .setNegativeButton(R.string.cancel,null).setPositiveButton(R.string.save,null);
+            sheet.show();
+            sheet.getButton(android.content.DialogInterface.BUTTON_POSITIVE).setOnClickListener(save->{
+                String raw=com.hpp.accountantpro.utils.NumericInputHelper.toAsciiDigits(input.getText().toString()).trim();
+                int days=raw.matches("[0-9]{1,3}")?Integer.parseInt(raw):0;
+                if(days<1 || days>365){field.setError(getString(R.string.expiry_range));return;}
+                com.hpp.accountantpro.utils.StockAuditHelper.setWarningDays(this,days);
+                button.setText(getString(R.string.expiry_window,days));
+                sheet.dismiss();
+            });
+        });
     }
 }

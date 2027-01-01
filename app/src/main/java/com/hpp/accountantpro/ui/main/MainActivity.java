@@ -144,6 +144,7 @@ public class MainActivity extends BasicActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        if(viewModel!=null)viewModel.refreshExpiry();
         if (binding != null) {
             highlightFloatingDockHome();
             binding.tvTopShopTitle.setText(getToolbarShopTitle());
@@ -655,7 +656,7 @@ public class MainActivity extends BasicActivity {
             int exp = count != null ? count : 0;
             binding.content.cardExpiryAlertBanner.setVisibility(exp > 0 ? View.VISIBLE : View.GONE);
             if (exp > 0) {
-                binding.content.tvExpiryAlertDesc.setText(getString(R.string.expiry_alert_desc_fmt, exp));
+                binding.content.tvExpiryAlertDesc.setText(getString(R.string.expiry_alert_desc_fmt, exp, com.hpp.accountantpro.utils.StockAuditHelper.warningDays(this)));
             }
         });
         binding.content.cardExpiryAlertBanner.setOnClickListener(v -> openStockAuditSheet(true));

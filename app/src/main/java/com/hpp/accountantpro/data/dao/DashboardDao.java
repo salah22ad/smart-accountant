@@ -38,10 +38,35 @@ public interface DashboardDao {
             "GROUP BY p.id HAVING (p.min_stock_alert > 0 AND COALESCE(SUM(sb.quantity), 0.0) <= p.min_stock_alert) OR COALESCE(SUM(sb.quantity), 0.0) < 0)")
     LiveData<Integer> getLowStockCount();
 
-    @Query("SELECT COUNT(*) FROM products WHERE is_deleted = 0 AND is_active = 1 AND (type IS NULL OR type != 'SERVICE') " +
-            "AND expiry_date IS NOT NULL AND expiry_date > 0 AND expiry_date <= :thresholdMillis " +
-            "AND COALESCE((SELECT SUM(sb.quantity) FROM stock_balances sb WHERE sb.product_id = products.id), 0.0) > 0")
-    LiveData<Integer> getExpiringProductsCount(long thresholdMillis);
+    class ExpiryRow {
+        public String productId;
+        public String storeId;
+        public long expiry;
+    }
+
+    // Count only positive lots. Product expiry covers the remaining unassigned balance.
+    String EXPIRY_ROWS = "WITH batches AS (" +
+            " SELECT product_id,store_id,lot_expiry,ROUND(SUM(quantity_in-quantity_out),4) qty" +
+            " FROM stock_movements WHERE is_deleted=0 AND lot_code<>'' AND lot_expiry<>''" +
+            " AND (:scope IS NULL OR store_id=:scope)" +
+            " GROUP BY product_id,store_id,lot_code,lot_expiry HAVING qty>0)," +
+            " tracked AS (SELECT product_id,store_id,SUM(qty) qty," +
+            " MIN(CAST(strftime('%s',lot_expiry) AS INTEGER)*1000) soon FROM batches GROUP BY product_id,store_id)" +
+            " SELECT p.id productId,s.store_id storeId,CASE WHEN s.quantity>COALESCE(t.qty,0)+0.000001" +
+            " AND p.expiry_date>0 AND (t.soon IS NULL OR p.expiry_date<t.soon) THEN p.expiry_date ELSE t.soon END expiry" +
+            " FROM products p JOIN stock_balances s ON s.product_id=p.id" +
+            " JOIN stores w ON w.id=s.store_id AND w.is_deleted=0" +
+            " LEFT JOIN tracked t ON t.product_id=s.product_id AND t.store_id=s.store_id" +
+            " WHERE p.is_deleted=0 AND p.is_active=1 AND COALESCE(p.type,'')<>'SERVICE' AND s.quantity>0" +
+            " AND (:scope IS NULL OR s.store_id=:scope)";
+    String EXPIRY_COUNT="SELECT COUNT(DISTINCT productId) FROM ("+EXPIRY_ROWS+") WHERE expiry>0 AND expiry<=:thresholdMillis";
+
+    @Query(EXPIRY_COUNT)
+    LiveData<Integer> getExpiringProductsCount(long thresholdMillis,String scope);
+    @Query(EXPIRY_COUNT)
+    int expiryCountSync(long thresholdMillis,String scope);
+    @Query("SELECT * FROM ("+EXPIRY_ROWS+") WHERE expiry>0")
+    List<ExpiryRow> expiryRows(String scope);
 
     @Query("SELECT COUNT(*) FROM invoice_headers WHERE type = 'SALES' AND status = 'POSTED' AND is_deleted = 0 AND date BETWEEN :start AND :end")
     LiveData<Integer> getInvoiceCount(long start, long end);

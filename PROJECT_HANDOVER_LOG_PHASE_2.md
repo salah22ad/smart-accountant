@@ -1005,3 +1005,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 182 — 2027-01-01 — Quarantine expired stock and record deliberate disposal
 بعد 5a70097 ومع نشر 3d650c2 عبر 53125628246 عالجنا في AccountingEngine وStockMovementDao وLotIssue الالتفاف على الصلاحية عبر كمية غير متتبعة، ووحدنا نهاية اليوم في StockAuditHelper. أضيف ExpiredInventory ضمن AddProductActivity باللغتين. الترحيل على الخادم فقط ويزامن الحركة والقيد دون ترحيل مخطط. نجح بناء Debug و149 اختبار وحدة وفحص SQL و3 اختبارات محاكي. يتطلب تحديث التطبيق. لم يُختبر هاتف أو إتلاف حقيقي، ولا يمكن تتبع بيانات مفقودة تاريخيًا.
+
+### 183 — 2027-01-01 — تنبيه مبكر قابل للتعديل
+بعد af08325 ومع خادم 3d650c2 استبدلنا المهلة الثابتة بإعداد محلي لكل منشأة من 1 إلى 365 يومًا افتراضيه 30. ربطنا InvoiceSettingsActivity والموارد الثنائية وDashboardDao وMainActivity وMainViewModel وReceiptLots وStockAuditHelper وProductListActivity وStockAuditBottomSheet وExpiryWorker وSyncManager لتنبيه المستخدم النشط ضمن المخازن المسموحة وفتح الجرد. لا تغيير في القيود أو المخطط أو المزامنة السحابية. يلزم تحديث التطبيق فقط. نجح بناء Debug و150 اختبار وحدة وفحوص SQL والترقية ومنها حد 30 و31 ونفاد الدفعة. لم يختبر وصول الإشعار على هاتف فعلي.

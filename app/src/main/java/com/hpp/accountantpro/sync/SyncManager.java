@@ -71,6 +71,7 @@ public class SyncManager {
         if (!canRunCloudSync(context)) return;
         try {
             com.hpp.accountantpro.ui.reports.InstallmentWorker.schedule(context);
+            com.hpp.accountantpro.ui.inventory.ExpiryWorker.schedule(context);
             Constraints constraints = new Constraints.Builder()
                     .setRequiredNetworkType(NetworkType.CONNECTED)
                     .build();

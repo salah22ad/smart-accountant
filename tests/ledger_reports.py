@@ -698,3 +698,30 @@ assert db.execute(sql('StockMovement','availableLots'),dict(product='lot-test',s
     ('B','2027-06-01',3),('A','2027-09-01',7)]
 print('PASS FEFO order, isolation and time bounds')
 assert db.execute(sql("StockMovement","expiredStock"),dict(product="lot-test",store="one",day="2027-06-01")).fetchone()==(9,)
+
+# Run the Room alert query against on-hand quantities, not historical receipts.
+alert_src=(src/'data/dao/DashboardDao.java').read_text()
+parts=lambda s: ''.join(re.findall(r'"([^"]*)"',s))
+batch_sql=parts(alert_src.split('String EXPIRY_ROWS =',1)[1].split(';',1)[0])
+left,right=alert_src.split('String EXPIRY_COUNT=',1)[1].split(';',1)[0].split('+EXPIRY_ROWS+')
+alert_sql=parts(left)+batch_sql+parts(right)
+def alerts(scope,day):
+    end=db.execute("SELECT strftime('%s',?)*1000",(day,)).fetchone()[0]
+    return db.execute(alert_sql,dict(scope=scope,thresholdMillis=end)).fetchone()[0]
+for store in ('alertA','alertB'):
+    insert('stores',id=store,name=store)
+insert('products',id='alertItem',name='sample',is_active=1,expiry_date=1609459200000)
+insert('stock_balances',product_id='alertItem',store_id='alertA',quantity=5)
+for n,day,q in [('A','2027-01-31',2),('B','2027-03-01',3)]:
+    insert('stock_movements',id='alert'+n,product_id='alertItem',store_id='alertA',lot_code=n,lot_expiry=day,quantity_in=q)
+assert alerts('alertA','2027-01-30')==0
+assert alerts('alertA','2027-01-31')==1
+assert alerts('alertB','2027-01-31')==0
+insert('stock_movements',id='disposeA',product_id='alertItem',store_id='alertA',lot_code='A',lot_expiry='2027-01-31',quantity_out=2)
+db.execute("UPDATE stock_balances SET quantity=3 WHERE product_id='alertItem'")
+assert alerts('alertA','2027-01-31')==0 and alerts('alertA','2027-03-01')==1
+db.execute("UPDATE stock_balances SET quantity=4 WHERE product_id='alertItem'")
+assert alerts('alertA','2027-01-31')==1 # untracked opening unit is expired
+db.execute("UPDATE stock_balances SET quantity=0 WHERE product_id='alertItem'")
+assert alerts('alertA','2027-03-01')==0
+print('PASS expiry window, lot depletion, fallback, scope and empty stock')

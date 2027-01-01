@@ -49,6 +49,27 @@ public final class StockAuditHelper {
     }
 
     public static long expiryThresholdMillis(long nowMillis, int warnDays) {
-        return nowMillis + (Math.max(1, warnDays) * MILLIS_PER_DAY);
+        return stockDay(nowMillis).plusDays(Math.max(1,warnDays)+1L)
+                .atStartOfDay().toInstant(java.time.ZoneOffset.ofHours(3)).toEpochMilli()-1;
+    }
+
+    private static String key(android.content.Context c){
+        return "expiryDays183."+PrefsManager.getInstance(c).getString(PrefsManager.KEY_ACTIVE_COMPANY_ID);
+    }
+
+    public static int warningDays(android.content.Context c){
+        int days=PrefsManager.getInstance(c).getInt(key(c),DEFAULT_WARN_DAYS);
+        return days>=1 && days<=365?days:DEFAULT_WARN_DAYS;
+    }
+
+    public static void setWarningDays(android.content.Context c,int days){
+        if(days<1 || days>365)throw new IllegalArgumentException();
+        PrefsManager.getInstance(c).saveInt(key(c),days);
+    }
+
+    public static String scope(com.hpp.accountantpro.data.entities.User user){
+        if(user==null || !(user.isSuperAdmin || user.canAccessInventory))return "";
+        if(StaffReports.category(user)!=3)return null;
+        return user.defaultStoreId==null?"":user.defaultStoreId;
     }
 }
