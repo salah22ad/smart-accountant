@@ -11,4 +11,5 @@
 <string name="freeze_explain196">Finalizing %1$d locks the year against reopening. Finish adjustments and profit allocation first. This records balances only and does not post a profit transfer.</string>
 <string name="freeze_ok196">Year-end balances confirmed and saved</string>
 <string name="freeze_error196">Confirmation incomplete. Check sync, permissions and balances, then retry the same request.</string>
+<string name="zone_owner198">The owner must sign in once to set the business time zone.</string>
 </resources>

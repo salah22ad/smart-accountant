@@ -255,6 +255,7 @@ public final class CloudFunctionsClient {
      */
     public static void closeFiscalYear(@NonNull String companyId,
                                        int year,
+                                       @NonNull String timeZone,
                                        @Nullable String closingEntryId,
                                        @Nullable List<Map<String, Object>> snapshots,
                                        @NonNull Callback<Map<String, Object>> callback) {
@@ -267,6 +268,7 @@ public final class CloudFunctionsClient {
         Map<String, Object> payload = new HashMap<>();
         payload.put("companyId", cleanCompany);
         payload.put("year", year);
+        payload.put("timeZone",timeZone);
         payload.put("closingEntryId", closingEntryId != null ? closingEntryId.trim() : "");
         payload.put("snapshots", snapshots != null ? snapshots : Collections.emptyList());
 

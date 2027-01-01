@@ -663,6 +663,7 @@ public class MainActivity extends BasicActivity {
             updateHeroCardDisplay();
             updateStatsCardsData();
         });
+        viewModel.expiryNotice.observe(this,this::showExpiryBadge);
         viewModel.getLowStockCount().observe(this, v -> updateStatsCardsData());
         viewModel.getInvoiceCount().observe(this, v -> updateStatsCardsData());
         viewModel.getCurrentCashBalance().observe(this, v -> {
@@ -939,6 +940,9 @@ public class MainActivity extends BasicActivity {
         sheet.show(getSupportFragmentManager(), "sheet_shift_closing");
     }
 
+    void showExpiryBadge(com.hpp.accountantpro.utils.ExpiryNotice notice){
+        NotificationHelper.localBadge(binding.viewNotifDot,notice.unread(this));
+    }
     void openStockAuditSheet(boolean startOnExpiringTab) {
         if (currentUser != null && !currentUser.canEditStock && !currentUser.canAccessInventory && !currentUser.isSuperAdmin) {
             Toast.makeText(this, getString(R.string.err_no_stock_edit_permission), Toast.LENGTH_SHORT).show();
@@ -1066,6 +1070,7 @@ public class MainActivity extends BasicActivity {
         });
         deviceSessionWatcher.start(this, this::handleRemoteSessionRevoked);
         bell = NotificationHelper.start(this,binding.viewNotifDot);
+        if(viewModel!=null && viewModel.expiryNotice.getValue()!=null)showExpiryBadge(viewModel.expiryNotice.getValue());
         // P2-5: يديره AppSyncLifecycleManager
         com.hpp.accountantpro.sync.CloudSyncEngine.addSyncListener(cloudSyncRefreshListener);
         com.hpp.accountantpro.sync.SyncManager.triggerSyncNow(this);

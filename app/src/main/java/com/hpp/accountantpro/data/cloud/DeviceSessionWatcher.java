@@ -120,6 +120,7 @@ public class DeviceSessionWatcher {
                 String newStore = updated.defaultStoreId != null ? updated.defaultStoreId : "";
                 if (oldUser==null || !updated.id.equals(oldUser.id))return;
                 if (!CloudEmployeeRepository.permissions(oldUser).equals(CloudEmployeeRepository.permissions(updated))
+                        || !java.util.Objects.equals(oldUser.memberBells,updated.memberBells)
                         || !java.util.Objects.equals(oldUser.roleCode,updated.roleCode)
                         || !java.util.Objects.equals(oldUser.employeeCode,updated.employeeCode)
                         || !java.util.Objects.equals(oldUser.employeeId,updated.employeeId)

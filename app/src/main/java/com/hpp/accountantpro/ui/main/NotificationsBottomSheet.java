@@ -73,7 +73,14 @@ public class NotificationsBottomSheet extends ExpressiveBottomSheetDialogFragmen
             var user=com.hpp.accountantpro.utils.SessionManager.getInstance(home).getCurrentUser();
             if(user!=null && (user.isSuperAdmin || user.canEditStock || user.canAccessInventory)) {
                 View card=contentView.findViewById(R.id.cardExpiryAlertBanner);
-                card.setOnClickListener(v->{dismiss();home.openStockAuditSheet(true);});
+                card.setOnClickListener(v->{
+                    var notice=new androidx.lifecycle.ViewModelProvider(home).get(MainViewModel.class).expiryNotice.getValue();
+                    if(notice==null || notice.count==0)return;
+                    notice.read(home);
+                    home.showExpiryBadge(notice);
+                    dismiss();
+                    home.openStockAuditSheet(true);
+                });
                 new androidx.lifecycle.ViewModelProvider(home).get(MainViewModel.class)
                     .getExpiringProductsCount().observe(getViewLifecycleOwner(),count->{
                         boolean visible=count!=null && count>0;

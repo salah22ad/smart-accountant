@@ -1047,3 +1047,8 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ## 2027-01-01 | 196 | تأكيد أرصدة السنة سحابيًا قبل الحفظ المحلي
 كان YearClosingEngine يحفظ الرصيد الحالي والسنة محليًا قبل التأكيد. الآن تُحسب الأرصدة إلى حدّ السنة وتُرفع للمطابقة ولا تُحفظ إلا بعد رد مطابق داخل معاملة محلية. يتيح PeriodReview التأكيد الصريح عند استيفاء شروط الفحص بموارد phase188 العربية والإنجليزية. يثبت أرصدة السنة ولا يرحّل أرباحًا. لا ترحيل قاعدة أو تعديل اعتماد سابق. يلزم إصدار التطبيق مع closeFiscalYear وmanagePeriod من safi-firebase 8136a9d مرحلة 165. نجح البناء و159 اختبارًا وفحصا SQLite ومجموعات المحاكي الأربع. لا اختبار هاتف أو بيانات حقيقية أو حمل كبير. الشرح والقيود في SAFI_PRO_PLAN.md.
+
+## 2027-01-02 | 197 و198 | شارة الصلاحية وتوقيت المنشأة
+كان الجرس يحسب إشعارات السحابة فقط. تجمع NotificationHelper وExpiryNotice عداد السحابة مع تنبيه محلي واحد وتثبت القراءة حسب المستخدم والمنشأة على الجهاز. ربطنا DashboardDao وMainViewModel وMainActivity وNotificationsBottomSheet وExpiryWorker وProductListActivity بصلاحيات CloudEmployeeRepository وDeviceSessionWatcher. لا تعديل مخزون أو ترحيل قاعدة.
+
+كان حد السنة ثابتًا. أصبحت PeriodLock وPeriodReview وYearClosingEngine وCloudFunctionsClient وموارد phase188 تستخدم منطقة المالك المحفوظة عند أول تهيئة، وتحافظ على حد الإقفال السابق. وثقنا الخطوات في SAFI_PRO_PLAN.md. يلزم تحديث التطبيق ودالتي safi-firebase 3ac051a مرحلة 166. نجح بناء النسخة و162 اختبارًا بينها ExpiryNoticeTest وفحصا SQLite لأربع مناطق والمعلقات وأربعة اختبارات للخادم. لم تُختبر شارة هاتف حقيقي أو حساب منشأة حقيقية.

@@ -46,11 +46,12 @@ public class MainViewModel extends AndroidViewModel {
     private final LiveData<Integer> lowStockCount;
     private final MutableLiveData<Long> expiryWindow=new MutableLiveData<>();
     private final LiveData<Integer> expiringProductsCount;
+    final LiveData<com.hpp.accountantpro.utils.ExpiryNotice> expiryNotice;
 
     public void refreshExpiry(){
         long threshold=StockAuditHelper.expiryThresholdMillis(System.currentTimeMillis(),
                 StockAuditHelper.warningDays(getApplication()));
-        if(!java.util.Objects.equals(expiryWindow.getValue(),threshold))expiryWindow.setValue(threshold);
+        expiryWindow.setValue(threshold);
     }
     private final LiveData<ProfitLossData> profitLossData;
     private final LiveData<Integer> invoiceCount;
@@ -110,8 +111,16 @@ public class MainViewModel extends AndroidViewModel {
 
         currentCashBalance = dashboardDao.getCurrentCashBalance();
         lowStockCount = dashboardDao.getLowStockCount();
-        expiringProductsCount=Transformations.switchMap(expiryWindow,threshold->
-                dashboardDao.getExpiringProductsCount(threshold,StockAuditHelper.scope(currentUser),StockAuditHelper.warningDays(getApplication())));
+        expiryNotice=Transformations.switchMap(expiryWindow,threshold->{
+            var actor=SessionManager.getInstance(getApplication()).getCurrentUser();
+            if(!com.hpp.accountantpro.utils.ExpiryNotice.allowed(actor))
+                return new MutableLiveData<>(new com.hpp.accountantpro.utils.ExpiryNotice(
+                        java.util.Collections.emptyList(),actor));
+            return Transformations.map(dashboardDao.expiryAlerts(threshold,StockAuditHelper.scope(actor),
+                    StockAuditHelper.warningDays(getApplication())),rows->
+                    new com.hpp.accountantpro.utils.ExpiryNotice(rows,actor));
+        });
+        expiringProductsCount=Transformations.map(expiryNotice,notice->notice.count);
         refreshExpiry();
         notifications = notificationDao.getAllNotifications();
 

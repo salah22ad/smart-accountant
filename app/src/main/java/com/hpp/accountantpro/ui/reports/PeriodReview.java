@@ -17,11 +17,12 @@ import java.util.*;
 final class PeriodReview {
     private final Activity host;
     private final String company, uid;
-    private static final ZoneId ADEN = ZoneId.of("Asia/Aden");
+    private ZoneId businessZone;
 
     private PeriodReview(Activity activity) {
         host = activity;
         company = NotificationHelper.company(host);
+        businessZone=PeriodLock.zone(host,company);
         uid = NotificationHelper.uid();
     }
     private androidx.appcompat.app.AlertDialog progress;
@@ -137,6 +138,24 @@ final class PeriodReview {
             if(!ownsWindow())return;
             if(!active()){finish();return;}
             if(!done.isSuccessful()){error(done.getException());return;}
+            String zone=state.getResult().getString("timeZone");
+            if(zone==null){
+                if(!"owner".equals(member.getResult().getString("role"))){
+                    finish();
+                    Toast.makeText(host,R.string.zone_owner198,Toast.LENGTH_LONG).show();
+                    return;
+                }
+                PeriodLock.initializeZone(company).addOnCompleteListener(result->{
+                    if(!ownsWindow() || !active())return;
+                    if(!result.isSuccessful()){error(result.getException());return;}
+                    businessZone=ZoneId.of(result.getResult());
+                    PeriodLock.rememberZone(host,company,businessZone.getId());
+                    show(state.getResult(),member.getResult());
+                });
+                return;
+            }
+            businessZone=ZoneId.of(zone);
+            PeriodLock.rememberZone(host,company,zone);
             show(state.getResult(),member.getResult());
         });
     }
@@ -153,8 +172,8 @@ final class PeriodReview {
         Long until = doc.getLong("until");
         boolean locked = until != null && until > 0;
         PeriodLock.remember(host,company,until);
-        YearMonth next = locked ? YearMonth.from(Instant.ofEpochMilli(until).atZone(ADEN)) : YearMonth.now(ADEN).minusMonths(1);
-        LocalDate boundary=locked?Instant.ofEpochMilli(until).atZone(ADEN).toLocalDate():LocalDate.now(ADEN).minusDays(1);
+        YearMonth next = locked ? YearMonth.from(Instant.ofEpochMilli(until).atZone(businessZone)) : YearMonth.now(businessZone).minusMonths(1);
+        LocalDate boundary=locked?Instant.ofEpochMilli(until).atZone(businessZone).toLocalDate():LocalDate.now(businessZone).minusDays(1);
         String lastDay=doc.getString("top.day");
         String status = locked ? host.getString(R.string.locked_period)+" · "+boundary.minusDays(1) : host.getString(R.string.period_open);
         var dialog = new com.hpp.accountantpro.ui.base.ActionSheet(host).title(R.string.period_title)
@@ -196,23 +215,23 @@ final class PeriodReview {
         });
         var tools=new LinearLayout(host);
         tools.setOrientation(LinearLayout.VERTICAL);
-        if((expires==null || expires<=System.currentTimeMillis()) && boundary.isBefore(LocalDate.now(ADEN))){
+        if((expires==null || expires<=System.currentTimeMillis()) && boundary.isBefore(LocalDate.now(businessZone))){
             var daily=new com.google.android.material.button.MaterialButton(host);
             daily.setText(host.getString(R.string.period157_close)+" • "+boundary);
             daily.setOnClickListener(v->{if(current==dialog)request(true,boundary.toString(),true);});
             tools.addView(daily,-1,-2);
         }
         if("owner".equals(actor.getString("role")) || "admin".equals(actor.getString("role"))){
-            int year=LocalDate.now(ADEN).getYear()-1;
+            int year=LocalDate.now(businessZone).getYear()-1;
             var review=new com.google.android.material.button.MaterialButton(host,null,
                     com.google.android.material.R.attr.materialButtonOutlinedStyle);
-            review.setText(host.getString(R.string.year_check188,year));
+            review.setText(host.getString(R.string.year_check188,year)+" · "+businessZone.getId());
             review.setOnClickListener(v->{
                 if(!active() || current!=dialog)return;
                 review.setEnabled(false);
                 AppExecutors.get().io().execute(()->{
-                    long start=LocalDate.of(year,1,1).atStartOfDay(ADEN).toInstant().toEpochMilli();
-                    long end=LocalDate.of(year+1,1,1).atStartOfDay(ADEN).toInstant().toEpochMilli();
+                    long start=LocalDate.of(year,1,1).atStartOfDay(businessZone).toInstant().toEpochMilli();
+                    long end=LocalDate.of(year+1,1,1).atStartOfDay(businessZone).toInstant().toEpochMilli();
                     try{
                         var db=AppDatabase.getDatabase(host);
                         AnnualReview totals=db.runInTransaction(()->new AnnualReview(
@@ -315,6 +334,7 @@ final class PeriodReview {
                     int outcome="approve".equals(status)?R.string.lock_approved:"reject".equals(status)?R.string.lock_rejected:
                             "expired".equals(status)||(expires!=null && expires<=System.currentTimeMillis())?R.string.lock_expired:R.string.lock_pending;
                     String day=doc.getString("day");
+                    ZoneId historyZone=doc.getString("timeZone")==null?ZoneId.of("Etc/GMT-3"):ZoneId.of(doc.getString("timeZone"));
                     String title=page.getString(label("close".equals(doc.getString("action")),day!=null));
                     String unknown=page.getString(R.string.staff139_unknown);
                     String people=page.getString(R.string.period142_requester,names.getOrDefault(doc.getString("requester"),unknown));
@@ -329,13 +349,13 @@ final class PeriodReview {
                         if(!CenterReport.allowed(SessionManager.getInstance(page).getCurrentUser()))return;
                         if(day!=null){
                             LocalDate date=LocalDate.parse(day);
-                            OperationalDetailActivity.launch(page,"CENTERS",date.atStartOfDay(ADEN).toInstant().toEpochMilli(),
-                                date.plusDays(1).atStartOfDay(ADEN).toInstant().toEpochMilli()-1);
+                            OperationalDetailActivity.launch(page,"CENTERS",date.atStartOfDay(historyZone).toInstant().toEpochMilli(),
+                                date.plusDays(1).atStartOfDay(historyZone).toInstant().toEpochMilli()-1);
                             return;
                         }
                         YearMonth period=YearMonth.parse(month);
-                        OperationalDetailActivity.launch(page,"CENTERS",period.atDay(1).atStartOfDay(ADEN).toInstant().toEpochMilli(),
-                                period.plusMonths(1).atDay(1).atStartOfDay(ADEN).toInstant().toEpochMilli()-1);
+                        OperationalDetailActivity.launch(page,"CENTERS",period.atDay(1).atStartOfDay(historyZone).toInstant().toEpochMilli(),
+                                period.plusMonths(1).atDay(1).atStartOfDay(historyZone).toInstant().toEpochMilli()-1);
                     });
                 }
                 if(docs.size()>50){

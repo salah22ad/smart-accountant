@@ -41,6 +41,18 @@ public final class NotificationHelper {
         return FirebaseFirestore.getInstance().collection("companies").document(company)
                 .collection("notifications").document(uid).collection("items");
     }
+    static int badgeTotal(int remote,boolean expiry){return remote+(expiry?1:0);}
+    public static void renderBadge(TextView badge,int remote){
+        badge.setTag(com.hpp.accountantpro.R.id.viewNotifDot,remote);
+        int total=badgeTotal(remote,Boolean.TRUE.equals(badge.getTag(com.hpp.accountantpro.R.id.cardExpiryAlertBanner)));
+        badge.setText(total>99?"99+":String.valueOf(total));
+        badge.setVisibility(total==0?View.GONE:View.VISIBLE);
+    }
+    public static void localBadge(TextView badge,boolean unread){
+        badge.setTag(com.hpp.accountantpro.R.id.cardExpiryAlertBanner,unread);
+        Object remote=badge.getTag(com.hpp.accountantpro.R.id.viewNotifDot);
+        renderBadge(badge,remote instanceof Integer?(Integer)remote:0);
+    }
     public static ListenerRegistration start(Activity host, TextView badge) {
         badge.setVisibility(View.GONE);
         if (Build.VERSION.SDK_INT >= 33 && host.checkSelfPermission("android.permission.POST_NOTIFICATIONS") != 0
@@ -73,8 +85,7 @@ public final class NotificationHelper {
                 }
                 previous[0]=count;
             }
-            badge.setText(count > 99 ? "99+" : String.valueOf(count));
-            badge.setVisibility(count == 0 ? View.GONE : View.VISIBLE);
+            renderBadge(badge,count);
         });
     }
     public static com.google.android.gms.tasks.Task<Map<?,?>> inboxCall(String company,String action,String id) {
@@ -90,8 +101,7 @@ public final class NotificationHelper {
         inboxCall(company,"unread",null).addOnSuccessListener(host,values->{
             if (!active(host,company,uid) || !(values.get("count") instanceof Number)) return;
             int count=((Number)values.get("count")).intValue();
-            badge.setText(count>99?"99+":String.valueOf(count));
-            badge.setVisibility(count==0?View.GONE:View.VISIBLE);
+            renderBadge(badge,count);
         });
     }
 

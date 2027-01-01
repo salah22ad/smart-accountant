@@ -515,6 +515,8 @@ public class CloudEmployeeRepository {
             u.canAccessSettings = boolFlag(p, "canAccessSettings");
             u.canManageBackup = boolFlag(p, "canManageBackup");
         }
+        Object bells=doc.get("notificationPrefs");
+        if(bells instanceof Map)u.memberBells=new com.google.gson.Gson().toJson(new java.util.TreeMap<>((Map<?,?>)bells));
         return u;
     }
 
@@ -585,6 +587,8 @@ public class CloudEmployeeRepository {
             u.canAccessSettings = boolFlag(p, "canAccessSettings");
             u.canManageBackup = boolFlag(p, "canManageBackup");
         }
+        Object bells=doc.get("notificationPrefs");
+        if(bells instanceof Map)u.memberBells=new com.google.gson.Gson().toJson(new java.util.TreeMap<>((Map<?,?>)bells));
         return u;
     }
 

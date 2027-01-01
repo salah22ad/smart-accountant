@@ -60,8 +60,14 @@ public interface DashboardDao {
             " LEFT JOIN tracked t ON t.product_id=s.product_id AND t.store_id=s.store_id" +
             " WHERE p.is_deleted=0 AND p.is_active=1 AND COALESCE(p.type,'')<>'SERVICE' AND s.quantity>0" +
             " AND (:scope IS NULL OR s.store_id=:scope)";
-    String EXPIRY_COUNT="SELECT COUNT(DISTINCT productId) FROM ("+EXPIRY_ROWS+") WHERE expiry>0 AND expiry<=:thresholdMillis + CASE WHEN warningDays BETWEEN 1 AND 365 THEN (warningDays-:defaultDays)*86400000 ELSE 0 END";
+    String EXPIRY_FROM=" FROM ("+EXPIRY_ROWS+") WHERE expiry>0 AND expiry<=:thresholdMillis + CASE WHEN warningDays BETWEEN 1 AND 365 THEN (warningDays-:defaultDays)*86400000 ELSE 0 END";
 
+    String EXPIRY_COUNT="SELECT COUNT(DISTINCT productId)"+EXPIRY_FROM;
+    String EXPIRY_ALERT="SELECT *"+EXPIRY_FROM+" ORDER BY productId,storeId,expiry";
+    @Query(EXPIRY_ALERT)
+    LiveData<List<ExpiryRow>> expiryAlerts(long thresholdMillis,String scope,int defaultDays);
+    @Query(EXPIRY_ALERT)
+    List<ExpiryRow> alertsSync(long thresholdMillis,String scope,int defaultDays);
     @Query(EXPIRY_COUNT)
     LiveData<Integer> getExpiringProductsCount(long thresholdMillis,String scope,int defaultDays);
     @Query(EXPIRY_COUNT)

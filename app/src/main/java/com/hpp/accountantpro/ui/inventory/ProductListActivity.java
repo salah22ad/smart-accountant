@@ -54,6 +54,7 @@ public class ProductListActivity extends BasicActivity {
 
         if(savedInstanceState==null && __u!=null && __u.id!=null && __u.id.equals(getIntent().getStringExtra("expiryActor"))
                 && com.hpp.accountantpro.utils.NotificationHelper.company(this).equals(getIntent().getStringExtra("expiryCompany"))){
+            com.hpp.accountantpro.utils.ExpiryNotice.mark(this,getIntent().getStringExtra("expiryNotice"));
             StockAuditBottomSheet.newInstance(true).show(getSupportFragmentManager(), "sheet_stock_audit");
         }
         binding.btnOpenStockAudit.setOnClickListener(v -> {

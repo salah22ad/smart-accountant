@@ -52,7 +52,8 @@ public class YearClosingEngine {
         }
         AppExecutors.get().io().execute(() -> {
             try {
-                long end=java.time.LocalDate.of(year+1,1,1).atStartOfDay(java.time.ZoneId.of("Asia/Aden"))
+                var zone=com.hpp.accountantpro.sync.PeriodLock.zone(appContext,companyId);
+                long end=java.time.LocalDate.of(year+1,1,1).atStartOfDay(zone)
                         .toInstant().toEpochMilli();
                 if(end>System.currentTimeMillis())throw new IllegalStateException("Year not finished");
                 List<Map<String,Object>> payload=new ArrayList<>();
@@ -87,7 +88,7 @@ public class YearClosingEngine {
                 });
                 if(!NotificationHelper.active(appContext,companyId,uid))
                     throw new IllegalStateException("Session changed");
-                CloudFunctionsClient.closeFiscalYear(companyId,year,closingEntryId,payload,
+                CloudFunctionsClient.closeFiscalYear(companyId,year,zone.getId(),closingEntryId,payload,
                         new CloudFunctionsClient.Callback<Map<String,Object>>(){
                     @Override public void onError(@NonNull String message,@Nullable String code){
                         callback.onError(message);
