@@ -1052,3 +1052,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 كان الجرس يحسب إشعارات السحابة فقط. تجمع NotificationHelper وExpiryNotice عداد السحابة مع تنبيه محلي واحد وتثبت القراءة حسب المستخدم والمنشأة على الجهاز. ربطنا DashboardDao وMainViewModel وMainActivity وNotificationsBottomSheet وExpiryWorker وProductListActivity بصلاحيات CloudEmployeeRepository وDeviceSessionWatcher. لا تعديل مخزون أو ترحيل قاعدة.
 
 كان حد السنة ثابتًا. أصبحت PeriodLock وPeriodReview وYearClosingEngine وCloudFunctionsClient وموارد phase188 تستخدم منطقة المالك المحفوظة عند أول تهيئة، وتحافظ على حد الإقفال السابق. وثقنا الخطوات في SAFI_PRO_PLAN.md. يلزم تحديث التطبيق ودالتي safi-firebase 3ac051a مرحلة 166. نجح بناء النسخة و162 اختبارًا بينها ExpiryNoticeTest وفحصا SQLite لأربع مناطق والمعلقات وأربعة اختبارات للخادم. لم تُختبر شارة هاتف حقيقي أو حساب منشأة حقيقية.
+
+## 2027-01-02 | 198 متابعة | مطابقة استعلام شارة الصلاحية مع التنبيه
+دُمج تحديث المستودع 895b7d5 مع 2fdc765. كان tests/ledger_reports.py يفكك نص الاستعلام القديم. يستخدم الآن قارئ ثوابت SQL المشترك ويقارن عدد الأصناف المميزة مع استعلام الشارة. نجحت 57 مجموعة SQLite. اختبارات فقط بلا ترحيل أو تغيير محاسبي أو مزامنة. تأكد نشر managePeriod وcloseFiscalYear في 3ac051a. لم يُختبر هاتف فعلي.

@@ -777,14 +777,14 @@ print('PASS FEFO order, isolation and time bounds')
 assert db.execute(sql("StockMovement","expiredStock"),dict(product="lot-test",store="one",day="2027-06-01")).fetchone()==(9,)
 
 # Run the Room alert query against on-hand quantities, not historical receipts.
-alert_src=(src/'data/dao/DashboardDao.java').read_text()
-parts=lambda s: ''.join(re.findall(r'"([^"]*)"',s))
-batch_sql=parts(alert_src.split('String EXPIRY_ROWS =',1)[1].split(';',1)[0])
-left,right=alert_src.split('String EXPIRY_COUNT=',1)[1].split(';',1)[0].split('+EXPIRY_ROWS+')
-alert_sql=parts(left)+batch_sql+parts(right)
+alert_sql=sql("Dashboard","expiryCountSync")
+badge_sql=sql("Dashboard","expiryAlerts")
 def alerts(scope,day):
     end=db.execute("SELECT strftime('%s',?)*1000",(day,)).fetchone()[0]
-    return db.execute(alert_sql,dict(scope=scope,thresholdMillis=end,defaultDays=30)).fetchone()[0]
+    args=dict(scope=scope,thresholdMillis=end,defaultDays=30)
+    count=db.execute(alert_sql,args).fetchone()[0]
+    assert len({r[0] for r in db.execute(badge_sql,args)})==count
+    return count
 for store in ('alertA','alertB'):
     insert('stores',id=store,name=store)
 insert('products',id='alertItem',name='sample',is_active=1,expiry_date=1609459200000)
