@@ -252,7 +252,18 @@ public class InvoiceFragment extends Fragment {
         binding.tvDueDate.setVisibility("CASH".equals(header.paymentType) || header.paymentType == null ? View.GONE : View.VISIBLE);
         binding.tvDueDate.setText(getString(R.string.due_date) + " · " +
                 (header.dueDate == null ? getString(R.string.title_invoice_date) : dateFormat.format(new Date(header.dueDate))));
-        binding.tvDueDate.setOnClickListener(v -> openInvoiceDatePicker(header, true));
+        binding.tvDueDate.setEnabled("DRAFT".equals(header.status));
+        binding.tvDueDate.setOnClickListener(v -> {
+            if(header.installmentCount>0 && binding.installments.getVisibility()!=View.VISIBLE
+                    && "SALES".equals(header.type) && !quotation()){
+                new com.hpp.accountantpro.ui.base.ActionSheet(requireContext())
+                        .title(R.string.due_date)
+                        .setMessage(getString(R.string.plan101_count,header.installmentCount))
+                        .setPositiveButton(R.string.due_date,(d,i)->openInvoiceDatePicker(header,true))
+                        .setNeutralButton(R.string.plan101_title,(d,i)->binding.installments.performClick())
+                        .setNegativeButton(R.string.cancel,null).show();
+            }else openInvoiceDatePicker(header,true);
+        });
         binding.tvDueDate.setOnLongClickListener(v -> {
             if (!isPosted) viewModel.setDueDate(header.id, null);
             return true;
@@ -267,8 +278,6 @@ public class InvoiceFragment extends Fragment {
             ((View)binding.etPaidAmount.getParent()).setVisibility(View.GONE);
             ((View)binding.tvFinalBalance.getParent()).setVisibility(View.GONE);
         }
-        binding.installments.setVisibility("DRAFT".equals(header.status) && "SALES".equals(header.type)
-                && "CREDIT".equals(header.paymentType) && header.partnerId!=null ? View.VISIBLE : View.GONE);
         binding.installments.setText(header.installmentCount>0?getString(R.string.plan101_count,header.installmentCount):getString(R.string.plan101_title));
         binding.installments.setOnClickListener(v->{
             double paid=com.hpp.accountantpro.utils.NumericInputHelper.parseDouble(binding.etPaidAmount.getText().toString(),0);
@@ -328,6 +337,8 @@ public class InvoiceFragment extends Fragment {
                 partnerLiveData.removeObservers(getViewLifecycleOwner());
                 partnerLiveData = null;
             }
+            review=null;
+            reviewVersion++;
             observedPartnerId = null;
             observedPartnerType = null;
             binding.tvCustomerName.setText(getString(isPurchaseInvoice ? R.string.cash_supplier : R.string.cash_customer));
@@ -393,7 +404,13 @@ public class InvoiceFragment extends Fragment {
     private void showReview(double projected){
         var label=binding.creditReview;
         label.setVisibility(View.GONE);
-        if(review==null || observedPartnerId==null || isPurchaseInvoice || isPosted || isCashPayment ||
+        var header=displayedHeader;
+        boolean overdue=review!=null && review.hasOverdueBalance() && observedPartnerId!=null
+                && header!=null && observedPartnerId.equals(header.partnerId)
+                && "DRAFT".equals(header.status) && "SALES".equals(header.type)
+                && "CREDIT".equals(header.paymentType) && !quotation();
+        binding.installments.setVisibility(overdue?View.VISIBLE:View.GONE);
+        if(!overdue ||
                 !com.hpp.accountantpro.utils.PrefsManager.getInstance(requireContext())
                 .getBoolean(com.hpp.accountantpro.utils.PrefsManager.KEY_SHOW_CURRENT_BALANCE,true)) return;
         int level=review.level(projected);

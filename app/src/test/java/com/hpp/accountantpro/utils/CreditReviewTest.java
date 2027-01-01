@@ -34,4 +34,19 @@ public class CreditReviewTest {
         assertEquals(2,cleared.level(101));
         assertTrue(new CreditReview(Collections.emptyList(),5,100,now).unknown);
     }
+    @Test public void onlyOutstandingPastDueAmountsShowArrears(){
+        long now=System.currentTimeMillis(),day=86400000L;
+        var invoice=new DebtAging.Movement();
+        invoice.source="sale";
+        invoice.amount=700;
+        var rows=Collections.singletonList(invoice);
+        for(long due:new long[]{now,now+day}){
+            invoice.due=due;
+            assertFalse(new CreditReview(rows,700,500,now).hasOverdueBalance());
+        }
+        invoice.due=now-day;
+        assertTrue(new CreditReview(rows,700,0,now).hasOverdueBalance());
+        assertFalse(new CreditReview(rows,0,0,now).hasOverdueBalance());
+        assertFalse(new CreditReview(Collections.emptyList(),700,0,now).hasOverdueBalance());
+    }
 }

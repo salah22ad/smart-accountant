@@ -50,6 +50,10 @@ public final class CreditReview {
         oldest=days;
         overdue=late;
     }
+    public boolean hasOverdueBalance(){
+        return overdue>0;
+    }
+
     public int level(double projected){
         if(oldest>60 || (limit>0 && projected>limit)) return 2;
         if(history.repeatDelay() || unknown || overdue>0 || (limit>0 && projected>=limit*0.8)) return 1;
