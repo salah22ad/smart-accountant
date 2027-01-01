@@ -1,6 +1,7 @@
 package com.hpp.accountantpro.sync;
 
 import android.content.Context;
+import com.hpp.accountantpro.utils.ReportRevision;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
@@ -42,9 +43,15 @@ public class CloudBeaconWatcher {
                     .collection("sync_beacons")
                     .document("master");
 
-            registration = ref.addSnapshotListener((snapshot, error) -> {
+            registration = ref.addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE,(snapshot, error) -> {
                 if (error != null || snapshot == null || !snapshot.exists()) return;
                 if (snapshot.getMetadata().isFromCache() || snapshot.getMetadata().hasPendingWrites()) return;
+                for(String field:new String[]{ReportRevision.ASSETS,ReportRevision.CENTERS}){
+                    Object token=snapshot.get(field);
+                    String key=ReportRevision.pref(companyId,field);
+                    if(token instanceof String && ((String)token).length()==36 && !token.equals(prefs.getString(key,"")))
+                        prefs.saveString(key,(String)token);
+                }
                 handleBeaconChange(appCtx, prefs, snapshot, currentDeviceId);
             });
         } catch (Throwable t) {

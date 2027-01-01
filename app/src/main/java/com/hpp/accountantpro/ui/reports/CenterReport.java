@@ -114,9 +114,9 @@ final class CenterReport {
                     for(String k:all){
                         var cached=store.get("cc:"+k);
                         if(cached!=null)records.put(k,cached);
-                        if(refresh || cached==null)pending.add(k);
+                        if(refresh || cached==null || store.stale("cc:"+k))pending.add(k);
                     }
-                    stamp=refresh?System.currentTimeMillis():Math.min(store.oldest,System.currentTimeMillis());
+                    stamp=refresh || pending.size()==all.size()?System.currentTimeMillis():Math.min(store.oldest,System.currentTimeMillis());
                     for(int i=0;i<pending.size();i+=100){
                         if(!active())return;
                         var batch=new ArrayList<>(pending.subList(i,Math.min(pending.size(),i+100)));

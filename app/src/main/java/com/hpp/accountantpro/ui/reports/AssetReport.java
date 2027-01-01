@@ -57,7 +57,7 @@ final class AssetReport {
                 var result=cached;
                 long time=store.oldest;
                 boolean failed=false;
-                if(refresh || cached==null){
+                if(refresh || cached==null || store.stale(key)){
                     Map<String,Object> request=new HashMap<>();
                     request.put("companyId",company);
                     request.put("action","list");

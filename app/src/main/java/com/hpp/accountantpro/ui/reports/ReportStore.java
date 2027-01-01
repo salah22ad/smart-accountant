@@ -1,6 +1,8 @@
 package com.hpp.accountantpro.ui.reports;
 
 import android.content.Context;
+import com.hpp.accountantpro.utils.ReportRevision;
+import com.hpp.accountantpro.utils.PrefsManager;
 import android.database.sqlite.SQLiteDatabase;
 import com.google.gson.*;
 import java.io.File;
@@ -11,8 +13,15 @@ final class ReportStore implements AutoCloseable {
     private static final Gson JSON=new GsonBuilder().setObjectToNumberStrategy(ToNumberPolicy.LONG_OR_DOUBLE).create();
     private final SQLiteDatabase db;
     private final String scope;
+    private final String assets,centers;
+    private final Set<String> stale=new HashSet<>();
+    private String revision(String key){return key.startsWith("cc:")?centers:assets;}
+    boolean stale(String key){return stale.contains(key);}
     long oldest=Long.MAX_VALUE;
     ReportStore(Context context,String company,String uid){
+        var prefs=PrefsManager.getInstance(context);
+        assets=prefs.getString(ReportRevision.pref(company,ReportRevision.ASSETS),"");
+        centers=prefs.getString(ReportRevision.pref(company,ReportRevision.CENTERS),"");
         scope=JSON.toJson(Arrays.asList(company,uid));
         db=SQLiteDatabase.openOrCreateDatabase(new File(context.getNoBackupFilesDir(),"operational.db"),null);
         db.execSQL("CREATE TABLE IF NOT EXISTS snapshot(scope TEXT,k TEXT,payload TEXT,stamp INTEGER,PRIMARY KEY(scope,k))");
@@ -22,12 +31,14 @@ final class ReportStore implements AutoCloseable {
         try(var c=db.rawQuery("SELECT payload,stamp FROM snapshot WHERE scope=? AND k=?",new String[]{scope,key})){
             if(!c.moveToFirst())return null;
             oldest=Math.min(oldest,c.getLong(1));
-            return JSON.fromJson(c.getString(0),Map.class);
+            Map<String,Object> record=JSON.fromJson(c.getString(0),Map.class);
+            if(ReportRevision.decode(record,revision(key))) stale.add(key);
+            return record;
         }
     }
-    void put(String key,Object payload){
+    void put(String key,Map<?,?> payload){
         db.execSQL("INSERT OR REPLACE INTO snapshot VALUES(?,?,?,?)",
-                new Object[]{scope,key,JSON.toJson(payload),System.currentTimeMillis()});
+                new Object[]{scope,key,JSON.toJson(ReportRevision.encode(payload,revision(key))),System.currentTimeMillis()});
     }
     List<String> names(){
         Set<String> names=new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
