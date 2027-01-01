@@ -1,0 +1,12 @@
+<resources>
+    <string name="tr_title">Warehouse transfer</string>
+    <string name="tr_from">Source</string>
+    <string name="tr_to">Destination</string>
+    <string name="tr_quantity">Quantity in %1$s</string>
+    <string name="tr_stores">Choose two different warehouses.</string>
+    <string name="tr_invalid">Check available stock and use up to four decimal places.</string>
+    <string name="tr_note">Balances are in base units. Sync both stores first. The earliest valid lots move first.</string>
+    <string name="tr_send">Confirm transfer</string>
+    <string name="tr_ok">Transferred. Refreshing stock…</string>
+    <string name="tr_failed">Transfer unconfirmed. Sync and check the stock card before retrying.</string>
+</resources>

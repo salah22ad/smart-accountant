@@ -1,0 +1,12 @@
+<resources>
+    <string name="tr_title">تحويل بين المخازن</string>
+    <string name="tr_from">من مخزن</string>
+    <string name="tr_to">إلى مخزن</string>
+    <string name="tr_quantity">الكمية بوحدة %1$s</string>
+    <string name="tr_stores">اختر مخزنين مختلفين.</string>
+    <string name="tr_invalid">راجع الرصيد المتاح وأدخل حتى أربع منازل عشرية.</string>
+    <string name="tr_note">الأرصدة بالوحدة الأساسية. زامن المخزنين أولًا. تُنقل التشغيلات السارية الأقرب انتهاءً أولًا.</string>
+    <string name="tr_send">تأكيد التحويل</string>
+    <string name="tr_ok">تم التحويل. جارٍ تحديث الأرصدة…</string>
+    <string name="tr_failed">تعذّر تأكيد التحويل. زامن البيانات وراجع كارت الصنف قبل إعادة المحاولة.</string>
+</resources>
