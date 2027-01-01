@@ -1055,3 +1055,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ## 2027-01-02 | 198 متابعة | مطابقة استعلام شارة الصلاحية مع التنبيه
 دُمج تحديث المستودع 895b7d5 مع 2fdc765. كان tests/ledger_reports.py يفكك نص الاستعلام القديم. يستخدم الآن قارئ ثوابت SQL المشترك ويقارن عدد الأصناف المميزة مع استعلام الشارة. نجحت 57 مجموعة SQLite. اختبارات فقط بلا ترحيل أو تغيير محاسبي أو مزامنة. تأكد نشر managePeriod وcloseFiscalYear في 3ac051a. لم يُختبر هاتف فعلي.
+
+## 2027-01-02 | 199 | حماية الفواتير والسندات أثناء المزامنة
+كان الرفع يستبدل تعديلات جهاز آخر والسحب يستبدل المعلّق. يقارن CloudSyncEngine وDocumentRevision المحتوى داخل معاملة ويؤجلان المتعارض والحركات والقيود ذات المرجع نفسه. يعرض SyncCenter وموارد phase199 أرقامها. حدّثنا SAFI_PRO_PLAN. تترقى Room من 23 إلى 24 في AppDatabase ومخطط 24 وInvoiceHeader وVoucher وواجهات InvoiceDao وVoucherDao وReportsDao بإضافة بصمة اختيارية وعلامة تعارض صفرية، دون تغيير مبلغ أو إعادة ترحيل. يلزم تحديث الأجهزة ولا تغيير على safi-firebase عند 3ac051a. نجح assembleDebug و165 اختبارًا بينها DocumentRevisionTest وتحقق الإصدار في UnitConversionVerificationTest وفحوص check_document_delivery وcheck_pending_uploads وledger_reports. لم تُختبر مزامنة هاتفين أو تسوية يدوية.

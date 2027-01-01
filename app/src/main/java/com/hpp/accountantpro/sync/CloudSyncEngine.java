@@ -155,7 +155,7 @@ public final class CloudSyncEngine {
                     Log.w(TAG,"Shift sync pending",failure);
                 }
                 PullOutcome outcome = pullFromCloudSync(appCtx, fs, prefs, compRef, roomDb, deviceId, scope, isSignedInOwner);
-                if (outcome.hadPartialError) {
+                if (outcome.hadPartialError || !roomDb.reportsDao().disputedIds().isEmpty()) {
                     anyError = true;
                 }
                 prefs.saveLong(PrefsManager.KEY_LAST_SYNC_TIME, System.currentTimeMillis());
@@ -517,10 +517,12 @@ public final class CloudSyncEngine {
                 }
                 m.put("items", itemMaps);
                 writes.add(new PendingWrite(compRef.collection(col).document(h.id), m, true));
+                writes.get(writes.size()-1).base = h.cloudRevision;
+                writes.get(writes.size()-1).stamp = h.updatedAt;
             }
-            if (commitBatchedWritesSafe(fs, writes, "invoices")) {
-                for (InvoiceHeader h : unsyncedInvs) roomDb.invoiceDao().markHeaderSyncedSync(h.id);
-                totalPushed += unsyncedInvs.size();
+            int deliveredInvoice = deliverDocuments(fs, roomDb, writes, false);
+            if (deliveredInvoice > 0) {
+                totalPushed += deliveredInvoice;
                 if (batchSales) touchedSales = true;
                 if (batchPurchases) touchedPurchases = true;
                 if (batchReturns) touchedReturns = true;
@@ -552,22 +554,26 @@ public final class CloudSyncEngine {
                 m.put("description", v.description);
                 m.put("date", v.date != null ? v.date : System.currentTimeMillis());
                 m.put("invoiceId", v.invoiceId);
-                if(v.debtSplit!=null)m.put("debtSplit",v.debtSplit);
+                m.put("debtSplit",v.debtSplit);
                 m.put("currencyAmount", v.currencyAmount);
                 m.put("currencySymbol", v.currencySymbol);
                 m.put("exchangeRate", v.exchangeRate);
                 writes.add(new PendingWrite(compRef.collection("vouchers").document(v.id), m, true));
+                writes.get(writes.size()-1).base = v.cloudRevision;
+                writes.get(writes.size()-1).stamp = v.updatedAt;
             }
-            if (commitBatchedWritesSafe(fs, writes, "vouchers")) {
-                for (Voucher v : unsyncedVouchers) roomDb.voucherDao().markSyncedSync(v.id);
-                totalPushed += unsyncedVouchers.size();
+            int deliveredVoucher = deliverDocuments(fs, roomDb, writes, true);
+            if (deliveredVoucher > 0) {
+                totalPushed += deliveredVoucher;
                 touchedVouchers = true;
                 touchedUserIds.addAll(batchVoucherUsers);
             }
         }
 
         // 9. حركات المخزون (Append-Only) + تحديث ذرّي لخريطة stockByStore في products
+        Set<String> disputed=new HashSet<>(roomDb.reportsDao().disputedIds());
         List<StockMovement> unsyncedMoves = roomDb.stockMovementDao().getUnsyncedMovementsSync();
+        if (unsyncedMoves != null) unsyncedMoves.removeIf(row -> disputed.contains(row.referenceId));
         if (unsyncedMoves != null && !unsyncedMoves.isEmpty()) {
             int pushedMoves = pushStockMovementsWithAtomicStockDelta(
                     fs, compRef, roomDb, unsyncedMoves, deviceId, branchId, actorId);
@@ -580,6 +586,7 @@ public final class CloudSyncEngine {
 
         // 10. قيود اليومية (Append-Only: journal_entries مع سطورها المضمّنة)
         List<JournalEntry> unsyncedJes = roomDb.journalDao().getUnsyncedEntriesSync();
+        if (unsyncedJes != null) unsyncedJes.removeIf(row -> disputed.contains(row.referenceId));
         if (unsyncedJes != null && !unsyncedJes.isEmpty()) {
             List<PendingWrite> writes = new ArrayList<>();
             for (JournalEntry je : unsyncedJes) {
@@ -872,6 +879,7 @@ public final class CloudSyncEngine {
             }
         }
 
+        Set<String> disputed=new HashSet<>(roomDb.reportsDao().disputedIds());
         Map<String, String> currencyIdRemap = new HashMap<>();
         Map<String, String> accountIdRemap = new HashMap<>();
         Map<String, String> storeIdRemap = new HashMap<>();
@@ -1313,30 +1321,37 @@ public final class CloudSyncEngine {
                         compRef.collection("vouchers"), overlap(c), ownOnly ? scope.userId : null, maxMs, err, "vouchers");
                 for (DocumentSnapshot doc : voucherDocs) {
                     String remoteId = doc.getId();
-                    Voucher existing = roomDb.voucherDao().getVoucherByIdSync(remoteId);
-                    Voucher v = existing != null ? existing : new Voucher();
-                    v.id = remoteId;
-                    v.voucherNumber = safeStr(doc.getString("voucherNumber"));
-                    v.type = safeStr(doc.getString("type"));
-                    v.amount = readDouble(doc, "amount", 0.0);
-                    v.boxId = resolveValidBoxId(doc.getString("boxId"), boxIdRemap, roomDb);
-                    String pId = doc.getString("partnerId");
-                    v.partnerId = (pId != null && roomDb.partnerDao().getPartnerByIdSync(pId) != null) ? pId : null;
-                    v.accountId = resolveAccountId(doc.getString("accountId"), doc.getString("accountCode"), accountIdRemap, roomDb, null);
-                    String uId = doc.getString("userId");
-                    v.shiftId = doc.getString("shiftId");
-                    v.userId = (uId != null && roomDb.userDao().getUserByIdSync(uId) != null) ? uId : null;
-                    v.description = doc.getString("description");
-                    v.date = readLong(doc, "date", System.currentTimeMillis());
-                    v.invoiceId = doc.getString("invoiceId");
-                    v.debtSplit = doc.getString("debtSplit");
-                    v.currencyAmount = readDouble(doc, "currencyAmount", 0.0);
-                    v.currencySymbol = doc.getString("currencySymbol");
-                    v.exchangeRate = readDouble(doc, "exchangeRate", 1.0);
-                    v.isDeleted = Boolean.TRUE.equals(doc.getBoolean("isDeleted"));
-                    v.isSynced = true;
-                    v.updatedAt = readLong(doc, "clientUpdatedAt", System.currentTimeMillis());
-                    if (existing != null) roomDb.voucherDao().update(v); else roomDb.voucherDao().insert(v);
+                    boolean applied = roomDb.runInTransaction(() -> {
+                        Voucher existing = roomDb.voucherDao().getVoucherByIdSync(remoteId);
+                        if (existing != null && !existing.isSynced) return false;
+                        Voucher v = existing != null ? existing : new Voucher();
+                        v.id = remoteId;
+                        v.voucherNumber = safeStr(doc.getString("voucherNumber"));
+                        v.type = safeStr(doc.getString("type"));
+                        v.amount = readDouble(doc, "amount", 0.0);
+                        v.boxId = resolveValidBoxId(doc.getString("boxId"), boxIdRemap, roomDb);
+                        String pId = doc.getString("partnerId");
+                        v.partnerId = (pId != null && roomDb.partnerDao().getPartnerByIdSync(pId) != null) ? pId : null;
+                        v.accountId = resolveAccountId(doc.getString("accountId"), doc.getString("accountCode"), accountIdRemap, roomDb, null);
+                        String uId = doc.getString("userId");
+                        v.shiftId = doc.getString("shiftId");
+                        v.userId = (uId != null && roomDb.userDao().getUserByIdSync(uId) != null) ? uId : null;
+                        v.description = doc.getString("description");
+                        v.date = readLong(doc, "date", System.currentTimeMillis());
+                        v.invoiceId = doc.getString("invoiceId");
+                        v.debtSplit = doc.getString("debtSplit");
+                        v.currencyAmount = readDouble(doc, "currencyAmount", 0.0);
+                        v.currencySymbol = doc.getString("currencySymbol");
+                        v.exchangeRate = readDouble(doc, "exchangeRate", 1.0);
+                        v.isDeleted = Boolean.TRUE.equals(doc.getBoolean("isDeleted"));
+                        v.isSynced = true;
+                        v.cloudRevision = DocumentRevision.of(doc.getData());
+                        v.cloudConflict = false;
+                        v.updatedAt = readLong(doc, "clientUpdatedAt", System.currentTimeMillis());
+                        if (existing != null) roomDb.voucherDao().update(v); else roomDb.voucherDao().insert(v);
+                        return true;
+                    });
+                    if (!applied) { err[0]=true; continue; }
                     pulledTotal++;
                     if (!ownOnly) needAccountingReconcile = true;
                 }
@@ -1361,6 +1376,10 @@ public final class CloudSyncEngine {
                 boolean[] err = new boolean[]{false};
                 List<DocumentSnapshot> moveDocs = fetchCollectionSafe(compRef.collection("stock_movements"), overlap(c), null, maxMs, err, "stock_movements");
                 for (DocumentSnapshot doc : moveDocs) {
+                    if (disputed.contains(doc.getString("referenceId"))) {
+                        err[0]=true;
+                        continue;
+                    }
                     String remoteId = doc.getId();
                     String prodId = doc.getString("productId");
                     String storeId = resolveValidStoreId(doc.getString("storeId"), storeIdRemap, roomDb);
@@ -1417,6 +1436,10 @@ public final class CloudSyncEngine {
                 // Keep a durable list of rejected ids, never financial payloads.
                 var rejected = appCtx.getSharedPreferences("journal_rejections", Context.MODE_PRIVATE);
                 for (DocumentSnapshot doc : jeDocs) {
+                    if (disputed.contains(doc.getString("referenceId"))) {
+                        err[0]=true;
+                        continue;
+                    }
                     int status = upsertPulledJournalEntry(doc, roomDb, accountIdRemap);
                     String rejectionKey = doc.getReference().getPath();
                     if (status == INVALID_JOURNAL) {
@@ -1592,7 +1615,7 @@ public final class CloudSyncEngine {
                 compRef.collection(colName), overlap(c), filterUserId, maxMs, err, colName);
         int pulled = 0;
         for (DocumentSnapshot doc : invDocs) {
-            int res = upsertPulledInvoice(doc, roomDb, storeIdRemap, boxIdRemap, currencyIdRemap);
+            int res = roomDb.runInTransaction(() -> upsertPulledInvoice(doc, roomDb, storeIdRemap, boxIdRemap, currencyIdRemap));
             if (res < 0) err[0] = true;
             else if (res > 0) pulled++;
         }
@@ -1612,6 +1635,7 @@ public final class CloudSyncEngine {
         boolean missingProductRef = false;
 
         InvoiceHeader existing = roomDb.invoiceDao().getInvoiceHeaderByIdSync(remoteId);
+        if (existing != null && !existing.isSynced) return -1;
         java.util.Map<String,InvoiceDetail> previousLots=new java.util.HashMap<>();
         if(existing!=null && "PURCHASE".equals(existing.type) && "PURCHASE".equals(doc.getString("type"))){
             for(InvoiceDetail old:roomDb.invoiceDao().getRawDetailsByInvoiceIdSync(remoteId))
@@ -1696,8 +1720,9 @@ public final class CloudSyncEngine {
         h.remainingAmount = readDouble(doc, "remainingAmount", 0.0);
         h.isDeleted = Boolean.TRUE.equals(doc.getBoolean("isDeleted"));
         h.isSynced = true;
+        h.cloudRevision = DocumentRevision.of(doc.getData());
+        h.cloudConflict = false;
         h.updatedAt = readLong(doc, "clientUpdatedAt", System.currentTimeMillis());
-
         if (existing != null) roomDb.invoiceDao().updateHeader(h); else roomDb.invoiceDao().insertHeader(h);
 
         if (itemsObj instanceof List) {
@@ -1803,9 +1828,45 @@ public final class CloudSyncEngine {
         return cursorMs > CURSOR_OVERLAP_MS ? (cursorMs - CURSOR_OVERLAP_MS) : 0L;
     }
 
+    private static int deliverDocuments(FirebaseFirestore fs, AppDatabase db,
+                                        List<PendingWrite> writes, boolean voucher) throws Exception {
+        int delivered=0;
+        for(int start=0; start<writes.size(); start+=16) {
+            List<PendingWrite> page=writes.subList(start,Math.min(start+16,writes.size()));
+            List<String> revisions=new ArrayList<>();
+            for(PendingWrite w:page) revisions.add(DocumentRevision.of(w.data));
+            List<DocumentRevision.Decision> result=Tasks.await(fs.runTransaction(tx -> {
+                List<DocumentRevision.Decision> decisions=new ArrayList<>();
+                for(int i=0;i<page.size();i++) {
+                    PendingWrite w=page.get(i);
+                    String remote=DocumentRevision.of(tx.get(w.ref).getData());
+                    decisions.add(DocumentRevision.decide(w.base, remote, revisions.get(i)));
+                }
+                for(int i=0;i<page.size();i++) {
+                    PendingWrite w=page.get(i);
+                    if(decisions.get(i)==DocumentRevision.Decision.WRITE)
+                        tx.set(w.ref,w.data,SetOptions.merge());
+                }
+                return decisions;
+            }),IO_TIMEOUT_SEC,TimeUnit.SECONDS);
+            for(int i=0;i<page.size();i++) {
+                PendingWrite w=page.get(i);
+                boolean conflict=result.get(i)==DocumentRevision.Decision.CONFLICT;
+                String revision=conflict?w.base:revisions.get(i);
+                Long stamp=w.stamp;
+                if(voucher) db.voucherDao().recordDelivery(w.ref.getId(),stamp,revision,conflict);
+                else db.invoiceDao().recordDelivery(w.ref.getId(),stamp,revision,conflict);
+                if(!conflict) delivered++;
+            }
+        }
+        return delivered;
+    }
+
     private static class PendingWrite {
         final DocumentReference ref;
         final Map<String, Object> data;
+        String base;
+        Long stamp;
         final boolean merge;
         PendingWrite(DocumentReference ref, Map<String, Object> data, boolean merge) {
             this.ref = ref;

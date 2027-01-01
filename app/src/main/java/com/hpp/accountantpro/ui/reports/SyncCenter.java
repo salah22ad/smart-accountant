@@ -99,13 +99,22 @@ final class SyncCenter {
         h.display(new ProgressBar(h));
         AppExecutors.get().io().execute(()->{
             try {
-                List<String> numbers=AppDatabase.getDatabase(h).reportsDao().waitingDocuments();
+                var db=AppDatabase.getDatabase(h);
+                String company=NotificationHelper.company(h), uid=NotificationHelper.uid();
+                List<String> numbers=new ArrayList<>(db.reportsDao().waitingDocuments());
+                List<String> disputed=new ArrayList<>(db.invoiceDao().conflicts());
+                disputed.addAll(db.voucherDao().conflicts());
+                for(String number:disputed) numbers.remove(number);
+                numbers.addAll(0,disputed);
                 h.runOnUiThread(()->{
                     if(!h.valid())return;
                     h.getOnBackPressedDispatcher().addCallback(h,new androidx.activity.OnBackPressedCallback(true){
                         @Override public void handleOnBackPressed(){remove();open(h);}
                     });
-                    h.rows(h.getString(R.string.sc_pending),numbers,null);
+                    if(!NotificationHelper.active(h,company,uid))return;
+                    for(int i=0;i<disputed.size();i++) numbers.set(i,"⚠  "+numbers.get(i));
+                    h.rows(disputed.isEmpty()?h.getString(R.string.sc_pending):
+                            h.getString(R.string.conflict199,disputed.size()),numbers,null);
                 });
             } catch(RuntimeException failure){h.runOnUiThread(()->error(h));}
         });

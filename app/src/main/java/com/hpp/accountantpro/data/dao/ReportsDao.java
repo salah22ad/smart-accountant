@@ -234,6 +234,10 @@ public interface ReportsDao {
             "AND ROUND(COALESCE(m.cost,0)-COALESCE(p.amount,0),2)<>0 ORDER BY ABS(difference) DESC,h.date DESC,h.id")
     List<StockGap> stockGaps();
 
+    @Query("SELECT id FROM invoice_headers WHERE is_synced=0 AND cloud_conflict=1 " +
+            "UNION SELECT id FROM vouchers WHERE is_synced=0 AND cloud_conflict=1")
+    List<String> disputedIds();
+
     @Query("SELECT invoice_number FROM invoice_headers WHERE is_synced=0 AND status='POSTED' " +
             "UNION ALL SELECT voucher_number FROM vouchers WHERE is_synced=0 " +
             "UNION ALL SELECT entry_number FROM journal_entries WHERE is_synced=0 " +

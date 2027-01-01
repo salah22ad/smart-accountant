@@ -24,6 +24,11 @@ import com.google.gson.annotations.SerializedName;
     }
 )
 public class InvoiceHeader extends BaseEntity {
+    @ColumnInfo(name="cloud_revision")
+    public String cloudRevision;
+    @ColumnInfo(name="cloud_conflict", defaultValue="0")
+    public boolean cloudConflict;
+
 
     @ColumnInfo(name = "invoice_number")
     @SerializedName("invoice_number")

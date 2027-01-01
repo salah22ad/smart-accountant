@@ -23,6 +23,11 @@ import com.google.gson.annotations.SerializedName;
     }
 )
 public class Voucher extends BaseEntity {
+    @ColumnInfo(name="cloud_revision")
+    public String cloudRevision;
+    @ColumnInfo(name="cloud_conflict", defaultValue="0")
+    public boolean cloudConflict;
+
 
     @ColumnInfo(name = "voucher_number")
     @SerializedName("voucher_number")

@@ -11,6 +11,12 @@ import java.util.List;
 
 @Dao
 public interface VoucherDao {
+    @Query("UPDATE vouchers SET cloud_revision=:revision, cloud_conflict=:conflict, is_synced=CASE WHEN updated_at IS :stamp AND :conflict=0 THEN 1 ELSE 0 END WHERE id=:id AND is_synced=0")
+    void recordDelivery(String id, Long stamp, String revision, boolean conflict);
+
+    @Query("SELECT voucher_number FROM vouchers WHERE cloud_conflict=1 AND is_synced=0 ORDER BY updated_at DESC")
+    List<String> conflicts();
+
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     void insert(Voucher voucher);
