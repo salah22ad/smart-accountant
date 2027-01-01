@@ -11,7 +11,7 @@
     <string name="sc_retry">طلب المزامنة</string>
     <string name="sc_refresh">تحديث الحالة</string>
     <string name="sc_pending">بانتظار الرفع</string>
-    <string name="sc_list">عرض أرقام الفواتير والسندات والقيود المعلقة</string>
+    <string name="sc_list">أرقام الفواتير والسندات والورديات والقيود المعلقة</string>
     <string name="sc_sent">طُلبت المزامنة. حدّث الحالة لمتابعتها.</string>
     <string name="sc_online">متصل بالإنترنت</string>
     <string name="sc_offline">لم يتأكد الاتصال بالإنترنت</string>
@@ -23,4 +23,20 @@
     <string name="sc_last">آخر نشاط</string>
     <string name="steps_SYNC">راجع آخر مزامنة مكتملة.\nافتح أرقام المستندات المعلقة.\nاطلب المزامنة مرة واحدة ثم حدّث الحالة.</string>
     <string name="steps_DEVICES">راجع الموظف والجهاز وآخر نشاط.\nتأكد من رفع جميع التغييرات قبل إلغاء الاقتران.</string>
+    <string name="pending_detail194">تفاصيل المعلقات حسب النوع</string>
+    <string-array name="pending_types194">
+        <item>الفواتير</item>
+        <item>السندات</item>
+        <item>الورديات</item>
+        <item>قيود اليومية</item>
+        <item>حركات المخزون</item>
+        <item>الحسابات</item>
+        <item>الصناديق</item>
+        <item>العملاء والموردون</item>
+        <item>الموظفون</item>
+        <item>العملات</item>
+        <item>المخازن</item>
+        <item>الأصناف</item>
+        <item>طلبات العضوية</item>
+    </string-array>
 </resources>

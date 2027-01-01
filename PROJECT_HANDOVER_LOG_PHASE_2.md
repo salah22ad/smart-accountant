@@ -1038,3 +1038,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ## 2027-01-01 | 193 | تحديث تقارير المراكز والأصول بإشارة المزامنة
 كانت القيم القديمة تستمر حتى التحديث اليدوي. يقرأ CloudBeaconWatcher إشارتين منفصلتين من المنارة الحالية ويقارن ReportStore النسخة عبر ReportRevision عند فتح CenterReport وAssetReport مع الاحتفاظ بالنسخة السابقة دون شبكة. لا ترحيل أو تعديل للقيود. نجح بناء التطبيق و156 اختبارًا منها ReportRevisionTest. لم يُختبر جهازان حقيقيان. يلزم تحديث التطبيق ودالتي safi-firebase 27bdd98 مرحلة 164. حُدّث SAFI_PRO_PLAN.md.
+
+## 2027-01-01 | 194 | توحيد المعلقات وتفصيلها
+كان العدد يشمل الورديات دون أرقامها. وحّدنا المصدر في ReportsDao وربطنا PendingSummary وSyncCenter وموارد sync114 باللغتين. إضافة تفصيل 13 نوعًا. قراءة فقط دون ترحيل أو تغيير حركة الرفع أو المحاسبة. نجح البناء و157 اختبارًا ومنها PendingSummaryTest وفحص SQLite في tools/check_pending_uploads.py. لا اختبار هاتف. تحديث التطبيق فقط. تأكد نشر دالتي المرحلة السابقة safi-firebase 27bdd98.

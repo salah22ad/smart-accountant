@@ -236,7 +236,8 @@ public interface ReportsDao {
 
     @Query("SELECT invoice_number FROM invoice_headers WHERE is_synced=0 AND status='POSTED' " +
             "UNION ALL SELECT voucher_number FROM vouchers WHERE is_synced=0 " +
-            "UNION ALL SELECT entry_number FROM journal_entries WHERE is_synced=0")
+            "UNION ALL SELECT entry_number FROM journal_entries WHERE is_synced=0 " +
+            "UNION ALL SELECT shift_number FROM cash_shifts WHERE is_synced=0")
     List<String> waitingDocuments();
 
     @Query("WITH net AS (SELECT l.account_id AS id, SUM(ROUND(l.debit*100)-ROUND(l.credit*100)) AS amount " +
@@ -266,19 +267,26 @@ public interface ReportsDao {
            "AND e.status='POSTED' AND e.is_deleted=0)")
     List<Finding> missingInvoiceEntries();
 
-    @Query("SELECT (SELECT COUNT(*) FROM invoice_headers WHERE is_synced=0 AND status='POSTED')+" +
-           "(SELECT COUNT(*) FROM vouchers WHERE is_synced=0)+(SELECT COUNT(*) FROM cash_shifts WHERE is_synced=0)+" +
-           "(SELECT COUNT(*) FROM journal_entries WHERE is_synced=0)+(SELECT COUNT(*) FROM stock_movements WHERE is_synced=0)+" +
-           "(SELECT COUNT(*) FROM accounts WHERE is_synced=0)+(SELECT COUNT(*) FROM boxes WHERE is_synced=0)+" +
-           "(SELECT COUNT(*) FROM partners WHERE is_synced=0)+(SELECT COUNT(*) FROM employees WHERE is_synced=0)+" +
-           "(SELECT COUNT(*) FROM currencies WHERE is_synced=0)+(SELECT COUNT(*) FROM stores WHERE is_synced=0)+" +
-           "(SELECT COUNT(*) FROM products WHERE is_synced=0)+(SELECT COUNT(*) FROM users WHERE member_request IS NOT NULL AND is_deleted=0)")
+    String PENDING_BY_TYPE =
+            "SELECT 0 AS kind,0 AS bucket,COUNT(*) AS amount FROM invoice_headers WHERE is_synced=0 AND status='POSTED' UNION ALL " +
+            "SELECT 1 AS kind,0 AS bucket,COUNT(*) AS amount FROM vouchers WHERE is_synced=0 UNION ALL " +
+            "SELECT 2 AS kind,0 AS bucket,COUNT(*) AS amount FROM cash_shifts WHERE is_synced=0 UNION ALL " +
+            "SELECT 3 AS kind,0 AS bucket,COUNT(*) AS amount FROM journal_entries WHERE is_synced=0 UNION ALL " +
+            "SELECT 4 AS kind,1 AS bucket,COUNT(*) AS amount FROM stock_movements WHERE is_synced=0 UNION ALL " +
+            "SELECT 5 AS kind,2 AS bucket,COUNT(*) AS amount FROM accounts WHERE is_synced=0 UNION ALL " +
+            "SELECT 6 AS kind,2 AS bucket,COUNT(*) AS amount FROM boxes WHERE is_synced=0 UNION ALL " +
+            "SELECT 7 AS kind,2 AS bucket,COUNT(*) AS amount FROM partners WHERE is_synced=0 UNION ALL " +
+            "SELECT 8 AS kind,2 AS bucket,COUNT(*) AS amount FROM employees WHERE is_synced=0 UNION ALL " +
+            "SELECT 9 AS kind,2 AS bucket,COUNT(*) AS amount FROM currencies WHERE is_synced=0 UNION ALL " +
+            "SELECT 10 AS kind,2 AS bucket,COUNT(*) AS amount FROM stores WHERE is_synced=0 UNION ALL " +
+            "SELECT 11 AS kind,2 AS bucket,COUNT(*) AS amount FROM products WHERE is_synced=0 UNION ALL " +
+            "SELECT 12 AS kind,2 AS bucket,COUNT(*) AS amount FROM users WHERE member_request IS NOT NULL AND is_deleted=0";
+
+    @Query("SELECT SUM(amount) FROM ("+PENDING_BY_TYPE+")")
     long pendingUploads();
 
-    @Query("SELECT (SELECT COUNT(*) FROM invoice_headers WHERE is_synced=0 AND status='POSTED')+(SELECT COUNT(*) FROM vouchers WHERE is_synced=0)+(SELECT COUNT(*) FROM cash_shifts WHERE is_synced=0)+(SELECT COUNT(*) FROM journal_entries WHERE is_synced=0) UNION ALL " +
-           "SELECT (SELECT COUNT(*) FROM stock_movements WHERE is_synced=0) UNION ALL " +
-           "SELECT (SELECT COUNT(*) FROM accounts WHERE is_synced=0)+(SELECT COUNT(*) FROM boxes WHERE is_synced=0)+(SELECT COUNT(*) FROM partners WHERE is_synced=0)+(SELECT COUNT(*) FROM employees WHERE is_synced=0)+(SELECT COUNT(*) FROM currencies WHERE is_synced=0)+(SELECT COUNT(*) FROM stores WHERE is_synced=0)+(SELECT COUNT(*) FROM products WHERE is_synced=0)+(SELECT COUNT(*) FROM users WHERE member_request IS NOT NULL AND is_deleted=0)")
-    List<Long> pendingGroups();
+    @Query("SELECT amount FROM ("+PENDING_BY_TYPE+") ORDER BY kind")
+    List<Long> pendingTypes();
 
     // ============================================================
     // 1. تقارير المبيعات (Sales Reports)

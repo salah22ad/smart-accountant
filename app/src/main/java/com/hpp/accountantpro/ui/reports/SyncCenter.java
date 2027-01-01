@@ -26,7 +26,8 @@ final class SyncCenter {
         AppExecutors.get().io().execute(()->{
             try {
                 var dao=AppDatabase.getDatabase(h).reportsDao();
-                List<Long> counts=dao.pendingGroups();
+                List<Long> types=dao.pendingTypes();
+                var counts=PendingSummary.groups(types);
                 int duplicates=dao.repeatedDocuments().size();
                 var session=SessionManager.getInstance(h).getCurrentUser();
                 List<com.hpp.accountantpro.data.entities.User> conflicts=new ArrayList<>();
@@ -52,14 +53,29 @@ final class SyncCenter {
                     if(!live.isSuperAdmin && !live.canManageUsers)conflicts.clear();
                     var actions=new ArrayList<>(Arrays.asList(h.getString(R.string.sc_list),h.getString(R.string.sc_retry),
                             h.getString(R.string.sc_refresh),h.getString(R.string.review_duplicates)+" · "+duplicates+"\n"+h.getString(R.string.review_desc)));
+                    int detailIndex=actions.size()+conflicts.size();
                     for(var u:conflicts){
                         int reason="email".equals(u.memberError)?R.string.err_email_exists_employee:
                                 "phone".equals(u.memberError)?R.string.err_phone_exists_employee:
                                 "code".equals(u.memberError)?R.string.sync_code188:R.string.employee_not_registered;
                         actions.add(h.getString(R.string.sync_fix188,u.fullName)+"\n"+h.getString(reason));
                     }
+                    actions.add(h.getString(R.string.pending_detail194));
                     h.render(heading,actions,index->{
                         if(!h.valid())return;
+                        if(index==detailIndex){
+                            if(!company.equals(NotificationHelper.company(h)))return;
+                            String[] labels=h.getResources().getStringArray(R.array.pending_types194);
+                            var details=new ArrayList<String>();
+                            for(int i=0;i<types.size();i++){
+                                details.add(labels[i]+"\n"+types.get(i));
+                            }
+                            h.getOnBackPressedDispatcher().addCallback(h,new androidx.activity.OnBackPressedCallback(true){
+                                @Override public void handleOnBackPressed(){remove();open(h);}
+                            });
+                            h.rows(h.getString(R.string.pending_detail194),details,null);
+                            return;
+                        }
                         if(index==3){LedgerReview.open(h);return;}
                         if(index>=4){
                             var actor=SessionManager.getInstance(h).getCurrentUser();

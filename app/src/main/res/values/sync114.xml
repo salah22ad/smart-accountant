@@ -11,7 +11,7 @@
     <string name="sc_retry">Request sync</string>
     <string name="sc_refresh">Refresh status</string>
     <string name="sc_pending">Pending uploads</string>
-    <string name="sc_list">View pending invoice, voucher and entry numbers</string>
+    <string name="sc_list">Pending invoice, voucher, shift and journal numbers</string>
     <string name="sc_sent">Sync requested. Refresh to check progress.</string>
     <string name="sc_online">Internet available</string>
     <string name="sc_offline">Internet not verified</string>
@@ -23,4 +23,20 @@
     <string name="sc_last">Last activity</string>
     <string name="steps_SYNC">Check the last complete sync.\nOpen pending numbers to identify documents.\nRequest sync once, then refresh the status.</string>
     <string name="steps_DEVICES">Check the employee, device and last activity.\nConfirm all changes have uploaded before removing a binding.</string>
+    <string name="pending_detail194">Pending uploads by type</string>
+    <string-array name="pending_types194">
+        <item>Invoices</item>
+        <item>Vouchers</item>
+        <item>Shifts</item>
+        <item>Journal entries</item>
+        <item>Stock movements</item>
+        <item>Accounts</item>
+        <item>Cashboxes</item>
+        <item>Customers and suppliers</item>
+        <item>Employees</item>
+        <item>Currencies</item>
+        <item>Warehouses</item>
+        <item>Products</item>
+        <item>Pending memberships</item>
+    </string-array>
 </resources>
