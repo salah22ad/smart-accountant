@@ -1594,4 +1594,6 @@ Invoice</string>
     <string name="expiry_window">Expiry warning • %d days</string>
     <string name="expiry_range">Days before expiry (1–365)</string>
     <string name="expiry_window_help">Defaults to 30 days on this device. Set an item override beside its expiry date. Clear the field and save to inherit this setting.</string>
+    <string name="account_deletion_title">Delete account</string>
+    <string name="account_deletion_detail">Request deletion or track and cancel a pending request online</string>
 </resources>

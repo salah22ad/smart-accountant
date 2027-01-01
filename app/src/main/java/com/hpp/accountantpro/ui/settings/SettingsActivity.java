@@ -29,6 +29,19 @@ public class SettingsActivity extends BasicActivity {
                 R.string.personal_and_business_info, R.string.shop_info,
                 () -> startActivity(new Intent(this, ShopProfileActivity.class)));
 
+        setupCard(binding.btnAccountDeletion, R.drawable.ic_delete, R.color.icon_partners,
+                R.string.account_deletion_title, R.string.account_deletion_detail, () -> {
+                    String lang = getResources().getConfiguration().locale.getLanguage();
+                    android.net.Uri link = android.net.Uri.parse("https://safi-hpp.web.app/help/delete-account.html")
+                            .buildUpon().appendQueryParameter("lang", lang).build();
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, link));
+                    } catch (android.content.ActivityNotFoundException e) {
+                        new android.app.AlertDialog.Builder(this).setMessage(link.toString())
+                                .setPositiveButton(android.R.string.ok, null).show();
+                    }
+                });
+
         var actor=com.hpp.accountantpro.utils.SessionManager.getInstance(this).getCurrentUser();
         if(actor!=null && actor.isSuperAdmin){
             setupCard(binding.btnImports,R.drawable.ic_inventory,R.color.icon_sales,

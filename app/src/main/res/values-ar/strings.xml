@@ -1591,4 +1591,6 @@
     <string name="expiry_window">تنبيه الصلاحية قبل %d يومًا</string>
     <string name="expiry_range">عدد الأيام قبل الانتهاء (1–365)</string>
     <string name="expiry_window_help">المهلة الافتراضية 30 يومًا على هذا الجهاز. لتخصيص صنف أدخل الأيام بجوار تاريخ الانتهاء. امسح العدد واحفظ للعودة إلى إعداد المنشأة.</string>
+    <string name="account_deletion_title">حذف الحساب</string>
+    <string name="account_deletion_detail">تقديم طلب الحذف أو متابعته وإلغاؤه عبر المتصفح</string>
 </resources>

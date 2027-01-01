@@ -1029,3 +1029,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 190 — 2027-01-01 — Show credit controls only for overdue balances and highlight due dates
 بعد مراجعة 611f62b وd6000d8 وFirebase ‏8f485cf، عالجنا ظهور الأقساط والتقييم دون متأخرات في InvoiceFragment وCreditReview، واستبدلنا نص الاستحقاق بزر تقويم في fragment_invoice. بقيت الخطة السابقة متاحة من الزر. لا تغيير للقيود أو البيانات أو الصلاحيات أو المزامنة، يلزم تحديث التطبيق فقط. نجح بناء Debug وتوقيعه واختبارات الوحدة ومنها CreditReviewTest وفحص report_surfaces. لم تتم المعاينة على هاتف. صفحة حذف الحساب تتضمن إعدادات مؤقتة ولم نجد دالتها في المستودع، ولا نشر سحابي في هذه المرحلة.
+
+## 2027-01-01 | 191 | إتاحة طلب حذف الحساب ومراجعة وصف المتجر
+لم يكن طلب الحذف متاحًا من الإعدادات وكانت مقترحات المتجر تتضمن وعودًا غير مؤكدة. ربطنا SettingsActivity وactivity_settings وموارد strings بالعربية والإنجليزية بصفحة الحذف بلغة التطبيق. يشير Safi_Pro_Google_Play_Listing_ASO.md إلى GOOGLE_PLAY_FINAL.md بنصوص مراجعة مستقلة. يقابلها safi-firebase 07b7940 المرحلة 161. لا تغيير محاسبي أو ترحيل أو تعديل للمزامنة. نجح assembleDebug و153 اختبار وحدة وقياس الحقول الستة. لم يُختبر هاتف فعلي أو حساب حي ولم يُنشر إصدار Google Play. يلزم تحديث التطبيق وتكليف الدعم بمعالجة الطلبات بعد المهلة.

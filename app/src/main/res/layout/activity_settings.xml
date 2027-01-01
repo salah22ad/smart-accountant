@@ -32,6 +32,7 @@
             <include layout="@layout/item_settings_card" android:id="@+id/btnTheme"/>
             <include layout="@layout/item_settings_card" android:id="@+id/btnUsers"/>
             <include layout="@layout/item_settings_card" android:id="@+id/btnOtherSettings"/>
+            <include layout="@layout/item_settings_card" android:id="@+id/btnAccountDeletion"/>
 
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
