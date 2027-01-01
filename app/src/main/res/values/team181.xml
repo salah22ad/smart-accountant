@@ -1,0 +1,17 @@
+<resources>
+    <string name="team_title">Shared stock count</string>
+    <string name="team_wait">Loading…</string>
+    <string name="team_error">Sync first. Check permissions, duplicates, changes and period locks, then reopen the session.</string>
+    <string name="team_sent">Differences submitted for review</string>
+    <string name="team_closed">Session cancelled</string>
+    <string name="team_posted">Count posted</string>
+    <string name="team_empty">No session. Sync before counting. A manager starts one per warehouse.</string>
+    <string name="team_start">Start session</string>
+    <string name="team_help">Enter actual counts in the stock screen. Submit each changed product once. Limit 100 differences within 24 hours. Stop stock activity until approval. Only submitted rows are approved.</string>
+    <string name="team_row">Book %1$s • Actual %2$s</string>
+    <string name="team_total">Net adjustment %1$s</string>
+    <string name="team_submit">Submit my differences</string>
+    <string name="team_approve">Approve submitted rows</string>
+    <string name="team_cancel">Cancel session</string>
+    <string name="team_cancel_note">Discard all submitted differences without posting?</string>
+</resources>

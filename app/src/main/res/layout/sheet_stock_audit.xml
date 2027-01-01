@@ -252,6 +252,10 @@
     </com.google.android.material.textfield.TextInputLayout>
 
     <com.google.android.material.button.MaterialButton
+        android:id="@+id/teamCount" style="@style/Widget.Material3.Button.TextButton"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="@string/team_title" />
+    <com.google.android.material.button.MaterialButton
         android:id="@+id/btnPostStockAudit"
         style="@style/Widget.AccountantPro.Button"
         android:layout_width="match_parent"

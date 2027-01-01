@@ -1,0 +1,17 @@
+<resources>
+    <string name="team_title">الجرد المشترك</string>
+    <string name="team_wait">جارٍ التحميل…</string>
+    <string name="team_error">زامن البيانات ثم راجع الصلاحيات وتكرار الأصناف وتغيّر الأرصدة والإقفال وأعد فتح الجلسة.</string>
+    <string name="team_sent">أُرسلت الفروق للمراجعة</string>
+    <string name="team_closed">أُلغيت الجلسة</string>
+    <string name="team_posted">اعتُمد الجرد</string>
+    <string name="team_empty">لا توجد جلسة. زامن البيانات أولًا، ثم يفتح المدير جلسة للمخزن قبل العد.</string>
+    <string name="team_start">بدء جلسة</string>
+    <string name="team_help">أدخل العد الفعلي في شاشة الجرد ثم أرسل كل صنف متغيّر مرة واحدة. الحد 100 فرق خلال 24 ساعة. أوقف حركة المخزن حتى الاعتماد. يعتمد المدير الفروق المرسلة فقط.</string>
+    <string name="team_row">الدفتري %1$s • الفعلي %2$s</string>
+    <string name="team_total">صافي التسوية %1$s</string>
+    <string name="team_submit">إرسال فروقي</string>
+    <string name="team_approve">اعتماد الفروق المرسلة</string>
+    <string name="team_cancel">إلغاء الجلسة</string>
+    <string name="team_cancel_note">هل تريد إلغاء جميع الفروق المرسلة دون ترحيل؟</string>
+</resources>

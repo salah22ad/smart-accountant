@@ -149,6 +149,7 @@ public class StockAuditBottomSheet extends ExpressiveBottomSheetDialogFragment {
 
         btnPostStockAudit.setOnClickListener(v -> confirmAndPostAudit());
 
+        view.findViewById(R.id.teamCount).setOnClickListener(v->sharedCount("read",null));
         loadStoresAndProducts();
     }
 
@@ -306,6 +307,105 @@ public class StockAuditBottomSheet extends ExpressiveBottomSheetDialogFragment {
                 netValue < -0.005 ? R.color.error_color
                         : (netValue > 0.005 ? R.color.credit_color : R.color.primary_color));
         tvAuditNetValue.setTextColor(valColor);
+    }
+
+    private boolean sharedBusy;
+
+    private void sharedCount(String action, Map<?,?> state) {
+        if(posting || sharedBusy || selectedStoreId==null || !isAdded() || getView()==null)return;
+        var host=requireActivity();
+        String company=com.hpp.accountantpro.utils.NotificationHelper.company(host);
+        String uid=com.hpp.accountantpro.utils.NotificationHelper.uid();
+        if(!com.hpp.accountantpro.utils.NotificationHelper.active(host,company,uid))return;
+        int version=loadVersion;
+        var data=new HashMap<String,Object>();
+        data.put("companyId",company);
+        data.put("store",selectedStoreId);
+        data.put("action",action);
+        if(state!=null){
+            data.put("id",state.get("id"));
+            data.put("version",state.get("version"));
+        }
+        if("submit".equals(action)){
+            var rows=new ArrayList<Map<String,Object>>();
+            for(var item:allGoods){
+                double actual=getActualQty(item);
+                if(Math.abs(actual-item.totalQuantity)<0.00005)continue;
+                var row=new HashMap<String,Object>();
+                row.put("productId",item.product.id);
+                row.put("book",item.totalQuantity);
+                row.put("actual",actual);
+                rows.add(row);
+            }
+            if(rows.isEmpty()){
+                Toast.makeText(host,R.string.err_no_stock_changes,Toast.LENGTH_LONG).show();
+                return;
+            }
+            data.put("rows",rows);
+        }
+        sharedBusy=true;
+        btnPostStockAudit.setEnabled(false);
+        MaterialButton button=getView().findViewById(R.id.teamCount);
+        button.setText(R.string.team_wait);
+        actAuditStore.setEnabled(false);
+        com.google.firebase.functions.FirebaseFunctions.getInstance().getHttpsCallable("teamCount").call(data)
+                .addOnCompleteListener(task->{
+                    sharedBusy=false;
+                    if(!isAdded() || getView()==null || version!=loadVersion ||
+                            !com.hpp.accountantpro.utils.NotificationHelper.active(host,company,uid))return;
+                    button.setText(R.string.team_title);
+                    actAuditStore.setEnabled(true);
+                    if(!task.isSuccessful()){
+                        Toast.makeText(host,R.string.team_error,Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    Map<?,?> result=(Map<?,?>)task.getResult().getData();
+                    boolean manager=Boolean.TRUE.equals(result.get("manager"));
+                    if(result.containsKey("status") || action.equals("submit")){
+                        com.hpp.accountantpro.sync.SyncManager.triggerSyncNow(host);
+                        Toast.makeText(host,action.equals("submit")?R.string.team_sent:
+                                action.equals("cancel")?R.string.team_closed:R.string.team_posted,Toast.LENGTH_LONG).show();
+                        if(listener!=null)listener.onStockAuditCompleted();
+                        dismissAllowingStateLoss();
+                        return;
+                    }
+                    var sheet=new com.hpp.accountantpro.ui.base.ActionSheet(host).title(R.string.team_title)
+                            .setNegativeButton(R.string.cancel,null);
+                    if(!result.containsKey("id")){
+                        btnPostStockAudit.setEnabled(true);
+                        sheet.setMessage(getString(R.string.team_empty));
+                        if(manager)sheet.setPositiveButton(R.string.team_start,(d,i)->sharedCount("start",null));
+                    }else{
+                        List<?> rows=(List<?>)result.get("rows");
+                        var summary=new StringBuilder(getString(R.string.team_help));
+                        double total=0;
+                        for(Object entry:rows){
+                            Map<?,?> row=(Map<?,?>)entry;
+                            double book=((Number)row.get("book")).doubleValue();
+                            double actual=((Number)row.get("actual")).doubleValue();
+                            if(manager)total+=(actual-book)*((Number)row.get("cost")).doubleValue();
+                            summary.append("\n\n").append(row.get("name")).append(" • ").append(row.get("author"))
+                                .append("\n").append(getString(R.string.team_row,
+                                        com.hpp.accountantpro.utils.UnitConversionHelper.formatQty(book),
+                                        com.hpp.accountantpro.utils.UnitConversionHelper.formatQty(actual)));
+                        }
+                        if(manager)summary.append("\n").append(getString(R.string.team_total,
+                                com.hpp.accountantpro.utils.UIHelper.formatSmartAmount(total)));
+                        sheet.setMessage(summary.toString());
+                        if(((Number)result.get("expires")).longValue()>System.currentTimeMillis()){
+                            sheet.setPositiveButton(R.string.team_submit,(d,i)->sharedCount("submit",result));
+                            if(manager && !rows.isEmpty())sheet.setNeutralButton(R.string.team_approve,
+                                (d,i)->new com.hpp.accountantpro.ui.base.ActionSheet(host).title(R.string.team_approve)
+                                .setMessage(summary.toString()).setNegativeButton(R.string.cancel,null)
+                                .setPositiveButton(R.string.team_approve,(a,b)->sharedCount("approve",result)).show());
+                        }
+                        if(manager)sheet.setNegativeButton(R.string.team_cancel,(d,i)->
+                                new com.hpp.accountantpro.ui.base.ActionSheet(host).title(R.string.team_cancel)
+                                .setMessage(getString(R.string.team_cancel_note)).setNegativeButton(R.string.cancel,null)
+                                .setPositiveButton(R.string.team_cancel,(a,b)->sharedCount("cancel",result)).show());
+                    }
+                    sheet.show();
+                });
     }
 
     private void confirmAndPostAudit() {
