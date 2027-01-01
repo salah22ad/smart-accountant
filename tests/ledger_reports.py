@@ -725,3 +725,11 @@ assert alerts('alertA','2027-01-31')==1 # untracked opening unit is expired
 db.execute("UPDATE stock_balances SET quantity=0 WHERE product_id='alertItem'")
 assert alerts('alertA','2027-03-01')==0
 print('PASS expiry window, lot depletion, fallback, scope and empty stock')
+
+def remaining(store):
+    return db.execute(sql('Reports','remainingLots'),dict(storeId=store)).fetchall()
+assert remaining('alertA')==[]
+db.execute("UPDATE stock_balances SET quantity=3 WHERE product_id='alertItem'")
+assert [(r[2],r[6]) for r in remaining('alertA')]==[('B',3)]
+assert remaining('alertB')==[]
+print('PASS remaining batches exclude disposed stock and isolate warehouses')

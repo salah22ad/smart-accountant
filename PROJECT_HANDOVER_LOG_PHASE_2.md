@@ -1008,3 +1008,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 183 — 2027-01-01 — تنبيه مبكر قابل للتعديل
 بعد af08325 ومع خادم 3d650c2 استبدلنا المهلة الثابتة بإعداد محلي لكل منشأة من 1 إلى 365 يومًا افتراضيه 30. ربطنا InvoiceSettingsActivity والموارد الثنائية وDashboardDao وMainActivity وMainViewModel وReceiptLots وStockAuditHelper وProductListActivity وStockAuditBottomSheet وExpiryWorker وSyncManager لتنبيه المستخدم النشط ضمن المخازن المسموحة وفتح الجرد. لا تغيير في القيود أو المخطط أو المزامنة السحابية. يلزم تحديث التطبيق فقط. نجح بناء Debug و150 اختبار وحدة وفحوص SQL والترقية ومنها حد 30 و31 ونفاد الدفعة. لم يختبر وصول الإشعار على هاتف فعلي.
+
+### 184 — 2027-01-01 — Show remaining batches alongside purchase history
+بعد de51623 كان تقرير ReceiptLots يعرض الاستلام فقط. أضيف استعلام ReportsDao لصافي الحركات حسب المخزن والدفعة، وزر للسجل وموارد lots118 باللغتين. نجحت فحوص ledger_reports وreport_surfaces وبناء Debug واختبارات الوحدة. لا تعديل للقيود أو البيانات أو المزامنة، يلزم تحديث التطبيق فقط. لم يفحص التبديل على هاتف فعلي.

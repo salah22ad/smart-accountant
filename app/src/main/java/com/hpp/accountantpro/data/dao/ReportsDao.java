@@ -46,6 +46,15 @@ public interface ReportsDao {
             "AND d.lot_expiry IS NOT NULL AND (:storeId IS NULL OR d.store_id=:storeId) ORDER BY d.lot_expiry,p.name,h.date,d.id")
     List<ReceiptLot> receiptLots(String storeId);
 
+    @Query("SELECT p.name name,p.barcode barcode,m.lot_code code,m.lot_expiry expiry,s.name store," +
+            "NULL AS number,SUM(m.quantity_in-m.quantity_out) quantity,p.unit_name unit " +
+            "FROM stock_movements m JOIN products p ON p.id=m.product_id JOIN stores s ON s.id=m.store_id " +
+            "JOIN stock_balances b ON b.product_id=p.id AND b.store_id=s.id AND b.quantity>0 " +
+            "WHERE m.is_deleted=0 AND m.lot_code<>'' AND m.lot_expiry<>'' AND (:storeId IS NULL OR m.store_id=:storeId) " +
+            "GROUP BY m.product_id,m.store_id,m.lot_code,m.lot_expiry HAVING SUM(m.quantity_in-m.quantity_out)>0.0000001 " +
+            "ORDER BY m.lot_expiry,p.name,s.name,m.lot_code")
+    List<ReceiptLot> remainingLots(String storeId);
+
     class Match {
         public String kind,target,label,detail;
         public Double amount;
