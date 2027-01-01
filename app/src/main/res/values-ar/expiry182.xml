@@ -1,0 +1,14 @@
+<resources>
+    <string name="expired_block">الكمية الصالحة من %1$s لا تكفي. راجع التشغيلات قبل البيع.</string>
+    <string name="exp_title">المنتهي وإثبات الإتلاف</string>
+    <string name="exp_help">زامن أولًا. اعزل البضاعة المنتهية ثم اختر التشغيلة. اعتمد فقط الكمية التي أُتلفت فعليًا.</string>
+    <string name="exp_empty">لا يوجد رصيد منتهٍ في البيانات المتزامنة</string>
+    <string name="exp_legacy">رصيد بلا رقم تشغيلة</string>
+    <string name="exp_quantity">الكمية التالفة</string>
+    <string name="exp_reason">سبب الإتلاف (3–250 حرفًا)</string>
+    <string name="exp_review">مراجعة الإتلاف</string>
+    <string name="exp_confirm">هل تؤكد إتلاف %1$s وحدة بتكلفة إجمالية %2$s بالعملة الأساسية؟ سيُخفض المخزون وتُسجّل الخسارة.</string>
+    <string name="exp_post">تأكيد الإتلاف</string>
+    <string name="exp_done">تم إثبات الإتلاف</string>
+    <string name="exp_failed">تعذّر التأكيد. زامن وراجع كارت الصنف قبل إعادة المحاولة.</string>
+</resources>

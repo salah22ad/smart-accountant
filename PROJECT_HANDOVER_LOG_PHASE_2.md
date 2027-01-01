@@ -1002,3 +1002,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ### 181 — 2027-01-01 — Submit and review shared warehouse counts
 بعد d32018b رُبط StockAuditBottomSheet وتخطيطه وموارده الثنائية بجلسات الخادم 564d58f المنشورة في 53059401680. الإرسال لا يرحل. الاعتماد يرحّل الحركات والقيد الصافي ويستدعي المزامنة دون ترقية. نجح بناء Debug واختبارات الوحدة ومحاكاة اعتمادين متزامنين. يلزم تحديث التطبيق وفحص هاتفين ومراجعة دليل الحسابات الفعلي قبل الجرد. لا يوجد قفل لأجهزة البيع غير المتصلة.
+
+### 182 — 2027-01-01 — Quarantine expired stock and record deliberate disposal
+بعد 5a70097 ومع نشر 3d650c2 عبر 53125628246 عالجنا في AccountingEngine وStockMovementDao وLotIssue الالتفاف على الصلاحية عبر كمية غير متتبعة، ووحدنا نهاية اليوم في StockAuditHelper. أضيف ExpiredInventory ضمن AddProductActivity باللغتين. الترحيل على الخادم فقط ويزامن الحركة والقيد دون ترحيل مخطط. نجح بناء Debug و149 اختبار وحدة وفحص SQL و3 اختبارات محاكي. يتطلب تحديث التطبيق. لم يُختبر هاتف أو إتلاف حقيقي، ولا يمكن تتبع بيانات مفقودة تاريخيًا.

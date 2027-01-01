@@ -25,6 +25,13 @@ public final class LotIssue {
         return result;
     }
 
+    static boolean canIssue(double stock, double requested, double valid, double expired, boolean legacyExpired) {
+        if (!legacyExpired && expired <= 0) return true;
+        double usable = Math.max(0, stock - expired);
+        if (legacyExpired) usable = Math.min(usable, valid);
+        return requested <= usable + 0.0000001;
+    }
+
     interface Writer {
         void save(String code, String expiry, double quantity, double balance);
     }

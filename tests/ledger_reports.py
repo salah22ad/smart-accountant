@@ -697,3 +697,4 @@ db.row_factory=None
 assert db.execute(sql('StockMovement','availableLots'),dict(product='lot-test',store='one',at=2,day='2027-06-01')).fetchall()==[
     ('B','2027-06-01',3),('A','2027-09-01',7)]
 print('PASS FEFO order, isolation and time bounds')
+assert db.execute(sql("StockMovement","expiredStock"),dict(product="lot-test",store="one",day="2027-06-01")).fetchone()==(9,)

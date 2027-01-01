@@ -24,6 +24,23 @@ public class LotIssueTest {
         assertEquals("A",LotIssue.source(rows,"p","s","SALE").code);
     }
 
+    @Test public void quarantinedUnitsNeverFillSales() {
+        assertTrue(LotIssue.canIssue(10,6,6,4,false));
+        assertFalse(LotIssue.canIssue(10,6.01,6,4,false));
+        assertFalse(LotIssue.canIssue(10,1,0,0,true));
+        assertTrue(LotIssue.canIssue(10,3,3,0,true));
+        assertFalse(LotIssue.canIssue(10,4,3,0,true));
+        assertFalse(LotIssue.canIssue(2,3,4,1,true));
+        assertTrue(LotIssue.canIssue(0,1,0,0,false));
+    }
+
+    @Test public void expiryIncludesTheWholePrintedDay() {
+        long expiry=java.time.Instant.parse("2027-01-01T00:00:00Z").toEpochMilli();
+        long midnight=java.time.Instant.parse("2027-01-01T21:00:00Z").toEpochMilli();
+        assertEquals(0,com.hpp.accountantpro.utils.StockAuditHelper.daysUntilExpiry(expiry,midnight-1));
+        assertEquals(-1,com.hpp.accountantpro.utils.StockAuditHelper.daysUntilExpiry(expiry,midnight));
+    }
+
     private LotIssue lot(String code,double qty) {
         LotIssue lot=new LotIssue();
         lot.code=code;

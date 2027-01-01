@@ -14,6 +14,11 @@ public interface StockMovementDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     void insert(StockMovement movement);
 
+    @Query("SELECT COALESCE(SUM(qty),0) FROM (SELECT SUM(quantity_in-quantity_out) AS qty " +
+           "FROM stock_movements WHERE product_id=:product AND store_id=:store AND is_deleted=0 " +
+           "AND lot_code<>'' AND lot_expiry<>'' AND lot_expiry<:day GROUP BY lot_code,lot_expiry HAVING qty>0)")
+    double expiredStock(String product,String store,String day);
+
     @Query("SELECT lot_code AS code, lot_expiry AS expiry, MIN(SUM(quantity_in-quantity_out), SUM(CASE WHEN movement_date<=:at THEN quantity_in ELSE 0 END - quantity_out)) AS available " +
            "FROM stock_movements WHERE product_id=:product AND store_id=:store AND is_deleted=0 " +
            "AND lot_code<>'' AND lot_expiry>=:day " +

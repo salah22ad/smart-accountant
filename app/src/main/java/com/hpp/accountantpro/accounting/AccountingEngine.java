@@ -1939,8 +1939,19 @@ public class AccountingEngine {
                                          double balanceAfter, String refType, String refId,
                                          String notes, String userId, long date) {
         if ("SALE".equals(type) && qtyOut > 0) {
-            LotIssue.issue(stockMovementDao.availableLots(productId,storeId,date,
-                    java.time.Instant.ofEpochMilli(date).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toString()), qtyOut, balanceAfter,
+            long effective=Math.max(date,System.currentTimeMillis());
+            String day=com.hpp.accountantpro.utils.StockAuditHelper.stockDay(effective).toString();
+            var available=stockMovementDao.availableLots(productId,storeId,date,day);
+            double expired=stockMovementDao.expiredStock(productId,storeId,day);
+            Product item=productDao.getProductByIdSync(productId);
+            boolean legacyExpired=item!=null && com.hpp.accountantpro.utils.StockAuditHelper
+                    .daysUntilExpiry(item.expiryDate,effective)<0;
+            double valid=0;
+            for(var lot:available)valid+=lot.available;
+            if(!LotIssue.canIssue(balanceAfter+qtyOut,qtyOut,valid,expired,legacyExpired))
+                throw new IllegalStateException(appContext.getString(R.string.expired_block,
+                        item==null?"":item.name));
+            LotIssue.issue(available, qtyOut, balanceAfter,
                     (code,expiry,qty,balance) -> recordStockMovementSync(productId,storeId,type,
                             0,qty,unitCost,balance,refType,refId,notes,userId,date,code,expiry));
             return;

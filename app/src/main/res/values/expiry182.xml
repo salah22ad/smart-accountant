@@ -1,0 +1,14 @@
+<resources>
+    <string name="expired_block">Insufficient unexpired stock for %1$s. Check batches before selling.</string>
+    <string name="exp_title">Expired stock and write-off</string>
+    <string name="exp_help">Sync first. Select the expired lot after physically isolating it. Only confirm quantities actually destroyed.</string>
+    <string name="exp_empty">No expired stock in synced balances</string>
+    <string name="exp_legacy">Unlabelled stock</string>
+    <string name="exp_quantity">Quantity to write off</string>
+    <string name="exp_reason">Reason (3–250 characters)</string>
+    <string name="exp_review">Review write-off</string>
+    <string name="exp_confirm">Write off %1$s units at a total cost of %2$s in base currency? This reduces stock and records the loss.</string>
+    <string name="exp_post">Confirm destruction</string>
+    <string name="exp_done">Write-off recorded</string>
+    <string name="exp_failed">Could not confirm. Sync and check the stock card before retrying.</string>
+</resources>

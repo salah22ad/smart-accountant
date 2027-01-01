@@ -33,20 +33,19 @@ public final class StockAuditHelper {
 
     public static int classifyExpiry(Long expiryDateMillis, long nowMillis, int warnDays) {
         if (expiryDateMillis == null || expiryDateMillis <= 0L) return EXPIRY_NONE;
-        long diff = expiryDateMillis - nowMillis;
-        if (diff <= 0L) return EXPIRY_EXPIRED;
-        long warnMillis = Math.max(1, warnDays) * MILLIS_PER_DAY;
-        if (diff <= warnMillis) return EXPIRY_SOON;
+        int days = daysUntilExpiry(expiryDateMillis,nowMillis);
+        if (days < 0) return EXPIRY_EXPIRED;
+        if (days <= Math.max(1,warnDays)) return EXPIRY_SOON;
         return EXPIRY_OK;
     }
 
     public static int daysUntilExpiry(Long expiryDateMillis, long nowMillis) {
         if (expiryDateMillis == null || expiryDateMillis <= 0L) return Integer.MAX_VALUE;
-        long diff = expiryDateMillis - nowMillis;
-        if (diff <= 0L) {
-            return (int) Math.floor((double) diff / MILLIS_PER_DAY);
-        }
-        return (int) Math.ceil((double) diff / MILLIS_PER_DAY);
+        return (int)java.time.temporal.ChronoUnit.DAYS.between(stockDay(nowMillis),stockDay(expiryDateMillis));
+    }
+
+    public static java.time.LocalDate stockDay(long millis) {
+        return java.time.Instant.ofEpochMilli(millis).atOffset(java.time.ZoneOffset.ofHours(3)).toLocalDate();
     }
 
     public static long expiryThresholdMillis(long nowMillis, int warnDays) {
