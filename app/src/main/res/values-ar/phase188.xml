@@ -6,4 +6,5 @@
 <string name="sync_code188">رمز الموظف مستخدم. راجع الرمز ثم احفظ مجددًا.</string>
 <string name="deadline188">تنتهي المهلة في %1$s</string>
 <string name="count_lines188">عدد فروق الجرد · %1$d</string>
+<string name="closing195">أرصدة نهاية السنة المدينة · %1$s\nأرصدة نهاية السنة الدائنة · %2$s\nالمدين ناقص الدائن · %3$s</string>
 </resources>

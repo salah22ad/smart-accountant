@@ -1041,3 +1041,6 @@ PurchasesActivity.java SalesActivity.java ReceiptEnd.java ThermalPrinterManager.
 
 ## 2027-01-01 | 194 | توحيد المعلقات وتفصيلها
 كان العدد يشمل الورديات دون أرقامها. وحّدنا المصدر في ReportsDao وربطنا PendingSummary وSyncCenter وموارد sync114 باللغتين. إضافة تفصيل 13 نوعًا. قراءة فقط دون ترحيل أو تغيير حركة الرفع أو المحاسبة. نجح البناء و157 اختبارًا ومنها PendingSummaryTest وفحص SQLite في tools/check_pending_uploads.py. لا اختبار هاتف. تحديث التطبيق فقط. تأكد نشر دالتي المرحلة السابقة safi-firebase 27bdd98.
+
+## 2027-01-01 | 195 | معاينة أرصدة نهاية السنة
+كان فحص السنة يعرض عدد الفجوات والمعلقات فقط. يقرأ PeriodReview وAnnualReview صافي الحسابات في معاملة واحدة حتى نهاية السنة مع فتح التقارير وربط موارد phase188. لا تسجيل أو مزامنة أو ترحيل. نجح فحص tools/check_annual_cutoff.py و159 اختبارًا منها AnnualReviewTest. لم يختبر هاتف. تحديث التطبيق فقط وتوثيق SAFI_PRO_PLAN.md.

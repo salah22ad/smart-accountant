@@ -1,6 +1,8 @@
 package com.hpp.accountantpro.ui.reports;
 
 import android.app.Activity;
+import com.hpp.accountantpro.ui.reports.executive.ExecutiveReportsLiveBinder;
+import static com.hpp.accountantpro.ui.reports.executive.ExecutiveReportModels.formatAmount;
 import android.widget.*;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.firebase.firestore.*;
@@ -213,15 +215,32 @@ final class PeriodReview {
                     long end=LocalDate.of(year+1,1,1).atStartOfDay(ADEN).toInstant().toEpochMilli();
                     try{
                         var db=AppDatabase.getDatabase(host);
-                        int gaps=db.reportsDao().annualGaps(start,end);
-                        long pending=db.reportsDao().pendingUploads();
+                        AnnualReview totals=db.runInTransaction(()->new AnnualReview(
+                                db.journalDao().getTrialBalanceSync(0L,end-1),
+                                db.reportsDao().annualGaps(start,end),db.reportsDao().pendingUploads()));
                         host.runOnUiThread(()->{
                             if(current!=dialog || !active())return;
                             review.setEnabled(true);
-                            new com.hpp.accountantpro.ui.base.ActionSheet(host).title(host.getString(R.string.year_check188,year))
+                            var sheet=new com.hpp.accountantpro.ui.base.ActionSheet(host)
+                                .title(host.getString(R.string.year_check188,year))
                                 .setMessage(host.getString(locked && until>=end?R.string.locked_period:R.string.period_open)
-                                    +"\n"+host.getString(R.string.year_check_info188,gaps,pending))
-                                .setNegativeButton(R.string.cancel,null).show();
+                                    +"\n"+host.getString(R.string.closing195,formatAmount(totals.debit/100.0),
+                                            formatAmount(totals.credit/100.0),formatAmount((totals.debit-totals.credit)/100.0))
+                                    +"\n"+host.getString(R.string.year_check_info188,totals.gaps,totals.pending));
+                            sheet.setItems(new String[]{host.getString(R.string.trial_balance),
+                                    host.getString(R.string.report_income_statement_title),
+                                    host.getString(R.string.fr_report_bs_title),host.getString(R.string.fa_title)},(d,i)->{
+                                if(!active() || current!=dialog)return;
+                                if(i==3){
+                                    if(CenterReport.allowed(SessionManager.getInstance(host).getCurrentUser()))
+                                        OperationalDetailActivity.launch(host,"ASSETS",0,0);
+                                    return;
+                                }
+                                int[] reports={FinancialReportsActivity.REPORT_TRIAL_BALANCE,
+                                        FinancialReportsActivity.REPORT_INCOME_STATEMENT,
+                                        FinancialReportsActivity.REPORT_BALANCE_SHEET};
+                                ExecutiveReportsLiveBinder.openFinancialReport(host,reports[i],i==1?start:0L,end-1,true);
+                            }).setNegativeButton(R.string.cancel,null).show();
                         });
                     }catch(RuntimeException failure){
                         host.runOnUiThread(()->{if(current==dialog && active()){
