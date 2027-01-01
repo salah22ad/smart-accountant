@@ -200,6 +200,39 @@ final class PeriodReview {
             daily.setOnClickListener(v->{if(current==dialog)request(true,boundary.toString(),true);});
             tools.addView(daily,-1,-2);
         }
+        if("owner".equals(actor.getString("role")) || "admin".equals(actor.getString("role"))){
+            int year=LocalDate.now(ADEN).getYear()-1;
+            var review=new com.google.android.material.button.MaterialButton(host,null,
+                    com.google.android.material.R.attr.materialButtonOutlinedStyle);
+            review.setText(host.getString(R.string.year_check188,year));
+            review.setOnClickListener(v->{
+                if(!active() || current!=dialog)return;
+                review.setEnabled(false);
+                AppExecutors.get().io().execute(()->{
+                    long start=LocalDate.of(year,1,1).atStartOfDay(ADEN).toInstant().toEpochMilli();
+                    long end=LocalDate.of(year+1,1,1).atStartOfDay(ADEN).toInstant().toEpochMilli();
+                    try{
+                        var db=AppDatabase.getDatabase(host);
+                        int gaps=db.reportsDao().annualGaps(start,end);
+                        long pending=db.reportsDao().pendingUploads();
+                        host.runOnUiThread(()->{
+                            if(current!=dialog || !active())return;
+                            review.setEnabled(true);
+                            new com.hpp.accountantpro.ui.base.ActionSheet(host).title(host.getString(R.string.year_check188,year))
+                                .setMessage(host.getString(locked && until>=end?R.string.locked_period:R.string.period_open)
+                                    +"\n"+host.getString(R.string.year_check_info188,gaps,pending))
+                                .setNegativeButton(R.string.cancel,null).show();
+                        });
+                    }catch(RuntimeException failure){
+                        host.runOnUiThread(()->{if(current==dialog && active()){
+                            review.setEnabled(true);
+                            Toast.makeText(host,R.string.period_error,Toast.LENGTH_LONG).show();
+                        }});
+                    }
+                });
+            });
+            tools.addView(review,-1,-2);
+        }
         tools.addView(history,-1,-2);
         dialog.setView(tools);
         present(dialog);

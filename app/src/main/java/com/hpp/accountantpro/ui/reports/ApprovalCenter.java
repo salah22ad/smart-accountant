@@ -26,6 +26,10 @@ public final class ApprovalCenter {
         new Inbox(host,company,uid).start();
     }
 
+    private static String deadlineText(Activity host,long end){
+        return host.getString(R.string.deadline188,java.text.DateFormat.getDateTimeInstance(3,3).format(new Date(end)));
+    }
+
     static boolean livePeriod(Long expires,long now){
         return expires!=null && expires>now;
     }
@@ -89,7 +93,7 @@ public final class ApprovalCenter {
                     count++;
                     String action=period.getString("pending.action");
                     detail=host.getString(R.string.lock_pending)+" • "+
-                            PeriodReview.pendingLabel(host,period);
+                            PeriodReview.pendingLabel(host,period)+"\n"+deadlineText(host,expires);
                     deadline=expires;
                 }
                 labels.add(host.getString(R.string.period_title)+"\n"+detail);
@@ -103,7 +107,7 @@ public final class ApprovalCenter {
                     deadline=Math.min(deadline,until);
                 }
                 count++;
-                String message=doc.getString("message");
+                String message=doc.getString("message")+(until==null?"":"\n"+deadlineText(host,until));
                 labels.add(host.getString(device?R.string.device87_title:R.string.ap_review)+"\n"+message);
                 actions.add(()->decide(host,company,uid,doc.getId(),message));
             }

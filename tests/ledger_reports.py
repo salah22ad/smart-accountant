@@ -757,3 +757,15 @@ db.execute("UPDATE stock_balances SET quantity=5 WHERE product_id='alertItem' AN
 assert operation(1,'2027-03-01')=={'alertA':2,'alertB':4}
 assert operation(0,'2027-03-01')=={'alertA':3}
 print('PASS warehouse operation screens: expired, valid, legacy and isolated balances')
+
+def annual():
+    return db.execute(sql('Reports','annualGaps'),dict(start=8100000000000,end=8100000000002)).fetchone()[0]
+for i in range(3):
+    insert('journal_entries',id='year188'+str(i),entry_date=8100000000000+i,status='POSTED')
+assert annual()==2
+insert('journal_entry_lines',id='yrD',journal_entry_id='year1880',debit=700)
+insert('journal_entry_lines',id='yrC',journal_entry_id='year1880',credit=700)
+assert annual()==1
+db.execute("UPDATE journal_entry_lines SET credit=699.99 WHERE id='yrC'")
+assert annual()==2
+print('PASS annual boundaries, empty entry and one-cent imbalance')

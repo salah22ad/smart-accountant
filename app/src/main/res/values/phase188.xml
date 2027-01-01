@@ -1,0 +1,9 @@
+<resources>
+<string name="year_check188">Year-end checks · %1$d</string>
+<string name="year_check_info188">Incomplete or unbalanced journals in the year · %1$d\nPending uploads across all periods · %2$d\nLocal checks only. Review the trial balance and assets before closing.</string>
+<string name="center_check188">Revenue and expenses match journals · Unassigned %1$d · Unverified %2$d</string>
+<string name="sync_fix188">Review employee details · %1$s</string>
+<string name="sync_code188">Employee code in use. Review the code and save again.</string>
+<string name="deadline188">Deadline · %1$s</string>
+<string name="count_lines188">Count differences · %1$d</string>
+</resources>

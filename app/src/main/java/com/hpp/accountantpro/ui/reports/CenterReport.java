@@ -26,7 +26,7 @@ final class CenterReport {
     private List<String> suggestions=Collections.emptyList();
     private TextView preview;
     private Button equal,more;
-    private long revenueBase,expenseBase;
+    private long revenueBase,expenseBase,ledgerRevenue,ledgerExpense;
     private boolean adjusting;
 
     private static final class Allocation {
@@ -97,6 +97,11 @@ final class CenterReport {
             try{
                 var dao=AppDatabase.getDatabase(host.getApplicationContext()).dashboardDao();
                 var rows=dao.centerEntries(start,end);
+                ledgerRevenue=ledgerExpense=0;
+                for(var row:rows){
+                    ledgerRevenue=Math.addExact(ledgerRevenue,row.revenue);
+                    ledgerExpense=Math.addExact(ledgerExpense,row.expense);
+                }
                 Set<String> keys=new LinkedHashSet<>();
                 for(var row:rows) keys.add(key(row));
                 var all=new ArrayList<>(keys);
@@ -201,6 +206,13 @@ final class CenterReport {
         var format=java.text.DateFormat.getDateInstance();
         if(host.getIntent().getLongExtra("from",0)>0)format.setTimeZone(TimeZone.getTimeZone("Asia/Aden"));
         String dates=format.format(new Date(start))+" – "+format.format(new Date(end));
+        if(ledgerRevenue!=totalRevenue || ledgerExpense!=totalExpense){
+            OperationalDetailActivity.failed(host,R.string.cc103_error);
+            return;
+        }
+        int unassigned=centers.getOrDefault("",Collections.emptyList()).size();
+        int unknown=centers.getOrDefault(UNKNOWN,Collections.emptyList()).size();
+        dates+="\n"+host.getString(R.string.center_check188,unassigned,unknown);
         var comparison=new ReportChart(R.string.center107,false)
                 .add(R.string.income107,totalRevenue/100d).add(R.string.expense107,totalExpense/100d);
         Button update=new Button(host);

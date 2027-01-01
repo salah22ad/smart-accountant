@@ -67,6 +67,15 @@ public class UsersActivity extends BasicActivity {
 
         AppDatabase.getDatabase(this).userDao().getAllUsers().observe(this, users -> {
             allUsers = users != null ? users : new ArrayList<>();
+            String requested=getIntent().getStringExtra("conflictUser");
+            if(canManage && requested!=null && !getSupportFragmentManager().isStateSaved()){
+                for(User u:allUsers)if(requested.equals(u.id) && !u.isSuperAdmin && u.memberError!=null &&
+                        com.hpp.accountantpro.utils.NotificationHelper.company(this).equals(u.memberCompany)){
+                    getIntent().removeExtra("conflictUser");
+                    binding.etSearchUser.setText(u.fullName);
+                    break;
+                }
+            }
             updateSummaryKpis();
             applyFilter();
         });

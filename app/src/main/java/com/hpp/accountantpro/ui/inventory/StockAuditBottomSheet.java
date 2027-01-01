@@ -390,7 +390,12 @@ public class StockAuditBottomSheet extends ExpressiveBottomSheetDialogFragment {
                         if(manager)sheet.setPositiveButton(R.string.team_start,(d,i)->sharedCount("start",null));
                     }else{
                         List<?> rows=(List<?>)result.get("rows");
-                        var summary=new StringBuilder(getString(R.string.team_help));
+                        long deadline=((Number)result.get("expires")).longValue();
+                        var summary=new StringBuilder(getString(R.string.team_help))
+                                .append("\n").append(getString(R.string.deadline188,
+                                        java.text.DateFormat.getDateTimeInstance(3,3).format(new java.util.Date(deadline))))
+                                .append("\n").append(getString(R.string.count_lines188,rows.size()));
+                        if(deadline<=System.currentTimeMillis())summary.append(" • ").append(getString(R.string.lock_expired));
                         double total=0;
                         for(Object entry:rows){
                             Map<?,?> row=(Map<?,?>)entry;
@@ -405,7 +410,7 @@ public class StockAuditBottomSheet extends ExpressiveBottomSheetDialogFragment {
                         if(manager)summary.append("\n").append(getString(R.string.team_total,
                                 com.hpp.accountantpro.utils.UIHelper.formatSmartAmount(total)));
                         sheet.setMessage(summary.toString());
-                        if(((Number)result.get("expires")).longValue()>System.currentTimeMillis()){
+                        if(deadline>System.currentTimeMillis()){
                             sheet.setPositiveButton(R.string.team_submit,(d,i)->sharedCount("submit",result));
                             if(manager && !rows.isEmpty())sheet.setNeutralButton(R.string.team_approve,
                                 (d,i)->new com.hpp.accountantpro.ui.base.ActionSheet(host).title(R.string.team_approve)

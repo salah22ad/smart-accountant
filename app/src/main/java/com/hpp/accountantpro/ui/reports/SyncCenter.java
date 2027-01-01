@@ -27,6 +27,13 @@ final class SyncCenter {
             try {
                 var dao=AppDatabase.getDatabase(h).reportsDao();
                 List<Long> counts=dao.pendingGroups();
+                int duplicates=dao.repeatedDocuments().size();
+                var session=SessionManager.getInstance(h).getCurrentUser();
+                List<com.hpp.accountantpro.data.entities.User> conflicts=new ArrayList<>();
+                if(session!=null && (session.isSuperAdmin || session.canManageUsers))
+                    for(var u:AppDatabase.getDatabase(h).userDao().getAllActiveUsersSync())
+                        if(!u.isSuperAdmin && company.equals(u.memberCompany) && u.memberRequest!=null && u.memberError!=null)
+                            conflicts.add(u);
                 var prefs=PrefsManager.getInstance(h);
                 var net=h.getSystemService(ConnectivityManager.class);
                 var caps=net.getNetworkCapabilities(net.getActiveNetwork());
@@ -39,10 +46,28 @@ final class SyncCenter {
                 for(int i=0;i<groups.length;i++)chart.add(groups[i],counts.get(i).doubleValue());
                 h.runOnUiThread(()->{
                     if(!h.valid())return;
-                    h.render(heading,Arrays.asList(h.getString(R.string.sc_list),h.getString(R.string.sc_retry),
-                            h.getString(R.string.sc_refresh)),index->{
+                    var live=SessionManager.getInstance(h).getCurrentUser();
+                    if(!company.equals(NotificationHelper.company(h)) || session==null || live==null
+                            || !Objects.equals(session.id,live.id))return;
+                    if(!live.isSuperAdmin && !live.canManageUsers)conflicts.clear();
+                    var actions=new ArrayList<>(Arrays.asList(h.getString(R.string.sc_list),h.getString(R.string.sc_retry),
+                            h.getString(R.string.sc_refresh),h.getString(R.string.review_duplicates)+" · "+duplicates+"\n"+h.getString(R.string.review_desc)));
+                    for(var u:conflicts){
+                        int reason="email".equals(u.memberError)?R.string.err_email_exists_employee:
+                                "phone".equals(u.memberError)?R.string.err_phone_exists_employee:
+                                "code".equals(u.memberError)?R.string.sync_code188:R.string.employee_not_registered;
+                        actions.add(h.getString(R.string.sync_fix188,u.fullName)+"\n"+h.getString(reason));
+                    }
+                    h.render(heading,actions,index->{
                         if(!h.valid())return;
-                        if(index==0)documents(h);
+                        if(index==3){LedgerReview.open(h);return;}
+                        if(index>=4){
+                            var actor=SessionManager.getInstance(h).getCurrentUser();
+                            if(actor==null || !Objects.equals(session.id,actor.id) || !(actor.isSuperAdmin || actor.canManageUsers)
+                                    || !company.equals(NotificationHelper.company(h)))return;
+                            h.startActivity(new android.content.Intent(h,com.hpp.accountantpro.ui.settings.UsersActivity.class)
+                                    .putExtra("conflictUser",conflicts.get(index-4).id));
+                        }else if(index==0)documents(h);
                         else if(index==2)h.recreate();
                         else if(SyncManager.canRunCloudSync(h)){
                             SyncManager.triggerSyncNow(h);

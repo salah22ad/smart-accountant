@@ -10,6 +10,12 @@ import java.util.List;
 
 @Dao
 public interface ReportsDao {
+    @Query("SELECT COUNT(*) FROM (SELECT e.id FROM journal_entries e LEFT JOIN journal_entry_lines l " +
+            "ON l.journal_entry_id=e.id AND l.is_deleted=0 WHERE e.is_deleted=0 AND e.status IN ('POSTED','REVERSED') " +
+            "AND e.entry_date>=:start AND e.entry_date<:end GROUP BY e.id " +
+            "HAVING COUNT(l.id)<2 OR ROUND(SUM(l.debit-l.credit),2)<>0)")
+    int annualGaps(long start,long end);
+
     class Finding {
         public String label, target;
         public Double recorded, expected;
