@@ -227,6 +227,17 @@ final class PeriodReview {
                                     +"\n"+host.getString(R.string.closing195,formatAmount(totals.debit/100.0),
                                             formatAmount(totals.credit/100.0),formatAmount((totals.debit-totals.credit)/100.0))
                                     +"\n"+host.getString(R.string.year_check_info188,totals.gaps,totals.pending));
+                            if(locked && until>=end && (expires==null || expires<=System.currentTimeMillis()) && totals.debit==totals.credit
+                                    && totals.gaps==0 && totals.pending==0){
+                                sheet.setPositiveButton(R.string.freeze196,(d,w)->{
+                                    if(current!=dialog || !active())return;
+                                    new com.hpp.accountantpro.ui.base.ActionSheet(host)
+                                        .title(host.getString(R.string.year_check188,year))
+                                        .setMessage(host.getString(R.string.freeze_explain196,year))
+                                        .setNegativeButton(R.string.cancel,null)
+                                        .setPositiveButton(R.string.freeze196,(confirm,which)->freeze(year)).show();
+                                });
+                            }
                             sheet.setItems(new String[]{host.getString(R.string.trial_balance),
                                     host.getString(R.string.report_income_statement_title),
                                     host.getString(R.string.fr_report_bs_title),host.getString(R.string.fa_title)},(d,i)->{
@@ -256,6 +267,23 @@ final class PeriodReview {
         dialog.setView(tools);
         present(dialog);
     }
+    private void freeze(int year){
+        if(!advance())return;
+        waitFor(R.string.period_sending138);
+        new com.hpp.accountantpro.accounting.YearClosingEngine(host).closeFiscalYearAsync(year,null,uid,
+                new com.hpp.accountantpro.accounting.YearClosingEngine.ClosingCallback(){
+                    private void result(int text){
+                        host.runOnUiThread(()->{
+                            if(!ownsWindow())return;
+                            finish();
+                            if(active())Toast.makeText(host,text,Toast.LENGTH_LONG).show();
+                        });
+                    }
+                    @Override public void onSuccess(int year,int count,boolean synced){result(R.string.freeze_ok196);}
+                    @Override public void onError(String message){result(R.string.freeze_error196);}
+                });
+    }
+
     static void history(OperationalDetailActivity page,DocumentSnapshot cursor,List<DocumentSnapshot> previous){
         var review=new PeriodReview(page);
         page.display(new ProgressBar(page));

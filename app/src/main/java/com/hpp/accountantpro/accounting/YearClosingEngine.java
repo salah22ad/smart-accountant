@@ -1,33 +1,28 @@
 package com.hpp.accountantpro.accounting;
 
 import android.content.Context;
-import android.util.Log;
+
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.hpp.accountantpro.data.AppDatabase;
 import com.hpp.accountantpro.data.cloud.CloudFunctionsClient;
-import com.hpp.accountantpro.data.entities.Account;
+import com.hpp.accountantpro.utils.NotificationHelper;
 import com.hpp.accountantpro.data.entities.BalanceSnapshot;
 import com.hpp.accountantpro.data.entities.FiscalYear;
 import com.hpp.accountantpro.utils.AppExecutors;
-import com.hpp.accountantpro.utils.PrefsManager;
+
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * محرك إقفال السنة المالية المحلي والسحابي:
- * 1. يجمع لقطات أرصدة الحسابات النهائية (balance_snapshots) من قاعدة Room.
- * 2. يسجّل السنة المالية بحالة CLOSED محلياً داخل معاملة ذرّية.
- * 3. يستدعي Cloud Function (closeFiscalYear) لمزامنة الإقفال ولقطات الأرصدة سحابياً.
- */
+/** Freeze balances through December 31 only after the server confirms the same snapshot. */
 public class YearClosingEngine {
 
-    private static final String TAG = "YearClosingEngine";
+
     private final Context appContext;
     private final AppDatabase db;
 
@@ -49,97 +44,92 @@ public class YearClosingEngine {
             callback.onError("Invalid fiscal year: " + year);
             return;
         }
+        final String companyId=NotificationHelper.company(appContext);
+        final String uid=NotificationHelper.uid();
+        if(!NotificationHelper.active(appContext,companyId,uid)){
+            callback.onError("Sign in before closing a fiscal year");
+            return;
+        }
         AppExecutors.get().io().execute(() -> {
             try {
-                final long now = System.currentTimeMillis();
-                final List<Map<String, Object>> cloudSnapshots = new ArrayList<>();
-                final List<BalanceSnapshot> localSnapshots = new ArrayList<>();
-
-                db.runInTransaction(() -> {
-                    FiscalYear existing = db.fiscalYearDao().getByYearSync(year);
-                    if (existing != null && "CLOSED".equalsIgnoreCase(existing.status)) {
-                        throw new IllegalStateException("Fiscal year " + year + " is already closed");
+                long end=java.time.LocalDate.of(year+1,1,1).atStartOfDay(java.time.ZoneId.of("Asia/Aden"))
+                        .toInstant().toEpochMilli();
+                if(end>System.currentTimeMillis())throw new IllegalStateException("Year not finished");
+                List<Map<String,Object>> payload=new ArrayList<>();
+                List<BalanceSnapshot> local=new ArrayList<>();
+                db.runInTransaction(()->{
+                    if(db.reportsDao().annualGaps(0,end)!=0 || db.reportsDao().pendingUploads()!=0)
+                        throw new IllegalStateException("Review journal gaps and pending uploads");
+                    long net=0;
+                    for(var account:db.journalDao().getTrialBalanceSync(0,end-1)){
+                        long cents=java.math.BigDecimal.valueOf(account.totalDebit)
+                                .subtract(java.math.BigDecimal.valueOf(account.totalCredit))
+                                .movePointRight(2).setScale(0,java.math.RoundingMode.HALF_UP).longValueExact();
+                        net=Math.addExact(net,cents);
+                        BalanceSnapshot snap=new BalanceSnapshot();
+                        snap.id=year+"_"+account.accountId;
+                        snap.accountId=account.accountId;
+                        snap.accountCode=account.accountCode==null?"":account.accountCode;
+                        snap.fiscalYear=year;
+                        snap.snapshotType="YEAR_CLOSE";
+                        snap.closingBalance="CREDIT".equals(account.accountNature)?-(cents/100.0):cents/100.0;
+                        snap.isSynced=true;
+                        local.add(snap);
+                        Map<String,Object> row=new HashMap<>();
+                        row.put("id",snap.id);
+                        row.put("accountId",snap.accountId);
+                        row.put("accountCode",snap.accountCode);
+                        row.put("closingBalance",snap.closingBalance);
+                        row.put("snapshotType",snap.snapshotType);
+                        payload.add(row);
                     }
-
-                    FiscalYear fy = existing != null ? existing : new FiscalYear();
-                    fy.id = String.valueOf(year);
-                    fy.year = year;
-                    fy.status = "CLOSED";
-                    fy.closingEntryId = closingEntryId;
-                    fy.closedAt = now;
-                    fy.closedBy = closedByUserId;
-                    fy.updatedAt = now;
-                    fy.isSynced = false;
-                    db.fiscalYearDao().upsert(fy);
-
-                    List<Account> accounts = db.accountDao().getAllAccountsFullSync();
-                    if (accounts != null) {
-                        for (Account a : accounts) {
-                            if (a == null || a.id == null || !a.isLeaf) continue;
-                            String snapId = year + "_" + a.id;
-                            BalanceSnapshot snap = new BalanceSnapshot();
-                            snap.id = snapId;
-                            snap.fiscalYear = year;
-                            snap.accountId = a.id;
-                            snap.accountCode = a.code != null ? a.code : "";
-                            snap.closingBalance = a.currentBalance;
-                            snap.snapshotType = "YEAR_CLOSE";
-                            snap.createdAt = now;
-                            snap.isSynced = false;
-                            localSnapshots.add(snap);
-
-                            Map<String, Object> m = new HashMap<>();
-                            m.put("id", snapId);
-                            m.put("accountId", a.id);
-                            m.put("accountCode", snap.accountCode);
-                            m.put("closingBalance", a.currentBalance);
-                            m.put("snapshotType", "YEAR_CLOSE");
-                            cloudSnapshots.add(m);
+                    if(net!=0 || local.isEmpty())throw new IllegalStateException("Review trial balance");
+                });
+                if(!NotificationHelper.active(appContext,companyId,uid))
+                    throw new IllegalStateException("Session changed");
+                CloudFunctionsClient.closeFiscalYear(companyId,year,closingEntryId,payload,
+                        new CloudFunctionsClient.Callback<Map<String,Object>>(){
+                    @Override public void onError(@NonNull String message,@Nullable String code){
+                        callback.onError(message);
+                    }
+                    @Override public void onSuccess(@NonNull Map<String,Object> result){
+                        if(!Boolean.TRUE.equals(result.get("ok")) || !companyId.equals(result.get("companyId"))
+                                || !(result.get("year") instanceof Number) || ((Number)result.get("year")).intValue()!=year
+                                || !(result.get("snapshotsCount") instanceof Number)
+                                || ((Number)result.get("snapshotsCount")).intValue()!=local.size()
+                                || !(result.get("closedAt") instanceof Number) || !uid.equals(result.get("closedBy"))){
+                            callback.onError("Invalid fiscal confirmation");
+                            return;
                         }
-                    }
-                    if (!localSnapshots.isEmpty()) {
-                        db.balanceSnapshotDao().upsertAll(localSnapshots);
+                        AppExecutors.get().io().execute(()->{
+                            try{
+                                db.runInTransaction(()->{
+                                    if(!NotificationHelper.active(appContext,companyId,uid))
+                                        throw new IllegalStateException("Session changed");
+                                    FiscalYear fy=db.fiscalYearDao().getByYearSync(year);
+                                    if(fy==null)fy=new FiscalYear();
+                                    fy.id=String.valueOf(year);
+                                    fy.year=year;
+                                    fy.status="CLOSED";
+                                    fy.closedBy=uid;
+                                    fy.closedAt=((Number)result.get("closedAt")).longValue();
+                                    fy.updatedAt=fy.closedAt;
+                                    fy.closingEntryId=closingEntryId;
+                                    fy.isSynced=true;
+                                    for(var snap:local)snap.createdAt=fy.closedAt;
+                                    db.fiscalYearDao().upsert(fy);
+                                    db.balanceSnapshotDao().upsertAll(local);
+                                });
+                            }catch(RuntimeException ex){
+                                callback.onError("Server confirmed. Retry to restore local snapshots");
+                                return;
+                            }
+                            callback.onSuccess(year,local.size(),true);
+                        });
                     }
                 });
-
-                PrefsManager prefs = PrefsManager.getInstance(appContext);
-                String authType = prefs.getString(PrefsManager.KEY_AUTH_TYPE, "GUEST");
-                String companyId = prefs.getString(PrefsManager.KEY_ACTIVE_COMPANY_ID, "");
-
-                if ("GUEST".equals(authType) || companyId == null || companyId.trim().isEmpty()) {
-                    callback.onSuccess(year, cloudSnapshots.size(), false);
-                    return;
-                }
-
-                CloudFunctionsClient.closeFiscalYear(
-                        companyId,
-                        year,
-                        closingEntryId,
-                        cloudSnapshots,
-                        new CloudFunctionsClient.Callback<Map<String, Object>>() {
-                            @Override
-                            public void onSuccess(@NonNull Map<String, Object> result) {
-                                AppExecutors.get().io().execute(() -> {
-                                    try {
-                                        db.fiscalYearDao().markSyncedSync(String.valueOf(year));
-                                        for (BalanceSnapshot s : localSnapshots) {
-                                            db.balanceSnapshotDao().markSyncedSync(s.id);
-                                        }
-                                    } catch (Throwable ignored) {}
-                                });
-                                callback.onSuccess(year, cloudSnapshots.size(), true);
-                            }
-
-                            @Override
-                            public void onError(@NonNull String errorMessage, @Nullable String errorCode) {
-                                Log.w(TAG, "closeFiscalYear cloud sync pending [" + errorCode + "]: " + errorMessage);
-                                callback.onSuccess(year, cloudSnapshots.size(), false);
-                            }
-                        }
-                );
-            } catch (Exception e) {
-                Log.e(TAG, "closeFiscalYearAsync failed", e);
-                callback.onError(e.getMessage() != null ? e.getMessage() : "Error closing fiscal year");
+            }catch(Exception ex){
+                callback.onError(ex.getMessage()==null?"Fiscal review failed":ex.getMessage());
             }
         });
     }

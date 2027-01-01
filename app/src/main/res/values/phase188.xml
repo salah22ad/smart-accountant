@@ -7,4 +7,8 @@
 <string name="deadline188">Deadline · %1$s</string>
 <string name="count_lines188">Count differences · %1$d</string>
 <string name="closing195">Closing debit balances · %1$s\nClosing credit balances · %2$s\nDebit minus credit · %3$s</string>
+<string name="freeze196">Finalize year-end balances</string>
+<string name="freeze_explain196">Finalizing %1$d locks the year against reopening. Finish adjustments and profit allocation first. This records balances only and does not post a profit transfer.</string>
+<string name="freeze_ok196">Year-end balances confirmed and saved</string>
+<string name="freeze_error196">Confirmation incomplete. Check sync, permissions and balances, then retry the same request.</string>
 </resources>
