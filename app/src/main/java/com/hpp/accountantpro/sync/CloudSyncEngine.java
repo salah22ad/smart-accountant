@@ -388,6 +388,7 @@ public final class CloudSyncEngine {
                 m.put("minStockAlert", p.minStockAlert);
                 m.put("minStockAlertUnitId", p.minStockAlertUnitId);
                 m.put("expiryDate", p.expiryDate);
+                m.put("expiryWarningDays",p.expiryWarningDays);
                 m.put("defaultStoreId", p.defaultStoreId);
                 m.put("defaultSupplierId", p.defaultSupplierId);
                 m.put("isActive", p.isActive);
@@ -1202,6 +1203,8 @@ public final class CloudSyncEngine {
                     p.minStockAlert = readDouble(doc, "minStockAlert", 0.0);
                     if (doc.contains("minStockAlertUnitId")) p.minStockAlertUnitId = doc.getString("minStockAlertUnitId");
                     p.expiryDate = doc.getLong("expiryDate");
+                    Long days189=doc.getLong("expiryWarningDays");
+                    p.expiryWarningDays=days189!=null && days189>=1 && days189<=365?days189.intValue():null;
                     p.defaultStoreId = resolveValidStoreId(doc.getString("defaultStoreId"), storeIdRemap, roomDb);
                     String supId = doc.getString("defaultSupplierId");
                     p.defaultSupplierId = (supId != null && roomDb.partnerDao().getPartnerByIdSync(supId) != null) ? supId : null;

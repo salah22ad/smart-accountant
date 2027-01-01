@@ -1,0 +1,6 @@
+<resources>
+    <string name="lock_dates189">تاريخ المستند %1$s ضمن فترة مقفلة حتى نهاية %2$s.</string>
+    <string name="lock_help189">لعملية جديدة اختر تاريخها الصحيح ثم أعد الحفظ. راجع استحقاق الآجل بعد التعديل. إذا كانت العملية تخص الفترة المقفلة فاطلب إعادة فتحها.</string>
+    <string name="lock_today189">تحديث تاريخ المسودة لليوم</string>
+    <string name="item_days189">التنبيه قبل (يوم)</string>
+</resources>

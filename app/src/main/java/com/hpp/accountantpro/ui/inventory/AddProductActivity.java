@@ -148,6 +148,7 @@ public class AddProductActivity extends BasicActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         binding = ActivityAddProductBinding.inflate(getLayoutInflater());
+        binding.etExpiryDays.setText(String.valueOf(com.hpp.accountantpro.utils.StockAuditHelper.warningDays(this)));
         setContentView(binding.getRoot());
 
         User user = SessionManager.getInstance(this).getCurrentUser();
@@ -196,6 +197,8 @@ public class AddProductActivity extends BasicActivity {
                 if (product.categoryName != null && !product.categoryName.isEmpty()) {
                     binding.actCategory.setText(product.categoryName, false);
                 }
+                binding.etExpiryDays.setText(String.valueOf(product.expiryWarningDays==null
+                        ?com.hpp.accountantpro.utils.StockAuditHelper.warningDays(this):product.expiryWarningDays));
                 if (product.expiryDate != null && product.expiryDate > 0) {
                     selectedExpiryDate = product.expiryDate;
                     SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
@@ -1061,6 +1064,16 @@ public class AddProductActivity extends BasicActivity {
     }
 
     private void saveProduct() {
+        String rawDays=binding.etExpiryDays.getText().toString().trim();
+        Integer days=null;
+        if(!rawDays.isEmpty()){
+            try{ days=Integer.valueOf(rawDays); }catch(NumberFormatException ignored){}
+            if(days==null || days<1 || days>365){
+                binding.etExpiryDays.setError(getString(R.string.expiry_range));
+                binding.etExpiryDays.requestFocus();
+                return;
+            }
+        }
         String name = binding.etName.getText() != null ? binding.etName.getText().toString().trim() : "";
         String barcode = binding.etBarcode.getText() != null ? binding.etBarcode.getText().toString().trim() : "";
         String priceStr = binding.etSellPrice.getText() != null ? binding.etSellPrice.getText().toString().trim() : "";
@@ -1208,6 +1221,7 @@ public class AddProductActivity extends BasicActivity {
         currentProduct.imageMediaId = selectedImageMediaId;
         currentProduct.imageHash = selectedImageHash;
         currentProduct.expiryDate = selectedExpiryDate;
+        currentProduct.expiryWarningDays=days;
         double enteredMinStock = parseDoubleSafe(minStockStr, 0.0);
         UnitOption minOpt = (selectedMinStockUnitIndex >= 0 && selectedMinStockUnitIndex < entryUnitOptions.size())
                 ? entryUnitOptions.get(selectedMinStockUnitIndex) : null;

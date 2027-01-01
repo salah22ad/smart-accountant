@@ -965,7 +965,7 @@
     <string name="acc_inventory_adjustments">فروق وتسويات الجرد</string>
     <string name="journal_desc_stock_audit">فروق جرد مخزني (%1$s) — %2$d صنف</string>
     <string name="expiry_alert_title">تنبيه قرب انتهاء الصلاحية</string>
-    <string name="expiry_alert_desc_fmt">%1$d أصناف منتهية أو تنتهي خلال %2$d يومًا</string>
+    <string name="expiry_alert_desc_fmt">%1$d أصناف منتهية أو ضمن مهلة التنبيه المحددة لكل صنف</string>
     <string name="btn_review_expiry">مراجعة</string>
     <string name="expiry_badge_expired">منتهي (%s)</string>
     <string name="expiry_badge_soon_fmt">ينتهي خلال %d يوم</string>
@@ -1590,5 +1590,5 @@
     <string name="audit_changed">تغيّر الرصيد أو التكلفة، أو توجد بيانات جرد غير صالحة. أعد فتح الجرد وراجع الأصناف قبل الاعتماد.</string>
     <string name="expiry_window">تنبيه الصلاحية قبل %d يومًا</string>
     <string name="expiry_range">عدد الأيام قبل الانتهاء (1–365)</string>
-    <string name="expiry_window_help">يخص هذه المنشأة على الجهاز الحالي. المهلة الافتراضية 30 يومًا، ويشمل التنبيه الكميات المتبقية فقط.</string>
+    <string name="expiry_window_help">المهلة الافتراضية 30 يومًا على هذا الجهاز. لتخصيص صنف أدخل الأيام بجوار تاريخ الانتهاء. امسح العدد واحفظ للعودة إلى إعداد المنشأة.</string>
 </resources>

@@ -26,6 +26,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.hpp.accountantpro.R;
 import com.hpp.accountantpro.data.entities.InvoiceHeader;
+import com.hpp.accountantpro.sync.PeriodLock;
 import com.hpp.accountantpro.data.entities.Partner;
 import com.hpp.accountantpro.data.enums.InvoiceType;
 import com.hpp.accountantpro.data.relations.InvoiceDetailItem;
@@ -45,6 +46,7 @@ public class InvoiceFragment extends Fragment {
     private String invoiceId;
     private final SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
 
+    private InvoiceHeader displayedHeader;
     private int currentItemCount = 0;
     private double currentSubTotal = 0.0;
     private double currentDiscount = 0.0;
@@ -242,6 +244,7 @@ public class InvoiceFragment extends Fragment {
     }
 
     private void updateHeaderUI(InvoiceHeader header) {
+        displayedHeader=header;
         binding.tvInvoiceNumber.setText(header.invoiceNumber != null ? header.invoiceNumber : "#");
         long dateVal = (header.date != null) ? header.date : System.currentTimeMillis();
         binding.tvInvoiceDate.setText(dateFormat.format(new Date(dateVal)));
@@ -621,7 +624,26 @@ public class InvoiceFragment extends Fragment {
         });
     }
 
+    private boolean reviewClosedDate(){
+        InvoiceHeader draft=displayedHeader;
+        if(isPosted || draft==null || draft.date==null || draft.date<=0)return false;
+        long boundary=PeriodLock.until(requireContext());
+        if(draft.date>=boundary)return false;
+        long now=System.currentTimeMillis();
+        var sheet=new com.hpp.accountantpro.ui.base.ActionSheet(requireContext())
+                .title(R.string.title_invoice_date)
+                .setMessage(PeriodLock.reason(requireContext(),draft.date,boundary)+"\n"+getString(R.string.lock_help189))
+                .setNegativeButton(R.string.cancel,null)
+                .setNeutralButton(R.string.title_invoice_date,(d,i)->openInvoiceDatePicker(draft,false));
+        if(now>=boundary)sheet.setPositiveButton(R.string.lock_today189,(d,i)->{
+            if(isAdded() && !isPosted && binding!=null)viewModel.setInvoiceDate(draft.id,System.currentTimeMillis());
+        });
+        sheet.show();
+        return true;
+    }
+
     private void showPaymentBottomSheet() {
+        if(reviewClosedDate())return;
         boolean hasPartner = observedPartnerId != null && !observedPartnerId.trim().isEmpty();
         String partnerName = (binding != null && binding.tvCustomerName.getText() != null)
                 ? binding.tvCustomerName.getText().toString() : "";
@@ -657,6 +679,10 @@ public class InvoiceFragment extends Fragment {
                 local.set(utc.get(java.util.Calendar.YEAR), utc.get(java.util.Calendar.MONTH), utc.get(java.util.Calendar.DAY_OF_MONTH), 12, 0, 0);
                 local.set(java.util.Calendar.MILLISECOND, 0);
                 long selected = local.getTimeInMillis();
+                if(!due && selected<PeriodLock.until(requireContext())){
+                    Toast.makeText(requireContext(),PeriodLock.reason(requireContext(),selected,PeriodLock.until(requireContext())),Toast.LENGTH_LONG).show();
+                    return;
+                }
                 if (!due) viewModel.setInvoiceDate(header.id, selected);
                 else if (header.date == null || selected >= header.date) viewModel.setDueDate(header.id, selected);
                 else if (dateFormat.format(new Date(selected)).equals(dateFormat.format(new Date(header.date))))
@@ -715,6 +741,7 @@ public class InvoiceFragment extends Fragment {
     }
 
     private void confirmSale(){
+        if(reviewClosedDate())return;
         if(currentItemCount<=0){Toast.makeText(getContext(),R.string.err_empty_invoice_items,Toast.LENGTH_SHORT).show();return;}
         com.hpp.accountantpro.ui.common.ConfirmActionBottomSheet confirm =
                 com.hpp.accountantpro.ui.common.ConfirmActionBottomSheet.newInstance(

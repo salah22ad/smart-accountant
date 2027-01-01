@@ -27,7 +27,7 @@ final class ReceiptLots {
                 List<String> dates=new ArrayList<>();
                 for(var row:rows){
                     dates.add(row.expiry);
-                    int status=row.expiry.compareTo(today)<0?0:row.expiry.compareTo(limit)<=0?1:2;
+                    int status=row.expiry.compareTo(today)<0?0:row.expiry.compareTo(row.warningDays==null?limit:date.plusDays(row.warningDays).toString())<=0?1:2;
                     counts[status]++;
                     data.add(row.name+" · "+row.code+"\n"+row.expiry+" · "+host.getString(labels[status])
                             +"\n"+row.store+" · "+(history?row.number+" · ":"")+Objects.toString(row.barcode,"")

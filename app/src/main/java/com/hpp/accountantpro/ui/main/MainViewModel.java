@@ -111,7 +111,7 @@ public class MainViewModel extends AndroidViewModel {
         currentCashBalance = dashboardDao.getCurrentCashBalance();
         lowStockCount = dashboardDao.getLowStockCount();
         expiringProductsCount=Transformations.switchMap(expiryWindow,threshold->
-                dashboardDao.getExpiringProductsCount(threshold,StockAuditHelper.scope(currentUser)));
+                dashboardDao.getExpiringProductsCount(threshold,StockAuditHelper.scope(currentUser),StockAuditHelper.warningDays(getApplication())));
         refreshExpiry();
         notifications = notificationDao.getAllNotifications();
 

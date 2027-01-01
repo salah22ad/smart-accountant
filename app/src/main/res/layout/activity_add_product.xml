@@ -607,9 +607,11 @@
                             android:layout_width="match_parent"
                             android:layout_height="10dp" />
 
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:gravity="center_vertical" android:baselineAligned="false">
                         <com.google.android.material.textfield.TextInputLayout
                             style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                            android:layout_width="match_parent"
+                            android:layout_width="0dp" android:layout_weight="3"
                             android:layout_height="wrap_content"
                             android:hint="@string/expiry_date"
                             app:startIconDrawable="@drawable/ic_calendar">
@@ -623,6 +625,15 @@
                                 android:inputType="none"
                                 android:textAlignment="viewStart" />
                         </com.google.android.material.textfield.TextInputLayout>
+                        <com.google.android.material.textfield.TextInputLayout
+                            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                            android:layout_width="0dp" android:layout_weight="2" android:layout_marginStart="8dp"
+                            android:layout_height="wrap_content" android:hint="@string/item_days189">
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/etExpiryDays" android:layout_width="match_parent"
+                                android:layout_height="wrap_content" android:inputType="number" android:maxLines="1"/>
+                        </com.google.android.material.textfield.TextInputLayout>
+                        </LinearLayout>
 
                         <Space
                             android:layout_width="match_parent"

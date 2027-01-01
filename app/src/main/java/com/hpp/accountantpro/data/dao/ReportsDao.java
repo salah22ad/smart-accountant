@@ -42,18 +42,19 @@ public interface ReportsDao {
 
     class ReceiptLot {
         public String name,code,expiry,store,number,unit,barcode;
+        public Integer warningDays;
         public double quantity;
     }
 
     @Query("SELECT p.name name,p.barcode barcode,d.lot_code code,d.lot_expiry expiry,s.name store,h.invoice_number number," +
-            "d.quantity quantity,COALESCE(d.unit_name,p.unit_name) unit FROM invoice_details d " +
+            "p.expiry_warning_days warningDays,d.quantity quantity,COALESCE(d.unit_name,p.unit_name) unit FROM invoice_details d " +
             "JOIN invoice_headers h ON h.id=d.invoice_id JOIN products p ON p.id=d.product_id JOIN stores s ON s.id=d.store_id " +
             "WHERE d.is_deleted=0 AND h.is_deleted=0 AND h.status='POSTED' AND h.type='PURCHASE' AND d.lot_code IS NOT NULL " +
             "AND d.lot_expiry IS NOT NULL AND (:storeId IS NULL OR d.store_id=:storeId) ORDER BY d.lot_expiry,p.name,h.date,d.id")
     List<ReceiptLot> receiptLots(String storeId);
 
     @Query("SELECT p.name name,p.barcode barcode,m.lot_code code,m.lot_expiry expiry,s.name store," +
-            "NULL AS number,SUM(m.quantity_in-m.quantity_out) quantity,p.unit_name unit " +
+            "NULL AS number,SUM(m.quantity_in-m.quantity_out) quantity,p.unit_name unit,p.expiry_warning_days warningDays " +
             "FROM stock_movements m JOIN products p ON p.id=m.product_id JOIN stores s ON s.id=m.store_id " +
             "JOIN stock_balances b ON b.product_id=p.id AND b.store_id=s.id AND b.quantity>0 " +
             "WHERE m.is_deleted=0 AND m.lot_code<>'' AND m.lot_expiry<>'' AND (:storeId IS NULL OR m.store_id=:storeId) " +

@@ -77,6 +77,7 @@ public class Product extends BaseEntity {
     @ColumnInfo(name = "expiry_date")
     @SerializedName("expiry_date")
     public Long expiryDate;
+    @ColumnInfo(name="expiry_warning_days") @SerializedName("expiry_warning_days") public Integer expiryWarningDays;
 
     @ColumnInfo(name = "default_store_id")
     @SerializedName("default_store_id")

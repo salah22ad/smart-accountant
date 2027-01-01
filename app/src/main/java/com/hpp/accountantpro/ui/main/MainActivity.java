@@ -667,7 +667,7 @@ public class MainActivity extends BasicActivity {
             int exp = count != null ? count : 0;
             binding.content.cardExpiryAlertBanner.setVisibility(exp > 0 ? View.VISIBLE : View.GONE);
             if (exp > 0) {
-                binding.content.tvExpiryAlertDesc.setText(getString(R.string.expiry_alert_desc_fmt, exp, com.hpp.accountantpro.utils.StockAuditHelper.warningDays(this)));
+                binding.content.tvExpiryAlertDesc.setText(getString(R.string.expiry_alert_desc_fmt, exp));
             }
         });
         binding.content.cardExpiryAlertBanner.setOnClickListener(v -> openStockAuditSheet(true));

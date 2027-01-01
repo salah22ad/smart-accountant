@@ -33,7 +33,7 @@ public final class ExpiryWorker extends Worker {
             int days=StockAuditHelper.warningDays(c);
             long now=System.currentTimeMillis();
             int count=AppDatabase.getDatabase(c).dashboardDao().expiryCountSync(
-                    StockAuditHelper.expiryThresholdMillis(now,days),scope);
+                    StockAuditHelper.expiryThresholdMillis(now,days),scope,days);
             var live=SessionManager.getInstance(c).getCurrentUser();
             if(isStopped() || live==null || !NotificationHelper.active(c,company,uid)
                     || !Objects.equals(actor.id,live.id) || !Objects.equals(scope,StockAuditHelper.scope(live)))
@@ -51,7 +51,7 @@ public final class ExpiryWorker extends Worker {
                     .putExtra("expiryCompany",company).putExtra("expiryActor",actor.id);
             var open=PendingIntent.getActivity(c,ID,target,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
             nm.notify(ID,new Notification.Builder(c,CHANNEL).setSmallIcon(R.drawable.ic_safi_notification)
-                    .setContentTitle(title).setContentText(c.getString(R.string.expiry_alert_desc_fmt,count,days))
+                    .setContentTitle(title).setContentText(c.getString(R.string.expiry_alert_desc_fmt,count))
                     .setVisibility(Notification.VISIBILITY_SECRET).setAutoCancel(true).setContentIntent(open).build());
             prefs.edit().putString(key,today).apply();
             return Result.success();

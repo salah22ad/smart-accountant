@@ -5,7 +5,7 @@ from pathlib import Path
 root = Path(__file__).resolve().parents[1] / 'app'
 src = root / 'src/main/java/com/hpp/accountantpro'
 db = sqlite3.connect(':memory:')
-for entity in json.loads(next((root/'schemas').glob('*/22.json')).read_text())['database']['entities']:
+for entity in json.loads(next((root/'schemas').glob('*/23.json')).read_text())['database']['entities']:
     db.execute(entity['createSql'].replace('${TABLE_NAME}',entity['tableName']))
 
 def insert(table, **data):
@@ -189,7 +189,7 @@ print('PASS settled customer retains debit and credit turnover')
 # One independent company, three consecutive roles. Use real Room queries over fixture entries.
 db=sqlite3.connect(':memory:')
 db.row_factory=sqlite3.Row
-for entity in json.loads(next((root/'schemas').glob('*/22.json')).read_text())['database']['entities']:
+for entity in json.loads(next((root/'schemas').glob('*/23.json')).read_text())['database']['entities']:
     db.execute(entity['createSql'].replace('${TABLE_NAME}',entity['tableName']))
 for key,code,section in [('safe','110101','ASSET'),('bank','110201','ASSET'),('drawer','110102','ASSET'),
                          ('goods','110401','ASSET'),('debtor','1103001','ASSET'),('staff','2103001','LIABILITY'),
@@ -306,7 +306,7 @@ print('PASS age-independent eligibility, prior vouchers, paid invoices, shifts a
 reset=(src/'utils/LocalSessionReset.java').read_text()
 catalog=re.search(r'sql.query\("(SELECT name FROM sqlite_master[^"]+)"',reset).group(1)
 db=sqlite3.connect(':memory:')
-entities=json.loads(next((root/'schemas').glob('*/22.json')).read_text())['database']['entities']
+entities=json.loads(next((root/'schemas').glob('*/23.json')).read_text())['database']['entities']
 for entity in entities:
     db.execute(entity['createSql'].replace('${TABLE_NAME}',entity['tableName']))
 for meta in ['android_metadata','room_master_table']:
@@ -707,7 +707,7 @@ left,right=alert_src.split('String EXPIRY_COUNT=',1)[1].split(';',1)[0].split('+
 alert_sql=parts(left)+batch_sql+parts(right)
 def alerts(scope,day):
     end=db.execute("SELECT strftime('%s',?)*1000",(day,)).fetchone()[0]
-    return db.execute(alert_sql,dict(scope=scope,thresholdMillis=end)).fetchone()[0]
+    return db.execute(alert_sql,dict(scope=scope,thresholdMillis=end,defaultDays=30)).fetchone()[0]
 for store in ('alertA','alertB'):
     insert('stores',id=store,name=store)
 insert('products',id='alertItem',name='sample',is_active=1,expiry_date=1609459200000)
@@ -769,3 +769,28 @@ assert annual()==1
 db.execute("UPDATE journal_entry_lines SET credit=699.99 WHERE id='yrC'")
 assert annual()==2
 print('PASS annual boundaries, empty entry and one-cent imbalance')
+
+# With Jan 31 as the default 30-day threshold, two items have different cutoffs.
+insert('stores',id='window189',name='Window')
+for pid,days in [('short189',7),('long189',45)]:
+    insert('products',id=pid,name=pid,is_active=1,expiry_warning_days=days)
+    insert('stock_balances',product_id=pid,store_id='window189',quantity=2)
+    insert('stock_movements',id=pid,product_id=pid,store_id='window189',lot_code=pid,
+           lot_expiry='2027-02-15',quantity_in=2)
+assert alerts('window189','2027-01-30')==0
+assert alerts('window189','2027-01-31')==1
+assert alerts('window189','2027-03-09')==1
+assert alerts('window189','2027-03-10')==2
+db.execute("UPDATE products SET expiry_warning_days=NULL WHERE id='long189'")
+assert alerts('window189','2027-01-31')==0
+assert alerts('window189','2027-02-15')==1
+print('PASS per-item alert windows 7, 45 and inherited 30 days')
+
+for kind in ('SALES','PURCHASE'):
+    for state in ('DRAFT','POSTED'):
+        key='period189'+kind+state
+        insert('invoice_headers',id=key,invoice_number=key,type=kind,status=state,date=100,due_date=150,net_amount=42)
+        db.execute(sql('Invoice','updateDateSync'),dict(ms=200,id=key))
+        row=db.execute("SELECT date,due_date,net_amount FROM invoice_headers WHERE id=?",(key,)).fetchone()
+        assert row==((200,None,42) if state=='DRAFT' else (100,150,42))
+print('PASS only sales and purchase drafts can change date, posted dates and amounts preserved')
