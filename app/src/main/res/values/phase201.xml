@@ -1,0 +1,7 @@
+<resources>
+<string name="split_title201">Review voucher %1$s</string>
+<string name="split_info201">Amount %1$s\nThe manual allocation could not be confirmed. The owner can switch this unsynced voucher to automatic allocation by due date. The amount and journal entry stay unchanged. This requires an online check.</string>
+<string name="split_apply201">Use automatic allocation</string>
+<string name="split_stop201">No changes made. Check the connection and review the cloud copy with the owner.</string>
+<string name="split_done201">Allocation changed. Sync requested.</string>
+</resources>

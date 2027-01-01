@@ -35,3 +35,18 @@ for table, dao in [("invoice_headers", "Invoice"), ("vouchers", "Voucher")]:
                     dict(id="doc", stamp=stamp, revision="version", conflict=conflict))
         assert old.execute(f"select cloud_conflict,is_synced from {table}").fetchone() == (conflict, synced)
     print("PASS", table, "23 -> 24, conflict, concurrent edit, acknowledgement")
+
+# A stale sheet must never clear a different or already uploaded allocation.
+dao = (java / "dao/VoucherDao.java").read_text()
+reset = "UPDATE vouchers SET debt_split=NULL" + dao.split("UPDATE vouchers SET debt_split=NULL")[1].split('"')[0]
+old.execute("UPDATE vouchers SET amount=70, debt_split='inv=7000', cloud_revision=NULL, cloud_conflict=1, is_synced=0, updated_at=9")
+args = dict(id="doc", stamp=9, split="inv=7000", now=10)
+for change in [dict(stamp=8), dict(split="other=7000"), dict(id="other")]:
+    assert old.execute(reset, args | change).rowcount == 0
+old.execute("UPDATE vouchers SET cloud_revision='known'")
+assert old.execute(reset, args).rowcount == 0
+old.execute("UPDATE vouchers SET cloud_revision=NULL")
+assert old.execute(reset, args).rowcount == 1
+assert old.execute(reset, args).rowcount == 0
+assert old.execute("SELECT amount,debt_split,is_synced,cloud_conflict FROM vouchers").fetchone() == (70,None,0,0)
+print("PASS manual allocation recovery, stale selection, repeated tap and amount preservation")

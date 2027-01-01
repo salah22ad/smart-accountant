@@ -17,6 +17,12 @@ public interface VoucherDao {
     @Query("SELECT voucher_number FROM vouchers WHERE cloud_conflict=1 AND is_synced=0 ORDER BY updated_at DESC")
     List<String> conflicts();
 
+    @Query("SELECT * FROM vouchers WHERE cloud_conflict=1 AND is_synced=0 ORDER BY updated_at DESC")
+    List<Voucher> disputedVouchers();
+
+    @Query("UPDATE vouchers SET debt_split=NULL,cloud_conflict=0,updated_at=:now WHERE id=:id AND updated_at IS :stamp AND debt_split=:split AND is_synced=0 AND cloud_revision IS NULL AND cloud_conflict=1 AND is_deleted=0")
+    int useAutomaticAllocation(String id,Long stamp,String split,long now);
+
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     void insert(Voucher voucher);

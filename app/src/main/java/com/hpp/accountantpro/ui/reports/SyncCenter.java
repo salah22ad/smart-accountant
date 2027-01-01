@@ -102,8 +102,10 @@ final class SyncCenter {
                 var db=AppDatabase.getDatabase(h);
                 String company=NotificationHelper.company(h), uid=NotificationHelper.uid();
                 List<String> numbers=new ArrayList<>(db.reportsDao().waitingDocuments());
-                List<String> disputed=new ArrayList<>(db.invoiceDao().conflicts());
-                disputed.addAll(db.voucherDao().conflicts());
+                var vouchers=db.voucherDao().disputedVouchers();
+                List<String> disputed=new ArrayList<>();
+                for(var voucher:vouchers)disputed.add(voucher.voucherNumber);
+                disputed.addAll(db.invoiceDao().conflicts());
                 for(String number:disputed) numbers.remove(number);
                 numbers.addAll(0,disputed);
                 h.runOnUiThread(()->{
@@ -114,10 +116,49 @@ final class SyncCenter {
                     if(!NotificationHelper.active(h,company,uid))return;
                     for(int i=0;i<disputed.size();i++) numbers.set(i,"⚠  "+numbers.get(i));
                     h.rows(disputed.isEmpty()?h.getString(R.string.sc_pending):
-                            h.getString(R.string.conflict199,disputed.size()),numbers,null);
+                            h.getString(R.string.conflict199,disputed.size()),numbers,index->{
+                        if(index<0 || index>=vouchers.size() || !NotificationHelper.active(h,company,uid))return;
+                        var voucher=vouchers.get(index);
+                        if(voucher.debtSplit==null || voucher.cloudRevision!=null || voucher.isDeleted)return;
+                        reviewSplit(h,company,uid,voucher);
+                    });
                 });
             } catch(RuntimeException failure){h.runOnUiThread(()->error(h));}
         });
+    }
+
+    private static void reviewSplit(OperationalDetailActivity h,String company,String uid,
+                                    com.hpp.accountantpro.data.entities.Voucher v){
+        var actor=SessionManager.getInstance(h).getCurrentUser();
+        if(actor==null || !actor.isSuperAdmin)return;
+        new ActionSheet(h).title(h.getString(R.string.split_title201,v.voucherNumber))
+            .setMessage(h.getString(R.string.split_info201,UIHelper.formatSmartAmount(v.amount)))
+            .setNegativeButton(R.string.cancel,null)
+            .setPositiveButton(R.string.split_apply201,(d,w)->{
+                if(!NotificationHelper.active(h,company,uid))return;
+                h.display(new ProgressBar(h));
+                AppExecutors.get().io().execute(()->{
+                    boolean changed=false;
+                    try {
+                        var c=FirebaseFirestore.getInstance().collection("companies").document(company);
+                        var cloud=com.google.android.gms.tasks.Tasks.await(c.collection("vouchers").document(v.id).get(Source.SERVER),
+                                15,java.util.concurrent.TimeUnit.SECONDS);
+                        var live=SessionManager.getInstance(h).getCurrentUser();
+                        if(!cloud.exists() && !cloud.getMetadata().hasPendingWrites() && live!=null &&
+                                live.isSuperAdmin && actor.id.equals(live.id) && NotificationHelper.active(h,company,uid)){
+                            changed=AppDatabase.getDatabase(h).voucherDao().useAutomaticAllocation(
+                                    v.id,v.updatedAt,v.debtSplit,System.currentTimeMillis())==1;
+                        }
+                    } catch(Exception failure){android.util.Log.w("SyncCenter","Allocation check failed");}
+                    boolean ok=changed;
+                    h.runOnUiThread(()->{
+                        if(!h.valid() || !NotificationHelper.active(h,company,uid))return;
+                        Toast.makeText(h,ok?R.string.split_done201:R.string.split_stop201,Toast.LENGTH_LONG).show();
+                        if(ok)SyncManager.triggerSyncNow(h);
+                        open(h);
+                    });
+                });
+            }).show();
     }
 
     private static void error(OperationalDetailActivity h){

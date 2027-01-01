@@ -1835,12 +1835,29 @@ public final class CloudSyncEngine {
             List<PendingWrite> page=writes.subList(start,Math.min(start+16,writes.size()));
             List<String> revisions=new ArrayList<>();
             for(PendingWrite w:page) revisions.add(DocumentRevision.of(w.data));
+            // Only the callable can create a new split. Re-read it below to handle lost replies.
+            for(PendingWrite w:page) {
+                if(!w.newSplit())continue;
+                Map<String,Object> payload=new HashMap<>(w.data);
+                payload.remove("serverUpdatedAt");
+                Map<String,Object> input=new HashMap<>();
+                input.put("companyId",w.ref.getParent().getParent().getId());
+                input.put("voucher",payload);
+                try {
+                    Tasks.await(com.google.firebase.functions.FirebaseFunctions.getInstance()
+                            .getHttpsCallable("settleVoucher").call(input),IO_TIMEOUT_SEC,TimeUnit.SECONDS);
+                } catch(Exception e) {
+                    if(e instanceof InterruptedException)throw e;
+                    Log.w(TAG,"Checking settlement after missing confirmation");
+                }
+            }
             List<DocumentRevision.Decision> result=Tasks.await(fs.runTransaction(tx -> {
                 List<DocumentRevision.Decision> decisions=new ArrayList<>();
                 for(int i=0;i<page.size();i++) {
                     PendingWrite w=page.get(i);
                     String remote=DocumentRevision.of(tx.get(w.ref).getData());
-                    decisions.add(DocumentRevision.decide(w.base, remote, revisions.get(i)));
+                    decisions.add(w.newSplit() && remote==null ? DocumentRevision.Decision.CONFLICT :
+                            DocumentRevision.decide(w.base, remote, revisions.get(i)));
                 }
                 for(int i=0;i<page.size();i++) {
                     PendingWrite w=page.get(i);
@@ -1865,6 +1882,9 @@ public final class CloudSyncEngine {
     private static class PendingWrite {
         final DocumentReference ref;
         final Map<String, Object> data;
+        boolean newSplit(){
+            return base==null && data.get("debtSplit")!=null && !Boolean.TRUE.equals(data.get("isDeleted"));
+        }
         String base;
         Long stamp;
         final boolean merge;
