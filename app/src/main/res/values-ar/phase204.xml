@@ -1,0 +1,26 @@
+<resources>
+    <string name="settle204">إقفال النتيجة وتوزيع الأرباح</string>
+    <string name="partner204">اسم الشريك</string>
+    <string name="weight204">الحصة ٪</string>
+    <string name="remove204">حذف الشريك</string>
+    <string name="reserve204">الاحتياطي من المتاح ٪</string>
+    <string name="pay204">التوزيع من المتاح ٪</string>
+    <string name="add204">＋ إضافة شريك</string>
+    <string name="instructions204">اترك النسب فارغة لترحيل كامل النتيجة. للتوزيع أدخل نسب الشركاء من المبلغ الموزع بحيث يكون مجموعها 100٪. استخدم نفس الاسم كل سنة لإعادة استخدام الحساب.</string>
+    <string name="preview204">مراجعة المبالغ</string>
+    <string name="invalid204">راجع الأسماء والنسب ومجموع الحصص. يجب أن تكفي المبالغ لكل حصة.</string>
+    <string name="freeze204">ثبّت أرصدة السنة أولًا. السنوات القديمة دون بيانات التحقق تحتاج إلى مراجعة.</string>
+    <string name="lock204">أكمل التسوية بعد إقفال ديسمبر وقبل إقفال أي فترة من العام التالي. راجع الطلبات المعلّقة.</string>
+    <string name="accounts204">راجع تعارض رموز الحسابات أو حالة الحسابات في الدليل.</string>
+    <string name="retry204">تعذر تأكيد النتيجة. تحقق من الاتصال والصلاحيات ومطابقة الأرصدة ثم افتح التسوية للتحقق من حالتها.</string>
+    <string name="edit204">تعديل النسب</string>
+    <string name="result204">نتيجة السنة  %1$s\\nنتيجة الحسابات قبل الإقفال مع السنوات السابقة  %2$s\\nالمتاح للتوزيع بعد الخسائر  %3$s</string>
+    <string name="summary204">\\nالاحتياطي الجديد  %1$s\\nمستحقات الشركاء  %2$s\\nرصيد الأرباح والخسائر المرحلة بعد التوزيع  %3$s</string>
+    <string name="done204">تم اعتماد التسوية</string>
+    <string name="final204">الاعتماد نهائي بالعملة الأساسية. تُسجّل مستحقات الشركاء دون سحب نقدي. تحقق من موافقة الشركاء قبل الاعتماد.</string>
+    <string name="post204">اعتماد نهائي</string>
+    <string name="results204">نتائج السنوات</string>
+    <string name="retained204">أرباح وخسائر مرحلة</string>
+    <string name="saved204">احتياطي الأرباح</string>
+    <string name="payable204">أرباح مستحقة للشركاء</string>
+</resources>

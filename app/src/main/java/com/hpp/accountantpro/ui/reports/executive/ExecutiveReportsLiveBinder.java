@@ -311,7 +311,7 @@ public final class ExecutiveReportsLiveBinder {
                 ctx.getString(R.string.exec_rep_col_amount)
         };
 
-        List<TrialBalanceRow> tb = journalDao.getTrialBalanceSync(startMs, endMs);
+        List<TrialBalanceRow> tb = journalDao.getPerformanceSync(startMs, endMs);
         List<ReportLineItem> revLines = new ArrayList<>();
         List<ReportLineItem> cogsLines = new ArrayList<>();
         List<ReportLineItem> opexLines = new ArrayList<>();
@@ -595,7 +595,7 @@ public final class ExecutiveReportsLiveBinder {
                 ctx.getString(R.string.exec_rep_col_amount)
         };
 
-        List<TrialBalanceRow> tb = journalDao.getTrialBalanceSync(startMs, endMs);
+        List<TrialBalanceRow> tb = journalDao.getPerformanceSync(startMs, endMs);
         List<ReportLineItem> cogsItems = new ArrayList<>();
         List<ReportLineItem> opexItems = new ArrayList<>();
         double totalCogs = 0.0, totalOpex = 0.0, top = 0.0;
@@ -1070,7 +1070,7 @@ public final class ExecutiveReportsLiveBinder {
 
     private static double[] sumRevenueExpense(@NonNull JournalDao journalDao, long from, long to) {
         double rev = 0.0, exp = 0.0;
-        List<TrialBalanceRow> rows = journalDao.getTrialBalanceSync(from, to);
+        List<TrialBalanceRow> rows = journalDao.getPerformanceSync(from, to);
         if (rows != null) {
             for (TrialBalanceRow r : rows) {
                 if (r == null) continue;

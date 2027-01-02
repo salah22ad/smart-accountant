@@ -77,6 +77,10 @@ public class AccountsTreeAdapter extends RecyclerView.Adapter<AccountsTreeAdapte
         defaults.put(AccountConstants.CODE_VAT_OUTPUT, R.string.seed_acc_vat_output);
         defaults.put(AccountConstants.CODE_EMPLOYEES, R.string.seed_acc_employees);
         defaults.put(AccountConstants.CODE_EQUITY, R.string.seed_acc_equity);
+        defaults.put("3103", R.string.results204);
+        defaults.put("310301", R.string.retained204);
+        defaults.put("310302", R.string.saved204);
+        defaults.put("2198", R.string.payable204);
         defaults.put(AccountConstants.CODE_CAPITAL, R.string.seed_acc_capital);
         defaults.put(AccountConstants.CODE_OPENING_OFFSET, R.string.seed_acc_opening_offset);
         defaults.put(AccountConstants.CODE_REVENUE, R.string.seed_acc_revenue);

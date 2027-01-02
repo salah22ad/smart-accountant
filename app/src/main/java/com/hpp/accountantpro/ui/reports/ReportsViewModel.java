@@ -275,7 +275,7 @@ public class ReportsViewModel extends AndroidViewModel {
 
     private List<ReportsDao.ReportRow> buildExpenseReportRows(long from, long to) {
         Application app = getApplication();
-        List<TrialBalanceRow> rows = journalDao.getTrialBalanceSync(from, to);
+        List<TrialBalanceRow> rows = journalDao.getPerformanceSync(from, to);
         List<ReportsDao.ReportRow> out = new ArrayList<>();
         if (rows == null) return out;
         double total = 0.0;
@@ -302,7 +302,7 @@ public class ReportsViewModel extends AndroidViewModel {
 
     private List<ReportsDao.ReportRow> buildIncomeStatementReportRows(long from, long to) {
         Application app = getApplication();
-        List<TrialBalanceRow> rows = journalDao.getTrialBalanceSync(from, to);
+        List<TrialBalanceRow> rows = journalDao.getPerformanceSync(from, to);
         List<ReportsDao.ReportRow> out = new ArrayList<>();
         if (rows == null) return out;
 

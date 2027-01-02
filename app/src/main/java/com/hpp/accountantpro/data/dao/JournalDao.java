@@ -128,6 +128,20 @@ public interface JournalDao {
            "ORDER BY a.code ASC")
     List<TrialBalanceRow> getTrialBalanceSync(long fromDate, long toDate);
 
+    @Query("SELECT a.id AS account_id, a.code AS account_code, a.name AS account_name, " +
+           "a.type AS account_type, a.nature AS account_nature, " +
+           "COALESCE(SUM(CASE WHEN e.id IS NOT NULL THEN l.debit ELSE 0.0 END), 0.0) AS total_debit, " +
+           "COALESCE(SUM(CASE WHEN e.id IS NOT NULL THEN l.credit ELSE 0.0 END), 0.0) AS total_credit, " +
+           "a.current_balance AS current_balance " +
+           "FROM accounts a " +
+           "LEFT JOIN journal_entry_lines l ON a.id = l.account_id AND l.is_deleted = 0 " +
+           "LEFT JOIN journal_entries e ON l.journal_entry_id = e.id AND e.is_deleted = 0 AND e.status IN ('POSTED','REVERSED') " +
+           "AND COALESCE(e.reference_type,'')!='YEAR_CLOSING' AND e.entry_date BETWEEN :fromDate AND :toDate " +
+           "WHERE a.is_leaf = 1 AND a.is_deleted = 0 " +
+           "GROUP BY a.id " +
+           "ORDER BY a.code ASC")
+    List<TrialBalanceRow> getPerformanceSync(long fromDate, long toDate);
+
     @Query("SELECT * FROM journal_entries WHERE entry_number = :entryNumber LIMIT 1")
     JournalEntry getEntryByNumberSync(String entryNumber);
 

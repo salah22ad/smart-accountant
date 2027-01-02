@@ -308,6 +308,15 @@ post('creditcost','cost','goods',4000,kind='COGS')
 statement(123000,0,3000)
 assert current()['safe']==60000
 print('PASS owner setup, opening locks, credit sale, profit 3000')
+db.execute('SAVEPOINT year204')
+post('yc204a','sales','capital',7000,kind='YEAR_CLOSING')
+post('yc204b','capital','cost',4000,kind='YEAR_CLOSING')
+statement(123000,0,0)
+performance={row['account_id']:row['total_credit']-row['total_debit']
+             for row in db.execute(sql('Journal','getPerformanceSync'),dict(fromDate=0,toDate=20))}
+assert performance['sales']==7000 and performance['cost']==-4000
+db.execute('ROLLBACK TO year204')
+print('PASS annual closing clears temporary balances while preserving performance')
 post('float','drawer','safe',5000,kind='SHIFT_FLOAT',ref='sh')
 post('cashsale','drawer','sales',14000)
 post('cashcost','cost','goods',8000,kind='COGS')

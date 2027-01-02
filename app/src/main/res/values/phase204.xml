@@ -1,0 +1,26 @@
+<resources>
+    <string name="settle204">Close earnings and allocate profit</string>
+    <string name="partner204">Partner name</string>
+    <string name="weight204">Share %</string>
+    <string name="remove204">Remove partner</string>
+    <string name="reserve204">Reserve % of available profit</string>
+    <string name="pay204">Allocation % of available profit</string>
+    <string name="add204">＋ Add partner</string>
+    <string name="instructions204">Leave blank to carry the full result forward. Partner shares must total 100% of the distribution. Reuse the exact name each year to keep the same account.</string>
+    <string name="preview204">Review amounts</string>
+    <string name="invalid204">Check unique names, percentages and totals. Each share needs at least one cent.</string>
+    <string name="freeze204">Freeze year balances first. Legacy years without verification data require review.</string>
+    <string name="lock204">Settle after locking December and before locking any later period. Check pending requests.</string>
+    <string name="accounts204">Check account code conflicts and active accounts.</string>
+    <string name="retry204">Could not verify settlement. Check connectivity, permissions and balances, then reopen to verify status.</string>
+    <string name="edit204">Edit shares</string>
+    <string name="result204">Year result  %1$s\\nUnclosed result including prior years  %2$s\\nAvailable after losses  %3$s</string>
+    <string name="summary204">\\nNew reserve  %1$s\\nPartner payables  %2$s\\nClosing retained balance  %3$s</string>
+    <string name="done204">Settlement posted</string>
+    <string name="final204">Final posting in base currency. Partner payables do not move cash. Confirm partner approval before posting.</string>
+    <string name="post204">Post permanently</string>
+    <string name="results204">Annual results</string>
+    <string name="retained204">Retained earnings and losses</string>
+    <string name="saved204">Profit reserve</string>
+    <string name="payable204">Profit payable to partners</string>
+</resources>
