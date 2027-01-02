@@ -1,0 +1,34 @@
+<resources>
+    <string name="easy203_period">إقفال الفترة</string>
+    <string name="easy203_period_desc">راجع الحسابات قبل إغلاق الشهر أو السنة</string>
+    <string name="easy203_aging">من عليه مبالغ متأخرة؟</string>
+    <string name="easy203_aging_desc">اعرف المبلغ وموعد السداد لكل عميل</string>
+    <string name="easy203_lots">دفعات الأصناف وصلاحيتها</string>
+    <string name="easy203_lots_desc">راجع الكميات المتبقية وفواتير الشراء</string>
+    <string name="easy203_centers">ربح كل قسم</string>
+    <string name="easy203_centers_desc">قارن دخل الأقسام بمصروفاتها</string>
+    <string name="easy203_assets">ممتلكات المنشأة</string>
+    <string name="easy203_assets_desc">تابع قيمة المعدات وما تفقده كل شهر</string>
+    <string name="easy203_metrics">كيف يعمل نشاطي؟</string>
+    <string name="easy203_metrics_desc">راجع ربح المبيعات ونموها والمرتجعات</string>
+    <string name="easy203_forecast">النقد المتوقع</string>
+    <string name="easy203_forecast_desc">راجع المبالغ المنتظرة والمطلوبة قريبًا</string>
+    <string name="easy203_bank">مراجعة كشف البنك</string>
+    <string name="easy203_bank_desc">قارن حركات البنك بما سجلته</string>
+    <string name="easy203_review">مراجعة أخطاء الحسابات</string>
+    <string name="easy203_review_desc">ابحث عن فروق الأرصدة والمستندات المكررة</string>
+    <string name="easy203_profit_change">لماذا تغيّر الربح؟</string>
+    <string name="easy203_profit_change_desc">قارن أثر الإيرادات والمصروفات بين فترتين</string>
+    <string name="easy203_installments">دفعات العملاء</string>
+    <string name="easy203_installments_desc">راجع الأقساط المستحقة وما تبقى منها</string>
+    <string name="easy203_approvals">طلبات تحتاج قرارك</string>
+    <string name="easy203_approvals_desc">راجع الطلب قبل الموافقة أو الرفض</string>
+    <string name="easy203_sync">متابعة المزامنة</string>
+    <string name="easy203_sync_desc">راجع ما لم يصل إلى السحابة بعد</string>
+    <string name="year203">إيرادات السنة  %1$s\nمصروفات السنة  %2$s\nصافي نتيجة السنة  %3$s\nاعتماد الأرصدة لا يوزّع الأرباح.</string>
+    <string name="lot203">حركة التشغيلة</string>
+    <string name="trace203">اضغط السطر لمعاينة المستند المرتبط</string>
+    <string name="distribution203">معاينة توزيع الربح</string>
+    <string name="distribution_amount203">النسبة المقترحة  %1$d%%\nللتوزيع  %2$s\nالمتبقي من ربح السنة  %3$s</string>
+    <string name="distribution_note203">حرّك المؤشر لتقدير المبلغ. راجع الخسائر السابقة والاحتياطيات والسيولة قبل اتخاذ القرار. لا تنشئ المعاينة قيدًا.</string>
+</resources>

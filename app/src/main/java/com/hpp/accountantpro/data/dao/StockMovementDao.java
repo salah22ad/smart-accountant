@@ -11,6 +11,11 @@ import java.util.List;
 @Dao
 public interface StockMovementDao {
 
+    @Query("SELECT m.* FROM stock_movements m JOIN invoice_headers h ON h.id=m.reference_id " +
+            "WHERE h.reference_invoice_id=:source AND h.status='POSTED' AND h.is_deleted=0 AND m.is_deleted=0 " +
+            "AND h.type=:kind AND m.movement_type=:kind AND m.product_id=:product")
+    List<StockMovement> returnedLots(String source,String kind,String product);
+
     class OperationRow {
         public String id,name,barcode,unitName,storeId,storeName,firstExpiry;
         public double quantity;

@@ -200,7 +200,9 @@ public final class CashForecast {
     }
 
     static void aging(OperationalDetailActivity host){
-        var report=new CashForecast(host,SessionManager.getInstance(host).getCurrentUser());
+        var user=SessionManager.getInstance(host).getCurrentUser();
+        if(!allowed(user)){host.finish();return;}
+        var report=new CashForecast(host,user);
         AppExecutors.get().io().execute(()->{
             try{
                 var db=AppDatabase.getDatabase(host.getApplicationContext());
@@ -213,7 +215,7 @@ public final class CashForecast {
                 List<Integer> groupsByRow=new ArrayList<>();
                 List<Long> amountsByRow=new ArrayList<>();
                 var ordered=new TreeMap<Long,List<Integer>>();
-                List<String> text=new ArrayList<>(),names=new ArrayList<>(),accounts=new ArrayList<>();
+                List<String> text=new ArrayList<>(),names=new ArrayList<>(),accounts=new ArrayList<>(),origins=new ArrayList<>();
                 DateFormat date=DateFormat.getDateInstance();
                 for(var row:snapshot.partners){
                     if(row.currentBalance<=0 || "SUPPLIER".equals(row.type))continue;
@@ -224,6 +226,7 @@ public final class CashForecast {
                         amountsByRow.add(part.cents);
                         totals[band]=Math.addExact(totals[band],part.cents);
                         ordered.computeIfAbsent(part.due>0?part.due:Long.MAX_VALUE,k->new ArrayList<>()).add(text.size());
+                        origins.add(part.source);
                         names.add(row.name);
                         accounts.add(row.accountId);
                         String detail=host.getString(bands[band]);
@@ -250,12 +253,29 @@ public final class CashForecast {
                     host.renderFiltered(null,labels,index->{
                         if(!report.active())return;
                         int i=indices.get(index);
-                        if(android.text.TextUtils.isEmpty(accounts.get(i))){
-                            Toast.makeText(host,R.string.health_no_account,Toast.LENGTH_SHORT).show();
-                            return;
+                        Runnable statement=()->{
+                            if(!report.active())return;
+                            if(android.text.TextUtils.isEmpty(accounts.get(i))){
+                                Toast.makeText(host,R.string.health_no_account,Toast.LENGTH_SHORT).show();
+                                return;
+                            }
+                            com.hpp.accountantpro.ui.reports.executive.ExecutiveReportsLiveBinder.openStatement(
+                                    host,null,accounts.get(i),names.get(i));
+                        };
+                        if(origins.get(i)==null || !(user.isSuperAdmin || (user.canViewOthersSales && user.canAccessPurchases))){
+                            statement.run();return;
                         }
-                        com.hpp.accountantpro.ui.reports.executive.ExecutiveReportsLiveBinder.openStatement(
-                                host,null,accounts.get(i),names.get(i));
+                        new com.hpp.accountantpro.ui.base.ActionSheet(host).title(names.get(i))
+                                .setItems(new String[]{host.getString(R.string.health_source),host.getString(R.string.account_statement)},(dialog,option)->{
+                                    if(!report.active())return;
+                                    if(option==1){statement.run();return;}
+                                    var live=SessionManager.getInstance(host).getCurrentUser();
+                                    if(!allowed(live) || !(live.isSuperAdmin || (live.canViewOthersSales && live.canAccessPurchases)))return;
+                                    var source=new com.hpp.accountantpro.data.dao.ReportsDao.Finding();
+                                    source.target=origins.get(i);
+                                    source.label=text.get(i).split("\n",2)[0];
+                                    new LedgerReview(host).preview(source,false,()->aging(host));
+                                }).show();
                     },true,labels.isEmpty()?null:chart,null,
                             ReportPanel.indicators(host,R.string.i102_late,UIHelper.formatSmartAmount(overdue/100d),
                                 R.string.i102_today,UIHelper.formatSmartAmount(totals[1]/100d),
@@ -278,6 +298,7 @@ public final class CashForecast {
                 Map<String,List<DebtAging.Movement>> groups=new HashMap<>();
                 for(var m:snapshot.moves) groups.computeIfAbsent(m.partnerId,k->new ArrayList<>()).add(m);
                 Map<Long,List<String>> ordered=new TreeMap<>();
+                Map<Long,List<String>> sources=new TreeMap<>();
                 long outstanding=0,due=0;
                 int uncertain=0;
                 DateFormat date=DateFormat.getDateInstance();
@@ -288,6 +309,7 @@ public final class CashForecast {
                     for(var part:new DebtAging(moves,row.currentBalance,report.now).parts){
                         if(part.bucket==DebtAging.UNKNOWN){
                             uncertain++;
+                            sources.computeIfAbsent(Long.MIN_VALUE,k->new ArrayList<>()).add(null);
                             ordered.computeIfAbsent(Long.MIN_VALUE,k->new ArrayList<>()).add(row.name+" • "+host.getString(R.string.c100_unknown));
                         }
                         if(!part.installment) continue;
@@ -296,17 +318,33 @@ public final class CashForecast {
                         String status=host.getString(part.days>0?R.string.i102_late:part.days==0?R.string.i102_today:R.string.i102_future);
                         String amounts=host.getString(R.string.i102_amounts,
                                 UIHelper.formatSmartAmount(part.scheduled/100.0),UIHelper.formatSmartAmount(part.cents/100.0));
+                        sources.computeIfAbsent(part.due,k->new ArrayList<>()).add(part.source);
                         ordered.computeIfAbsent(part.due,k->new ArrayList<>()).add(row.name+" • "+part.label+"\n"+
                                 date.format(new Date(part.due))+" • "+status+"\n"+amounts);
                     }
                 }
                 List<String> labels=new ArrayList<>();
-                for(var group:ordered.values()) labels.addAll(group);
+                List<String> ids=new ArrayList<>();
+                for(var day:ordered.keySet()){
+                    labels.addAll(ordered.get(day));
+                    ids.addAll(sources.get(day));
+                }
                 var indicators=ReportPanel.indicators(host,R.string.report161_due,UIHelper.formatSmartAmount(due/100d),
                         R.string.i102_future,UIHelper.formatSmartAmount((outstanding-due)/100d),
                         R.string.total,UIHelper.formatSmartAmount(outstanding/100d));
                 String note=uncertain==0?null:host.getString(R.string.i102_excluded,uncertain);
-                host.runOnUiThread(()->{if(report.active()) host.render(note,labels,null,false,null,null,indicators);});
+                host.runOnUiThread(()->{
+                    if(!report.active())return;
+                    boolean trace=user.isSuperAdmin || user.canViewOthersSales;
+                    host.render(trace?(note==null?"":note+"\n")+host.getString(R.string.trace203):note,labels,trace?index->{
+                        var live=SessionManager.getInstance(host).getCurrentUser();
+                        if(!report.active() || !allowed(live) || !(live.isSuperAdmin||live.canViewOthersSales) || ids.get(index)==null)return;
+                        var source=new com.hpp.accountantpro.data.dao.ReportsDao.Finding();
+                        source.label=labels.get(index).split("\n",2)[0];
+                        source.target=ids.get(index);
+                        new LedgerReview(host).preview(source,false,()->installments(host));
+                    }:null,false,null,null,indicators);
+                });
             }catch(RuntimeException e){
                 host.runOnUiThread(()->{if(report.active()) OperationalDetailActivity.failed(host,R.string.cash95_error);});
             }

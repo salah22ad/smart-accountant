@@ -955,13 +955,26 @@ public class AccountingEngine {
                     productUnitDao.updateUnitCostsFromBaseSync(item.productId, revised, now);
                 }
                 double newBal = adjustStockBalanceSync(item.productId, storeId, baseQty, now);
-                LotIssue batch = isFreeReturn ? null : LotIssue.source(
-                        stockMovementDao.getMovementsByReferenceSync(header.referenceInvoiceId.trim()),
-                        item.productId, storeId, "SALE");
-                recordStockMovementSync(item.productId, storeId, "SALES_RETURN", baseQty, 0.0, baseUnitCost,
-                        newBal, InvoiceType.SALES_RETURN.name(), header.id,
-                        buildStockUnitNote(baseNote, item, factor), header.userId, invDate,
-                        batch == null ? null : batch.code, batch == null ? null : batch.expiry);
+                List<LotIssue> parts=java.util.Collections.emptyList();
+                LotIssue batch=null;
+                if(!isFreeReturn){
+                    String ref=header.referenceInvoiceId.trim();
+                    var original=stockMovementDao.getMovementsByReferenceSync(ref);
+                    batch=LotIssue.source(original,item.productId,storeId,"SALE");
+                    if(batch==null)parts=LotIssue.fullReturn(original,
+                            stockMovementDao.returnedLots(ref,"SALES_RETURN",item.productId),
+                            item.productId,storeId,"SALE",baseQty);
+                }
+                double running=newBal-baseQty;
+                String note=buildStockUnitNote(baseNote,item,factor);
+                if(parts.isEmpty())recordStockMovementSync(item.productId,storeId,"SALES_RETURN",baseQty,0.0,baseUnitCost,
+                        newBal,InvoiceType.SALES_RETURN.name(),header.id,note,header.userId,invDate,
+                        batch==null?null:batch.code,batch==null?null:batch.expiry);
+                for(var part:parts){
+                    running+=part.available;
+                    recordStockMovementSync(item.productId,storeId,"SALES_RETURN",part.available,0.0,baseUnitCost,
+                            running,InvoiceType.SALES_RETURN.name(),header.id,note,header.userId,invDate,part.code,part.expiry);
+                }
                 totalCogs += baseQty * baseUnitCost;
             }
             totalCogs = round2(totalCogs);
@@ -1186,11 +1199,15 @@ public class AccountingEngine {
                 double available = stockDao.getQuantityInStore(item.productId, storeId);
                 if (baseQty > available + 0.000001)
                     throw new IllegalStateException(appContext.getString(R.string.err_insufficient_stock_balance, String.valueOf(available)));
+                List<LotIssue> parts=java.util.Collections.emptyList();
                 LotIssue batch = null;
                 if (!isFreeReturn) {
                     var original = stockMovementDao.getMovementsByReferenceSync(header.referenceInvoiceId.trim());
                     batch = LotIssue.source(original, item.productId, storeId, "PURCHASE");
-                    if (batch == null) {
+                    if(batch==null)parts=LotIssue.fullReturn(original,
+                            stockMovementDao.returnedLots(header.referenceInvoiceId.trim(),"PURCHASE_RETURN",item.productId),
+                            item.productId,storeId,"PURCHASE",baseQty);
+                    if (batch == null && parts.isEmpty()) {
                         for (var row : original) {
                             if (item.productId.equals(row.productId) && "PURCHASE".equals(row.movementType)
                                     && row.lotCode != null && !row.lotCode.isEmpty())
@@ -1202,7 +1219,12 @@ public class AccountingEngine {
                 double eligible = batch == null
                         ? Math.max(0, available - stockMovementDao.trackedBalance(item.productId, storeId))
                         : stockMovementDao.batchBalance(item.productId, storeId, batch.code, batch.expiry);
-                if (baseQty > eligible + 0.0000001)
+                for(var part:parts){
+                    double availableLot=stockMovementDao.batchBalance(item.productId,storeId,part.code,part.expiry);
+                    if(part.available>availableLot+1e-7)throw new IllegalStateException(appContext.getString(
+                            R.string.lot_return_short,com.hpp.accountantpro.utils.UIHelper.formatSmartAmount(Math.max(0,availableLot))));
+                }
+                if (parts.isEmpty() && baseQty > eligible + 0.0000001)
                     throw new IllegalStateException(appContext.getString(
                             batch == null ? R.string.lot_return_link : R.string.lot_return_short,
                             com.hpp.accountantpro.utils.UIHelper.formatSmartAmount(Math.max(0, eligible))));
@@ -1254,6 +1276,14 @@ public class AccountingEngine {
                 totalInventoryCredit = round2(totalInventoryCredit + invCreditLine);
                 totalPriceVariance = round2(totalPriceVariance + varianceLine);
 
+                double running=newBal+baseQty;
+                for(var part:parts){
+                    running-=part.available;
+                    recordStockMovementSync(item.productId,storeId,"PURCHASE_RETURN",0.0,part.available,movementUnitCost,
+                            running,InvoiceType.PURCHASE_RETURN.name(),header.id,buildStockUnitNote(baseNote,item,factor),
+                            header.userId,invDate,part.code,part.expiry);
+                }
+                if(parts.isEmpty())
                 recordStockMovementSync(item.productId, storeId, "PURCHASE_RETURN", 0.0, baseQty, movementUnitCost,
                         newBal, InvoiceType.PURCHASE_RETURN.name(), header.id,
                         buildStockUnitNote(baseNote, item, factor), header.userId, invDate,

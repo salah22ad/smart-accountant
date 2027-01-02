@@ -67,4 +67,28 @@ public class LotIssueTest {
                 });
         assertEquals(Collections.singletonList(1.5),quantities);
     }
+    @Test public void fullLinkedReturnPreservesLotsAndDeductsEarlierReturns(){
+        var a=new com.hpp.accountantpro.data.entities.StockMovement();
+        var b=new com.hpp.accountantpro.data.entities.StockMovement();
+        var prev=new com.hpp.accountantpro.data.entities.StockMovement();
+        for(var row:Arrays.asList(a,b,prev)){
+            row.storeId="s";row.productId="p";row.movementType="SALE";
+            row.lotCode="A";row.lotExpiry="2027-01-01";
+        }
+        a.quantityOut=4;b.quantityOut=6;b.lotCode="B";
+        prev.quantityIn=1;prev.movementType="SALES_RETURN";
+        var original=Arrays.asList(a,b);
+        var returned=Arrays.asList(prev);
+        var result=LotIssue.fullReturn(original,returned,"p","s","SALE",9);
+        assertEquals(2,result.size());
+        assertEquals(3,result.get(0).available,0);
+        assertEquals(6,result.get(1).available,0);
+        assertTrue(LotIssue.fullReturn(original,returned,"p","s","SALE",7).isEmpty());
+        assertTrue(LotIssue.fullReturn(original,returned,"p","other","SALE",9).isEmpty());
+        a.movementType=b.movementType="PURCHASE";
+        a.quantityIn=4;b.quantityIn=6;prev.quantityOut=2;
+        assertEquals(2,LotIssue.fullReturn(original,returned,"p","s","PURCHASE",8).size());
+        prev.lotCode=null;
+        assertTrue(LotIssue.fullReturn(original,returned,"p","s","PURCHASE",8).isEmpty());
+    }
 }

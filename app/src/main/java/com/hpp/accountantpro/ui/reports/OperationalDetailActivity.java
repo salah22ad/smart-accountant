@@ -161,9 +161,13 @@ public final class OperationalDetailActivity extends BasicActivity {
                 load=()->rankings(products); break;
             default: finish(); return;
         }
+        if(!com.hpp.accountantpro.ui.base.BasicActivity.isAdvancedMode(this)){
+            int[] merchant=MerchantReports.labels(type);
+            if(merchant!=null)title=merchant[0];
+        }
         initFloatingToolbar(binding.getRoot(),binding.topBar.getRoot(),binding.reportBody,binding.topBar.toolbar,
                 getString(title),R.drawable.ic_back_arrow,null);
-        if ("REVIEW".equals(type) || "REORDER".equals(type)) binding.topBar.toolbar.setNavigationOnClickListener(v -> getOnBackPressedDispatcher().onBackPressed());
+        if ("AGING".equals(type) || "INSTALLMENTS".equals(type) || "LOTS".equals(type) || "REVIEW".equals(type) || "REORDER".equals(type)) binding.topBar.toolbar.setNavigationOnClickListener(v -> getOnBackPressedDispatcher().onBackPressed());
         load.run();
     }
 

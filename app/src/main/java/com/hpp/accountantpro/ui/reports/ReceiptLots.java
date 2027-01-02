@@ -1,6 +1,7 @@
 package com.hpp.accountantpro.ui.reports;
 
 import com.hpp.accountantpro.R;
+import com.hpp.accountantpro.data.dao.ReportsDao;
 import com.hpp.accountantpro.data.AppDatabase;
 import com.hpp.accountantpro.data.entities.User;
 import com.hpp.accountantpro.utils.*;
@@ -46,13 +47,67 @@ final class ReceiptLots {
                         v.setEnabled(false);
                         open(host,user,!history);
                     });
+                    boolean trace=mayRead(user);
                     host.render(host.getString(history?R.string.lot_notice:R.string.lot_balance_notice)
-                            +"\n"+host.getString(R.string.lot_unknown,unknown),data,null,true,
+                            +"\n"+host.getString(R.string.lot_unknown,unknown)+(history&&trace?"\n"+host.getString(R.string.trace203):""),data,
+                            history&&!trace?null:i->{
+                                var row=rows.get(i);
+                                if(history)preview(host,row.invoiceId,row.number,()->open(host,user,true));
+                                else movements(host,row,scope);
+                            },true,
                             data.isEmpty()?null:chart,dates,data.isEmpty()?null:chart.indicators(host),toggle);
                 });
             }catch(RuntimeException failure){
                 host.runOnUiThread(()->{if(host.valid())OperationalDetailActivity.failed(host,R.string.review_error);});
             }
+        });
+    }
+
+    private static boolean mayRead(User user){
+        return user!=null && (user.isSuperAdmin || LedgerReview.allowed(user) &&
+                user.canViewCostPrice && user.canAccessPurchases && user.canViewOthersSales);
+    }
+
+    private static void preview(OperationalDetailActivity host,String id,String label,Runnable back){
+        if(!host.valid() || id==null || !mayRead(SessionManager.getInstance(host).getCurrentUser()))return;
+        var source=new ReportsDao.Finding();
+        source.target=id;
+        source.label=label;
+        new LedgerReview(host).preview(source,false,back);
+    }
+
+    private static void movements(OperationalDetailActivity host,ReportsDao.ReceiptLot lot,String scope){
+        host.display(new android.widget.ProgressBar(host));
+        AppExecutors.get().io().execute(()->{
+            try{
+                var rows=AppDatabase.getDatabase(host).reportsDao().batchMovements(
+                        lot.productId,lot.storeId,lot.code,lot.expiry);
+                host.runOnUiThread(()->{
+                    if(!host.valid())return;
+                    var actor=SessionManager.getInstance(host).getCurrentUser();
+                    if(actor==null || !Objects.equals(scope,StaffReports.category(actor)==3?actor.defaultStoreId:null)){
+                        host.finish();return;
+                    }
+                    var labels=new ArrayList<String>();
+                    for(var row:rows){
+                        String ref=mayRead(actor)&&row.number!=null?" · "+row.number+" ↗":"";
+                        labels.add(StockAuditHelper.stockDay(row.day)+ref+"\n"+
+                                (row.quantity>0?"+":"")+UIHelper.formatSmartAmount(row.quantity)+" "+Objects.toString(lot.unit,""));
+                    }
+                    var back=new androidx.activity.OnBackPressedCallback(true){
+                        @Override public void handleOnBackPressed(){remove();open(host,actor,false);}
+                    };
+                    host.getOnBackPressedDispatcher().addCallback(host,back);
+                    host.rows(host.getString(R.string.lot203)+" · "+lot.name+" · "+lot.code+"\n"+lot.store+" · "+lot.expiry,
+                            labels,mayRead(actor)?i->{
+                                var row=rows.get(i);
+                                if(row.invoiceId!=null && host.valid() && mayRead(SessionManager.getInstance(host).getCurrentUser())){
+                                    back.remove();
+                                    preview(host,row.invoiceId,row.number,()->movements(host,lot,scope));
+                                }
+                            }:null);
+                });
+            }catch(RuntimeException e){host.runOnUiThread(()->{if(host.valid())OperationalDetailActivity.failed(host,R.string.review_error);});}
         });
     }
 }

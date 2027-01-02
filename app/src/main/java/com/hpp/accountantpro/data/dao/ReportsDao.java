@@ -40,13 +40,25 @@ public interface ReportsDao {
             "AND e.entry_date>=:start AND e.entry_date<:end AND l.debit<>l.credit ORDER BY e.entry_date,e.id,l.id")
     List<BankLine> bankLines(String account,long start,long end);
 
+    class BatchMovement {
+        public String invoiceId,number,kind;
+        public double quantity;
+        public long day;
+    }
+
+    @Query("SELECT h.id invoiceId,h.invoice_number number,m.movement_type kind,m.quantity_in-m.quantity_out quantity,m.movement_date day " +
+            "FROM stock_movements m LEFT JOIN invoice_headers h ON h.id=m.reference_id AND h.is_deleted=0 " +
+            "AND h.status='POSTED' AND h.type=m.reference_type WHERE m.product_id=:product AND m.store_id=:store " +
+            "AND m.lot_code=:code AND m.lot_expiry=:expiry AND m.is_deleted=0 ORDER BY m.movement_date DESC,m.id")
+    List<BatchMovement> batchMovements(String product,String store,String code,String expiry);
+
     class ReceiptLot {
-        public String name,code,expiry,store,number,unit,barcode;
+        public String name,code,expiry,store,number,unit,barcode,invoiceId,storeId,productId;
         public Integer warningDays;
         public double quantity;
     }
 
-    @Query("SELECT p.name name,p.barcode barcode,d.lot_code code,d.lot_expiry expiry,s.name store,h.invoice_number number," +
+    @Query("SELECT p.name name,p.barcode barcode,d.lot_code code,d.lot_expiry expiry,s.name store,h.invoice_number number,h.id invoiceId,s.id storeId,p.id productId," +
             "p.expiry_warning_days warningDays,d.quantity quantity,COALESCE(d.unit_name,p.unit_name) unit FROM invoice_details d " +
             "JOIN invoice_headers h ON h.id=d.invoice_id JOIN products p ON p.id=d.product_id JOIN stores s ON s.id=d.store_id " +
             "WHERE d.is_deleted=0 AND h.is_deleted=0 AND h.status='POSTED' AND h.type='PURCHASE' AND d.lot_code IS NOT NULL " +
@@ -54,7 +66,7 @@ public interface ReportsDao {
     List<ReceiptLot> receiptLots(String storeId);
 
     @Query("SELECT p.name name,p.barcode barcode,m.lot_code code,m.lot_expiry expiry,s.name store," +
-            "NULL AS number,SUM(m.quantity_in-m.quantity_out) quantity,p.unit_name unit,p.expiry_warning_days warningDays " +
+            "NULL AS number,SUM(m.quantity_in-m.quantity_out) quantity,p.unit_name unit,p.expiry_warning_days warningDays,NULL invoiceId,s.id storeId,p.id productId " +
             "FROM stock_movements m JOIN products p ON p.id=m.product_id JOIN stores s ON s.id=m.store_id " +
             "JOIN stock_balances b ON b.product_id=p.id AND b.store_id=s.id AND b.quantity>0 " +
             "WHERE m.is_deleted=0 AND m.lot_code<>'' AND m.lot_expiry<>'' AND (:storeId IS NULL OR m.store_id=:storeId) " +

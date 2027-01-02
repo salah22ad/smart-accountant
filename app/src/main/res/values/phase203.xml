@@ -1,0 +1,34 @@
+<resources>
+    <string name="easy203_period">Close a period</string>
+    <string name="easy203_period_desc">Review the books before closing the month or year</string>
+    <string name="easy203_aging">Who owes me?</string>
+    <string name="easy203_aging_desc">See unpaid balances and due dates</string>
+    <string name="easy203_lots">Stock batches and expiry</string>
+    <string name="easy203_lots_desc">Check remaining quantities and purchase invoices</string>
+    <string name="easy203_centers">Profit by department</string>
+    <string name="easy203_centers_desc">Compare income and costs for each department</string>
+    <string name="easy203_assets">Business assets</string>
+    <string name="easy203_assets_desc">See what equipment is worth and its monthly depreciation</string>
+    <string name="easy203_metrics">How is my business doing?</string>
+    <string name="easy203_metrics_desc">Review margins, sales growth and returns</string>
+    <string name="easy203_forecast">Expected cash</string>
+    <string name="easy203_forecast_desc">See what you expect to receive and pay soon</string>
+    <string name="easy203_bank">Check bank statement</string>
+    <string name="easy203_bank_desc">Compare bank transactions with your records</string>
+    <string name="easy203_review">Check the books</string>
+    <string name="easy203_review_desc">Find balance differences and duplicate documents</string>
+    <string name="easy203_profit_change">Why did profit change?</string>
+    <string name="easy203_profit_change_desc">Compare the impact of income and costs over two periods</string>
+    <string name="easy203_installments">Customer instalments</string>
+    <string name="easy203_installments_desc">See instalments due and remaining balances</string>
+    <string name="easy203_approvals">Requests for your review</string>
+    <string name="easy203_approvals_desc">Check requests before accepting or declining</string>
+    <string name="easy203_sync">Check sync</string>
+    <string name="easy203_sync_desc">Find records still waiting to upload</string>
+    <string name="year203">Annual income  %1$s\nAnnual expenses  %2$s\nNet result  %3$s\nApproving balances does not distribute profits.</string>
+    <string name="lot203">Batch movements</string>
+    <string name="trace203">Tap a row to view its source document</string>
+    <string name="distribution203">Preview profit allocation</string>
+    <string name="distribution_amount203">Proposed share  %1$d%%\nDistribution  %2$s\nRemaining annual profit  %3$s</string>
+    <string name="distribution_note203">Adjust the slider to estimate the amount. Review prior losses, reserves and cash before deciding. This preview does not post an entry.</string>
+</resources>

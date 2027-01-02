@@ -236,7 +236,8 @@ final class PeriodReview {
                         var db=AppDatabase.getDatabase(host);
                         AnnualReview totals=db.runInTransaction(()->new AnnualReview(
                                 db.journalDao().getTrialBalanceSync(0L,end-1),
-                                db.reportsDao().annualGaps(start,end),db.reportsDao().pendingUploads()));
+                                db.reportsDao().annualGaps(0,end),db.reportsDao().pendingUploads())
+                                .withPeriod(db.journalDao().getTrialBalanceSync(start,end-1)));
                         host.runOnUiThread(()->{
                             if(current!=dialog || !active())return;
                             review.setEnabled(true);
@@ -245,6 +246,8 @@ final class PeriodReview {
                                 .setMessage(host.getString(locked && until>=end?R.string.locked_period:R.string.period_open)
                                     +"\n"+host.getString(R.string.closing195,formatAmount(totals.debit/100.0),
                                             formatAmount(totals.credit/100.0),formatAmount((totals.debit-totals.credit)/100.0))
+                                    +"\n"+host.getString(R.string.year203,formatAmount(totals.income/100.0),
+                                            formatAmount(totals.expenses/100.0),formatAmount((totals.income-totals.expenses)/100.0))
                                     +"\n"+host.getString(R.string.year_check_info188,totals.gaps,totals.pending));
                             if(locked && until>=end && (expires==null || expires<=System.currentTimeMillis()) && totals.debit==totals.credit
                                     && totals.gaps==0 && totals.pending==0){
@@ -257,10 +260,16 @@ final class PeriodReview {
                                         .setPositiveButton(R.string.freeze196,(confirm,which)->freeze(year)).show();
                                 });
                             }
-                            sheet.setItems(new String[]{host.getString(R.string.trial_balance),
+                            var links=new ArrayList<String>(Arrays.asList(host.getString(R.string.trial_balance),
                                     host.getString(R.string.report_income_statement_title),
-                                    host.getString(R.string.fr_report_bs_title),host.getString(R.string.fa_title)},(d,i)->{
+                                    host.getString(R.string.fr_report_bs_title),host.getString(R.string.fa_title)));
+                            var viewer=SessionManager.getInstance(host).getCurrentUser();
+                            if(viewer!=null && viewer.isSuperAdmin && totals.income>totals.expenses &&
+                                    totals.debit==totals.credit && totals.gaps==0 && totals.pending==0)
+                                links.add(host.getString(R.string.distribution203));
+                            sheet.setItems(links.toArray(new String[0]),(d,i)->{
                                 if(!active() || current!=dialog)return;
+                                if(i==4){distribution(totals);return;}
                                 if(i==3){
                                     if(CenterReport.allowed(SessionManager.getInstance(host).getCurrentUser()))
                                         OperationalDetailActivity.launch(host,"ASSETS",0,0);
@@ -286,6 +295,31 @@ final class PeriodReview {
         dialog.setView(tools);
         present(dialog);
     }
+    private void distribution(AnnualReview totals){
+        var actor=SessionManager.getInstance(host).getCurrentUser();
+        if(!active() || actor==null || !actor.isSuperAdmin)return;
+        var panel=new LinearLayout(host);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        var amounts=new TextView(host);
+        amounts.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleMedium);
+        var slider=new com.google.android.material.slider.Slider(host);
+        slider.setValueTo(100f);
+        slider.setStepSize(1f);
+        slider.setLabelFormatter(n->Math.round(n)+"%");
+        java.util.function.IntConsumer display=percent->{
+            long proposed=totals.distribution(percent);
+            amounts.setText(host.getString(R.string.distribution_amount203,percent,
+                    formatAmount(proposed/100.0),formatAmount((totals.income-totals.expenses-proposed)/100.0)));
+        };
+        display.accept(0);
+        slider.addOnChangeListener((view,value,fromUser)->display.accept(Math.round(value)));
+        panel.addView(amounts);
+        panel.addView(slider);
+        new com.hpp.accountantpro.ui.base.ActionSheet(host).title(R.string.distribution203)
+                .setMessage(host.getString(R.string.distribution_note203)).setView(panel)
+                .setNegativeButton(android.R.string.ok,null).show();
+    }
+
     private void freeze(int year){
         if(!advance())return;
         waitFor(R.string.period_sending138);

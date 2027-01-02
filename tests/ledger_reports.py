@@ -871,3 +871,24 @@ for kind in ('SALES','PURCHASE'):
         row=db.execute("SELECT date,due_date,net_amount FROM invoice_headers WHERE id=?",(key,)).fetchone()
         assert row==((200,None,42) if state=='DRAFT' else (100,150,42))
 print('PASS only sales and purchase drafts can change date, posted dates and amounts preserved')
+
+# Source links use document IDs and exact batch identity, never the visible invoice number.
+db.execute('SAVEPOINT trace203')
+for key,store,status in [('src203','A','POSTED'),('other203','B','POSTED'),('draft203','A','DRAFT')]:
+    insert('invoice_headers',id=key,type='PURCHASE',status=status,invoice_number='number-'+key)
+    insert('stock_movements',id=key,product_id='p203',store_id=store,lot_code='L',lot_expiry='2028-06-01',
+           movement_type='PURCHASE',reference_type='PURCHASE',reference_id=key,quantity_in=2,movement_date=1)
+args=dict(product='p203',store='A',code='L',expiry='2028-06-01')
+trace=sql('Reports','batchMovements')
+assert [r[0] for r in db.execute(trace,args) if r[0]]==['src203']
+assert not db.execute(trace,dict(args,expiry='2028-06-02')).fetchall()
+insert('invoice_headers',id='ret203',type='PURCHASE_RETURN',status='POSTED',reference_invoice_id='src203')
+insert('stock_movements',id='ret203',product_id='p203',store_id='A',lot_code='L',lot_expiry='2028-06-01',
+       movement_type='PURCHASE_RETURN',reference_type='PURCHASE_RETURN',reference_id='ret203',quantity_out=1,movement_date=2)
+assert [r[0] for r in db.execute(trace,args) if r[0]]==['ret203','src203']
+prior=sql('StockMovement','returnedLots')
+assert len(db.execute(prior,dict(product='p203',source='src203',kind='PURCHASE_RETURN')).fetchall())==1
+assert not db.execute(prior,dict(product='p203',source='other203',kind='PURCHASE_RETURN')).fetchall()
+db.execute('ROLLBACK TO trace203')
+db.execute('RELEASE trace203')
+print('PASS batch source drill-down, linked prior returns, warehouse and expiry isolation')

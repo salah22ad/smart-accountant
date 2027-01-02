@@ -25,6 +25,36 @@ public final class LotIssue {
         return result;
     }
 
+    // A full return has a unique allocation even if the original issue spanned several lots.
+    static List<LotIssue> fullReturn(List<com.hpp.accountantpro.data.entities.StockMovement> original,
+            List<com.hpp.accountantpro.data.entities.StockMovement> returned,String product,String store,
+            String kind,double quantity){
+        var groups=new java.util.LinkedHashMap<List<String>,LotIssue>();
+        boolean sale="SALE".equals(kind);
+        for(var row:original){
+            if(!product.equals(row.productId)||!kind.equals(row.movementType))continue;
+            if(!store.equals(row.storeId)||row.lotCode==null||row.lotCode.isEmpty()||
+                    row.lotExpiry==null||row.lotExpiry.isEmpty())return java.util.Collections.emptyList();
+            var lot=groups.computeIfAbsent(java.util.Arrays.asList(row.lotCode,row.lotExpiry),k->new LotIssue());
+            lot.code=row.lotCode;
+            lot.expiry=row.lotExpiry;
+            lot.available+=sale?row.quantityOut:row.quantityIn;
+        }
+        for(var row:returned){
+            var lot=groups.get(java.util.Arrays.asList(row.lotCode,row.lotExpiry));
+            if(lot==null||!store.equals(row.storeId))return java.util.Collections.emptyList();
+            lot.available-=sale?row.quantityIn:row.quantityOut;
+            if(lot.available < -1e-7)return java.util.Collections.emptyList();
+        }
+        var parts=new java.util.ArrayList<LotIssue>();
+        double total=0;
+        for(var lot:groups.values())if(lot.available>1e-7){
+            parts.add(lot);
+            total+=lot.available;
+        }
+        return Math.abs(quantity-total)<1e-7?parts:java.util.Collections.emptyList();
+    }
+
     static boolean canIssue(double stock, double requested, double valid, double expired, boolean legacyExpired) {
         if (!legacyExpired && expired <= 0) return true;
         double usable = Math.max(0, stock - expired);

@@ -6,6 +6,20 @@ public final class MerchantReports {
     private MerchantReports() {}
     public static int[] labels(String type) {
         switch (type) {
+            case "PERIOD": return new int[]{R.string.easy203_period,R.string.easy203_period_desc};
+            case "AGING": return new int[]{R.string.easy203_aging,R.string.easy203_aging_desc};
+            case "LOTS": return new int[]{R.string.easy203_lots,R.string.easy203_lots_desc};
+            case "CENTERS": return new int[]{R.string.easy203_centers,R.string.easy203_centers_desc};
+            case "ASSETS": return new int[]{R.string.easy203_assets,R.string.easy203_assets_desc};
+            case "METRICS": return new int[]{R.string.easy203_metrics,R.string.easy203_metrics_desc};
+            case "FORECAST": return new int[]{R.string.easy203_forecast,R.string.easy203_forecast_desc};
+            case "BANK": return new int[]{R.string.easy203_bank,R.string.easy203_bank_desc};
+            case "REVIEW": return new int[]{R.string.easy203_review,R.string.easy203_review_desc};
+            case "PROFIT_CHANGE": return new int[]{R.string.easy203_profit_change,R.string.easy203_profit_change_desc};
+            case "INSTALLMENTS": return new int[]{R.string.easy203_installments,R.string.easy203_installments_desc};
+            case "APPROVALS": return new int[]{R.string.easy203_approvals,R.string.easy203_approvals_desc};
+            case "SYNC": return new int[]{R.string.easy203_sync,R.string.easy203_sync_desc};
+
             case "SALES_SUMMARY": return new int[]{R.string.easy_sales, R.string.easy_sales_item_desc};
             case "CASHFLOW_IN_OUT": return new int[]{R.string.easy_flow, R.string.fr_report_cf_desc};
             case "EXPENSES_SUMMARY": type = "EXPENSES"; break;

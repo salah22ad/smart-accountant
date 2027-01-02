@@ -22,4 +22,17 @@ public class AnnualReviewTest {
         assertEquals(-1,a.debit-a.credit);
         assertEquals(1,a.gaps);
     }
+    @Test public void annualIncomeNetsReturnsAndExcludesBalanceSheet(){
+        var sales=row(0,100.25);sales.accountType="REVENUE";
+        var returns=row(20,0);returns.accountType="REVENUE";
+        var costs=row(50,5);costs.accountType="EXPENSE";
+        var cash=row(900,0);cash.accountType="ASSET";
+        var totals=new AnnualReview(Arrays.asList(cash),0,0).withPeriod(Arrays.asList(sales,returns,costs,cash));
+        assertEquals(8025,totals.income);
+        assertEquals(1763,totals.distribution(50));
+        assertEquals(3525,totals.distribution(100));
+        assertEquals(0,totals.distribution(0));
+        assertEquals(4500,totals.expenses);
+        assertEquals(90000,totals.debit);
+    }
 }
