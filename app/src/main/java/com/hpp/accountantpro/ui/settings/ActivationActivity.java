@@ -11,6 +11,10 @@ import com.hpp.accountantpro.utils.SessionManager;
 public class ActivationActivity extends BasicActivity {
 
     private ActivitySubscriptionBinding binding;
+    @Override protected void onResume() {
+        super.onResume();
+        binding.tvProPrice.setText(com.hpp.accountantpro.utils.DailyConfig.price(this));
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {

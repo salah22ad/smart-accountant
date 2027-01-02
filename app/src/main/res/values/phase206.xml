@@ -1,0 +1,5 @@
+<resources>
+    <string name="update_message206">A newer version is available. Update the app to continue.</string>
+    <string name="update_now206">Update now</string>
+    <string name="update_browser206">No app could open the store link.</string>
+</resources>

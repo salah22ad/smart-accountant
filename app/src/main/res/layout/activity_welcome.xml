@@ -14,5 +14,21 @@
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:layout_marginTop="8dp" android:textSize="15sp" android:gravity="center"
             android:textColor="#DCF9EF" android:text="@string/welcome_detail"/>
+        <LinearLayout
+            android:id="@+id/update_panel206"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:gravity="center" android:visibility="gone"
+            android:paddingTop="32dp" android:paddingBottom="16dp">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:gravity="center" android:textColor="#FFFFFF" android:textStyle="bold"
+                android:textSize="17sp" android:accessibilityLiveRegion="polite"
+                android:text="@string/update_message206"/>
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/update_now206" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:minHeight="54dp" android:layout_marginTop="16dp"
+                android:text="@string/update_now206" android:textStyle="bold" android:textAllCaps="false"
+                android:textColor="#005943" android:backgroundTint="#FFFFFF"
+                xmlns:app="http://schemas.android.com/apk/res-auto" app:cornerRadius="18dp"/>
+        </LinearLayout>
     </LinearLayout>
 </ScrollView>

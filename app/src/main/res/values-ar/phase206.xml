@@ -1,0 +1,5 @@
+<resources>
+    <string name="update_message206">يوجد إصدار أحدث من التطبيق. للاستمرار في استخدامه، يرجى تحديث التطبيق.</string>
+    <string name="update_now206">تحديث الآن</string>
+    <string name="update_browser206">تعذر فتح المتجر. تأكد من توفر متصفح على الجهاز.</string>
+</resources>
