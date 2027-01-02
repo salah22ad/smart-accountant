@@ -105,7 +105,8 @@ final class SyncCenter {
                 var vouchers=db.voucherDao().disputedVouchers();
                 List<String> disputed=new ArrayList<>();
                 for(var voucher:vouchers)disputed.add(voucher.voucherNumber);
-                disputed.addAll(db.invoiceDao().conflicts());
+                var invoices=db.invoiceDao().disputedInvoices();
+                for(var invoice:invoices)disputed.add(invoice.invoiceNumber);
                 for(String number:disputed) numbers.remove(number);
                 numbers.addAll(0,disputed);
                 h.runOnUiThread(()->{
@@ -117,13 +118,47 @@ final class SyncCenter {
                     for(int i=0;i<disputed.size();i++) numbers.set(i,"⚠  "+numbers.get(i));
                     h.rows(disputed.isEmpty()?h.getString(R.string.sc_pending):
                             h.getString(R.string.conflict199,disputed.size()),numbers,index->{
-                        if(index<0 || index>=vouchers.size() || !NotificationHelper.active(h,company,uid))return;
-                        var voucher=vouchers.get(index);
-                        if(voucher.debtSplit==null || voucher.cloudRevision!=null || voucher.isDeleted)return;
-                        reviewSplit(h,company,uid,voucher);
+                        if(index<0 || index>=disputed.size() || !NotificationHelper.active(h,company,uid))return;
+                        var actor=SessionManager.getInstance(h).getCurrentUser();
+                        if(actor==null || !actor.isSuperAdmin)return;
+                        boolean voucher=index<vouchers.size();
+                        if(voucher){
+                            var v=vouchers.get(index);
+                            if(v.debtSplit!=null && v.cloudRevision==null && !v.isDeleted){
+                                reviewSplit(h,company,uid,v);
+                                return;
+                            }
+                        }
+                        String id=voucher?vouchers.get(index).id:invoices.get(index-vouchers.size()).id;
+                        reviewAmount(h,company,uid,id,voucher,null);
                     });
                 });
             } catch(RuntimeException failure){h.runOnUiThread(()->error(h));}
+        });
+    }
+
+    private static void reviewAmount(OperationalDetailActivity h,String company,String uid,String id,
+                                     boolean voucher,com.hpp.accountantpro.sync.AmountReview prior){
+        h.display(new ProgressBar(h));
+        AppExecutors.get().io().execute(()->{
+            com.hpp.accountantpro.sync.AmountReview result=null;
+            try { result=com.hpp.accountantpro.sync.AmountReview.run(h,company,uid,id,voucher,prior); }
+            catch(Exception ignored){ /* stay pending */ }
+            var r=result;
+            h.runOnUiThread(()->{
+                if(!h.valid() || !NotificationHelper.active(h,company,uid))return;
+                open(h);
+                if(r==null || prior!=null){
+                    Toast.makeText(h,r==null?R.string.hold202:R.string.done202,Toast.LENGTH_LONG).show();
+                    if(r!=null)SyncManager.triggerSyncNow(h);
+                    return;
+                }
+                var sheet=new ActionSheet(h).title(h.getString(R.string.review202,r.number))
+                    .setMessage(h.getString(R.string.amount202,UIHelper.formatSmartAmount(r.local),
+                        UIHelper.formatSmartAmount(r.remote),UIHelper.formatSmartAmount(r.ledger)))
+                    .setNegativeButton(R.string.cancel,null);
+                sheet.setPositiveButton(R.string.fix202,(d,w)->reviewAmount(h,company,uid,id,voucher,r)).show();
+            });
         });
     }
 

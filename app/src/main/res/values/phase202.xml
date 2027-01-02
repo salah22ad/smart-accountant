@@ -1,0 +1,7 @@
+<resources>
+<string name="review202">Review document %1$s</string>
+<string name="amount202">Device  %1$s\nCloud  %2$s\nVerified journal amount  %3$s\n\nOnly the inconsistent document amount will change. The journal stays unchanged.</string>
+<string name="fix202">Match journal amount</string>
+<string name="hold202">Amount unverified or document changed. Sync and review the journal before correction.</string>
+<string name="done202">Amount corrected. Sync requested.</string>
+</resources>

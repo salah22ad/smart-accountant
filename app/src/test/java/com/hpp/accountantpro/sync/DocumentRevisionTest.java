@@ -27,4 +27,11 @@ public class DocumentRevisionTest {
         a.put("isDeleted",true);
         assertNotEquals(hash,of(a));
     }
+    @Test public void amountOnly(){
+        Map<String,Object> a=Map.of("amount",20,"partnerId","A"),b=Map.of("amount",30,"partnerId","A");
+        assertTrue(AmountReview.repairable(a,b,"amount",2000));
+        assertTrue(AmountReview.repairable(a,b,"amount",3000));
+        assertFalse(AmountReview.repairable(a,b,"amount",4000));
+        assertFalse(AmountReview.repairable(a,Map.of("amount",30,"partnerId","B"),"amount",2000));
+    }
 }

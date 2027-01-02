@@ -463,59 +463,7 @@ public final class CloudSyncEngine {
                 String effUserId = (h.userId != null && !h.userId.trim().isEmpty()) ? h.userId.trim() : actorId;
                 batchInvUsers.add(effUserId);
 
-                Map<String, Object> m = baseCloudMap(h.id, h.createdAt, h.updatedAt, h.isDeleted, deviceId, actorId);
-                m.put("branchId", branchId);
-                m.put("shiftId", h.shiftId);
-                m.put("invoiceNumber", safeStr(h.invoiceNumber));
-                m.put("date", h.date != null ? h.date : System.currentTimeMillis());
-                m.put("dueDate", h.dueDate);
-                m.put("installmentCount",h.installmentCount);
-                m.put("financedCents",h.financedCents);
-                m.put("type", safeStr(h.type));
-                m.put("status", safeStr(h.status));
-                m.put("paymentType", safeStr(h.paymentType));
-                m.put("partnerId", h.partnerId);
-                m.put("userId", effUserId);
-                m.put("boxId", h.boxId);
-                m.put("currencyId", h.currencyId);
-                m.put("referenceInvoiceId", h.referenceInvoiceId);
-                m.put("notes", h.notes);
-                m.put("exchangeRate", h.exchangeRate);
-                m.put("receivedAmount", h.receivedAmount);
-                m.put("localEquivalent", h.localEquivalent);
-                m.put("totalAmount", h.totalAmount);
-                m.put("discountAmount", h.discountAmount);
-                m.put("totalDiscount", h.totalDiscount);
-                m.put("taxAmount", h.taxAmount);
-                m.put("netAmount", h.netAmount);
-                m.put("paidAmount", h.paidAmount);
-                m.put("remainingAmount", h.remainingAmount);
-
-                List<InvoiceDetail> rawDetails = roomDb.invoiceDao().getRawDetailsByInvoiceIdSync(h.id);
-                List itemMaps = new ArrayList<>();
-                if (rawDetails != null) {
-                    for (InvoiceDetail d : rawDetails) {
-                        Map<String, Object> dm = new HashMap<>();
-                        dm.put("id", d.id);
-                        dm.put("productId", d.productId);
-                        dm.put("storeId", d.storeId);
-                        dm.put("unitName", d.unitName);
-                        dm.put("unitId", d.unitId);
-                        dm.put("conversionFactor", d.conversionFactor > 0.0 ? d.conversionFactor : 1.0);
-                        dm.put("quantity", d.quantity);
-                        dm.put("price", d.price);
-                        dm.put("costPrice", d.costPrice);
-                        if(d.lotCode!=null){
-                            dm.put("lotCode",d.lotCode);
-                            dm.put("lotExpiry",d.lotExpiry);
-                        }
-                        dm.put("discount", d.discount);
-                        dm.put("taxAmount", d.taxAmount);
-                        dm.put("total", d.total);
-                        itemMaps.add(dm);
-                    }
-                }
-                m.put("items", itemMaps);
+                var m=encodeInvoiceHeader(roomDb,h,deviceId,actorId,effUserId,branchId);
                 writes.add(new PendingWrite(compRef.collection(col).document(h.id), m, true));
                 writes.get(writes.size()-1).base = h.cloudRevision;
                 writes.get(writes.size()-1).stamp = h.updatedAt;
@@ -539,25 +487,7 @@ public final class CloudSyncEngine {
                 String effUserId = (v.userId != null && !v.userId.trim().isEmpty()) ? v.userId.trim() : actorId;
                 batchVoucherUsers.add(effUserId);
 
-                Map<String, Object> m = baseCloudMap(v.id, v.createdAt, v.updatedAt, v.isDeleted, deviceId, actorId);
-                m.put("branchId", branchId);
-                m.put("shiftId", v.shiftId);
-                m.put("voucherNumber", safeStr(v.voucherNumber));
-                m.put("type", safeStr(v.type));
-                m.put("amount", v.amount);
-                m.put("boxId", v.boxId);
-                m.put("partnerId", v.partnerId);
-                m.put("accountId", v.accountId);
-                Account acc = v.accountId != null ? accById.get(v.accountId) : null;
-                m.put("accountCode", acc != null ? safeStr(acc.code) : "");
-                m.put("userId", effUserId);
-                m.put("description", v.description);
-                m.put("date", v.date != null ? v.date : System.currentTimeMillis());
-                m.put("invoiceId", v.invoiceId);
-                m.put("debtSplit",v.debtSplit);
-                m.put("currencyAmount", v.currencyAmount);
-                m.put("currencySymbol", v.currencySymbol);
-                m.put("exchangeRate", v.exchangeRate);
+                var m=encodeVoucher(roomDb,v,deviceId,actorId,effUserId,branchId,v.accountId==null?null:accById.get(v.accountId));
                 writes.add(new PendingWrite(compRef.collection("vouchers").document(v.id), m, true));
                 writes.get(writes.size()-1).base = v.cloudRevision;
                 writes.get(writes.size()-1).stamp = v.updatedAt;
@@ -1826,6 +1756,86 @@ public final class CloudSyncEngine {
 
     private static long overlap(long cursorMs) {
         return cursorMs > CURSOR_OVERLAP_MS ? (cursorMs - CURSOR_OVERLAP_MS) : 0L;
+    }
+
+    static Map<String,Object> encodeVoucher(AppDatabase roomDb,Voucher v,String deviceId,
+            String actorId,String effUserId,String branchId,Account acc) {
+        Map<String, Object> m = baseCloudMap(v.id, v.createdAt, v.updatedAt, v.isDeleted, deviceId, actorId);
+        m.put("branchId", branchId);
+        m.put("shiftId", v.shiftId);
+        m.put("voucherNumber", safeStr(v.voucherNumber));
+        m.put("type", safeStr(v.type));
+        m.put("amount", v.amount);
+        m.put("boxId", v.boxId);
+        m.put("partnerId", v.partnerId);
+        m.put("accountId", v.accountId);
+        m.put("accountCode", acc != null ? safeStr(acc.code) : "");
+        m.put("userId", effUserId);
+        m.put("description", v.description);
+        m.put("date", v.date != null ? v.date : System.currentTimeMillis());
+        m.put("invoiceId", v.invoiceId);
+        m.put("debtSplit",v.debtSplit);
+        m.put("currencyAmount", v.currencyAmount);
+        m.put("currencySymbol", v.currencySymbol);
+        m.put("exchangeRate", v.exchangeRate);
+        return m;
+    }
+
+    static Map<String,Object> encodeInvoiceHeader(AppDatabase roomDb,InvoiceHeader h,String deviceId,
+            String actorId,String effUserId,String branchId) {
+        Map<String, Object> m = baseCloudMap(h.id, h.createdAt, h.updatedAt, h.isDeleted, deviceId, actorId);
+        m.put("branchId", branchId);
+        m.put("shiftId", h.shiftId);
+        m.put("invoiceNumber", safeStr(h.invoiceNumber));
+        m.put("date", h.date != null ? h.date : System.currentTimeMillis());
+        m.put("dueDate", h.dueDate);
+        m.put("installmentCount",h.installmentCount);
+        m.put("financedCents",h.financedCents);
+        m.put("type", safeStr(h.type));
+        m.put("status", safeStr(h.status));
+        m.put("paymentType", safeStr(h.paymentType));
+        m.put("partnerId", h.partnerId);
+        m.put("userId", effUserId);
+        m.put("boxId", h.boxId);
+        m.put("currencyId", h.currencyId);
+        m.put("referenceInvoiceId", h.referenceInvoiceId);
+        m.put("notes", h.notes);
+        m.put("exchangeRate", h.exchangeRate);
+        m.put("receivedAmount", h.receivedAmount);
+        m.put("localEquivalent", h.localEquivalent);
+        m.put("totalAmount", h.totalAmount);
+        m.put("discountAmount", h.discountAmount);
+        m.put("totalDiscount", h.totalDiscount);
+        m.put("taxAmount", h.taxAmount);
+        m.put("netAmount", h.netAmount);
+        m.put("paidAmount", h.paidAmount);
+        m.put("remainingAmount", h.remainingAmount);
+        List<InvoiceDetail> rawDetails = roomDb.invoiceDao().getRawDetailsByInvoiceIdSync(h.id);
+        List itemMaps = new ArrayList<>();
+        if (rawDetails != null) {
+            for (InvoiceDetail d : rawDetails) {
+                Map<String, Object> dm = new HashMap<>();
+                dm.put("id", d.id);
+                dm.put("productId", d.productId);
+                dm.put("storeId", d.storeId);
+                dm.put("unitName", d.unitName);
+                dm.put("unitId", d.unitId);
+                dm.put("conversionFactor", d.conversionFactor > 0.0 ? d.conversionFactor : 1.0);
+                dm.put("quantity", d.quantity);
+                dm.put("price", d.price);
+                dm.put("costPrice", d.costPrice);
+                if(d.lotCode!=null){
+                    dm.put("lotCode",d.lotCode);
+                    dm.put("lotExpiry",d.lotExpiry);
+                }
+                dm.put("discount", d.discount);
+                dm.put("taxAmount", d.taxAmount);
+                dm.put("total", d.total);
+                itemMaps.add(dm);
+            }
+        }
+        m.put("items", itemMaps);
+        return m;
     }
 
     private static int deliverDocuments(FirebaseFirestore fs, AppDatabase db,

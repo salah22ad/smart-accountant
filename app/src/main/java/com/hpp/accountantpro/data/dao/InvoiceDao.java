@@ -19,6 +19,9 @@ public interface InvoiceDao {
     @Query("SELECT invoice_number FROM invoice_headers WHERE cloud_conflict=1 AND is_synced=0 ORDER BY updated_at DESC")
     List<String> conflicts();
 
+    @Query("SELECT * FROM invoice_headers WHERE is_synced=0 AND cloud_conflict=1 ORDER BY updated_at DESC")
+    List<InvoiceHeader> disputedInvoices();
+
     @Query("SELECT d.price FROM invoice_details d JOIN invoice_headers h ON h.id=d.invoice_id " +
             "WHERE h.type='SALES' AND h.status='POSTED' AND h.is_deleted=0 AND d.is_deleted=0 " +
             "AND d.product_id=:product AND d.unit_id IS :unit AND h.currency_id IS :currency " +

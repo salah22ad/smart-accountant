@@ -1,0 +1,7 @@
+<resources>
+<string name="review202">مراجعة المستند %1$s</string>
+<string name="amount202">الجهاز  %1$s\nالسحابة  %2$s\nالمبلغ المثبت بالقيد  %3$s\n\nسيُصحح مبلغ المستند المخالف فقط دون تغيير القيد.</string>
+<string name="fix202">مطابقة المبلغ مع القيد</string>
+<string name="hold202">تعذّر إثبات المبلغ أو تغيّرت البيانات. أعد المزامنة وراجع القيد قبل التصحيح.</string>
+<string name="done202">تم تصحيح المبلغ وطلب المزامنة.</string>
+</resources>
