@@ -270,6 +270,7 @@ public class MainActivity extends BasicActivity {
 
         if (currentUser.canOpenPOS || currentUser.isSuperAdmin) {
             list.add(new NavMenuItem(getString(R.string.menu_sales_multitab), R.drawable.ic_point_of_sale, R.color.icon_sales, R.color.pastel_emerald_bg, "ACT_POS"));
+            if(!currentUser.canAccessInventory&&!currentUser.isSuperAdmin)list.add(new NavMenuItem(getString(R.string.hold205),R.drawable.ic_inventory,R.color.icon_inventory,R.color.pastel_teal_bg,"ACT_HOLD205"));
         }
 
         if (currentUser.canAccessPurchases || currentUser.canAddPurchaseInvoice || currentUser.isSuperAdmin) {
@@ -291,6 +292,9 @@ public class MainActivity extends BasicActivity {
             if (currentUser.canEditStock || currentUser.isSuperAdmin) {
                 inventory.children.add(new NavMenuItem(getString(R.string.menu_stock_audit), "ACT_STOCK_AUDIT"));
             }
+            if(currentUser.canOpenPOS||currentUser.isSuperAdmin)inventory.children.add(new NavMenuItem(getString(R.string.hold205),"ACT_HOLD205"));
+            inventory.children.add(new NavMenuItem(getString(R.string.serial205),"ACT_SERIAL205"));
+            inventory.children.add(new NavMenuItem(getString(R.string.branch205),"ACT_BRANCH205"));
             if (StockOperationsActivity.allowed(currentUser,false))
                 inventory.children.add(new NavMenuItem(getString(R.string.tr_title),"ACT_TRANSFER_STOCK"));
             if (StockOperationsActivity.allowed(currentUser,true))
@@ -420,6 +424,9 @@ public class MainActivity extends BasicActivity {
             case "ACT_BARCODE_STUDIO":
                 intent = new Intent(this, com.hpp.accountantpro.ui.inventory.BarcodePrintActivity.class);
                 break;
+            case "ACT_HOLD205": new com.hpp.accountantpro.ui.inventory.BranchDesk(this).drafts();return;
+            case "ACT_SERIAL205": new com.hpp.accountantpro.ui.inventory.BranchDesk(this).serials(); return;
+            case "ACT_BRANCH205": new com.hpp.accountantpro.ui.inventory.BranchDesk(this).branches(); return;
             case "ACT_TRANSFER_STOCK":
                 intent = new Intent(this, StockOperationsActivity.class);
                 break;

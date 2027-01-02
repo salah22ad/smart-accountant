@@ -69,6 +69,9 @@ final class WarehouseTransfer {
                 input.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL);
                 field.addView(input);
                 form.addView(field);
+                var serials=new EditText(host);
+                serials.setHint(R.string.transfer205);
+                form.addView(serials);
                 var sheet=new ActionSheet(host).title(R.string.tr_title)
                         .setMessage(product.name+"\n"+host.getString(R.string.tr_note)).setView(form)
                         .setNegativeButton(R.string.cancel,null).setPositiveButton(R.string.tr_send,null);
@@ -95,6 +98,7 @@ final class WarehouseTransfer {
                     for(int i=0;i<2;i++)form.getChildAt(i).setEnabled(false);
                     Map<String,Object> data=new HashMap<>();
                     data.put("companyId",company);data.put("requestId",request);
+                    data.put("serials",serials.getText().toString().trim());
                     data.put("from",from);data.put("to",stores.get(destination[0]).id);
                     data.put("quantity",qty);data.put("expected",expected);data.put("productId",product.id);
                     FirebaseFunctions.getInstance().getHttpsCallable("transferStock").call(data)

@@ -122,7 +122,7 @@ public final class CloudSyncEngine {
             FirebaseFirestore fs = FirebaseFirestore.getInstance();
             AppDatabase roomDb = AppDatabase.getDatabase(appCtx);
             String deviceId = DeviceInfoHelper.getOrCreateDeviceId(appCtx);
-            String branchId = DeviceInfoHelper.getOrCreateDefaultBranchId(appCtx);
+            String branchId = BranchScope.id(appCtx,companyId,DeviceInfoHelper.getOrCreateDefaultBranchId(appCtx));
             String actorId = resolveActorId(prefs);
             User currentUser = SessionManager.getInstance(appCtx).getCurrentUser();
             SyncScopeHelper.SyncScope scope = SyncScopeHelper.resolve(currentUser, actorId);
@@ -131,6 +131,12 @@ public final class CloudSyncEngine {
             boolean isSignedInOwner = !"EMPLOYEE".equals(authType) && FirebaseAuth.getInstance().getCurrentUser() != null;
             DocumentReference compRef = fs.collection(COL_COMPANIES).document(companyId);
 
+            BranchScope.enter(appCtx,companyId);
+            if(!isSignedInOwner){
+                var beacon=Tasks.await(compRef.collection("sync_beacons").document("master").get(com.google.firebase.firestore.Source.SERVER),
+                      IO_TIMEOUT_SEC,TimeUnit.SECONDS);
+                BranchScope.refresh(appCtx,companyId,readLong(beacon,"branchRevision",0L));
+            }
             // A new installation must read the company's references before writing anything.
             if (roomDb.accountDao().getCount() == 0) {
                 SyncScopeHelper.resetAllSyncState(prefs);
@@ -146,7 +152,9 @@ public final class CloudSyncEngine {
             do {
                 PENDING_RESYNC.set(false);
                 passes++;
+                branchId=BranchScope.id(appCtx,companyId,branchId);
                 int pushedCount = pushAllUnsyncedSync(appCtx, fs, compRef, roomDb, deviceId, branchId, actorId, isSignedInOwner);
+                if (!com.hpp.accountantpro.accounting.SerialHold.finish(appCtx,companyId,roomDb))anyError=true;
                 if (!MemberDelivery.flush(appCtx,roomDb,compRef,isSignedInOwner)) anyError=true;
                 try {
                     ShiftSync.exchange(appCtx, roomDb, compRef, deviceId);
@@ -176,6 +184,7 @@ public final class CloudSyncEngine {
             Log.w(TAG, "CloudSyncEngine run failed: " + t.getMessage());
             return false;
         } finally {
+            BranchScope.leave();
             IS_RUNNING.set(false);
         }
     }
@@ -614,7 +623,7 @@ public final class CloudSyncEngine {
             for (StockMovement sm : chunk) {
                 String effUserId = (sm.userId != null && !sm.userId.trim().isEmpty()) ? sm.userId.trim() : actorId;
                 Map<String, Object> m = baseCloudMap(sm.id, sm.createdAt, sm.updatedAt, sm.isDeleted, deviceId, actorId);
-                m.put("branchId", branchId);
+                m.put("branchId", BranchScope.assigned("warehouses",sm.storeId,branchId));
                 m.put("shiftId", sm.shiftId);
                 m.put("movementDate", sm.movementDate);
                 m.put("productId", sm.productId);
@@ -782,6 +791,8 @@ public final class CloudSyncEngine {
         }
 
         if (beaconSnap != null && beaconSnap.exists()) {
+            try { BranchScope.refresh(appCtx,compRef.getId(),readLong(beaconSnap,"branchRevision",0L)); }
+            catch (Exception unavailable) { anyError=true; }
             remoteMasterVer = readLong(beaconSnap, "masterVer", 0L);
             remoteProductsVer = SyncScopeHelper.readProductsBeaconVer(beaconSnap);
             remoteSalesVer = readLong(beaconSnap, "salesVer", 0L);
@@ -1110,10 +1121,31 @@ public final class CloudSyncEngine {
             if (shouldPullScope(prefs, "products", remoteProductsVer, c)) {
                 long[] maxMs = new long[]{c};
                 boolean[] err = new boolean[]{false};
-                List<DocumentSnapshot> prodDocs = fetchCollectionSafe(compRef.collection("products"), overlap(c), null, maxMs, err, "products");
-                for (DocumentSnapshot doc : prodDocs) {
+                List<CatalogRow> prodDocs=new ArrayList<>();
+                if(BranchScope.limited()==null){
+                    for(var d:fetchCollectionSafe(compRef.collection("products"),overlap(c),null,maxMs,err,"products"))
+                        prodDocs.add(new CatalogRow(d.getId(),d.getData()));
+                }else{
+                    try{
+                        Map<String,Object> request=new java.util.HashMap<>();
+                        request.put("companyId",compRef.getId());
+                        request.put("action","catalog");
+                        do{
+                            var call=com.google.firebase.functions.FirebaseFunctions.getInstance().getHttpsCallable("branchDesk").call(request);
+                            var page=(Map<?,?>)Tasks.await(call,IO_TIMEOUT_SEC,TimeUnit.SECONDS).getData();
+                            for(Object item:(List<?>)page.get("rows")){
+                                Map<?,?> row=(Map<?,?>)item;
+                                prodDocs.add(new CatalogRow((String)row.get("id"),row));
+                                maxMs[0]=Math.max(maxMs[0],((Number)row.get("updated")).longValue());
+                            }
+                            request.put("after",page.get("after"));
+                        }while(request.get("after")!=null);
+                    }catch(Exception error){err[0]=true;prodDocs.clear();}
+                }
+                for (CatalogRow doc : prodDocs) {
                     String remoteId = doc.getId();
                     Product existing = roomDb.productDao().getProductByIdSync(remoteId);
+                    if(Boolean.TRUE.equals(doc.getBoolean("serialTracking")))com.hpp.accountantpro.accounting.SerialHold.prefs(appCtx,compRef.getId()).edit().putBoolean("tracked/"+remoteId,true).apply();
                     Product p = existing != null ? existing : new Product();
                     p.id = remoteId;
                     p.name = safeStr(doc.getString("name"));
@@ -1431,7 +1463,25 @@ public final class CloudSyncEngine {
         return new PullOutcome(pulledTotal, anyError);
     }
 
-    private static void applyPulledStockSnapshot(DocumentSnapshot doc,
+    private static final class CatalogRow {
+        final String id;
+        final Map<?,?> data;
+        CatalogRow(String id,Map<?,?> data){this.id=id;this.data=data;}
+        String getId(){return id;}
+        Object get(String key){return data.get(key);}
+        boolean contains(String key){return data.containsKey(key);}
+        String getString(String key){return (String)get(key);}
+        Boolean getBoolean(String key){return (Boolean)get(key);}
+        Long getLong(String key){Object n=get(key);return n instanceof Number?((Number)n).longValue():null;}
+    }
+    private static long readLong(CatalogRow row,String key,long fallback){
+        Long n=row.getLong(key);
+        return n==null?fallback:n;
+    }
+    private static double readDouble(CatalogRow row,String key,double fallback){
+        return asDouble(row.get(key),fallback);
+    }
+    private static void applyPulledStockSnapshot(CatalogRow doc,
                                                  Product p,
                                                  AppDatabase roomDb,
                                                  Map<String, String> storeIdRemap,
@@ -1442,6 +1492,7 @@ public final class CloudSyncEngine {
         if (stockByStoreObj instanceof Map) {
             Map<?, ?> sbs = (Map<?, ?>) stockByStoreObj;
             for (Map.Entry<?, ?> entry : sbs.entrySet()) {
+                if(BranchScope.limited()!=null&&!BranchScope.allowed("warehouses").contains(asStr(entry.getKey())))continue;
                 String stId = resolveValidStoreId(asStr(entry.getKey()), storeIdRemap, roomDb);
                 if (stId == null) continue;
                 double serverQty = asDouble(entry.getValue(), 0.0);
@@ -1761,7 +1812,7 @@ public final class CloudSyncEngine {
     static Map<String,Object> encodeVoucher(AppDatabase roomDb,Voucher v,String deviceId,
             String actorId,String effUserId,String branchId,Account acc) {
         Map<String, Object> m = baseCloudMap(v.id, v.createdAt, v.updatedAt, v.isDeleted, deviceId, actorId);
-        m.put("branchId", branchId);
+        m.put("branchId", BranchScope.assigned("boxes",v.boxId,branchId));
         m.put("shiftId", v.shiftId);
         m.put("voucherNumber", safeStr(v.voucherNumber));
         m.put("type", safeStr(v.type));
@@ -1833,6 +1884,15 @@ public final class CloudSyncEngine {
                 dm.put("total", d.total);
                 itemMaps.add(dm);
             }
+        }
+        if(BranchScope.limited()==null&&rawDetails!=null){
+            java.util.Set<String> assigned=new java.util.HashSet<>();
+            for(InvoiceDetail d:rawDetails){
+                if(d.storeId!=null&&!d.storeId.isEmpty()&&!"DEFAULT".equals(d.storeId))
+                    assigned.add(BranchScope.assigned("warehouses",d.storeId,branchId));
+            }
+            if(h.boxId!=null&&!h.boxId.isEmpty())assigned.add(BranchScope.assigned("boxes",h.boxId,branchId));
+            if(!assigned.isEmpty())m.put("branchId",assigned.size()==1?assigned.iterator().next():"_mixed");
         }
         m.put("items", itemMaps);
         return m;
@@ -1963,7 +2023,22 @@ public final class CloudSyncEngine {
                                                                long querySinceMs,
                                                                @Nullable String filterUserId,
                                                                long[] maxServerMs) throws Exception {
+        String branch=BranchScope.limited();
+        if(branch!=null&&("boxes".equals(col.getId())||"warehouses".equals(col.getId()))){
+            List<DocumentSnapshot> scoped=new ArrayList<>();
+            for(String id:BranchScope.allowed(col.getId())){
+                var doc=Tasks.await(col.document(id).get(com.google.firebase.firestore.Source.SERVER),IO_TIMEOUT_SEC,TimeUnit.SECONDS);
+                if(!doc.exists())continue;
+                scoped.add(doc);
+                Timestamp ts=doc.getTimestamp("serverUpdatedAt");
+                if(ts!=null)maxServerMs[0]=Math.max(maxServerMs[0],ts.toDate().getTime());
+            }
+            return scoped;
+        }
+        boolean scoped=branch!=null&&BranchScope.scoped(col.getId());
         Query base = col;
+        if(scoped)base=col.whereEqualTo("branchId",branch).limit(PAGE_SIZE);
+        else {
         if (filterUserId != null && !filterUserId.trim().isEmpty()) {
             base = base.whereEqualTo("userId", filterUserId.trim());
         }
@@ -1971,6 +2046,7 @@ public final class CloudSyncEngine {
             base = base.whereGreaterThan("serverUpdatedAt", new Timestamp(new Date(querySinceMs)));
         }
         base = base.orderBy("serverUpdatedAt", Query.Direction.ASCENDING).limit(PAGE_SIZE);
+        }
 
         List<DocumentSnapshot> allDocs = new ArrayList<>();
         DocumentSnapshot lastDoc = null;
@@ -1980,6 +2056,7 @@ public final class CloudSyncEngine {
             List<DocumentSnapshot> docs = (snap != null) ? snap.getDocuments() : Collections.emptyList();
             if (docs.isEmpty()) break;
             for (DocumentSnapshot d : docs) {
+                if(scoped&&filterUserId!=null&&!filterUserId.trim().isEmpty()&&!filterUserId.equals(d.getString("userId")))continue;
                 allDocs.add(d);
                 Timestamp ts = d.getTimestamp("serverUpdatedAt");
                 if (ts != null) {

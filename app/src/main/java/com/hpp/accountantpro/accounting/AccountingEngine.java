@@ -485,6 +485,7 @@ public class AccountingEngine {
             double factor = resolveFactorSync(item);
             double baseQty = UnitConversionHelper.toBaseQuantity(item.quantity, factor);
             double baseUnitCost = product != null ? product.costPrice : 0.0;
+            SerialHold.require(appContext,header.id,item.productId,item.id,storeId,baseQty);
             double newBalance = adjustStockBalanceSync(item.productId, storeId, -baseQty, now);
             recordStockMovementSync(item.productId, storeId, "SALE", 0.0, baseQty, baseUnitCost,
                     newBalance, InvoiceType.SALES.name(), header.id,
@@ -563,7 +564,7 @@ public class AccountingEngine {
             } else if (effectivePaidLocal > 0.0) {
                 // للعميل النقدي: القيد المحاسبي سُجّل أعلاه ضمن قيد الفاتورة؛ نحدّث رصيد الصندوق ونوثّق السند
                 if (resolvedBoxId != null) {
-                    boxDao.updateBoxBalance(resolvedBoxId, effectiveForeign);
+                    updateBranchBox(resolvedBoxId, effectiveForeign);
                 }
                 Voucher v = buildInvoiceVoucher("RECEIPT", header, resolvedBoxId, effectivePaidLocal,
                         effectiveForeign, effectiveRate, resolveCurrencySymbol(boxCurrency, null),
@@ -777,7 +778,7 @@ public class AccountingEngine {
                 }
             } else if (effectivePaidLocal > 0.0) {
                 if (resolvedBoxId != null) {
-                    boxDao.updateBoxBalance(resolvedBoxId, -effectiveForeign);
+                    updateBranchBox(resolvedBoxId, -effectiveForeign);
                 }
                 Voucher v = buildInvoiceVoucher("PAYMENT", header, resolvedBoxId, effectivePaidLocal,
                         effectiveForeign, effectiveRate, resolveCurrencySymbol(boxCurrency, null),
@@ -1000,7 +1001,7 @@ public class AccountingEngine {
                 JournalEntryLine cashLine = new JournalEntryLine(cashAccId, header.partnerId, desc, 0.0, grandNet);
                 tagBoxLine(cashLine, boxCurrency, boxRate, foreignRefund);
                 lines.add(cashLine);
-                boxDao.updateBoxBalance(resolvedBoxId, -foreignRefund);
+                updateBranchBox(resolvedBoxId, -foreignRefund);
             } else {
                 String custAccId = resolvePartnerAccountIdSync(header.partnerId, AccountConstants.CODE_CUSTOMERS);
                 lines.add(new JournalEntryLine(custAccId, header.partnerId, desc, 0.0, grandNet));
@@ -1309,7 +1310,7 @@ public class AccountingEngine {
                 JournalEntryLine cashLine = new JournalEntryLine(cashAccId, header.partnerId, desc, grandNet, 0.0);
                 tagBoxLine(cashLine, boxCurrency, boxRate, foreignRefund);
                 lines.add(cashLine);
-                boxDao.updateBoxBalance(resolvedBoxId, foreignRefund);
+                updateBranchBox(resolvedBoxId, foreignRefund);
             } else {
                 String supAccId = resolvePartnerAccountIdSync(header.partnerId, AccountConstants.CODE_SUPPLIERS);
                 lines.add(new JournalEntryLine(supAccId, header.partnerId, desc, grandNet, 0.0));
@@ -1403,7 +1404,7 @@ public class AccountingEngine {
 
         // 1. تحديث رصيد الصندوق
         if (resolvedBoxId != null) {
-            boxDao.updateBoxBalance(resolvedBoxId, isReceipt ? boxAmount : -boxAmount);
+            updateBranchBox(resolvedBoxId, isReceipt ? boxAmount : -boxAmount);
         }
 
         // 2. تحديث رصيد الشريك وتحديد الحساب المقابل
@@ -1492,8 +1493,8 @@ public class AccountingEngine {
         String validUserId = resolveValidUserIdSync(userId);
 
         // 1. تحديث أرصدة الصندوقين
-        boxDao.updateBoxBalance(fromBoxId, -cleanAmount);
-        boxDao.updateBoxBalance(toBoxId, toBoxAmount);
+        updateBranchBox(fromBoxId, -cleanAmount);
+        updateBranchBox(toBoxId, toBoxAmount);
 
         // 2. قيد مزدوج متوازن: مدين الصندوق المستلم / دائن الصندوق المحوِّل
         String fromAccId = resolveBoxAccountIdSync(fromBoxId);
@@ -1654,7 +1655,7 @@ public class AccountingEngine {
             double boxRate = (boxCurrency != null && boxCurrency.exchangeRate > 0.0) ? boxCurrency.exchangeRate : 1.0;
             double foreignOpening = round2(absVal / boxRate);
             tagBoxLine(targetLine, boxCurrency, boxRate, foreignOpening);
-            boxDao.updateBoxBalance(linkedBox.id, creditTarget ? -foreignOpening : foreignOpening);
+            updateBranchBox(linkedBox.id, creditTarget ? -foreignOpening : foreignOpening);
         }
 
         List<JournalEntryLine> lines = new ArrayList<>();
@@ -1706,7 +1707,7 @@ public class AccountingEngine {
         boolean adjustmentPosted = false;
 
         if (postAdjustmentEntry && Math.abs(variance) >= 0.01 && localVarianceAbs >= 0.01) {
-            boxDao.updateBoxBalance(boxId, variance);
+            updateBranchBox(boxId, variance);
             String boxAccId = resolveBoxAccountIdSync(boxId);
             String desc = appContext.getString(
                     variance < 0 ? R.string.journal_desc_shift_shortage : R.string.journal_desc_shift_surplus,
@@ -1963,7 +1964,13 @@ public class AccountingEngine {
     // أدوات داخلية مساعدة
     // =========================================================================
 
+    private void updateBranchBox(String id,double amount){
+        com.hpp.accountantpro.sync.BranchScope.require(appContext,"boxes",id);
+        boxDao.updateBoxBalance(id,amount);
+    }
+
     private double adjustStockBalanceSync(String productId, String storeId, double deltaQty, long timestamp) {
+        com.hpp.accountantpro.sync.BranchScope.require(appContext,"warehouses",storeId);
         StockBalance sb = stockDao.getStockBalanceSync(productId, storeId);
         if (deltaQty < 0 && !com.hpp.accountantpro.utils.PosGuardHelper.isStockSufficient(
                 PrefsManager.getInstance(appContext).getBoolean(PrefsManager.KEY_ALLOW_NEGATIVE_STOCK,false),
@@ -2832,6 +2839,7 @@ public class AccountingEngine {
             double factor = resolveFactorSync(item);
             double baseQty = UnitConversionHelper.toBaseQuantity(item.quantity, factor);
             double baseUnitCost = product != null ? product.costPrice : 0.0;
+            SerialHold.require(appContext,header.id,item.productId,item.id,storeId,baseQty);
             double newBalance = adjustStockBalanceSync(item.productId, storeId, -baseQty, now);
             recordStockMovementSync(item.productId, storeId, "SALE", 0.0, baseQty, baseUnitCost,
                     newBalance, InvoiceType.SALES.name(), header.id,
@@ -2925,7 +2933,7 @@ public class AccountingEngine {
             } else {
                 for (int i = 0; i < legs.size(); i++) {
                     NormalizedLeg nl = legs.get(i);
-                    boxDao.updateBoxBalance(nl.boxId, nl.boxAmount);
+                    updateBranchBox(nl.boxId, nl.boxAmount);
                     String desc = baseVoucherDesc
                             + (cleanNote.isEmpty() ? "" : " - " + cleanNote)
                             + (legs.size() > 1 ? " " + appContext.getString(R.string.voucher_leg_suffix_fmt, i + 1, legs.size()) : "");
@@ -2936,7 +2944,7 @@ public class AccountingEngine {
                     voucherDao.insert(v);
                 }
                 if (changeLocal > 0.009 && changeBoxId != null) {
-                    boxDao.updateBoxBalance(changeBoxId, -changeBoxAmount);
+                    updateBranchBox(changeBoxId, -changeBoxAmount);
                     // P1-3: سند الفكة يحمل سعر ورمز عملة صندوق الفكة الفعليين
                     String changeBoxSymbol = resolveCurrencySymbol(changeBoxCur, baseSymbol);
                     Voucher cv = buildInvoiceVoucher("PAYMENT", header, changeBoxId, changeLocal,
@@ -3175,7 +3183,7 @@ public class AccountingEngine {
             } else {
                 for (int i = 0; i < legs.size(); i++) {
                     NormalizedLeg nl = legs.get(i);
-                    boxDao.updateBoxBalance(nl.boxId, -nl.boxAmount);
+                    updateBranchBox(nl.boxId, -nl.boxAmount);
                     String desc = baseVoucherDesc
                             + (cleanNote.isEmpty() ? "" : " - " + cleanNote)
                             + (legs.size() > 1 ? " " + appContext.getString(R.string.voucher_leg_suffix_fmt, i + 1, legs.size()) : "");
@@ -3186,7 +3194,7 @@ public class AccountingEngine {
                     voucherDao.insert(v);
                 }
                 if (changeLocal > 0.009 && changeBoxId != null) {
-                    boxDao.updateBoxBalance(changeBoxId, changeBoxAmount);
+                    updateBranchBox(changeBoxId, changeBoxAmount);
                     // P1-3: سند الفكة يحمل سعر ورمز عملة صندوق الفكة الفعليين
                     String changeBoxSymbol = resolveCurrencySymbol(changeBoxCur, baseSymbol);
                     Voucher cv = buildInvoiceVoucher("RECEIPT", header, changeBoxId, changeLocal,
