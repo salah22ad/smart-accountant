@@ -792,7 +792,7 @@ public final class CloudSyncEngine {
 
         if (beaconSnap != null && beaconSnap.exists()) {
             try { BranchScope.refresh(appCtx,compRef.getId(),readLong(beaconSnap,"branchRevision",0L)); }
-            catch (Exception unavailable) { anyError=true; }
+            catch (Exception unavailable) { return new PullOutcome(0,true); }
             remoteMasterVer = readLong(beaconSnap, "masterVer", 0L);
             remoteProductsVer = SyncScopeHelper.readProductsBeaconVer(beaconSnap);
             remoteSalesVer = readLong(beaconSnap, "salesVer", 0L);

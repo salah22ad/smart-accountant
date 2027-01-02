@@ -1,0 +1,1 @@
+<resources><string name="retry207">Retry</string><string name="branch_lock207">Branch access changed. Sync paused to protect local work. Reset clears all app data on this device and requires signing in again. If there is pending work, ask the owner to restore the previous access and retry before moving.</string></resources>
